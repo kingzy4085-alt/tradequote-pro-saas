@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+
+body {
+  background-color: #020617;
+  color: #f8fafc;
+}
+
+/* ============================================================================ */
+/* TRADEQUOTE PRO - MOBILE FIELD & SUNLIGHT READABILITY OPTIMIZATIONS           */
+/* ============================================================================ */
+@media (max-width: 768px) {
+  /* Increase minimum touch targets for gloved field use (min 48px) */
+  button, a, input, select {
+    min-height: 48px;
+    min-width: 48px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+  
+  /* Optimize table layouts for horizontal touch scrolling on mobile tablets */
+  table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* High contrast sunlight-readable borders and focus states */
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid #f59e0b !important; /* Amber-500 high visibility */
+  border-color: #f59e0b !important;
+}
+
+@media print {
+  @page { size: letter; margin: 0.6in; }
+  html, body { background: #fff !important; color: #000; }
+  input, textarea, select { color: #000 !important; background: #fff !important; border-color: #999 !important; }
+}
