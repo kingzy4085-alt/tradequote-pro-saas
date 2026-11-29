@@ -1,0 +1,963 @@
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:833:ALTER TABLE "public"."crew_schedule"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:834:  DROP CONSTRAINT "crew_schedule_company_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:835:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:836:ALTER TABLE "public"."crew_schedule"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:837:  DROP CONSTRAINT "crew_schedule_created_by_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:838:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:839:ALTER TABLE "public"."crew_schedule"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:840:  DROP CONSTRAINT "crew_schedule_project_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:841:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:842:ALTER TABLE "public"."crm"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:843:  DROP CONSTRAINT "crm_created_by_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:844:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:845:ALTER TABLE "public"."crm"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:846:  DROP CONSTRAINT "crm_title_check";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:847:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:848:ALTER TABLE "public"."daily_logs"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:849:  DROP CONSTRAINT "daily_logs_created_by_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:850:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:932:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:933:  DROP CONSTRAINT "estimates_client_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:934:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:935:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:936:  DROP CONSTRAINT "estimates_created_by_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:937:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:938:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:939:  DROP CONSTRAINT "estimates_project_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:940:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:941:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:942:  DROP CONSTRAINT "estimates_rates_check";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:943:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:944:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:945:  DROP CONSTRAINT "estimates_title_check";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:946:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:947:ALTER TABLE "public"."field_logs"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:948:  DROP CONSTRAINT "field_logs_company_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:949:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1082:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1083:  DROP CONSTRAINT "projects_client_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1084:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1085:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1086:  DROP CONSTRAINT "projects_company_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1087:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1088:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1089:  DROP CONSTRAINT "projects_created_by_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1090:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1091:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1092:  DROP CONSTRAINT "projects_estimate_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1093:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1094:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1095:  DROP CONSTRAINT "projects_proposal_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1096:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1097:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1098:  DROP CONSTRAINT "projects_title_check";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1099:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1100:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1101:  DROP CONSTRAINT "proposals_client_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1102:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1103:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1104:  DROP CONSTRAINT "proposals_created_by_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1105:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1106:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1107:  DROP CONSTRAINT "proposals_estimate_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1108:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1109:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1110:  DROP CONSTRAINT "proposals_project_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1111:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1112:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1113:  DROP CONSTRAINT "proposals_title_check";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1114:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1115:ALTER TABLE "public"."punch_list"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1116:  DROP CONSTRAINT "punch_list_company_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1117:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1217:ALTER TABLE "public"."tasks"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1218:  DROP CONSTRAINT "tasks_created_by_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1219:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1220:ALTER TABLE "public"."tasks"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1221:  DROP CONSTRAINT "tasks_project_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1222:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1223:ALTER TABLE "public"."tasks"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1224:  DROP CONSTRAINT "tasks_title_check";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1225:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1226:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1227:  DROP CONSTRAINT "timecards_company_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1228:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1229:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1230:  DROP CONSTRAINT "timecards_created_by_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1231:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1232:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1233:  DROP CONSTRAINT "timecards_employee_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1234:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1235:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1236:  DROP CONSTRAINT "timecards_project_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1237:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1238:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1239:  DROP CONSTRAINT "timecards_title_check";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1240:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1241:ALTER TABLE "public"."tool_crib"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1242:  DROP CONSTRAINT "tool_crib_company_id_fkey";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1243:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1436:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1437:  ALTER COLUMN "id" DROP DEFAULT;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1438:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1439:ALTER TABLE "public"."job_costing"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1440:  ALTER COLUMN "company_id" DROP DEFAULT;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1441:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1475:ALTER TABLE "public"."crm"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1476:  DROP COLUMN "created_by";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1477:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1478:ALTER TABLE "public"."crm"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1479:  DROP COLUMN "project_site";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1480:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1481:ALTER TABLE "public"."daily_logs"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1482:  DROP COLUMN "created_by";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1483:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1595:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1596:  DROP COLUMN "client_address";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1597:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1598:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1599:  DROP COLUMN "created_by";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1600:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1601:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1602:  DROP COLUMN "labour_rate";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1603:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1604:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1605:  DROP COLUMN "markup_percentage";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1606:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1607:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1608:  DROP COLUMN "notes";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1609:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1610:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1611:  DROP COLUMN "project_id";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1612:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1613:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1614:  DROP COLUMN "tax_percentage";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1615:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1616:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1617:  DROP COLUMN "total_amount";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1618:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1619:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1620:  DROP COLUMN "updated_at";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1621:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1622:ALTER TABLE "public"."fleet"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1623:  DROP COLUMN "created_by";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1624:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1796:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1797:  DROP COLUMN "approved_changes";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1798:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1799:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1800:  DROP COLUMN "approved_days";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1801:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1802:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1803:  DROP COLUMN "client_id";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1804:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1805:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1806:  DROP COLUMN "created_by";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1807:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1808:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1809:  DROP COLUMN "estimate_id";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1810:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1811:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1812:  DROP COLUMN "revised_contract";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1813:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1814:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1815:  DROP COLUMN "revised_end_date";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1816:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1817:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1818:  DROP COLUMN "site";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1819:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1820:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1821:  DROP COLUMN "updated_at";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1822:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1823:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1824:  DROP COLUMN "created_by";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1825:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1826:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1827:  DROP COLUMN "estimate_id";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1828:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1829:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1830:  DROP COLUMN "notes";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1831:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1832:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1833:  DROP COLUMN "scope_of_work";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1834:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1835:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1836:  DROP COLUMN "total_amount";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1837:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1838:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1839:  DROP COLUMN "updated_at";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1840:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1841:ALTER TABLE "public"."purchase_orders"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1842:  DROP COLUMN "amount";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1843:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1946:ALTER TABLE "public"."tasks"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1947:  DROP COLUMN "assigned_to";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1948:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1949:ALTER TABLE "public"."tasks"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1950:  DROP COLUMN "created_by";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1951:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1952:ALTER TABLE "public"."tasks"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1953:  DROP COLUMN "project_id";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1954:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1955:ALTER TABLE "public"."tasks"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1956:  DROP COLUMN "updated_at";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1957:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1958:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1959:  DROP COLUMN "approved_by_name";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1960:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1961:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1962:  DROP COLUMN "created_by";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1963:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1964:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1965:  DROP COLUMN "exported_at";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1966:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1967:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1968:  DROP COLUMN "labour_cost";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1969:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1970:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1971:  DROP COLUMN "reject_reason";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1972:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1973:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1974:  DROP COLUMN "updated_at";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1975:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1976:ALTER TABLE "public"."vendors"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1977:  DROP COLUMN "contact_person";
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:1978:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2084:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2085:  ALTER COLUMN "id" ADD GENERATED BY DEFAULT AS IDENTITY;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2086:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2087:CREATE TABLE "public"."ai_generate_proposal" (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2088:  "id"          uuid                     NOT NULL DEFAULT gen_random_uuid(),
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2089:  "created_at"  timestamp with time zone NOT NULL DEFAULT now(),
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2957:ALTER TABLE "public"."crm"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2958:  ADD COLUMN "name" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2959:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2960:ALTER TABLE "public"."crm"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2961:  ADD COLUMN "description" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2962:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2963:ALTER TABLE "public"."crm"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2964:  ADD COLUMN "clientName" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2965:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2966:ALTER TABLE "public"."crm"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2967:  ADD COLUMN "contactPerson" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2968:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2969:ALTER TABLE "public"."crm"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2970:  ADD COLUMN "projectSite" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2971:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2972:ALTER TABLE "public"."daily_logs"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2973:  ADD COLUMN "name" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:2974:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3005:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3006:  ADD COLUMN "conduit_spec" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3007:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3008:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3009:  ADD COLUMN "conduit_length" numeric;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3010:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3011:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3012:  ADD COLUMN "wire_gauge" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3013:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3014:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3015:  ADD COLUMN "wire_count" integer;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3016:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3017:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3018:  ADD COLUMN "total_material_cost" numeric;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3019:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3020:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3021:  ADD COLUMN "estimated_labor_hours" numeric;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3022:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3023:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3024:  ADD COLUMN "job_number" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3025:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3026:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3027:  ADD COLUMN "estimated_labor_cost" numeric;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3028:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3029:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3030:  ADD COLUMN "total_bid" numeric;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3031:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3032:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3033:  ADD COLUMN "risk_notes" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3034:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3035:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3036:  ADD COLUMN "projectName" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3037:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3038:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3039:  ADD COLUMN "clientName" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3040:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3041:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3042:  ADD COLUMN "markupPercentage" numeric;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3043:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3044:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3045:  ADD COLUMN "labourRate" numeric DEFAULT 0;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3046:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3047:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3048:  ADD COLUMN "taxPercentage" numeric DEFAULT 5;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3049:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3050:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3051:  ADD COLUMN "clientAddress" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3052:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3053:ALTER TABLE "public"."fleet"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3054:  ADD COLUMN "name" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3055:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3107:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3108:  ADD COLUMN "organization_id" uuid;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3109:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3110:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3111:  ADD COLUMN "name" character varying(255);
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3112:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3113:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3114:  ADD COLUMN "description" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3115:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3116:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3117:  ADD COLUMN "customer_id" uuid;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3118:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3119:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3120:  ADD COLUMN "project_number" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3121:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3122:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3123:  ADD COLUMN "project_name" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3124:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3125:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3126:  ADD COLUMN "project_name" character varying(255) NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3127:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3128:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3129:  ADD COLUMN "amount" numeric(12,2) NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3130:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3131:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3132:  ADD COLUMN "scope_details" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3133:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3134:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3135:  ADD COLUMN "proposalTitle" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3136:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3137:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3138:  ADD COLUMN "clientName" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3139:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3140:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3141:  ADD COLUMN "totalAmount" numeric;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3142:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3143:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3144:  ADD COLUMN "scopeOfWork" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3145:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3146:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3147:  ADD COLUMN "clientSignature" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3148:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3149:ALTER TABLE "public"."purchase_orders"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3150:  ADD COLUMN "po_number" text NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3151:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3191:ALTER TABLE "public"."tasks"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3192:  ADD COLUMN "name" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3193:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3194:ALTER TABLE "public"."tasks"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3195:  ADD COLUMN "description" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3196:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3197:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3198:  ADD COLUMN "name" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3199:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3200:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3201:  ADD COLUMN "description" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3202:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3203:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3204:  ADD COLUMN "user_id" uuid;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3205:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3206:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3207:  ADD COLUMN "clock_in" timestamp WITH time zone;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3208:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3209:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3210:  ADD COLUMN "clock_out" timestamp WITH time zone;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3211:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3212:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3213:  ADD COLUMN "total_cost" numeric(14,2) DEFAULT 0;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3214:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3215:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3216:  ADD COLUMN "project" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3217:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3218:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3219:  ADD COLUMN "task" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3220:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3221:ALTER TABLE "public"."vendors"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3222:  ADD COLUMN "name" text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3223:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3329:ALTER TABLE "public"."crm"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3330:  ALTER COLUMN "company_id" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3331:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3332:ALTER TABLE "public"."crm"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3333:  ALTER COLUMN "status" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3334:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3335:ALTER TABLE "public"."crm"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3336:  ALTER COLUMN "title" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3337:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3338:ALTER TABLE "public"."daily_logs"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3339:  ALTER COLUMN "company_id" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3340:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3437:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3438:  ALTER COLUMN "company_id" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3439:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3440:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3441:  ALTER COLUMN "id" TYPE bigint USING "id"::bigint;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3442:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3443:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3444:  ALTER COLUMN "status" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3445:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3446:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3447:  ALTER COLUMN "title" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3448:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3449:ALTER TABLE "public"."fleet"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3450:  ALTER COLUMN "company_id" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3451:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3590:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3591:  ALTER COLUMN "client_name" DROP DEFAULT;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3592:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3593:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3594:  ALTER COLUMN "client_name" TYPE character varying(255) USING "client_name"::character varying(255);
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3595:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3596:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3597:  ALTER COLUMN "company_id" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3598:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3599:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3600:  ALTER COLUMN "contract_value" SET NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3601:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3602:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3603:  ALTER COLUMN "created_at" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3604:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3605:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3606:  ALTER COLUMN "status" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3607:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3608:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3609:  ALTER COLUMN "status" DROP DEFAULT;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3610:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3611:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3612:  ALTER COLUMN "status" TYPE character varying(50) USING "status"::character varying(50);
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3613:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3614:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3615:  ALTER COLUMN "status" SET DEFAULT 'active'::character varying;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3616:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3617:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3618:  ALTER COLUMN "title" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3619:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3620:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3621:  ALTER COLUMN "client_name" DROP DEFAULT;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3622:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3623:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3624:  ALTER COLUMN "client_name" TYPE character varying(255) USING "client_name"::character varying(255);
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3625:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3626:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3627:  ALTER COLUMN "company_id" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3628:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3629:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3630:  ALTER COLUMN "created_at" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3631:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3632:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3633:  ALTER COLUMN "status" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3634:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3635:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3636:  ALTER COLUMN "status" DROP DEFAULT;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3637:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3638:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3639:  ALTER COLUMN "status" TYPE character varying(50) USING "status"::character varying(50);
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3640:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3641:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3642:  ALTER COLUMN "status" SET DEFAULT 'draft'::character varying;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3643:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3644:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3645:  ALTER COLUMN "title" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3646:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3647:ALTER TABLE "public"."purchase_orders"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3648:  ALTER COLUMN "created_at" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3649:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3695:ALTER TABLE "public"."tasks"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3696:  ALTER COLUMN "company_id" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3697:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3698:ALTER TABLE "public"."tasks"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3699:  ALTER COLUMN "status" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3700:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3701:ALTER TABLE "public"."tasks"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3702:  ALTER COLUMN "title" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3703:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3704:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3705:  ALTER COLUMN "company_id" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3706:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3707:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3708:  ALTER COLUMN "employee_name" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3709:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3710:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3711:  ALTER COLUMN "hourly_cost" DROP DEFAULT;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3712:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3713:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3714:  ALTER COLUMN "hourly_cost" TYPE numeric(12,2) USING "hourly_cost"::numeric(12,2);
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3715:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3716:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3717:  ALTER COLUMN "hourly_cost" SET DEFAULT 0;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3718:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3719:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3720:  ALTER COLUMN "overtime_hours" DROP DEFAULT;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3721:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3722:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3723:  ALTER COLUMN "overtime_hours" TYPE numeric(5,2) USING "overtime_hours"::numeric(5,2);
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3724:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3725:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3726:  ALTER COLUMN "overtime_hours" SET DEFAULT 0;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3727:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3728:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3729:  ALTER COLUMN "regular_hours" DROP DEFAULT;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3730:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3731:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3732:  ALTER COLUMN "regular_hours" TYPE numeric(5,2) USING "regular_hours"::numeric(5,2);
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3733:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3734:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3735:  ALTER COLUMN "regular_hours" SET DEFAULT 0;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3736:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3737:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3738:  ALTER COLUMN "status" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3739:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3740:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3741:  ALTER COLUMN "title" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3742:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3743:ALTER TABLE "public"."vendors"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3744:  ALTER COLUMN "company_id" DROP NOT NULL;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3745:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3776:ALTER TABLE "public"."crm"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3777:  ALTER COLUMN "status" SET DEFAULT 'Active'::text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3778:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3779:ALTER TABLE "public"."daily_logs"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3780:  ALTER COLUMN "status" SET DEFAULT 'Active'::text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3781:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3794:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3795:  ALTER COLUMN "created_at" SET DEFAULT timezone('utc'::text, now());
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3796:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3797:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3798:  ALTER COLUMN "status" SET DEFAULT 'Draft'::text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3799:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3800:ALTER TABLE "public"."fleet"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3801:  ALTER COLUMN "status" SET DEFAULT 'Active'::text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3802:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3848:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3849:  ALTER COLUMN "contract_value" SET DEFAULT 0;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3850:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3851:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3852:  ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3853:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3854:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3855:  ALTER COLUMN "id" SET DEFAULT extensions.uuid_generate_v4();
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3856:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3857:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3858:  ALTER COLUMN "status" SET DEFAULT 'active'::character varying;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3859:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3860:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3861:  ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3862:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3863:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3864:  ALTER COLUMN "id" SET DEFAULT extensions.uuid_generate_v4();
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3865:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3866:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3867:  ALTER COLUMN "status" SET DEFAULT 'draft'::character varying;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3868:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3869:ALTER TABLE "public"."purchase_orders"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3870:  ALTER COLUMN "status" SET DEFAULT 'draft'::text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3871:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3890:ALTER TABLE "public"."tasks"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3891:  ALTER COLUMN "status" SET DEFAULT 'Active'::text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3892:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3893:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3894:  ALTER COLUMN "hourly_cost" SET DEFAULT 0;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3895:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3896:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3897:  ALTER COLUMN "overtime_hours" SET DEFAULT 0;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3898:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3899:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3900:  ALTER COLUMN "regular_hours" SET DEFAULT 0;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3901:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3902:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3903:  ALTER COLUMN "status" SET DEFAULT 'open'::text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3904:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3905:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3906:  ALTER COLUMN "work_date" SET DEFAULT CURRENT_DATE;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3907:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3908:ALTER TABLE "public"."vendors"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3909:  ALTER COLUMN "status" SET DEFAULT 'Active'::text;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3910:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3914:CREATE OR REPLACE FUNCTION public.add_assembly_to_estimate (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3915:  p_estimate     uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3916:  p_assembly     uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3917:  p_quantity     numeric,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3918:  p_labour_class text    DEFAULT NULL::text
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3919:)
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3962:CREATE OR REPLACE FUNCTION public.add_manual_timecard (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3963:  p_project   uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3964:  p_work_date date,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3965:  p_hours     numeric,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3966:  p_notes     text    DEFAULT NULL::text
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3967:)
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3983:CREATE OR REPLACE FUNCTION public.client_decide_proposal (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3984:  p_proposal    uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3985:  p_accept      boolean,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3986:  p_signer_name text    DEFAULT NULL::text,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3987:  p_ip          text    DEFAULT NULL::text,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:3988:  p_ua          text    DEFAULT NULL::text
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4014:CREATE OR REPLACE FUNCTION public.client_select_options (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4015:  p_proposal uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4016:  p_selected uuid[]
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4017:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4018:  RETURNS numeric
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4019:  LANGUAGE plpgsql
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4034:CREATE OR REPLACE FUNCTION public.clock_in (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4035:  p_project uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4036:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4037:  RETURNS uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4038:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4039:  SET search_path TO ''
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4053:CREATE OR REPLACE FUNCTION public.clock_out (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4054:  p_timecard uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4055:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4056:  RETURNS numeric
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4057:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4058:  SET search_path TO ''
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4070:CREATE OR REPLACE FUNCTION public.company_billing_ids()
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4071:  RETURNS jsonb
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4072:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4073:  STABLE
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4074:  SECURITY DEFINER
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4075:  SET search_path TO ''
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4088:CREATE OR REPLACE FUNCTION public.company_has_access()
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4089:  RETURNS boolean
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4090:  LANGUAGE sql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4091:  STABLE
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4092:  SECURITY DEFINER
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4093:  SET search_path TO ''
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4098:CREATE OR REPLACE FUNCTION public.create_change_order (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4099:  p_project       uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4100:  p_title         text,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4101:  p_description   text,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4102:  p_labour_cost   numeric,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4103:  p_labour_hours  numeric,
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4121:CREATE OR REPLACE FUNCTION public.create_company (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4122:  p_name      text,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4123:  p_province  text,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4124:  p_full_name text
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4125:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4126:  RETURNS uuid
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4173:CREATE OR REPLACE FUNCTION public.create_estimate_for_customer (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4174:  p_customer uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4175:  p_title    text,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4176:  p_scope    text    DEFAULT NULL::text,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4177:  p_tax_pct  numeric DEFAULT 0
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4178:)
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4194:CREATE OR REPLACE FUNCTION public.create_estimate_from_template (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4195:  p_customer uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4196:  p_template uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4197:  p_title    text DEFAULT NULL::text
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4198:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4199:  RETURNS uuid
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4217:CREATE OR REPLACE FUNCTION public.create_project_from_proposal (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4218:  p_proposal uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4219:  p_start    date DEFAULT NULL::date
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4220:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4221:  RETURNS uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4222:  LANGUAGE plpgsql
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4244:CREATE OR REPLACE FUNCTION public.create_proposal_from_estimate (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4245:  p_estimate   uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4246:  p_terms      text    DEFAULT NULL::text,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4247:  p_valid_days integer DEFAULT 30
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4248:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4249:  RETURNS uuid
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4280:CREATE OR REPLACE FUNCTION public.current_company_id()
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4281:  RETURNS uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4282:  LANGUAGE sql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4283:  STABLE
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4284:  SECURITY DEFINER
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4285:  SET search_path TO ''
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4298:CREATE OR REPLACE FUNCTION public.current_company_role()
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4299:  RETURNS text
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4300:  LANGUAGE sql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4301:  STABLE
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4302:  SECURITY DEFINER
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4303:  SET search_path TO ''
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4312:CREATE OR REPLACE FUNCTION public.current_customer_id()
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4313:  RETURNS uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4314:  LANGUAGE sql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4315:  STABLE
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4316:  SECURITY DEFINER
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4317:  SET search_path TO ''
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4326:CREATE OR REPLACE FUNCTION public.dashboard_figures (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4327:  p_today date,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4328:  p_zone  text
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4329:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4330:  RETURNS jsonb
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4331:  LANGUAGE plpgsql
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4405:CREATE OR REPLACE FUNCTION public.decide_change_order (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4406:  p_co            uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4407:  p_approve       boolean,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4408:  p_customer_name text    DEFAULT NULL::text
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4409:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4410:  RETURNS void
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4426:CREATE OR REPLACE FUNCTION public.dismiss_alert (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4427:  p_alert uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4428:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4429:  RETURNS void
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4430:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4431:  SET search_path TO ''
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4443:CREATE OR REPLACE FUNCTION public.duplicate_estimate (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4444:  p_estimate uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4445:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4446:  RETURNS uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4447:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4448:  SET search_path TO ''
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4462:CREATE OR REPLACE FUNCTION public.estimate_line_calc()
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4463:  RETURNS TRIGGER
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4464:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4465:  SET search_path TO ''
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4466:  AS $function$
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4467:declare par record;
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4485:CREATE OR REPLACE FUNCTION public.estimate_needs_approval (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4486:  p_estimate uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4487:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4488:  RETURNS boolean
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4489:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4490:  STABLE
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4504:CREATE OR REPLACE FUNCTION public.estimate_totals (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4505:  p_estimate uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4506:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4507:  RETURNS TABLE (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4508:    cost           numeric,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4509:    lines_total    numeric,
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4532:CREATE OR REPLACE FUNCTION public.generate_purchase_orders (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4533:  p_project uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4534:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4535:  RETURNS integer
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4536:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4537:  SET search_path TO ''
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4556:CREATE OR REPLACE FUNCTION public.has_company_role (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4557:  roles text[]
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4558:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4559:  RETURNS boolean
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4560:  LANGUAGE sql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4561:  STABLE
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4567:CREATE OR REPLACE FUNCTION public.list_my_alerts (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4568:  p_today date,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4569:  p_limit integer DEFAULT 100
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4570:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4571:  RETURNS SETOF public.alerts
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4572:  LANGUAGE sql
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4585:CREATE OR REPLACE FUNCTION public.mark_group_optional (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4586:  p_estimate uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4587:  p_group    text,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4588:  p_optional boolean
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4589:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4590:  RETURNS integer
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4603:CREATE OR REPLACE FUNCTION public.my_alert_summary (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4604:  p_today date
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4605:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4606:  RETURNS jsonb
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4607:  LANGUAGE sql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4608:  STABLE
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4625:CREATE OR REPLACE FUNCTION public.next_number (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4626:  cid    uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4627:  k      text,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4628:  prefix text
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4629:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4630:  RETURNS text
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4644:CREATE OR REPLACE FUNCTION public.portal_company()
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4645:  RETURNS TABLE (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4646:    company_name text,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4647:    address      text,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4648:    phone        text,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4649:    email        text,
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4659:CREATE OR REPLACE FUNCTION public.portal_company_name()
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4660:  RETURNS text
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4661:  LANGUAGE sql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4662:  STABLE
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4663:  SECURITY DEFINER
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4664:  SET search_path TO ''
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4668:CREATE OR REPLACE FUNCTION public.portal_proposal_lines (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4669:  p_proposal uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4670:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4671:  RETURNS TABLE (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4672:    id          uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4673:    description text,
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4693:CREATE OR REPLACE FUNCTION public.protect_company_billing()
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4694:  RETURNS TRIGGER
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4695:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4696:  SET search_path TO ''
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4697:  AS $function$
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4698:begin
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4710:CREATE OR REPLACE FUNCTION public.recalc_job_costing (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4711:  p_project uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4712:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4713:  RETURNS void
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4714:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4715:  SECURITY DEFINER
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4731:CREATE OR REPLACE FUNCTION public.recalc_proposal (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4732:  p uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4733:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4734:  RETURNS void
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4735:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4736:  SECURITY DEFINER
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4751:CREATE OR REPLACE FUNCTION public.receive_purchase_order (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4752:  p_po uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4753:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4754:  RETURNS numeric
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4755:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4756:  SET search_path TO ''
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4771:CREATE OR REPLACE FUNCTION public.record_outcome (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4772:  p_proposal uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4773:  p_reason   text,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4774:  p_notes    text DEFAULT NULL::text
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4775:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4776:  RETURNS void
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4785:CREATE OR REPLACE FUNCTION public.reprice_estimate (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4786:  p_estimate uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4787:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4788:  RETURNS integer
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4789:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4790:  SET search_path TO ''
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4803:CREATE OR REPLACE FUNCTION public.request_estimate_approval (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4804:  p_estimate uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4805:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4806:  RETURNS void
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4807:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4808:  SET search_path TO ''
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4816:CREATE OR REPLACE FUNCTION public.review_estimate_approval (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4817:  p_estimate uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4818:  p_approve  boolean,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4819:  p_note     text    DEFAULT NULL::text
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4820:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4821:  RETURNS void
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4832:CREATE OR REPLACE FUNCTION public.review_timecard (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4833:  p_timecard uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4834:  p_approve  boolean
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4835:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4836:  RETURNS void
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4837:  LANGUAGE plpgsql
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4862:CREATE OR REPLACE FUNCTION public.save_estimate_as_template (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4863:  p_estimate uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4864:  p_name     text
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4865:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4866:  RETURNS uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4867:  LANGUAGE plpgsql
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4881:CREATE OR REPLACE FUNCTION public.seed_starter_library()
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4882:  RETURNS text
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4883:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4884:  SET search_path TO ''
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4885:  AS $function$
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4886:declare cid uuid := public.current_company_id(); a uuid; m record;
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4948:CREATE OR REPLACE FUNCTION public.select_sub_quote (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4949:  p_quote  uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4950:  p_markup numeric DEFAULT 10
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4951:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4952:  RETURNS void
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4953:  LANGUAGE plpgsql
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4966:CREATE OR REPLACE FUNCTION public.set_labour_factor (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4967:  p_estimate uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4968:  p_factor   numeric
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4969:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4970:  RETURNS void
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4971:  LANGUAGE plpgsql
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4984:CREATE OR REPLACE FUNCTION public.set_proposal_status (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4985:  p_proposal uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4986:  p_status   text
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4987:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4988:  RETURNS void
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:4989:  LANGUAGE plpgsql
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5007:CREATE OR REPLACE FUNCTION public.snooze_alert (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5008:  p_alert uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5009:  p_until date
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5010:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5011:  RETURNS void
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5012:  LANGUAGE plpgsql
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5024:CREATE OR REPLACE FUNCTION public.split_hours (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5025:  p_total numeric,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5026:  p_cid   uuid,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5027:  OUT     reg numeric,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5028:  OUT     ot numeric
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5029:)
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5042:CREATE OR REPLACE FUNCTION public.submit_timecard (
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5043:  p_timecard uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5044:)
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5045:  RETURNS void
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5046:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5047:  SET search_path TO ''
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5056:CREATE OR REPLACE FUNCTION public.track_material_cost()
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5057:  RETURNS TRIGGER
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5058:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5059:  SET search_path TO ''
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5060:  AS $function$
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5061:begin
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5066:CREATE OR REPLACE FUNCTION public.trg_expense_rollup()
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5067:  RETURNS TRIGGER
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5068:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5069:  SECURITY DEFINER
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5070:  SET search_path TO ''
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5071:  AS $function$
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5078:CREATE OR REPLACE FUNCTION public.user_company_id()
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5079:  RETURNS uuid
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5080:  LANGUAGE sql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5081:  STABLE
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5082:  SECURITY DEFINER
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5083:  SET search_path TO ''
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5088:CREATE OR REPLACE FUNCTION public.user_rank()
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5089:  RETURNS integer
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5090:  LANGUAGE sql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5091:  STABLE
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5092:  SECURITY DEFINER
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5093:  SET search_path TO ''
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5104:CREATE OR REPLACE FUNCTION public.void_approval_on_edit()
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5105:  RETURNS TRIGGER
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5106:  LANGUAGE plpgsql
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5107:  SECURITY DEFINER
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5108:  SET search_path TO ''
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5109:  AS $function$
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5150:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5151:  ADD CONSTRAINT "fk_projects_customer" FOREIGN KEY (customer_id) REFERENCES public.customers(id);
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5152:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5153:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5154:  ADD CONSTRAINT "projects_organization_id_fkey" FOREIGN KEY (organization_id) REFERENCES public.organizations(id) ON DELETE CASCADE;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5155:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5156:ALTER TABLE "public"."proposal_headers"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5157:  ADD CONSTRAINT "fk_proposal_headers_customer" FOREIGN KEY (customer_id) REFERENCES public.customers(id);
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5158:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5162:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5163:  ADD CONSTRAINT "fk_projects_proposal" FOREIGN KEY (proposal_id) REFERENCES public.proposal_headers(id);
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5164:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5165:ALTER TABLE "public"."proposal_lines"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5166:  ADD CONSTRAINT "proposal_lines_proposal_id_fkey" FOREIGN KEY (proposal_id) REFERENCES public.proposal_headers(id) ON DELETE CASCADE;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5167:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5171:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5172:  ADD CONSTRAINT "proposals_project_id_fkey" FOREIGN KEY (project_id) REFERENCES public.projects(id) ON DELETE CASCADE;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5173:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5174:ALTER TABLE "public"."purchase_order_lines"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5175:  ADD CONSTRAINT "purchase_order_lines_po_id_fkey" FOREIGN KEY (po_id) REFERENCES public.purchase_orders(id) ON DELETE CASCADE;
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5176:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5198:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5199:  ADD CONSTRAINT "fk_timecards_project" FOREIGN KEY (project_id) REFERENCES public.projects(id);
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5200:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5201:CREATE VIEW "public"."job_costing_summary" WITH (security_invoker=true) AS  SELECT jc.company_id,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5202:    jc.project_id,
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:5203:    p.project_number,
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:7980:ALTER TABLE "public"."crm"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:7981:  ALTER COLUMN "company_id" SET DEFAULT public.current_company_id();
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:7982:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:7983:ALTER TABLE "public"."daily_logs"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:7984:  ALTER COLUMN "company_id" SET DEFAULT public.current_company_id();
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:7985:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8001:ALTER TABLE "public"."estimates"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8002:  ALTER COLUMN "company_id" SET DEFAULT public.current_company_id();
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8003:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8004:ALTER TABLE "public"."fleet"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8005:  ALTER COLUMN "company_id" SET DEFAULT public.current_company_id();
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8006:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8022:ALTER TABLE "public"."projects"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8023:  ALTER COLUMN "company_id" SET DEFAULT public.current_company_id();
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8024:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8025:ALTER TABLE "public"."proposals"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8026:  ALTER COLUMN "company_id" SET DEFAULT public.current_company_id();
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8027:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8028:ALTER TABLE "public"."purchase_orders"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8029:  ALTER COLUMN "company_id" SET DEFAULT public.current_company_id();
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8030:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8046:ALTER TABLE "public"."tasks"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8047:  ALTER COLUMN "company_id" SET DEFAULT public.current_company_id();
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8048:
+> C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8049:ALTER TABLE "public"."timecards"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8050:  ALTER COLUMN "company_id" SET DEFAULT public.current_company_id();
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8051:
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8052:ALTER TABLE "public"."vendors"
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8053:  ALTER COLUMN "company_id" SET DEFAULT public.current_company_id();
+  C:\Users\kylei\quoteiron-pro-reconcile\clean-schema-diff.sql:8054:

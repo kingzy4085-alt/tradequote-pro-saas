@@ -49,7 +49,7 @@ Rules: the calculator stays free and fully usable without an email. No gating. C
 
 Offer to every paying customer after day 30 of paid use, and to every trial user who asks:
 
-> Know another contractor who'd use TradeQuote PRO? When they subscribe, you both get {one month free / a credit equal to one month} (**decide and confirm before publishing; I have not checked Stripe supports the mechanism you choose**).
+> Know another contractor who'd use QuoteIron? When they subscribe, you both get {one month free / a credit equal to one month} (**decide and confirm before publishing; I have not checked Stripe supports the mechanism you choose**).
 
 Rules: the new customer must be their own business; you can't refer yourself; no payment for reviews; do not email the referred person unless the referrer gave you their contact and **they** consent (a CASL point: the referrer should forward your message, or you should email only with the referred person's address given by them with context, which carries implied consent only where they gave you the address themselves). The simplest safe route: give the referrer a link or a short text to forward.
 

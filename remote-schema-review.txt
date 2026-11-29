@@ -1,0 +1,1975 @@
+77: DROP POLICY "alerts_select" ON "public"."alerts";
+79: DROP POLICY "assemblies_delete" ON "public"."assemblies";
+81: DROP POLICY "assemblies_insert" ON "public"."assemblies";
+83: DROP POLICY "assemblies_select" ON "public"."assemblies";
+85: DROP POLICY "assemblies_update" ON "public"."assemblies";
+87: DROP POLICY "commissioning_delete" ON "public"."commissioning";
+89: DROP POLICY "commissioning_insert" ON "public"."commissioning";
+91: DROP POLICY "commissioning_select" ON "public"."commissioning";
+93: DROP POLICY "commissioning_update" ON "public"."commissioning";
+95: DROP POLICY "companies_select" ON "public"."companies";
+97: DROP POLICY "companies_update" ON "public"."companies";
+99: DROP POLICY "company_users_select" ON "public"."company_users";
+101: DROP POLICY "crm_delete" ON "public"."crm";
+103: DROP POLICY "crm_insert" ON "public"."crm";
+105: DROP POLICY "crm_select" ON "public"."crm";
+107: DROP POLICY "crm_update" ON "public"."crm";
+109: DROP POLICY "daily_logs_delete" ON "public"."daily_logs";
+111: DROP POLICY "daily_logs_insert" ON "public"."daily_logs";
+113: DROP POLICY "daily_logs_select" ON "public"."daily_logs";
+115: DROP POLICY "daily_logs_update" ON "public"."daily_logs";
+117: DROP POLICY "documents_delete" ON "public"."documents";
+119: DROP POLICY "documents_insert" ON "public"."documents";
+121: DROP POLICY "documents_select" ON "public"."documents";
+123: DROP POLICY "documents_update" ON "public"."documents";
+125: DROP POLICY "drawings_delete" ON "public"."drawings";
+127: DROP POLICY "drawings_insert" ON "public"."drawings";
+129: DROP POLICY "drawings_select" ON "public"."drawings";
+131: DROP POLICY "drawings_update" ON "public"."drawings";
+133: DROP POLICY "employees_delete" ON "public"."employees";
+135: DROP POLICY "employees_insert" ON "public"."employees";
+137: DROP POLICY "employees_select" ON "public"."employees";
+139: DROP POLICY "employees_update" ON "public"."employees";
+141: DROP POLICY "equipment_delete" ON "public"."equipment";
+143: DROP POLICY "equipment_insert" ON "public"."equipment";
+145: DROP POLICY "equipment_select" ON "public"."equipment";
+147: DROP POLICY "equipment_update" ON "public"."equipment";
+149: DROP POLICY "estimate_items_delete" ON "public"."estimate_items";
+151: DROP POLICY "estimate_items_insert" ON "public"."estimate_items";
+153: DROP POLICY "estimate_items_select" ON "public"."estimate_items";
+155: DROP POLICY "estimate_items_update" ON "public"."estimate_items";
+157: DROP POLICY "estimates_delete" ON "public"."estimates";
+159: DROP POLICY "estimates_insert" ON "public"."estimates";
+161: DROP POLICY "estimates_select" ON "public"."estimates";
+163: DROP POLICY "estimates_update" ON "public"."estimates";
+165: DROP POLICY "fleet_delete" ON "public"."fleet";
+167: DROP POLICY "fleet_insert" ON "public"."fleet";
+169: DROP POLICY "fleet_select" ON "public"."fleet";
+171: DROP POLICY "fleet_update" ON "public"."fleet";
+173: DROP POLICY "hiring_delete" ON "public"."hiring";
+175: DROP POLICY "hiring_insert" ON "public"."hiring";
+177: DROP POLICY "hiring_select" ON "public"."hiring";
+179: DROP POLICY "hiring_update" ON "public"."hiring";
+181: DROP POLICY "inspections_delete" ON "public"."inspections";
+183: DROP POLICY "inspections_insert" ON "public"."inspections";
+185: DROP POLICY "inspections_select" ON "public"."inspections";
+187: DROP POLICY "inspections_update" ON "public"."inspections";
+189: DROP POLICY "invoices_delete" ON "public"."invoices";
+191: DROP POLICY "invoices_insert" ON "public"."invoices";
+193: DROP POLICY "invoices_select" ON "public"."invoices";
+195: DROP POLICY "invoices_update" ON "public"."invoices";
+197: DROP POLICY "job_costing_delete" ON "public"."job_costing";
+199: DROP POLICY "job_costing_insert" ON "public"."job_costing";
+201: DROP POLICY "job_costing_select" ON "public"."job_costing";
+203: DROP POLICY "job_costing_update" ON "public"."job_costing";
+205: DROP POLICY "maintenance_delete" ON "public"."maintenance";
+207: DROP POLICY "maintenance_insert" ON "public"."maintenance";
+209: DROP POLICY "maintenance_select" ON "public"."maintenance";
+211: DROP POLICY "maintenance_update" ON "public"."maintenance";
+213: DROP POLICY "payables_delete" ON "public"."payables";
+215: DROP POLICY "payables_insert" ON "public"."payables";
+217: DROP POLICY "payables_select" ON "public"."payables";
+219: DROP POLICY "payables_update" ON "public"."payables";
+221: DROP POLICY "projects_delete" ON "public"."projects";
+223: DROP POLICY "projects_insert" ON "public"."projects";
+225: DROP POLICY "projects_select" ON "public"."projects";
+227: DROP POLICY "projects_update" ON "public"."projects";
+229: DROP POLICY "proposals_delete" ON "public"."proposals";
+231: DROP POLICY "proposals_insert" ON "public"."proposals";
+233: DROP POLICY "proposals_select" ON "public"."proposals";
+235: DROP POLICY "proposals_update" ON "public"."proposals";
+237: DROP POLICY "purchase_orders_delete" ON "public"."purchase_orders";
+239: DROP POLICY "purchase_orders_insert" ON "public"."purchase_orders";
+241: DROP POLICY "purchase_orders_select" ON "public"."purchase_orders";
+243: DROP POLICY "purchase_orders_update" ON "public"."purchase_orders";
+245: DROP POLICY "receivables_delete" ON "public"."receivables";
+247: DROP POLICY "receivables_insert" ON "public"."receivables";
+249: DROP POLICY "receivables_select" ON "public"."receivables";
+251: DROP POLICY "receivables_update" ON "public"."receivables";
+253: DROP POLICY "rfis_delete" ON "public"."rfis";
+255: DROP POLICY "rfis_insert" ON "public"."rfis";
+257: DROP POLICY "rfis_select" ON "public"."rfis";
+259: DROP POLICY "rfis_update" ON "public"."rfis";
+261: DROP POLICY "rfp_delete" ON "public"."rfp";
+263: DROP POLICY "rfp_insert" ON "public"."rfp";
+265: DROP POLICY "rfp_select" ON "public"."rfp";
+267: DROP POLICY "rfp_update" ON "public"."rfp";
+269: DROP POLICY "rfq_delete" ON "public"."rfq";
+271: DROP POLICY "rfq_insert" ON "public"."rfq";
+273: DROP POLICY "rfq_select" ON "public"."rfq";
+275: DROP POLICY "rfq_update" ON "public"."rfq";
+277: DROP POLICY "submittals_delete" ON "public"."submittals";
+279: DROP POLICY "submittals_insert" ON "public"."submittals";
+281: DROP POLICY "submittals_select" ON "public"."submittals";
+283: DROP POLICY "submittals_update" ON "public"."submittals";
+285: DROP POLICY "tasks_delete" ON "public"."tasks";
+287: DROP POLICY "tasks_insert" ON "public"."tasks";
+289: DROP POLICY "tasks_select" ON "public"."tasks";
+291: DROP POLICY "tasks_update" ON "public"."tasks";
+293: DROP POLICY "timecards_delete" ON "public"."timecards";
+295: DROP POLICY "timecards_insert" ON "public"."timecards";
+297: DROP POLICY "timecards_select" ON "public"."timecards";
+299: DROP POLICY "timecards_update" ON "public"."timecards";
+301: DROP POLICY "vendors_delete" ON "public"."vendors";
+303: DROP POLICY "vendors_insert" ON "public"."vendors";
+305: DROP POLICY "vendors_select" ON "public"."vendors";
+307: DROP POLICY "vendors_update" ON "public"."vendors";
+309: DROP POLICY "warranty_delete" ON "public"."warranty";
+311: DROP POLICY "warranty_insert" ON "public"."warranty";
+313: DROP POLICY "warranty_select" ON "public"."warranty";
+315: DROP POLICY "warranty_update" ON "public"."warranty";
+317: DROP POLICY "job_photos_delete" ON "storage"."objects";
+319: DROP POLICY "job_photos_insert" ON "storage"."objects";
+321: DROP POLICY "job_photos_select" ON "storage"."objects";
+323: DROP POLICY "safety_photos_delete" ON "storage"."objects";
+325: DROP POLICY "safety_photos_insert" ON "storage"."objects";
+327: DROP TRIGGER "assemblies_updated" ON "public"."assemblies";
+329: DROP TRIGGER "commissioning_0_company" ON "public"."commissioning";
+331: DROP TRIGGER "commissioning_links" ON "public"."commissioning";
+333: DROP TRIGGER "commissioning_updated" ON "public"."commissioning";
+335: DROP TRIGGER "crm_0_company" ON "public"."crm";
+337: DROP TRIGGER "crm_updated" ON "public"."crm";
+339: DROP TRIGGER "daily_logs_0_company" ON "public"."daily_logs";
+341: DROP TRIGGER "daily_logs_alerts" ON "public"."daily_logs";
+343: DROP TRIGGER "daily_logs_finite_dates" ON "public"."daily_logs";
+345: DROP TRIGGER "daily_logs_guard" ON "public"."daily_logs";
+347: DROP TRIGGER "daily_logs_links" ON "public"."daily_logs";
+349: DROP TRIGGER "daily_logs_updated_creator" ON "public"."daily_logs";
+351: DROP TRIGGER "daily_logs_updated" ON "public"."daily_logs";
+353: DROP TRIGGER "documents_0_company" ON "public"."documents";
+355: DROP TRIGGER "documents_links" ON "public"."documents";
+357: DROP TRIGGER "documents_updated" ON "public"."documents";
+359: DROP TRIGGER "drawings_0_company" ON "public"."drawings";
+361: DROP TRIGGER "drawings_links" ON "public"."drawings";
+363: DROP TRIGGER "drawings_updated" ON "public"."drawings";
+365: DROP TRIGGER "employees_0_company" ON "public"."employees";
+367: DROP TRIGGER "employees_alerts" ON "public"."employees";
+369: DROP TRIGGER "employees_finite_dates" ON "public"."employees";
+371: DROP TRIGGER "employees_pay_guard" ON "public"."employees";
+373: DROP TRIGGER "employees_updated" ON "public"."employees";
+375: DROP TRIGGER "equipment_0_company" ON "public"."equipment";
+377: DROP TRIGGER "equipment_updated" ON "public"."equipment";
+379: DROP TRIGGER "estimate_items_deleted" ON "public"."estimate_items";
+381: DROP TRIGGER "estimate_items_inserted" ON "public"."estimate_items";
+383: DROP TRIGGER "estimate_items_updated" ON "public"."estimate_items";
+385: DROP TRIGGER "estimates_0_company" ON "public"."estimates";
+387: DROP TRIGGER "estimates_alerts" ON "public"."estimates";
+389: DROP TRIGGER "estimates_defaults" ON "public"."estimates";
+391: DROP TRIGGER "estimates_finite_dates" ON "public"."estimates";
+393: DROP TRIGGER "estimates_links" ON "public"."estimates";
+395: DROP TRIGGER "estimates_sync_proposals" ON "public"."estimates";
+397: DROP TRIGGER "estimates_total" ON "public"."estimates";
+399: DROP TRIGGER "estimates_updated" ON "public"."estimates";
+401: DROP TRIGGER "fleet_0_company" ON "public"."fleet";
+403: DROP TRIGGER "fleet_updated" ON "public"."fleet";
+405: DROP TRIGGER "hiring_0_company" ON "public"."hiring";
+407: DROP TRIGGER "hiring_updated" ON "public"."hiring";
+409: DROP TRIGGER "inspections_0_company" ON "public"."inspections";
+411: DROP TRIGGER "inspections_alerts" ON "public"."inspections";
+413: DROP TRIGGER "inspections_finite_dates" ON "public"."inspections";
+415: DROP TRIGGER "inspections_links" ON "public"."inspections";
+417: DROP TRIGGER "inspections_updated" ON "public"."inspections";
+419: DROP TRIGGER "invoices_alerts" ON "public"."invoices";
+421: DROP TRIGGER "invoices_cost_del" ON "public"."invoices";
+423: DROP TRIGGER "invoices_cost_ins" ON "public"."invoices";
+425: DROP TRIGGER "invoices_cost_upd" ON "public"."invoices";
+427: DROP TRIGGER "invoices_finite_dates" ON "public"."invoices";
+429: DROP TRIGGER "invoices_guard" ON "public"."invoices";
+431: DROP TRIGGER "invoices_links" ON "public"."invoices";
+433: DROP TRIGGER "invoices_send_contract" ON "public"."invoices";
+435: DROP TRIGGER "invoices_sync" ON "public"."invoices";
+437: DROP TRIGGER "invoices_updated" ON "public"."invoices";
+439: DROP TRIGGER "job_costing_0_company" ON "public"."job_costing";
+441: DROP TRIGGER "job_costing_delete_guard" ON "public"."job_costing";
+443: DROP TRIGGER "job_costing_links" ON "public"."job_costing";
+445: DROP TRIGGER "job_costing_updated" ON "public"."job_costing";
+447: DROP TRIGGER "maintenance_0_company" ON "public"."maintenance";
+449: DROP TRIGGER "maintenance_alerts" ON "public"."maintenance";
+451: DROP TRIGGER "maintenance_finite_dates" ON "public"."maintenance";
+453: DROP TRIGGER "maintenance_updated" ON "public"."maintenance";
+455: DROP TRIGGER "payables_0_company" ON "public"."payables";
+457: DROP TRIGGER "payables_alerts" ON "public"."payables";
+459: DROP TRIGGER "payables_cost_del" ON "public"."payables";
+461: DROP TRIGGER "payables_cost_ins" ON "public"."payables";
+463: DROP TRIGGER "payables_cost_upd" ON "public"."payables";
+465: DROP TRIGGER "payables_finite_dates" ON "public"."payables";
+467: DROP TRIGGER "payables_links" ON "public"."payables";
+469: DROP TRIGGER "payables_updated" ON "public"."payables";
+471: DROP TRIGGER "projects_0_company" ON "public"."projects";
+473: DROP TRIGGER "projects_alerts" ON "public"."projects";
+475: DROP TRIGGER "projects_contract" ON "public"."projects";
+477: DROP TRIGGER "projects_cost_ins" ON "public"."projects";
+479: DROP TRIGGER "projects_cost_upd" ON "public"."projects";
+481: DROP TRIGGER "projects_finite_dates" ON "public"."projects";
+483: DROP TRIGGER "projects_links" ON "public"."projects";
+485: DROP TRIGGER "projects_updated" ON "public"."projects";
+487: DROP TRIGGER "proposals_0_company" ON "public"."proposals";
+489: DROP TRIGGER "proposals_alerts" ON "public"."proposals";
+491: DROP TRIGGER "proposals_finite_dates" ON "public"."proposals";
+493: DROP TRIGGER "proposals_guard" ON "public"."proposals";
+495: DROP TRIGGER "proposals_links" ON "public"."proposals";
+497: DROP TRIGGER "proposals_updated" ON "public"."proposals";
+499: DROP TRIGGER "purchase_orders_0_company" ON "public"."purchase_orders";
+501: DROP TRIGGER "purchase_orders_alerts" ON "public"."purchase_orders";
+503: DROP TRIGGER "purchase_orders_cost_del" ON "public"."purchase_orders";
+505: DROP TRIGGER "purchase_orders_cost_ins" ON "public"."purchase_orders";
+507: DROP TRIGGER "purchase_orders_cost_upd" ON "public"."purchase_orders";
+509: DROP TRIGGER "purchase_orders_finite_dates" ON "public"."purchase_orders";
+511: DROP TRIGGER "purchase_orders_links" ON "public"."purchase_orders";
+513: DROP TRIGGER "purchase_orders_updated" ON "public"."purchase_orders";
+515: DROP TRIGGER "receivables_0_company" ON "public"."receivables";
+517: DROP TRIGGER "receivables_alerts" ON "public"."receivables";
+519: DROP TRIGGER "receivables_finite_dates" ON "public"."receivables";
+521: DROP TRIGGER "receivables_guard" ON "public"."receivables";
+523: DROP TRIGGER "receivables_links" ON "public"."receivables";
+525: DROP TRIGGER "receivables_updated" ON "public"."receivables";
+527: DROP TRIGGER "rfis_0_company" ON "public"."rfis";
+529: DROP TRIGGER "rfis_alerts" ON "public"."rfis";
+531: DROP TRIGGER "rfis_finite_dates" ON "public"."rfis";
+533: DROP TRIGGER "rfis_links" ON "public"."rfis";
+535: DROP TRIGGER "rfis_updated" ON "public"."rfis";
+537: DROP TRIGGER "rfp_0_company" ON "public"."rfp";
+539: DROP TRIGGER "rfp_alerts" ON "public"."rfp";
+541: DROP TRIGGER "rfp_finite_dates" ON "public"."rfp";
+543: DROP TRIGGER "rfp_updated" ON "public"."rfp";
+545: DROP TRIGGER "rfq_0_company" ON "public"."rfq";
+547: DROP TRIGGER "rfq_alerts" ON "public"."rfq";
+549: DROP TRIGGER "rfq_finite_dates" ON "public"."rfq";
+551: DROP TRIGGER "rfq_updated" ON "public"."rfq";
+553: DROP TRIGGER "site_vault_0_company" ON "public"."site_vault";
+555: DROP TRIGGER "submittals_0_company" ON "public"."submittals";
+557: DROP TRIGGER "submittals_alerts" ON "public"."submittals";
+559: DROP TRIGGER "submittals_finite_dates" ON "public"."submittals";
+561: DROP TRIGGER "submittals_links" ON "public"."submittals";
+563: DROP TRIGGER "submittals_updated" ON "public"."submittals";
+565: DROP TRIGGER "tasks_0_company" ON "public"."tasks";
+567: DROP TRIGGER "tasks_alerts" ON "public"."tasks";
+569: DROP TRIGGER "tasks_finite_dates" ON "public"."tasks";
+571: DROP TRIGGER "tasks_links" ON "public"."tasks";
+573: DROP TRIGGER "tasks_updated" ON "public"."tasks";
+575: DROP TRIGGER "timecards_alerts" ON "public"."timecards";
+577: DROP TRIGGER "timecards_cost_del" ON "public"."timecards";
+579: DROP TRIGGER "timecards_cost_ins" ON "public"."timecards";
+581: DROP TRIGGER "timecards_cost_upd" ON "public"."timecards";
+583: DROP TRIGGER "timecards_finite_dates" ON "public"."timecards";
+585: DROP TRIGGER "timecards_guard" ON "public"."timecards";
+587: DROP TRIGGER "timecards_links" ON "public"."timecards";
+589: DROP TRIGGER "vendors_0_company" ON "public"."vendors";
+591: DROP TRIGGER "vendors_alerts" ON "public"."vendors";
+593: DROP TRIGGER "vendors_finite_dates" ON "public"."vendors";
+595: DROP TRIGGER "vendors_updated" ON "public"."vendors";
+597: DROP TRIGGER "warranty_0_company" ON "public"."warranty";
+599: DROP TRIGGER "warranty_alerts" ON "public"."warranty";
+601: DROP TRIGGER "warranty_finite_dates" ON "public"."warranty";
+603: DROP TRIGGER "warranty_updated" ON "public"."warranty";
+737: ALTER TABLE "public"."ai_usage"
+740: ALTER TABLE "public"."assemblies"
+743: ALTER TABLE "public"."assemblies"
+746: ALTER TABLE "public"."assemblies"
+749: ALTER TABLE "public"."assembly_lines"
+752: ALTER TABLE "public"."assembly_lines"
+755: ALTER TABLE "public"."automation_events"
+758: ALTER TABLE "public"."cable_testing"
+761: ALTER TABLE "public"."cable_testing"
+764: ALTER TABLE "public"."cable_testing"
+767: ALTER TABLE "public"."change_orders"
+770: ALTER TABLE "public"."change_orders"
+773: ALTER TABLE "public"."change_orders"
+776: ALTER TABLE "public"."change_orders"
+779: ALTER TABLE "public"."commissioning"
+782: ALTER TABLE "public"."commissioning"
+785: ALTER TABLE "public"."commissioning"
+788: ALTER TABLE "public"."companies"
+791: ALTER TABLE "public"."companies"
+794: ALTER TABLE "public"."companies"
+797: ALTER TABLE "public"."companies"
+800: ALTER TABLE "public"."companies"
+803: ALTER TABLE "public"."companies"
+806: ALTER TABLE "public"."companies"
+809: ALTER TABLE "public"."companies"
+812: ALTER TABLE "public"."companies"
+815: ALTER TABLE "public"."companies"
+818: ALTER TABLE "public"."companies"
+821: ALTER TABLE "public"."companies"
+824: ALTER TABLE "public"."companies"
+827: ALTER TABLE "public"."company_counters"
+830: ALTER TABLE "public"."company_users"
+833: ALTER TABLE "public"."company_users"
+836: ALTER TABLE "public"."company_users"
+839: ALTER TABLE "public"."crew_schedule"
+842: ALTER TABLE "public"."crew_schedule"
+845: ALTER TABLE "public"."crew_schedule"
+848: ALTER TABLE "public"."crm"
+851: ALTER TABLE "public"."crm"
+854: ALTER TABLE "public"."daily_logs"
+857: ALTER TABLE "public"."daily_logs"
+860: ALTER TABLE "public"."daily_logs"
+863: ALTER TABLE "public"."daily_logs"
+866: ALTER TABLE "public"."daily_logs"
+869: ALTER TABLE "public"."defect_liability"
+872: ALTER TABLE "public"."defect_liability"
+875: ALTER TABLE "public"."digest_sends"
+878: ALTER TABLE "public"."digest_sends"
+881: ALTER TABLE "public"."documents"
+884: ALTER TABLE "public"."documents"
+887: ALTER TABLE "public"."documents"
+890: ALTER TABLE "public"."drawings"
+893: ALTER TABLE "public"."drawings"
+896: ALTER TABLE "public"."drawings"
+899: ALTER TABLE "public"."employees"
+902: ALTER TABLE "public"."employees"
+905: ALTER TABLE "public"."equipment"
+908: ALTER TABLE "public"."equipment"
+911: ALTER TABLE "public"."equipment_rentals"
+914: ALTER TABLE "public"."equipment_rentals"
+917: ALTER TABLE "public"."equipment_rentals"
+920: ALTER TABLE "public"."estimate_items"
+923: ALTER TABLE "public"."estimate_items"
+926: ALTER TABLE "public"."estimate_items"
+929: ALTER TABLE "public"."estimate_items"
+932: ALTER TABLE "public"."estimate_items"
+935: ALTER TABLE "public"."estimate_items"
+938: ALTER TABLE "public"."estimates"
+941: ALTER TABLE "public"."estimates"
+944: ALTER TABLE "public"."estimates"
+947: ALTER TABLE "public"."estimates"
+950: ALTER TABLE "public"."estimates"
+953: ALTER TABLE "public"."field_logs"
+956: ALTER TABLE "public"."field_logs"
+959: ALTER TABLE "public"."field_logs"
+962: ALTER TABLE "public"."fleet"
+965: ALTER TABLE "public"."fleet"
+968: ALTER TABLE "public"."hiring"
+971: ALTER TABLE "public"."hiring"
+974: ALTER TABLE "public"."inspections"
+977: ALTER TABLE "public"."inspections"
+980: ALTER TABLE "public"."inspections"
+983: ALTER TABLE "public"."invitations"
+986: ALTER TABLE "public"."invitations"
+989: ALTER TABLE "public"."invoices"
+992: ALTER TABLE "public"."invoices"
+995: ALTER TABLE "public"."invoices"
+998: ALTER TABLE "public"."invoices"
+1001: ALTER TABLE "public"."job_cost_entries"
+1004: ALTER TABLE "public"."job_cost_entries"
+1007: ALTER TABLE "public"."job_cost_entries"
+1010: ALTER TABLE "public"."job_costing"
+1013: ALTER TABLE "public"."job_costing"
+1016: ALTER TABLE "public"."job_costing"
+1019: ALTER TABLE "public"."job_costing"
+1022: ALTER TABLE "public"."leads"
+1025: ALTER TABLE "public"."leads"
+1028: ALTER TABLE "public"."leads"
+1031: ALTER TABLE "public"."leads"
+1034: ALTER TABLE "public"."leads"
+1037: ALTER TABLE "public"."leads"
+1040: ALTER TABLE "public"."loto_permits"
+1043: ALTER TABLE "public"."loto_permits"
+1046: ALTER TABLE "public"."loto_permits"
+1049: ALTER TABLE "public"."maintenance"
+1052: ALTER TABLE "public"."maintenance"
+1055: ALTER TABLE "public"."non_conformance"
+1058: ALTER TABLE "public"."non_conformance"
+1061: ALTER TABLE "public"."non_conformance"
+1064: ALTER TABLE "public"."payables"
+1067: ALTER TABLE "public"."payables"
+1070: ALTER TABLE "public"."payables"
+1073: ALTER TABLE "public"."payables"
+1076: ALTER TABLE "public"."progress_billing"
+1079: ALTER TABLE "public"."progress_billing"
+1082: ALTER TABLE "public"."progress_billing"
+1085: ALTER TABLE "public"."progress_billing"
+1088: ALTER TABLE "public"."projects"
+1091: ALTER TABLE "public"."projects"
+1094: ALTER TABLE "public"."projects"
+1097: ALTER TABLE "public"."projects"
+1100: ALTER TABLE "public"."projects"
+1103: ALTER TABLE "public"."projects"
+1106: ALTER TABLE "public"."proposals"
+1109: ALTER TABLE "public"."proposals"
+1112: ALTER TABLE "public"."proposals"
+1115: ALTER TABLE "public"."proposals"
+1118: ALTER TABLE "public"."proposals"
+1121: ALTER TABLE "public"."punch_list"
+1124: ALTER TABLE "public"."punch_list"
+1127: ALTER TABLE "public"."punch_list"
+1130: ALTER TABLE "public"."purchase_orders"
+1133: ALTER TABLE "public"."purchase_orders"
+1136: ALTER TABLE "public"."purchase_orders"
+1139: ALTER TABLE "public"."quality_control"
+1142: ALTER TABLE "public"."quality_control"
+1145: ALTER TABLE "public"."quality_control"
+1148: ALTER TABLE "public"."receivables"
+1151: ALTER TABLE "public"."receivables"
+1154: ALTER TABLE "public"."receivables"
+1157: ALTER TABLE "public"."receivables"
+1160: ALTER TABLE "public"."rfis"
+1163: ALTER TABLE "public"."rfis"
+1166: ALTER TABLE "public"."rfis"
+1169: ALTER TABLE "public"."rfp"
+1172: ALTER TABLE "public"."rfp"
+1175: ALTER TABLE "public"."rfq"
+1178: ALTER TABLE "public"."rfq"
+1181: ALTER TABLE "public"."safety_inspections"
+1184: ALTER TABLE "public"."safety_inspections"
+1187: ALTER TABLE "public"."safety_inspections"
+1190: ALTER TABLE "public"."safety_logs"
+1193: ALTER TABLE "public"."safety_logs"
+1196: ALTER TABLE "public"."safety_logs"
+1199: ALTER TABLE "public"."sub_compliance"
+1202: ALTER TABLE "public"."sub_compliance"
+1205: ALTER TABLE "public"."submittals"
+1208: ALTER TABLE "public"."submittals"
+1211: ALTER TABLE "public"."submittals"
+1214: ALTER TABLE "public"."tailgate_logs"
+1217: ALTER TABLE "public"."tailgate_logs"
+1220: ALTER TABLE "public"."tailgate_logs"
+1223: ALTER TABLE "public"."tasks"
+1226: ALTER TABLE "public"."tasks"
+1229: ALTER TABLE "public"."tasks"
+1232: ALTER TABLE "public"."timecards"
+1235: ALTER TABLE "public"."timecards"
+1238: ALTER TABLE "public"."timecards"
+1241: ALTER TABLE "public"."timecards"
+1244: ALTER TABLE "public"."timecards"
+1247: ALTER TABLE "public"."tool_crib"
+1250: ALTER TABLE "public"."tool_crib"
+1253: ALTER TABLE "public"."trial_emails"
+1256: ALTER TABLE "public"."vendors"
+1259: ALTER TABLE "public"."vendors"
+1262: ALTER TABLE "public"."warehouse_inventory"
+1265: ALTER TABLE "public"."warehouse_inventory"
+1268: ALTER TABLE "public"."warranty"
+1271: ALTER TABLE "public"."warranty"
+1274: DROP FUNCTION "public"."accept_invitation"(text, text);
+1276: DROP FUNCTION "public"."alert_bucket"(integer, integer[], boolean);
+1278: DROP FUNCTION "public"."alert_local_date"(timestamp WITH time zone, text);
+1280: DROP FUNCTION "public"."alert_message"(text, text, integer);
+1282: DROP FUNCTION "public"."apply_alert_rule"(text, uuid, date, uuid, boolean);
+1284: DROP FUNCTION "public"."automation_flip"(uuid, date, text, text, text);
+1286: DROP FUNCTION "public"."automation_housekeeping"(date);
+1288: DROP FUNCTION "public"."automation_status_flips"(uuid, date);
+1290: DROP FUNCTION "public"."change_order_money"(uuid[]);
+1292: DROP FUNCTION "public"."claim_digest_send"(uuid, uuid, date);
+1294: DROP FUNCTION "public"."company_is_active"(uuid);
+1296: DROP FUNCTION "public"."company_rates"();
+1298: DROP FUNCTION "public"."company_time_zone"(text);
+1300: DROP FUNCTION "public"."consume_ai_message"();
+1302: DROP FUNCTION "public"."create_draw_from_project"(uuid);
+1304: DROP FUNCTION "public"."create_invoice_from_draw"(uuid);
+1306: DROP FUNCTION "public"."create_invoice_from_project"(uuid);
+1308: DROP FUNCTION "public"."create_project_from_proposal"(uuid);
+1310: DROP FUNCTION "public"."create_proposal_from_estimate"(uuid);
+1312: DROP FUNCTION "public"."decide_timecards"(uuid[], text, text);
+1314: DROP FUNCTION "public"."estimate_defaults"();
+1316: DROP FUNCTION "public"."estimate_is_with_client"(uuid);
+1318: DROP FUNCTION "public"."estimate_items_changed"();
+1320: DROP FUNCTION "public"."estimate_lock_hint"(uuid, text);
+1322: DROP FUNCTION "public"."estimate_totals"(uuid, numeric, numeric, numeric);
+1324: DROP FUNCTION "public"."export_timecards"(date, date, boolean);
+1326: DROP FUNCTION "public"."guard_daily_log"();
+1328: DROP FUNCTION "public"."guard_employee_pay"();
+1330: DROP FUNCTION "public"."guard_estimate_total"();
+1332: DROP FUNCTION "public"."guard_invoice"();
+1334: DROP FUNCTION "public"."guard_invoice_send"();
+1336: DROP FUNCTION "public"."guard_job_costing_delete"();
+1338: DROP FUNCTION "public"."guard_project_contract"();
+1340: DROP FUNCTION "public"."guard_proposal"();
+1342: DROP FUNCTION "public"."guard_receivable"();
+1344: DROP FUNCTION "public"."guard_timecard"();
+1346: DROP FUNCTION "public"."invoice_tax"(jsonb, numeric);
+1348: DROP FUNCTION "public"."is_finite_number"(numeric);
+1350: DROP FUNCTION "public"."job_cost_rollup"(uuid);
+1352: DROP FUNCTION "public"."job_cost_status"(numeric, numeric, text);
+1354: DROP FUNCTION "public"."job_cost_touch_payable"();
+1356: DROP FUNCTION "public"."job_cost_touch_project"();
+1358: DROP FUNCTION "public"."job_photo_log_open"(text);
+1360: DROP FUNCTION "public"."next_company_number"(uuid, text, bigint);
+1362: DROP FUNCTION "public"."pending_invitations"();
+1364: DROP FUNCTION "public"."portal_notice"(text);
+1366: DROP FUNCTION "public"."price_invoice_lines"(uuid, uuid, uuid, jsonb);
+1368: DROP FUNCTION "public"."project_accepted_tax"(uuid, uuid);
+1370: DROP FUNCTION "public"."project_balance"(uuid);
+1372: DROP FUNCTION "public"."project_money"(uuid[]);
+1374: DROP FUNCTION "public"."recalc_job_cost"(uuid);
+1376: DROP FUNCTION "public"."recalc_job_costs"(uuid[]);
+1378: DROP FUNCTION "public"."receivable_age_status"(date);
+1380: DROP FUNCTION "public"."reconcile_job_costs"(uuid);
+1382: DROP FUNCTION "public"."release_digest_send"(uuid, uuid, date);
+1384: DROP FUNCTION "public"."remove_member"(uuid);
+1386: DROP FUNCTION "public"."reopen_safety_record"(text, uuid, text, text);
+1388: DROP FUNCTION "public"."revised_end_date"(date, numeric);
+1390: DROP FUNCTION "public"."role_rank"(text);
+1392: DROP FUNCTION "public"."run_company_automation"(uuid, date);
+1394: DROP FUNCTION "public"."safety_clean_text"(text);
+1396: DROP FUNCTION "public"."safety_photo_open"(text);
+1398: DROP FUNCTION "public"."safety_record_locked"(text, jsonb);
+1400: DROP FUNCTION "public"."safety_record_rules"(text);
+1402: DROP FUNCTION "public"."safety_slot_index"(jsonb, text);
+1404: DROP FUNCTION "public"."save_assembly"(uuid, text, text, jsonb);
+1406: DROP FUNCTION "public"."save_estimate_items"(uuid, jsonb, numeric);
+1408: DROP FUNCTION "public"."save_invoice"(uuid, jsonb, jsonb);
+1410: DROP FUNCTION "public"."seed_job_budget_from_estimate"(uuid);
+1412: DROP FUNCTION "public"."set_job_budget"(uuid, numeric, numeric, numeric, numeric);
+1414: DROP FUNCTION "public"."set_job_closed"(uuid, boolean);
+1416: DROP FUNCTION "public"."set_member_role"(uuid, text);
+1418: DROP FUNCTION "public"."sign_safety_record"(text, uuid, text, text, text);
+1420: DROP FUNCTION "public"."sync_estimate_proposals"();
+1422: DROP FUNCTION "public"."sync_invoice"();
+1424: DROP FUNCTION "public"."timecard_is_own"(uuid, uuid, uuid, uuid, text);
+1426: DROP FUNCTION "public"."timecard_login_email"(uuid, uuid);
+1428: DROP FUNCTION "public"."timecard_pay"(uuid[]);
+1430: DROP FUNCTION "public"."timecard_rate"(uuid, uuid, uuid, text);
+1432: DROP FUNCTION "public"."timecard_workers"();
+1434: DROP FUNCTION "public"."trim_blank"(text);
+1436: ALTER TABLE "public"."assemblies"
+1439: ALTER TABLE "public"."estimate_items"
+1442: ALTER TABLE "public"."estimates"
+1445: ALTER TABLE "public"."job_costing"
+1448: ALTER TABLE "public"."assemblies"
+1449: DROP COLUMN "created_by";
+1451: ALTER TABLE "public"."assemblies"
+1452: DROP COLUMN "updated_at";
+1454: ALTER TABLE "public"."commissioning"
+1455: DROP COLUMN "created_by";
+1457: ALTER TABLE "public"."commissioning"
+1458: DROP COLUMN "equipment_tag";
+1460: ALTER TABLE "public"."commissioning"
+1461: DROP COLUMN "project_id";
+1463: ALTER TABLE "public"."commissioning"
+1464: DROP COLUMN "system_type";
+1466: ALTER TABLE "public"."commissioning"
+1467: DROP COLUMN "updated_at";
+1469: ALTER TABLE "public"."companies"
+1470: DROP COLUMN "default_holdback_pct";
+1472: ALTER TABLE "public"."companies"
+1473: DROP COLUMN "tax_number";
+1475: ALTER TABLE "public"."company_users"
+1476: DROP COLUMN "email";
+1478: ALTER TABLE "public"."company_users"
+1479: DROP COLUMN "full_name";
+1481: ALTER TABLE "public"."crm"
+1482: DROP COLUMN "created_by";
+1484: ALTER TABLE "public"."crm"
+1485: DROP COLUMN "project_site";
+1487: ALTER TABLE "public"."daily_logs"
+1488: DROP COLUMN "created_by";
+1490: ALTER TABLE "public"."daily_logs"
+1491: DROP COLUMN "crew_count";
+1493: ALTER TABLE "public"."daily_logs"
+1494: DROP COLUMN "crew_lead";
+1496: ALTER TABLE "public"."daily_logs"
+1497: DROP COLUMN "delays";
+1499: ALTER TABLE "public"."daily_logs"
+1500: DROP COLUMN "hours";
+1502: ALTER TABLE "public"."daily_logs"
+1503: DROP COLUMN "log_date";
+1505: ALTER TABLE "public"."daily_logs"
+1506: DROP COLUMN "photos";
+1508: ALTER TABLE "public"."daily_logs"
+1509: DROP COLUMN "project_id";
+1511: ALTER TABLE "public"."daily_logs"
+1512: DROP COLUMN "safety_notes";
+1514: ALTER TABLE "public"."daily_logs"
+1515: DROP COLUMN "signature";
+1517: ALTER TABLE "public"."daily_logs"
+1518: DROP COLUMN "signed_at";
+1520: ALTER TABLE "public"."daily_logs"
+1521: DROP COLUMN "signed_by";
+1523: ALTER TABLE "public"."daily_logs"
+1524: DROP COLUMN "updated_at";
+1526: ALTER TABLE "public"."daily_logs"
+1527: DROP COLUMN "weather";
+1529: ALTER TABLE "public"."daily_logs"
+1530: DROP COLUMN "work_done";
+1532: ALTER TABLE "public"."documents"
+1533: DROP COLUMN "category";
+1535: ALTER TABLE "public"."documents"
+1536: DROP COLUMN "created_by";
+1538: ALTER TABLE "public"."documents"
+1539: DROP COLUMN "project_id";
+1541: ALTER TABLE "public"."documents"
+1542: DROP COLUMN "updated_at";
+1544: ALTER TABLE "public"."documents"
+1545: DROP COLUMN "version";
+1547: ALTER TABLE "public"."drawings"
+1548: DROP COLUMN "created_by";
+1550: ALTER TABLE "public"."drawings"
+1551: DROP COLUMN "drawing_number";
+1553: ALTER TABLE "public"."drawings"
+1554: DROP COLUMN "issued_date";
+1556: ALTER TABLE "public"."drawings"
+1557: DROP COLUMN "project_id";
+1559: ALTER TABLE "public"."drawings"
+1560: DROP COLUMN "revision";
+1562: ALTER TABLE "public"."drawings"
+1563: DROP COLUMN "updated_at";
+1565: ALTER TABLE "public"."employees"
+1566: DROP COLUMN "created_by";
+1568: ALTER TABLE "public"."employees"
+1569: DROP COLUMN "email";
+1571: ALTER TABLE "public"."employees"
+1572: DROP COLUMN "hourly_cost";
+1574: ALTER TABLE "public"."employees"
+1575: DROP COLUMN "phone";
+1577: ALTER TABLE "public"."employees"
+1578: DROP COLUMN "ticket_expiry";
+1580: ALTER TABLE "public"."employees"
+1581: DROP COLUMN "trade";
+1583: ALTER TABLE "public"."employees"
+1584: DROP COLUMN "updated_at";
+1586: ALTER TABLE "public"."equipment"
+1587: DROP COLUMN "asset_tag";
+1589: ALTER TABLE "public"."equipment"
+1590: DROP COLUMN "created_by";
+1592: ALTER TABLE "public"."equipment"
+1593: DROP COLUMN "location";
+1595: ALTER TABLE "public"."equipment"
+1596: DROP COLUMN "serial_number";
+1598: ALTER TABLE "public"."equipment"
+1599: DROP COLUMN "updated_at";
+1601: ALTER TABLE "public"."estimates"
+1602: DROP COLUMN "client_address";
+1604: ALTER TABLE "public"."estimates"
+1605: DROP COLUMN "created_by";
+1607: ALTER TABLE "public"."estimates"
+1608: DROP COLUMN "labour_rate";
+1610: ALTER TABLE "public"."estimates"
+1611: DROP COLUMN "markup_percentage";
+1613: ALTER TABLE "public"."estimates"
+1614: DROP COLUMN "notes";
+1616: ALTER TABLE "public"."estimates"
+1617: DROP COLUMN "project_id";
+1619: ALTER TABLE "public"."estimates"
+1620: DROP COLUMN "tax_percentage";
+1622: ALTER TABLE "public"."estimates"
+1623: DROP COLUMN "total_amount";
+1625: ALTER TABLE "public"."estimates"
+1626: DROP COLUMN "updated_at";
+1628: ALTER TABLE "public"."fleet"
+1629: DROP COLUMN "created_by";
+1631: ALTER TABLE "public"."fleet"
+1632: DROP COLUMN "mileage";
+1634: ALTER TABLE "public"."fleet"
+1635: DROP COLUMN "next_service_date";
+1637: ALTER TABLE "public"."fleet"
+1638: DROP COLUMN "next_service_km";
+1640: ALTER TABLE "public"."fleet"
+1641: DROP COLUMN "plate";
+1643: ALTER TABLE "public"."fleet"
+1644: DROP COLUMN "unit_number";
+1646: ALTER TABLE "public"."fleet"
+1647: DROP COLUMN "updated_at";
+1649: ALTER TABLE "public"."hiring"
+1650: DROP COLUMN "created_by";
+1652: ALTER TABLE "public"."hiring"
+1653: DROP COLUMN "email";
+1655: ALTER TABLE "public"."hiring"
+1656: DROP COLUMN "phone";
+1658: ALTER TABLE "public"."hiring"
+1659: DROP COLUMN "position";
+1661: ALTER TABLE "public"."hiring"
+1662: DROP COLUMN "updated_at";
+1664: ALTER TABLE "public"."inspections"
+1665: DROP COLUMN "created_by";
+1667: ALTER TABLE "public"."inspections"
+1668: DROP COLUMN "inspection_date";
+1670: ALTER TABLE "public"."inspections"
+1671: DROP COLUMN "inspector";
+1673: ALTER TABLE "public"."inspections"
+1674: DROP COLUMN "permit_number";
+1676: ALTER TABLE "public"."inspections"
+1677: DROP COLUMN "project_id";
+1679: ALTER TABLE "public"."inspections"
+1680: DROP COLUMN "updated_at";
+1682: ALTER TABLE "public"."invoices"
+1683: DROP COLUMN "amount";
+1685: ALTER TABLE "public"."invoices"
+1686: DROP COLUMN "client_id";
+1688: ALTER TABLE "public"."invoices"
+1689: DROP COLUMN "created_by";
+1691: ALTER TABLE "public"."invoices"
+1692: DROP COLUMN "gst";
+1694: ALTER TABLE "public"."invoices"
+1695: DROP COLUMN "holdback_amount";
+1697: ALTER TABLE "public"."invoices"
+1698: DROP COLUMN "holdback_release_date";
+1700: ALTER TABLE "public"."invoices"
+1701: DROP COLUMN "project_id";
+1703: ALTER TABLE "public"."invoices"
+1704: DROP COLUMN "updated_at";
+1706: ALTER TABLE "public"."job_costing"
+1707: DROP COLUMN "actual_cost";
+1709: ALTER TABLE "public"."job_costing"
+1710: DROP COLUMN "actual_labour_hours";
+1712: ALTER TABLE "public"."job_costing"
+1713: DROP COLUMN "billed_amount";
+1715: ALTER TABLE "public"."job_costing"
+1716: DROP COLUMN "budget_labour_hours";
+1718: ALTER TABLE "public"."job_costing"
+1719: DROP COLUMN "budget";
+1721: ALTER TABLE "public"."job_costing"
+1722: DROP COLUMN "co_cost";
+1724: ALTER TABLE "public"."job_costing"
+1725: DROP COLUMN "co_labour_hours";
+1727: ALTER TABLE "public"."job_costing"
+1728: DROP COLUMN "co_revenue";
+1730: ALTER TABLE "public"."job_costing"
+1731: DROP COLUMN "committed";
+1733: ALTER TABLE "public"."job_costing"
+1734: DROP COLUMN "cost_used_pct";
+1736: ALTER TABLE "public"."job_costing"
+1737: DROP COLUMN "created_at";
+1739: ALTER TABLE "public"."job_costing"
+1740: DROP COLUMN "created_by";
+1742: ALTER TABLE "public"."job_costing"
+1743: DROP COLUMN "margin_pct";
+1745: ALTER TABLE "public"."job_costing"
+1746: DROP COLUMN "margin";
+1748: ALTER TABLE "public"."job_costing"
+1749: DROP COLUMN "notes";
+1751: ALTER TABLE "public"."job_costing"
+1752: DROP COLUMN "paid_amount";
+1754: ALTER TABLE "public"."job_costing"
+1755: DROP COLUMN "rolled_up_at";
+1757: ALTER TABLE "public"."job_costing"
+1758: DROP COLUMN "status";
+1760: ALTER TABLE "public"."job_costing"
+1761: DROP COLUMN "title";
+1763: ALTER TABLE "public"."job_costing"
+1764: DROP COLUMN "updated_at";
+1766: ALTER TABLE "public"."maintenance"
+1767: DROP COLUMN "asset";
+1769: ALTER TABLE "public"."maintenance"
+1770: DROP COLUMN "cost";
+1772: ALTER TABLE "public"."maintenance"
+1773: DROP COLUMN "created_by";
+1775: ALTER TABLE "public"."maintenance"
+1776: DROP COLUMN "due_date";
+1778: ALTER TABLE "public"."maintenance"
+1779: DROP COLUMN "updated_at";
+1781: ALTER TABLE "public"."payables"
+1782: DROP COLUMN "amount";
+1784: ALTER TABLE "public"."payables"
+1785: DROP COLUMN "created_by";
+1787: ALTER TABLE "public"."payables"
+1788: DROP COLUMN "due_date";
+1790: ALTER TABLE "public"."payables"
+1791: DROP COLUMN "project_id";
+1793: ALTER TABLE "public"."payables"
+1794: DROP COLUMN "purchase_order_id";
+1796: ALTER TABLE "public"."payables"
+1797: DROP COLUMN "updated_at";
+1799: ALTER TABLE "public"."payables"
+1800: DROP COLUMN "vendor";
+1802: ALTER TABLE "public"."projects"
+1803: DROP COLUMN "approved_changes";
+1805: ALTER TABLE "public"."projects"
+1806: DROP COLUMN "approved_days";
+1808: ALTER TABLE "public"."projects"
+1809: DROP COLUMN "client_id";
+1811: ALTER TABLE "public"."projects"
+1812: DROP COLUMN "created_by";
+1814: ALTER TABLE "public"."projects"
+1815: DROP COLUMN "estimate_id";
+1817: ALTER TABLE "public"."projects"
+1818: DROP COLUMN "revised_contract";
+1820: ALTER TABLE "public"."projects"
+1821: DROP COLUMN "revised_end_date";
+1823: ALTER TABLE "public"."projects"
+1824: DROP COLUMN "site";
+1826: ALTER TABLE "public"."projects"
+1827: DROP COLUMN "updated_at";
+1829: ALTER TABLE "public"."proposals"
+1830: DROP COLUMN "created_by";
+1832: ALTER TABLE "public"."proposals"
+1833: DROP COLUMN "estimate_id";
+1835: ALTER TABLE "public"."proposals"
+1836: DROP COLUMN "notes";
+1838: ALTER TABLE "public"."proposals"
+1839: DROP COLUMN "scope_of_work";
+1841: ALTER TABLE "public"."proposals"
+1842: DROP COLUMN "total_amount";
+1844: ALTER TABLE "public"."proposals"
+1845: DROP COLUMN "updated_at";
+1847: ALTER TABLE "public"."purchase_orders"
+1848: DROP COLUMN "amount";
+1850: ALTER TABLE "public"."purchase_orders"
+1851: DROP COLUMN "created_by";
+1853: ALTER TABLE "public"."purchase_orders"
+1854: DROP COLUMN "project_name";
+1856: ALTER TABLE "public"."purchase_orders"
+1857: DROP COLUMN "required_date";
+1859: ALTER TABLE "public"."purchase_orders"
+1860: DROP COLUMN "title";
+1862: ALTER TABLE "public"."purchase_orders"
+1863: DROP COLUMN "updated_at";
+1865: ALTER TABLE "public"."purchase_orders"
+1866: DROP COLUMN "vendor";
+1868: ALTER TABLE "public"."receivables"
+1869: DROP COLUMN "amount";
+1871: ALTER TABLE "public"."receivables"
+1872: DROP COLUMN "client_name";
+1874: ALTER TABLE "public"."receivables"
+1875: DROP COLUMN "created_by";
+1877: ALTER TABLE "public"."receivables"
+1878: DROP COLUMN "due_date";
+1880: ALTER TABLE "public"."receivables"
+1881: DROP COLUMN "invoice_id";
+1883: ALTER TABLE "public"."receivables"
+1884: DROP COLUMN "project_id";
+1886: ALTER TABLE "public"."receivables"
+1887: DROP COLUMN "updated_at";
+1889: ALTER TABLE "public"."rfis"
+1890: DROP COLUMN "assignee";
+1892: ALTER TABLE "public"."rfis"
+1893: DROP COLUMN "created_by";
+1895: ALTER TABLE "public"."rfis"
+1896: DROP COLUMN "due_date";
+1898: ALTER TABLE "public"."rfis"
+1899: DROP COLUMN "project_id";
+1901: ALTER TABLE "public"."rfis"
+1902: DROP COLUMN "rfi_number";
+1904: ALTER TABLE "public"."rfis"
+1905: DROP COLUMN "updated_at";
+1907: ALTER TABLE "public"."rfp"
+1908: DROP COLUMN "closing_date";
+1910: ALTER TABLE "public"."rfp"
+1911: DROP COLUMN "created_by";
+1913: ALTER TABLE "public"."rfp"
+1914: DROP COLUMN "estimated_value";
+1916: ALTER TABLE "public"."rfp"
+1917: DROP COLUMN "owner_name";
+1919: ALTER TABLE "public"."rfp"
+1920: DROP COLUMN "updated_at";
+1922: ALTER TABLE "public"."rfq"
+1923: DROP COLUMN "created_by";
+1925: ALTER TABLE "public"."rfq"
+1926: DROP COLUMN "deadline";
+1928: ALTER TABLE "public"."rfq"
+1929: DROP COLUMN "quoted_amount";
+1931: ALTER TABLE "public"."rfq"
+1932: DROP COLUMN "updated_at";
+1934: ALTER TABLE "public"."rfq"
+1935: DROP COLUMN "vendor";
+1937: ALTER TABLE "public"."submittals"
+1938: DROP COLUMN "created_by";
+1940: ALTER TABLE "public"."submittals"
+1941: DROP COLUMN "project_id";
+1943: ALTER TABLE "public"."submittals"
+1944: DROP COLUMN "spec_section";
+1946: ALTER TABLE "public"."submittals"
+1947: DROP COLUMN "submittal_number";
+1949: ALTER TABLE "public"."submittals"
+1950: DROP COLUMN "updated_at";
+1952: ALTER TABLE "public"."tasks"
+1953: DROP COLUMN "assigned_to";
+1955: ALTER TABLE "public"."tasks"
+1956: DROP COLUMN "created_by";
+1958: ALTER TABLE "public"."tasks"
+1959: DROP COLUMN "project_id";
+1961: ALTER TABLE "public"."tasks"
+1962: DROP COLUMN "updated_at";
+1964: ALTER TABLE "public"."timecards"
+1965: DROP COLUMN "approved_by_name";
+1967: ALTER TABLE "public"."timecards"
+1968: DROP COLUMN "created_by";
+1970: ALTER TABLE "public"."timecards"
+1971: DROP COLUMN "exported_at";
+1973: ALTER TABLE "public"."timecards"
+1974: DROP COLUMN "labour_cost";
+1976: ALTER TABLE "public"."timecards"
+1977: DROP COLUMN "reject_reason";
+1979: ALTER TABLE "public"."timecards"
+1980: DROP COLUMN "updated_at";
+1982: ALTER TABLE "public"."vendors"
+1983: DROP COLUMN "contact_person";
+1985: ALTER TABLE "public"."vendors"
+1986: DROP COLUMN "created_by";
+1988: ALTER TABLE "public"."vendors"
+1989: DROP COLUMN "insurance_expiry";
+1991: ALTER TABLE "public"."vendors"
+1992: DROP COLUMN "trade_category";
+1994: ALTER TABLE "public"."vendors"
+1995: DROP COLUMN "updated_at";
+1997: ALTER TABLE "public"."vendors"
+1998: DROP COLUMN "wcb_clearance_expiry";
+2000: ALTER TABLE "public"."warranty"
+2001: DROP COLUMN "created_by";
+2003: ALTER TABLE "public"."warranty"
+2004: DROP COLUMN "equipment_tag";
+2006: ALTER TABLE "public"."warranty"
+2007: DROP COLUMN "expiry_date";
+2009: ALTER TABLE "public"."warranty"
+2010: DROP COLUMN "updated_at";
+2012: DROP TABLE "public"."ai_usage";
+2014: DROP TABLE "public"."assembly_lines";
+2016: DROP TABLE "public"."automation_events";
+2018: DROP TABLE "public"."automation_runs";
+2020: DROP TABLE "public"."cable_testing";
+2022: DROP TABLE "public"."change_orders";
+2024: DROP FUNCTION "public"."guard_change_order"();
+2026: DROP FUNCTION "public"."rollup_change_order"();
+2028: DROP TABLE "public"."company_counters";
+2030: DROP TABLE "public"."crew_schedule";
+2032: DROP TABLE "public"."defect_liability";
+2034: DROP TABLE "public"."digest_sends";
+2036: DROP TABLE "public"."email_unsubscribes";
+2038: DROP TABLE "public"."equipment_rentals";
+2040: DROP TABLE "public"."field_logs";
+2042: DROP TABLE "public"."invitations";
+2044: DROP TABLE "public"."job_cost_entries";
+2046: DROP FUNCTION "public"."guard_job_cost_entry"();
+2048: DROP FUNCTION "public"."job_cost_touch"();
+2050: DROP TABLE "public"."loto_permits";
+2052: DROP TABLE "public"."non_conformance";
+2054: DROP TABLE "public"."progress_billing";
+2056: DROP FUNCTION "public"."guard_progress_billing"();
+2058: DROP TABLE "public"."punch_list";
+2060: DROP TABLE "public"."quality_control";
+2062: DROP TABLE "public"."safety_inspections";
+2064: DROP TABLE "public"."safety_logs";
+2066: DROP TABLE "public"."sub_compliance";
+2068: DROP TABLE "public"."tailgate_logs";
+2070: DROP FUNCTION "public"."guard_record_links"();
+2072: DROP FUNCTION "public"."guard_safety_record"();
+2074: DROP FUNCTION "public"."safety_clear_deleted_creator"();
+2076: DROP TABLE "public"."tool_crib";
+2078: DROP TABLE "public"."trial_emails";
+2080: DROP TABLE "public"."warehouse_inventory";
+2082: DROP FUNCTION "public"."alerts_on_record_change"();
+2084: DROP FUNCTION "public"."pin_company_id"();
+2086: DROP FUNCTION "public"."refuse_infinite_dates"();
+2088: DROP FUNCTION "public"."warehouse_stock_status"();
+2090: ALTER TABLE "public"."estimates"
+2093: CREATE TABLE "public"."ai_generate_proposal" (
+2104: ALTER TABLE "public"."ai_generate_proposal"
+2107: CREATE TABLE "public"."assembly_items" (
+2123: ALTER TABLE "public"."assembly_items"
+2126: CREATE TABLE "public"."asset-tracking" (
+2137: ALTER TABLE "public"."asset-tracking"
+2140: CREATE TABLE "public"."cable-testing" (
+2151: ALTER TABLE "public"."cable-testing"
+2154: CREATE TABLE "public"."change-orders" (
+2183: ALTER TABLE "public"."change-orders"
+2186: CREATE TABLE "public"."crew-schedule" (
+2197: ALTER TABLE "public"."crew-schedule"
+2200: CREATE TABLE "public"."customers" (
+2212: ALTER TABLE "public"."customers"
+2215: CREATE TABLE "public"."daily-logs" (
+2239: ALTER TABLE "public"."daily-logs"
+2242: CREATE TABLE "public"."defect-liability" (
+2253: ALTER TABLE "public"."defect-liability"
+2256: CREATE TABLE "public"."doc_counters" (
+2263: ALTER TABLE "public"."doc_counters"
+2266: CREATE TABLE "public"."equipment-rentals" (
+2277: ALTER TABLE "public"."equipment-rentals"
+2280: CREATE TABLE "public"."estimate_headers" (
+2303: ALTER TABLE "public"."estimate_headers"
+2306: CREATE TABLE "public"."estimate_lines" (
+2327: ALTER TABLE "public"."estimate_lines"
+2330: CREATE TABLE "public"."estimate_template_lines" (
+2349: ALTER TABLE "public"."estimate_template_lines"
+2352: CREATE TABLE "public"."estimate_templates" (
+2367: ALTER TABLE "public"."estimate_templates"
+2370: CREATE TABLE "public"."field-logs" (
+2381: ALTER TABLE "public"."field-logs"
+2384: CREATE TABLE "public"."inventory" (
+2395: ALTER TABLE "public"."inventory"
+2398: CREATE TABLE "public"."job-costing" (
+2414: ALTER TABLE "public"."job-costing"
+2417: CREATE TABLE "public"."labour_rates" (
+2425: ALTER TABLE "public"."labour_rates"
+2428: CREATE TABLE "public"."loto-permits" (
+2444: ALTER TABLE "public"."loto-permits"
+2447: CREATE TABLE "public"."material_catalog" (
+2462: ALTER TABLE "public"."material_catalog"
+2465: CREATE TABLE "public"."non-conformance" (
+2476: ALTER TABLE "public"."non-conformance"
+2479: CREATE TABLE "public"."organizations" (
+2486: ALTER TABLE "public"."organizations"
+2489: CREATE TABLE "public"."progress-billing" (
+2500: ALTER TABLE "public"."progress-billing"
+2503: CREATE TABLE "public"."project_change_orders" (
+2522: ALTER TABLE "public"."project_change_orders"
+2525: CREATE TABLE "public"."project_expenses" (
+2540: ALTER TABLE "public"."project_expenses"
+2543: CREATE TABLE "public"."proposal_headers" (
+2573: ALTER TABLE "public"."proposal_headers"
+2576: CREATE TABLE "public"."proposal_lines" (
+2596: ALTER TABLE "public"."proposal_lines"
+2599: CREATE TABLE "public"."proposal_signatures" (
+2614: ALTER TABLE "public"."proposal_signatures"
+2617: CREATE TABLE "public"."punch-list" (
+2634: ALTER TABLE "public"."punch-list"
+2637: CREATE TABLE "public"."purchase-orders" (
+2648: ALTER TABLE "public"."purchase-orders"
+2651: CREATE TABLE "public"."purchase_order_lines" (
+2663: ALTER TABLE "public"."purchase_order_lines"
+2666: CREATE TABLE "public"."purchasing" (
+2677: ALTER TABLE "public"."purchasing"
+2680: CREATE TABLE "public"."quality-control" (
+2691: ALTER TABLE "public"."quality-control"
+2694: CREATE TABLE "public"."rfi" (
+2705: ALTER TABLE "public"."rfi"
+2708: CREATE TABLE "public"."safety-logs" (
+2724: ALTER TABLE "public"."safety-logs"
+2727: CREATE TABLE "public"."site-vault" (
+2738: ALTER TABLE "public"."site-vault"
+2741: CREATE TABLE "public"."sub-compliance" (
+2758: ALTER TABLE "public"."sub-compliance"
+2761: CREATE TABLE "public"."sub_quotes" (
+2777: ALTER TABLE "public"."sub_quotes"
+2780: CREATE TABLE "public"."tailgate-logs" (
+2796: ALTER TABLE "public"."tailgate-logs"
+2799: CREATE TABLE "public"."takeoff_items" (
+2812: ALTER TABLE "public"."takeoff_items"
+2815: CREATE TABLE "public"."takeoff_sheets" (
+2828: ALTER TABLE "public"."takeoff_sheets"
+2831: CREATE TABLE "public"."tool-crib" (
+2842: ALTER TABLE "public"."tool-crib"
+2845: CREATE TABLE "public"."vehicles" (
+2856: ALTER TABLE "public"."vehicles"
+2859: CREATE TABLE "public"."warehouse-inventory" (
+2870: ALTER TABLE "public"."warehouse-inventory"
+2873: CREATE TABLE "public"."zz_data_api_probe" (
+2879: ALTER TABLE "public"."zz_data_api_probe"
+2882: ALTER TABLE "public"."assemblies"
+2883: ADD COLUMN "unit_label" text NOT NULL DEFAULT 'each'::text;
+2885: ALTER TABLE "public"."assemblies"
+2886: ADD COLUMN "notes" text;
+2888: ALTER TABLE "public"."assemblies"
+2889: ADD COLUMN "takeoff_divisor" numeric(12,4) NOT NULL DEFAULT 1;
+2891: ALTER TABLE "public"."commissioning"
+2892: ADD COLUMN "name" text;
+2894: ALTER TABLE "public"."commissioning"
+2895: ADD COLUMN "description" text;
+2897: ALTER TABLE "public"."companies"
+2898: ADD COLUMN "company_name" text;
+2900: ALTER TABLE "public"."companies"
+2901: ADD COLUMN "subscription_plan" text DEFAULT 'free'::text;
+2903: ALTER TABLE "public"."companies"
+2904: ADD COLUMN "active" boolean DEFAULT true;
+2906: ALTER TABLE "public"."companies"
+2907: ADD COLUMN "overtime_after_hours" numeric(4,2) NOT NULL DEFAULT 8;
+2909: ALTER TABLE "public"."companies"
+2910: ADD COLUMN "default_material_markup" numeric(6,2) NOT NULL DEFAULT 15;
+2912: ALTER TABLE "public"."companies"
+2913: ADD COLUMN "default_labour_markup" numeric(6,2) NOT NULL DEFAULT 25;
+2915: ALTER TABLE "public"."companies"
+2916: ADD COLUMN "target_margin_pct" numeric(5,2) NOT NULL DEFAULT 20;
+2918: ALTER TABLE "public"."companies"
+2919: ADD COLUMN "licence_no" text;
+2921: ALTER TABLE "public"."companies"
+2922: ADD COLUMN "approval_threshold" numeric(14,2) NOT NULL DEFAULT 0;
+2924: ALTER TABLE "public"."companies"
+2925: ADD COLUMN "approval_below_margin" boolean NOT NULL DEFAULT false;
+2927: ALTER TABLE "public"."companies"
+2928: ADD COLUMN "main_contact" text;
+2930: ALTER TABLE "public"."companies"
+2931: ADD COLUMN "sales_tax" numeric;
+2933: ALTER TABLE "public"."companies"
+2934: ADD COLUMN "labour_rate" numeric;
+2936: ALTER TABLE "public"."companies"
+2937: ADD COLUMN "proposal_terms" text;
+2939: ALTER TABLE "public"."company_users"
+2940: ADD COLUMN "id" uuid NOT NULL DEFAULT gen_random_uuid();
+2942: ALTER TABLE "public"."company_users"
+2943: ADD COLUMN "name" text;
+2945: ALTER TABLE "public"."company_users"
+2946: ADD COLUMN "title" text;
+2948: ALTER TABLE "public"."company_users"
+2949: ADD COLUMN "status" text DEFAULT 'Active'::text;
+2951: ALTER TABLE "public"."company_users"
+2952: ADD COLUMN "description" text;
+2954: ALTER TABLE "public"."company_users"
+2955: ADD COLUMN "notes" text;
+2957: ALTER TABLE "public"."company_users"
+2958: ADD COLUMN "labour_classification" text;
+2960: ALTER TABLE "public"."company_users"
+2961: ADD COLUMN "customer_id" uuid;
+2963: ALTER TABLE "public"."crm"
+2964: ADD COLUMN "name" text;
+2966: ALTER TABLE "public"."crm"
+2967: ADD COLUMN "description" text;
+2969: ALTER TABLE "public"."crm"
+2970: ADD COLUMN "clientName" text;
+2972: ALTER TABLE "public"."crm"
+2973: ADD COLUMN "contactPerson" text;
+2975: ALTER TABLE "public"."crm"
+2976: ADD COLUMN "projectSite" text;
+2978: ALTER TABLE "public"."daily_logs"
+2979: ADD COLUMN "name" text;
+2981: ALTER TABLE "public"."daily_logs"
+2982: ADD COLUMN "description" text;
+2984: ALTER TABLE "public"."documents"
+2985: ADD COLUMN "name" text;
+2987: ALTER TABLE "public"."documents"
+2988: ADD COLUMN "description" text;
+2990: ALTER TABLE "public"."drawings"
+2991: ADD COLUMN "name" text;
+2993: ALTER TABLE "public"."drawings"
+2994: ADD COLUMN "description" text;
+2996: ALTER TABLE "public"."employees"
+2997: ADD COLUMN "name" text;
+2999: ALTER TABLE "public"."employees"
+3000: ADD COLUMN "description" text;
+3002: ALTER TABLE "public"."equipment"
+3003: ADD COLUMN "name" text;
+3005: ALTER TABLE "public"."equipment"
+3006: ADD COLUMN "description" text;
+3008: ALTER TABLE "public"."estimate_items"
+3009: ADD COLUMN "created_at" timestamp WITH time zone NOT NULL DEFAULT now();
+3011: ALTER TABLE "public"."estimates"
+3012: ADD COLUMN "conduit_spec" text;
+3014: ALTER TABLE "public"."estimates"
+3015: ADD COLUMN "conduit_length" numeric;
+3017: ALTER TABLE "public"."estimates"
+3018: ADD COLUMN "wire_gauge" text;
+3020: ALTER TABLE "public"."estimates"
+3021: ADD COLUMN "wire_count" integer;
+3023: ALTER TABLE "public"."estimates"
+3024: ADD COLUMN "total_material_cost" numeric;
+3026: ALTER TABLE "public"."estimates"
+3027: ADD COLUMN "estimated_labor_hours" numeric;
+3029: ALTER TABLE "public"."estimates"
+3030: ADD COLUMN "job_number" text;
+3032: ALTER TABLE "public"."estimates"
+3033: ADD COLUMN "estimated_labor_cost" numeric;
+3035: ALTER TABLE "public"."estimates"
+3036: ADD COLUMN "total_bid" numeric;
+3038: ALTER TABLE "public"."estimates"
+3039: ADD COLUMN "risk_notes" text;
+3041: ALTER TABLE "public"."estimates"
+3042: ADD COLUMN "projectName" text;
+3044: ALTER TABLE "public"."estimates"
+3045: ADD COLUMN "clientName" text;
+3047: ALTER TABLE "public"."estimates"
+3048: ADD COLUMN "markupPercentage" numeric;
+3050: ALTER TABLE "public"."estimates"
+3051: ADD COLUMN "labourRate" numeric DEFAULT 0;
+3053: ALTER TABLE "public"."estimates"
+3054: ADD COLUMN "taxPercentage" numeric DEFAULT 5;
+3056: ALTER TABLE "public"."estimates"
+3057: ADD COLUMN "clientAddress" text;
+3059: ALTER TABLE "public"."fleet"
+3060: ADD COLUMN "name" text;
+3062: ALTER TABLE "public"."fleet"
+3063: ADD COLUMN "description" text;
+3065: ALTER TABLE "public"."hiring"
+3066: ADD COLUMN "name" text;
+3068: ALTER TABLE "public"."hiring"
+3069: ADD COLUMN "description" text;
+3071: ALTER TABLE "public"."inspections"
+3072: ADD COLUMN "name" text;
+3074: ALTER TABLE "public"."inspections"
+3075: ADD COLUMN "description" text;
+3077: ALTER TABLE "public"."invoices"
+3078: ADD COLUMN "name" text;
+3080: ALTER TABLE "public"."invoices"
+3081: ADD COLUMN "description" text;
+3083: ALTER TABLE "public"."invoices"
+3084: ADD COLUMN "project" text;
+3086: ALTER TABLE "public"."invoices"
+3087: ADD COLUMN "subtotal" numeric DEFAULT 0;
+3089: ALTER TABLE "public"."invoices"
+3090: ADD COLUMN "tax" numeric DEFAULT 0;
+3092: ALTER TABLE "public"."invoices"
+3093: ADD COLUMN "holdback" numeric DEFAULT 0;
+3095: ALTER TABLE "public"."job_costing"
+3096: ADD COLUMN "budget_hours" numeric DEFAULT 0;
+3098: ALTER TABLE "public"."job_costing"
+3099: ADD COLUMN "actual_hours" numeric DEFAULT 0;
+3101: ALTER TABLE "public"."maintenance"
+3102: ADD COLUMN "name" text;
+3104: ALTER TABLE "public"."maintenance"
+3105: ADD COLUMN "description" text;
+3107: ALTER TABLE "public"."payables"
+3108: ADD COLUMN "name" text;
+3110: ALTER TABLE "public"."payables"
+3111: ADD COLUMN "description" text;
+3113: ALTER TABLE "public"."projects"
+3114: ADD COLUMN "organization_id" uuid;
+3116: ALTER TABLE "public"."projects"
+3117: ADD COLUMN "name" character varying(255);
+3119: ALTER TABLE "public"."projects"
+3120: ADD COLUMN "description" text;
+3122: ALTER TABLE "public"."projects"
+3123: ADD COLUMN "customer_id" uuid;
+3125: ALTER TABLE "public"."projects"
+3126: ADD COLUMN "project_number" text;
+3128: ALTER TABLE "public"."projects"
+3129: ADD COLUMN "project_name" text;
+3131: ALTER TABLE "public"."proposals"
+3132: ADD COLUMN "project_name" character varying(255) NOT NULL;
+3134: ALTER TABLE "public"."proposals"
+3135: ADD COLUMN "amount" numeric(12,2) NOT NULL;
+3137: ALTER TABLE "public"."proposals"
+3138: ADD COLUMN "scope_details" text;
+3140: ALTER TABLE "public"."proposals"
+3141: ADD COLUMN "proposalTitle" text;
+3143: ALTER TABLE "public"."proposals"
+3144: ADD COLUMN "clientName" text;
+3146: ALTER TABLE "public"."proposals"
+3147: ADD COLUMN "totalAmount" numeric;
+3149: ALTER TABLE "public"."proposals"
+3150: ADD COLUMN "scopeOfWork" text;
+3152: ALTER TABLE "public"."proposals"
+3153: ADD COLUMN "clientSignature" text;
+3155: ALTER TABLE "public"."purchase_orders"
+3156: ADD COLUMN "po_number" text NOT NULL;
+3158: ALTER TABLE "public"."purchase_orders"
+3159: ADD COLUMN "supplier" text NOT NULL;
+3161: ALTER TABLE "public"."purchase_orders"
+3162: ADD COLUMN "received_at" timestamp WITH time zone;
+3164: ALTER TABLE "public"."receivables"
+3165: ADD COLUMN "name" text;
+3167: ALTER TABLE "public"."receivables"
+3168: ADD COLUMN "description" text;
+3170: ALTER TABLE "public"."rfis"
+3171: ADD COLUMN "name" text;
+3173: ALTER TABLE "public"."rfis"
+3174: ADD COLUMN "description" text;
+3176: ALTER TABLE "public"."rfp"
+3177: ADD COLUMN "name" text;
+3179: ALTER TABLE "public"."rfp"
+3180: ADD COLUMN "description" text;
+3182: ALTER TABLE "public"."rfq"
+3183: ADD COLUMN "name" text;
+3185: ALTER TABLE "public"."rfq"
+3186: ADD COLUMN "description" text;
+3188: ALTER TABLE "public"."stripe_events"
+3189: ADD COLUMN "data" jsonb DEFAULT '{}'::jsonb;
+3191: ALTER TABLE "public"."submittals"
+3192: ADD COLUMN "name" text;
+3194: ALTER TABLE "public"."submittals"
+3195: ADD COLUMN "description" text;
+3197: ALTER TABLE "public"."tasks"
+3198: ADD COLUMN "name" text;
+3200: ALTER TABLE "public"."tasks"
+3201: ADD COLUMN "description" text;
+3203: ALTER TABLE "public"."timecards"
+3204: ADD COLUMN "name" text;
+3206: ALTER TABLE "public"."timecards"
+3207: ADD COLUMN "description" text;
+3209: ALTER TABLE "public"."timecards"
+3210: ADD COLUMN "user_id" uuid;
+3212: ALTER TABLE "public"."timecards"
+3213: ADD COLUMN "clock_in" timestamp WITH time zone;
+3215: ALTER TABLE "public"."timecards"
+3216: ADD COLUMN "clock_out" timestamp WITH time zone;
+3218: ALTER TABLE "public"."timecards"
+3219: ADD COLUMN "total_cost" numeric(14,2) DEFAULT 0;
+3221: ALTER TABLE "public"."timecards"
+3222: ADD COLUMN "project" text;
+3224: ALTER TABLE "public"."timecards"
+3225: ADD COLUMN "task" text;
+3227: ALTER TABLE "public"."vendors"
+3228: ADD COLUMN "name" text;
+3230: ALTER TABLE "public"."vendors"
+3231: ADD COLUMN "description" text;
+3233: ALTER TABLE "public"."vendors"
+3234: ADD COLUMN "vendorName" text;
+3236: ALTER TABLE "public"."vendors"
+3237: ADD COLUMN "tradeCategory" text;
+3239: ALTER TABLE "public"."vendors"
+3240: ADD COLUMN "contactPerson" text;
+3242: ALTER TABLE "public"."vendors"
+3243: ADD COLUMN "wcbStatus" text;
+3245: ALTER TABLE "public"."vendors"
+3246: ADD COLUMN "insuranceExpiry" date;
+3248: ALTER TABLE "public"."warranty"
+3249: ADD COLUMN "name" text;
+3251: ALTER TABLE "public"."warranty"
+3252: ADD COLUMN "description" text;
+3254: ALTER TABLE "public"."assemblies"
+3257: ALTER TABLE "public"."assemblies"
+3260: ALTER TABLE "public"."commissioning"
+3263: ALTER TABLE "public"."commissioning"
+3266: ALTER TABLE "public"."commissioning"
+3269: ALTER TABLE "public"."companies"
+3272: ALTER TABLE "public"."companies"
+3275: ALTER TABLE "public"."companies"
+3278: ALTER TABLE "public"."companies"
+3281: ALTER TABLE "public"."companies"
+3284: ALTER TABLE "public"."companies"
+3287: ALTER TABLE "public"."companies"
+3290: ALTER TABLE "public"."companies"
+3293: ALTER TABLE "public"."companies"
+3296: ALTER TABLE "public"."companies"
+3299: ALTER TABLE "public"."companies"
+3302: ALTER TABLE "public"."companies"
+3305: ALTER TABLE "public"."companies"
+3308: ALTER TABLE "public"."companies"
+3311: ALTER TABLE "public"."companies"
+3314: ALTER TABLE "public"."companies"
+3317: ALTER TABLE "public"."companies"
+3320: ALTER TABLE "public"."companies"
+3323: ALTER TABLE "public"."companies"
+3326: ALTER TABLE "public"."company_users"
+3329: ALTER TABLE "public"."company_users"
+3332: ALTER TABLE "public"."company_users"
+3335: ALTER TABLE "public"."crm"
+3338: ALTER TABLE "public"."crm"
+3341: ALTER TABLE "public"."crm"
+3344: ALTER TABLE "public"."daily_logs"
+3347: ALTER TABLE "public"."daily_logs"
+3350: ALTER TABLE "public"."daily_logs"
+3353: ALTER TABLE "public"."documents"
+3356: ALTER TABLE "public"."documents"
+3359: ALTER TABLE "public"."documents"
+3362: ALTER TABLE "public"."drawings"
+3365: ALTER TABLE "public"."drawings"
+3368: ALTER TABLE "public"."drawings"
+3371: ALTER TABLE "public"."employees"
+3374: ALTER TABLE "public"."employees"
+3377: ALTER TABLE "public"."employees"
+3380: ALTER TABLE "public"."equipment"
+3383: ALTER TABLE "public"."equipment"
+3386: ALTER TABLE "public"."equipment"
+3389: ALTER TABLE "public"."estimate_items"
+3392: ALTER TABLE "public"."estimate_items"
+3395: ALTER TABLE "public"."estimate_items"
+3398: ALTER TABLE "public"."estimate_items"
+3401: ALTER TABLE "public"."estimate_items"
+3404: ALTER TABLE "public"."estimate_items"
+3407: ALTER TABLE "public"."estimate_items"
+3410: ALTER TABLE "public"."estimate_items"
+3413: ALTER TABLE "public"."estimate_items"
+3416: ALTER TABLE "public"."estimate_items"
+3419: ALTER TABLE "public"."estimate_items"
+3422: ALTER TABLE "public"."estimate_items"
+3425: ALTER TABLE "public"."estimate_items"
+3428: ALTER TABLE "public"."estimate_items"
+3431: ALTER TABLE "public"."estimate_items"
+3434: ALTER TABLE "public"."estimate_items"
+3437: ALTER TABLE "public"."estimate_items"
+3440: ALTER TABLE "public"."estimate_items"
+3443: ALTER TABLE "public"."estimates"
+3446: ALTER TABLE "public"."estimates"
+3449: ALTER TABLE "public"."estimates"
+3452: ALTER TABLE "public"."estimates"
+3455: ALTER TABLE "public"."fleet"
+3458: ALTER TABLE "public"."fleet"
+3461: ALTER TABLE "public"."fleet"
+3464: ALTER TABLE "public"."hiring"
+3467: ALTER TABLE "public"."hiring"
+3470: ALTER TABLE "public"."hiring"
+3473: ALTER TABLE "public"."inspections"
+3476: ALTER TABLE "public"."inspections"
+3479: ALTER TABLE "public"."inspections"
+3482: ALTER TABLE "public"."invoices"
+3485: ALTER TABLE "public"."invoices"
+3488: ALTER TABLE "public"."invoices"
+3491: ALTER TABLE "public"."invoices"
+3494: ALTER TABLE "public"."invoices"
+3497: ALTER TABLE "public"."invoices"
+3500: ALTER TABLE "public"."invoices"
+3503: ALTER TABLE "public"."invoices"
+3506: ALTER TABLE "public"."invoices"
+3509: ALTER TABLE "public"."invoices"
+3512: ALTER TABLE "public"."job_costing"
+3515: ALTER TABLE "public"."job_costing"
+3518: ALTER TABLE "public"."job_costing"
+3521: ALTER TABLE "public"."job_costing"
+3524: ALTER TABLE "public"."job_costing"
+3527: ALTER TABLE "public"."job_costing"
+3530: ALTER TABLE "public"."job_costing"
+3533: ALTER TABLE "public"."job_costing"
+3536: ALTER TABLE "public"."job_costing"
+3539: ALTER TABLE "public"."job_costing"
+3542: ALTER TABLE "public"."job_costing"
+3545: ALTER TABLE "public"."job_costing"
+3548: ALTER TABLE "public"."job_costing"
+3551: ALTER TABLE "public"."job_costing"
+3554: ALTER TABLE "public"."job_costing"
+3557: ALTER TABLE "public"."job_costing"
+3560: ALTER TABLE "public"."job_costing"
+3563: ALTER TABLE "public"."job_costing"
+3566: ALTER TABLE "public"."job_costing"
+3569: ALTER TABLE "public"."leads"
+3572: ALTER TABLE "public"."leads"
+3575: ALTER TABLE "public"."leads"
+3578: ALTER TABLE "public"."maintenance"
+3581: ALTER TABLE "public"."maintenance"
+3584: ALTER TABLE "public"."maintenance"
+3587: ALTER TABLE "public"."payables"
+3590: ALTER TABLE "public"."payables"
+3593: ALTER TABLE "public"."payables"
+3596: ALTER TABLE "public"."projects"
+3599: ALTER TABLE "public"."projects"
+3602: ALTER TABLE "public"."projects"
+3605: ALTER TABLE "public"."projects"
+3608: ALTER TABLE "public"."projects"
+3611: ALTER TABLE "public"."projects"
+3614: ALTER TABLE "public"."projects"
+3617: ALTER TABLE "public"."projects"
+3620: ALTER TABLE "public"."projects"
+3623: ALTER TABLE "public"."projects"
+3626: ALTER TABLE "public"."proposals"
+3629: ALTER TABLE "public"."proposals"
+3632: ALTER TABLE "public"."proposals"
+3635: ALTER TABLE "public"."proposals"
+3638: ALTER TABLE "public"."proposals"
+3641: ALTER TABLE "public"."proposals"
+3644: ALTER TABLE "public"."proposals"
+3647: ALTER TABLE "public"."proposals"
+3650: ALTER TABLE "public"."proposals"
+3653: ALTER TABLE "public"."purchase_orders"
+3656: ALTER TABLE "public"."receivables"
+3659: ALTER TABLE "public"."receivables"
+3662: ALTER TABLE "public"."receivables"
+3665: ALTER TABLE "public"."rfis"
+3668: ALTER TABLE "public"."rfis"
+3671: ALTER TABLE "public"."rfis"
+3674: ALTER TABLE "public"."rfp"
+3677: ALTER TABLE "public"."rfp"
+3680: ALTER TABLE "public"."rfp"
+3683: ALTER TABLE "public"."rfq"
+3686: ALTER TABLE "public"."rfq"
+3689: ALTER TABLE "public"."rfq"
+3692: ALTER TABLE "public"."submittals"
+3695: ALTER TABLE "public"."submittals"
+3698: ALTER TABLE "public"."submittals"
+3701: ALTER TABLE "public"."tasks"
+3704: ALTER TABLE "public"."tasks"
+3707: ALTER TABLE "public"."tasks"
+3710: ALTER TABLE "public"."timecards"
+3713: ALTER TABLE "public"."timecards"
+3716: ALTER TABLE "public"."timecards"
+3719: ALTER TABLE "public"."timecards"
+3722: ALTER TABLE "public"."timecards"
+3725: ALTER TABLE "public"."timecards"
+3728: ALTER TABLE "public"."timecards"
+3731: ALTER TABLE "public"."timecards"
+3734: ALTER TABLE "public"."timecards"
+3737: ALTER TABLE "public"."timecards"
+3740: ALTER TABLE "public"."timecards"
+3743: ALTER TABLE "public"."timecards"
+3746: ALTER TABLE "public"."timecards"
+3749: ALTER TABLE "public"."vendors"
+3752: ALTER TABLE "public"."vendors"
+3755: ALTER TABLE "public"."vendors"
+3758: ALTER TABLE "public"."warranty"
+3761: ALTER TABLE "public"."warranty"
+3764: ALTER TABLE "public"."warranty"
+3767: ALTER TABLE "public"."commissioning"
+3770: ALTER TABLE "public"."companies"
+3773: ALTER TABLE "public"."companies"
+3776: ALTER TABLE "public"."companies"
+3779: ALTER TABLE "public"."company_users"
+3782: ALTER TABLE "public"."crm"
+3785: ALTER TABLE "public"."daily_logs"
+3788: ALTER TABLE "public"."documents"
+3791: ALTER TABLE "public"."drawings"
+3794: ALTER TABLE "public"."employees"
+3797: ALTER TABLE "public"."equipment"
+3800: ALTER TABLE "public"."estimates"
+3803: ALTER TABLE "public"."estimates"
+3806: ALTER TABLE "public"."fleet"
+3809: ALTER TABLE "public"."hiring"
+3812: ALTER TABLE "public"."inspections"
+3815: ALTER TABLE "public"."invoices"
+3818: ALTER TABLE "public"."invoices"
+3821: ALTER TABLE "public"."invoices"
+3824: ALTER TABLE "public"."invoices"
+3827: ALTER TABLE "public"."invoices"
+3830: ALTER TABLE "public"."job_costing"
+3833: ALTER TABLE "public"."job_costing"
+3836: ALTER TABLE "public"."job_costing"
+3839: ALTER TABLE "public"."job_costing"
+3842: ALTER TABLE "public"."job_costing"
+3845: ALTER TABLE "public"."job_costing"
+3848: ALTER TABLE "public"."maintenance"
+3851: ALTER TABLE "public"."payables"
+3854: ALTER TABLE "public"."projects"
+3857: ALTER TABLE "public"."projects"
+3860: ALTER TABLE "public"."projects"
+3863: ALTER TABLE "public"."projects"
+3866: ALTER TABLE "public"."proposals"
+3869: ALTER TABLE "public"."proposals"
+3872: ALTER TABLE "public"."proposals"
+3875: ALTER TABLE "public"."purchase_orders"
+3878: ALTER TABLE "public"."receivables"
+3881: ALTER TABLE "public"."rfis"
+3884: ALTER TABLE "public"."rfp"
+3887: ALTER TABLE "public"."rfq"
+3890: ALTER TABLE "public"."stripe_events"
+3893: ALTER TABLE "public"."submittals"
+3896: ALTER TABLE "public"."tasks"
+3899: ALTER TABLE "public"."timecards"
+3902: ALTER TABLE "public"."timecards"
+3905: ALTER TABLE "public"."timecards"
+3908: ALTER TABLE "public"."timecards"
+3911: ALTER TABLE "public"."timecards"
+3914: ALTER TABLE "public"."vendors"
+3917: ALTER TABLE "public"."warranty"
+3920: CREATE OR REPLACE FUNCTION public.add_assembly_to_estimate (
+3968: CREATE OR REPLACE FUNCTION public.add_manual_timecard (
+3989: CREATE OR REPLACE FUNCTION public.client_decide_proposal (
+4020: CREATE OR REPLACE FUNCTION public.client_select_options (
+4040: CREATE OR REPLACE FUNCTION public.clock_in (
+4059: CREATE OR REPLACE FUNCTION public.clock_out (
+4076: CREATE OR REPLACE FUNCTION public.company_billing_ids()
+4094: CREATE OR REPLACE FUNCTION public.company_has_access()
+4104: CREATE OR REPLACE FUNCTION public.create_change_order (
+4127: CREATE OR REPLACE FUNCTION public.create_company (
+4179: CREATE OR REPLACE FUNCTION public.create_estimate_for_customer (
+4200: CREATE OR REPLACE FUNCTION public.create_estimate_from_template (
+4223: CREATE OR REPLACE FUNCTION public.create_project_from_proposal (
+4250: CREATE OR REPLACE FUNCTION public.create_proposal_from_estimate (
+4286: CREATE OR REPLACE FUNCTION public.current_company_id()
+4304: CREATE OR REPLACE FUNCTION public.current_company_role()
+4318: CREATE OR REPLACE FUNCTION public.current_customer_id()
+4332: CREATE OR REPLACE FUNCTION public.dashboard_figures (
+4411: CREATE OR REPLACE FUNCTION public.decide_change_order (
+4432: CREATE OR REPLACE FUNCTION public.dismiss_alert (
+4449: CREATE OR REPLACE FUNCTION public.duplicate_estimate (
+4468: CREATE OR REPLACE FUNCTION public.estimate_line_calc()
+4491: CREATE OR REPLACE FUNCTION public.estimate_needs_approval (
+4510: CREATE OR REPLACE FUNCTION public.estimate_totals (
+4538: CREATE OR REPLACE FUNCTION public.generate_purchase_orders (
+4562: CREATE OR REPLACE FUNCTION public.has_company_role (
+4573: CREATE OR REPLACE FUNCTION public.list_my_alerts (
+4591: CREATE OR REPLACE FUNCTION public.mark_group_optional (
+4609: CREATE OR REPLACE FUNCTION public.my_alert_summary (
+4631: CREATE OR REPLACE FUNCTION public.next_number (
+4650: CREATE OR REPLACE FUNCTION public.portal_company()
+4665: CREATE OR REPLACE FUNCTION public.portal_company_name()
+4674: CREATE OR REPLACE FUNCTION public.portal_proposal_lines (
+4699: CREATE OR REPLACE FUNCTION public.protect_company_billing()
+4716: CREATE OR REPLACE FUNCTION public.recalc_job_costing (
+4737: CREATE OR REPLACE FUNCTION public.recalc_proposal (
+4757: CREATE OR REPLACE FUNCTION public.receive_purchase_order (
+4777: CREATE OR REPLACE FUNCTION public.record_outcome (
+4791: CREATE OR REPLACE FUNCTION public.reprice_estimate (
+4809: CREATE OR REPLACE FUNCTION public.request_estimate_approval (
+4822: CREATE OR REPLACE FUNCTION public.review_estimate_approval (
+4838: CREATE OR REPLACE FUNCTION public.review_timecard (
+4868: CREATE OR REPLACE FUNCTION public.save_estimate_as_template (
+4887: CREATE OR REPLACE FUNCTION public.seed_starter_library()
+4954: CREATE OR REPLACE FUNCTION public.select_sub_quote (
+4972: CREATE OR REPLACE FUNCTION public.set_labour_factor (
+4990: CREATE OR REPLACE FUNCTION public.set_proposal_status (
+5013: CREATE OR REPLACE FUNCTION public.snooze_alert (
+5030: CREATE OR REPLACE FUNCTION public.split_hours (
+5048: CREATE OR REPLACE FUNCTION public.submit_timecard (
+5062: CREATE OR REPLACE FUNCTION public.track_material_cost()
+5072: CREATE OR REPLACE FUNCTION public.trg_expense_rollup()
+5084: CREATE OR REPLACE FUNCTION public.user_company_id()
+5094: CREATE OR REPLACE FUNCTION public.user_rank()
+5110: CREATE OR REPLACE FUNCTION public.void_approval_on_edit()
+5122: ALTER TABLE "public"."assembly_items"
+5125: ALTER TABLE "public"."company_users"
+5129: ALTER TABLE "public"."company_users"
+5132: ALTER TABLE "public"."company_users"
+5135: ALTER TABLE "public"."estimate_headers"
+5138: ALTER TABLE "public"."estimate_lines"
+5141: ALTER TABLE "public"."estimate_template_lines"
+5144: ALTER TABLE "public"."job_costing"
+5147: ALTER TABLE "public"."assembly_items"
+5150: ALTER TABLE "public"."project_change_orders"
+5153: ALTER TABLE "public"."project_expenses"
+5156: ALTER TABLE "public"."projects"
+5159: ALTER TABLE "public"."projects"
+5162: ALTER TABLE "public"."proposal_headers"
+5165: ALTER TABLE "public"."proposal_headers"
+5168: ALTER TABLE "public"."projects"
+5171: ALTER TABLE "public"."proposal_lines"
+5174: ALTER TABLE "public"."proposal_signatures"
+5177: ALTER TABLE "public"."proposals"
+5180: ALTER TABLE "public"."purchase_order_lines"
+5183: ALTER TABLE "public"."purchase_orders"
+5186: ALTER TABLE "public"."purchase_orders"
+5189: ALTER TABLE "public"."purchase_orders"
+5192: ALTER TABLE "public"."sub_quotes"
+5195: ALTER TABLE "public"."takeoff_items"
+5198: ALTER TABLE "public"."takeoff_sheets"
+5201: ALTER TABLE "public"."takeoff_items"
+5204: ALTER TABLE "public"."timecards"
+5328: CREATE TRIGGER protect_company_billing
+5333: CREATE TRIGGER trg_estimate_line_calc
+5338: CREATE TRIGGER trg_void_approval
+5343: CREATE TRIGGER trg_material_cost
+5348: CREATE TRIGGER trg_expense_rollup
+5353: CREATE POLICY "alerts_select" ON "public"."alerts"
+5360: CREATE POLICY "v1_office" ON "public"."assemblies"
+5366: CREATE POLICY "company_delete" ON "public"."commissioning"
+5371: CREATE POLICY "company_insert" ON "public"."commissioning"
+5376: CREATE POLICY "company_select" ON "public"."commissioning"
+5381: CREATE POLICY "company_update" ON "public"."commissioning"
+5387: CREATE POLICY "v1_companies_read" ON "public"."companies"
+5392: CREATE POLICY "v1_companies_update" ON "public"."companies"
+5398: CREATE POLICY "v1_members_manage" ON "public"."company_users"
+5407: CREATE POLICY "v1_members_read" ON "public"."company_users"
+5412: CREATE POLICY "Allow authenticated inserts" ON "public"."crm"
+5417: CREATE POLICY "company_delete" ON "public"."crm"
+5422: CREATE POLICY "company_insert" ON "public"."crm"
+5427: CREATE POLICY "company_select" ON "public"."crm"
+5432: CREATE POLICY "company_update" ON "public"."crm"
+5438: CREATE POLICY "company_delete" ON "public"."daily_logs"
+5443: CREATE POLICY "company_insert" ON "public"."daily_logs"
+5448: CREATE POLICY "company_select" ON "public"."daily_logs"
+5453: CREATE POLICY "company_update" ON "public"."daily_logs"
+5459: CREATE POLICY "company_delete" ON "public"."documents"
+5464: CREATE POLICY "company_insert" ON "public"."documents"
+5469: CREATE POLICY "company_select" ON "public"."documents"
+5474: CREATE POLICY "company_update" ON "public"."documents"
+5480: CREATE POLICY "company_delete" ON "public"."drawings"
+5485: CREATE POLICY "company_insert" ON "public"."drawings"
+5490: CREATE POLICY "company_select" ON "public"."drawings"
+5495: CREATE POLICY "company_update" ON "public"."drawings"
+5501: CREATE POLICY "company_delete" ON "public"."employees"
+5506: CREATE POLICY "company_insert" ON "public"."employees"
+5511: CREATE POLICY "company_select" ON "public"."employees"
+5516: CREATE POLICY "company_update" ON "public"."employees"
+5522: CREATE POLICY "company_delete" ON "public"."equipment"
+5527: CREATE POLICY "company_insert" ON "public"."equipment"
+5532: CREATE POLICY "company_select" ON "public"."equipment"
+5537: CREATE POLICY "company_update" ON "public"."equipment"
+5543: CREATE POLICY "company_delete" ON "public"."estimate_items"
+5548: CREATE POLICY "company_insert" ON "public"."estimate_items"
+5553: CREATE POLICY "company_select" ON "public"."estimate_items"
+5558: CREATE POLICY "company_update" ON "public"."estimate_items"
+5564: CREATE POLICY "v1_office" ON "public"."estimate_lines"
+5570: CREATE POLICY "v1_office" ON "public"."estimate_template_lines"
+5576: CREATE POLICY "company_delete" ON "public"."estimates"
+5581: CREATE POLICY "company_insert" ON "public"."estimates"
+5586: CREATE POLICY "company_select" ON "public"."estimates"
+5591: CREATE POLICY "company_update" ON "public"."estimates"
+5597: CREATE POLICY "company_delete" ON "public"."fleet"
+5602: CREATE POLICY "company_insert" ON "public"."fleet"
+5607: CREATE POLICY "company_select" ON "public"."fleet"
+5612: CREATE POLICY "company_update" ON "public"."fleet"
+5618: CREATE POLICY "company_delete" ON "public"."hiring"
+5623: CREATE POLICY "company_insert" ON "public"."hiring"
+5628: CREATE POLICY "company_select" ON "public"."hiring"
+5633: CREATE POLICY "company_update" ON "public"."hiring"
+5639: CREATE POLICY "company_delete" ON "public"."inspections"
+5644: CREATE POLICY "company_insert" ON "public"."inspections"
+5649: CREATE POLICY "company_select" ON "public"."inspections"
+5654: CREATE POLICY "company_update" ON "public"."inspections"
+5660: CREATE POLICY "company_delete" ON "public"."invoices"
+5665: CREATE POLICY "company_insert" ON "public"."invoices"
+5670: CREATE POLICY "company_select" ON "public"."invoices"
+5675: CREATE POLICY "company_update" ON "public"."invoices"
+5681: CREATE POLICY "v1_office" ON "public"."job_costing"
+5687: CREATE POLICY "company_delete" ON "public"."maintenance"
+5692: CREATE POLICY "company_insert" ON "public"."maintenance"
+5697: CREATE POLICY "company_select" ON "public"."maintenance"
+5702: CREATE POLICY "company_update" ON "public"."maintenance"
+5708: CREATE POLICY "material_price_book_write" ON "public"."material_price_book"
+5714: CREATE POLICY "company_delete" ON "public"."payables"
+5719: CREATE POLICY "company_insert" ON "public"."payables"
+5724: CREATE POLICY "company_select" ON "public"."payables"
+5729: CREATE POLICY "company_update" ON "public"."payables"
+5735: CREATE POLICY "v1_client_projects" ON "public"."projects"
+5740: CREATE POLICY "v1_projects_read" ON "public"."projects"
+5746: CREATE POLICY "v1_projects_write" ON "public"."projects"
+5752: CREATE POLICY "v1_office" ON "public"."proposal_lines"
+5758: CREATE POLICY "v1_sig_read" ON "public"."proposal_signatures"
+5763: CREATE POLICY "company_delete" ON "public"."proposals"
+5768: CREATE POLICY "company_insert" ON "public"."proposals"
+5773: CREATE POLICY "company_select" ON "public"."proposals"
+5778: CREATE POLICY "company_update" ON "public"."proposals"
+5784: CREATE POLICY "v1_office" ON "public"."purchase_order_lines"
+5790: CREATE POLICY "v1_office" ON "public"."purchase_orders"
+5796: CREATE POLICY "company_delete" ON "public"."receivables"
+5801: CREATE POLICY "company_insert" ON "public"."receivables"
+5806: CREATE POLICY "company_select" ON "public"."receivables"
+5811: CREATE POLICY "company_update" ON "public"."receivables"
+5817: CREATE POLICY "company_delete" ON "public"."rfis"
+5822: CREATE POLICY "company_insert" ON "public"."rfis"
+5827: CREATE POLICY "company_select" ON "public"."rfis"
+5832: CREATE POLICY "company_update" ON "public"."rfis"
+5838: CREATE POLICY "company_delete" ON "public"."rfp"
+5843: CREATE POLICY "company_insert" ON "public"."rfp"
+5848: CREATE POLICY "company_select" ON "public"."rfp"
+5853: CREATE POLICY "company_update" ON "public"."rfp"
+5859: CREATE POLICY "company_delete" ON "public"."rfq"
+5864: CREATE POLICY "company_insert" ON "public"."rfq"
+5869: CREATE POLICY "company_select" ON "public"."rfq"
+5874: CREATE POLICY "company_update" ON "public"."rfq"
+5880: CREATE POLICY "company_delete" ON "public"."submittals"
+5885: CREATE POLICY "company_insert" ON "public"."submittals"
+5890: CREATE POLICY "company_select" ON "public"."submittals"
+5895: CREATE POLICY "company_update" ON "public"."submittals"
+5901: CREATE POLICY "company_delete" ON "public"."tasks"
+5906: CREATE POLICY "company_insert" ON "public"."tasks"
+5911: CREATE POLICY "company_select" ON "public"."tasks"
+5916: CREATE POLICY "company_update" ON "public"."tasks"
+5922: CREATE POLICY "Users can manage their own timecards" ON "public"."timecards"
+5928: CREATE POLICY "tc_delete" ON "public"."timecards"
+5935: CREATE POLICY "tc_insert" ON "public"."timecards"
+5943: CREATE POLICY "tc_update" ON "public"."timecards"
+5954: CREATE POLICY "v1_tc_read" ON "public"."timecards"
+5961: CREATE POLICY "company_delete" ON "public"."vendors"
+5966: CREATE POLICY "company_insert" ON "public"."vendors"
+5971: CREATE POLICY "company_select" ON "public"."vendors"
+5976: CREATE POLICY "company_update" ON "public"."vendors"
+5982: CREATE POLICY "company_delete" ON "public"."warranty"
+5987: CREATE POLICY "company_insert" ON "public"."warranty"
+5992: CREATE POLICY "company_select" ON "public"."warranty"
+5997: CREATE POLICY "company_update" ON "public"."warranty"
+6003: CREATE POLICY "diagnostic read" ON "public"."zz_data_api_probe"
+6008: CREATE POLICY "job_photos_delete" ON "storage"."objects"
+6013: CREATE POLICY "job_photos_insert" ON "storage"."objects"
+6018: CREATE POLICY "job_photos_select" ON "storage"."objects"
+6023: CREATE POLICY "takeoffs_company_rw" ON "storage"."objects"
+7042: ALTER TABLE "public"."ai_generate_proposal"
+7043: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7045: ALTER TABLE "public"."ai_generate_proposal"
+7050: CREATE POLICY "company_delete" ON "public"."ai_generate_proposal"
+7055: CREATE POLICY "company_insert" ON "public"."ai_generate_proposal"
+7060: CREATE POLICY "company_select" ON "public"."ai_generate_proposal"
+7065: CREATE POLICY "company_update" ON "public"."ai_generate_proposal"
+7071: ALTER TABLE "public"."assembly_items"
+7072: ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+7074: ALTER TABLE "public"."assembly_items"
+7077: CREATE POLICY "v1_office" ON "public"."assembly_items"
+7083: ALTER TABLE "public"."asset-tracking"
+7084: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7086: ALTER TABLE "public"."asset-tracking"
+7091: CREATE POLICY "company_delete" ON "public"."asset-tracking"
+7096: CREATE POLICY "company_insert" ON "public"."asset-tracking"
+7101: CREATE POLICY "company_select" ON "public"."asset-tracking"
+7106: CREATE POLICY "company_update" ON "public"."asset-tracking"
+7112: ALTER TABLE "public"."cable-testing"
+7113: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7115: ALTER TABLE "public"."cable-testing"
+7120: CREATE POLICY "company_delete" ON "public"."cable-testing"
+7125: CREATE POLICY "company_insert" ON "public"."cable-testing"
+7130: CREATE POLICY "company_select" ON "public"."cable-testing"
+7135: CREATE POLICY "company_update" ON "public"."cable-testing"
+7141: ALTER TABLE "public"."change-orders"
+7142: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7144: ALTER TABLE "public"."change-orders"
+7149: CREATE POLICY "company_delete" ON "public"."change-orders"
+7154: CREATE POLICY "company_insert" ON "public"."change-orders"
+7159: CREATE POLICY "company_select" ON "public"."change-orders"
+7164: CREATE POLICY "company_update" ON "public"."change-orders"
+7170: ALTER TABLE "public"."crew-schedule"
+7171: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7173: ALTER TABLE "public"."crew-schedule"
+7178: CREATE POLICY "company_delete" ON "public"."crew-schedule"
+7183: CREATE POLICY "company_insert" ON "public"."crew-schedule"
+7188: CREATE POLICY "company_select" ON "public"."crew-schedule"
+7193: CREATE POLICY "company_update" ON "public"."crew-schedule"
+7199: ALTER TABLE "public"."customers"
+7200: ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+7204: CREATE POLICY "v1_client_customer" ON "public"."customers"
+7209: CREATE POLICY "v1_office" ON "public"."customers"
+7215: ALTER TABLE "public"."daily-logs"
+7216: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7218: ALTER TABLE "public"."daily-logs"
+7223: CREATE POLICY "company_delete" ON "public"."daily-logs"
+7228: CREATE POLICY "company_insert" ON "public"."daily-logs"
+7233: CREATE POLICY "company_select" ON "public"."daily-logs"
+7238: CREATE POLICY "company_update" ON "public"."daily-logs"
+7244: ALTER TABLE "public"."defect-liability"
+7245: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7247: ALTER TABLE "public"."defect-liability"
+7252: CREATE POLICY "company_delete" ON "public"."defect-liability"
+7257: CREATE POLICY "company_insert" ON "public"."defect-liability"
+7262: CREATE POLICY "company_select" ON "public"."defect-liability"
+7267: CREATE POLICY "company_update" ON "public"."defect-liability"
+7273: ALTER TABLE "public"."equipment-rentals"
+7274: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7276: ALTER TABLE "public"."equipment-rentals"
+7281: CREATE POLICY "company_delete" ON "public"."equipment-rentals"
+7286: CREATE POLICY "company_insert" ON "public"."equipment-rentals"
+7291: CREATE POLICY "company_select" ON "public"."equipment-rentals"
+7296: CREATE POLICY "company_update" ON "public"."equipment-rentals"
+7302: ALTER TABLE "public"."estimate_headers"
+7303: ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+7305: CREATE POLICY "v1_office" ON "public"."estimate_headers"
+7311: ALTER TABLE "public"."estimate_templates"
+7312: ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+7314: ALTER TABLE "public"."estimate_templates"
+7317: CREATE POLICY "v1_office" ON "public"."estimate_templates"
+7323: ALTER TABLE "public"."field-logs"
+7324: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7326: ALTER TABLE "public"."field-logs"
+7331: CREATE POLICY "company_delete" ON "public"."field-logs"
+7336: CREATE POLICY "company_insert" ON "public"."field-logs"
+7341: CREATE POLICY "company_select" ON "public"."field-logs"
+7346: CREATE POLICY "company_update" ON "public"."field-logs"
+7352: ALTER TABLE "public"."inventory"
+7353: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7355: ALTER TABLE "public"."inventory"
+7360: CREATE POLICY "company_delete" ON "public"."inventory"
+7365: CREATE POLICY "company_insert" ON "public"."inventory"
+7370: CREATE POLICY "company_select" ON "public"."inventory"
+7375: CREATE POLICY "company_update" ON "public"."inventory"
+7381: ALTER TABLE "public"."job-costing"
+7382: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7384: ALTER TABLE "public"."job-costing"
+7389: CREATE POLICY "company_delete" ON "public"."job-costing"
+7394: CREATE POLICY "company_insert" ON "public"."job-costing"
+7399: CREATE POLICY "company_select" ON "public"."job-costing"
+7404: CREATE POLICY "company_update" ON "public"."job-costing"
+7410: ALTER TABLE "public"."labour_rates"
+7411: ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+7413: CREATE POLICY "v1_office" ON "public"."labour_rates"
+7419: ALTER TABLE "public"."loto-permits"
+7420: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7422: ALTER TABLE "public"."loto-permits"
+7427: CREATE POLICY "company_delete" ON "public"."loto-permits"
+7432: CREATE POLICY "company_insert" ON "public"."loto-permits"
+7437: CREATE POLICY "company_select" ON "public"."loto-permits"
+7442: CREATE POLICY "company_update" ON "public"."loto-permits"
+7448: ALTER TABLE "public"."material_catalog"
+7449: ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+7453: CREATE POLICY "v1_office" ON "public"."material_catalog"
+7459: ALTER TABLE "public"."non-conformance"
+7460: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7462: ALTER TABLE "public"."non-conformance"
+7467: CREATE POLICY "company_delete" ON "public"."non-conformance"
+7472: CREATE POLICY "company_insert" ON "public"."non-conformance"
+7477: CREATE POLICY "company_select" ON "public"."non-conformance"
+7482: CREATE POLICY "company_update" ON "public"."non-conformance"
+7488: ALTER TABLE "public"."progress-billing"
+7489: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7491: ALTER TABLE "public"."progress-billing"
+7496: CREATE POLICY "company_delete" ON "public"."progress-billing"
+7501: CREATE POLICY "company_insert" ON "public"."progress-billing"
+7506: CREATE POLICY "company_select" ON "public"."progress-billing"
+7511: CREATE POLICY "company_update" ON "public"."progress-billing"
+7517: ALTER TABLE "public"."project_change_orders"
+7518: ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+7520: ALTER TABLE "public"."project_change_orders"
+7523: ALTER TABLE "public"."project_change_orders"
+7526: CREATE POLICY "v1_office" ON "public"."project_change_orders"
+7532: ALTER TABLE "public"."project_expenses"
+7533: ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+7535: CREATE POLICY "v1_expenses_read" ON "public"."project_expenses"
+7540: CREATE POLICY "v1_expenses_write" ON "public"."project_expenses"
+7546: ALTER TABLE "public"."proposal_headers"
+7547: ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+7549: ALTER TABLE "public"."proposal_headers"
+7583: CREATE POLICY "v1_client_proposals" ON "public"."proposal_headers"
+7590: CREATE POLICY "v1_office" ON "public"."proposal_headers"
+7612: ALTER TABLE "public"."punch-list"
+7613: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7615: ALTER TABLE "public"."punch-list"
+7620: CREATE POLICY "company_delete" ON "public"."punch-list"
+7625: CREATE POLICY "company_insert" ON "public"."punch-list"
+7630: CREATE POLICY "company_select" ON "public"."punch-list"
+7635: CREATE POLICY "company_update" ON "public"."punch-list"
+7641: ALTER TABLE "public"."purchase-orders"
+7642: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7644: ALTER TABLE "public"."purchase-orders"
+7649: CREATE POLICY "company_delete" ON "public"."purchase-orders"
+7654: CREATE POLICY "company_insert" ON "public"."purchase-orders"
+7659: CREATE POLICY "company_select" ON "public"."purchase-orders"
+7664: CREATE POLICY "company_update" ON "public"."purchase-orders"
+7670: ALTER TABLE "public"."purchasing"
+7671: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7673: ALTER TABLE "public"."purchasing"
+7678: CREATE POLICY "company_delete" ON "public"."purchasing"
+7683: CREATE POLICY "company_insert" ON "public"."purchasing"
+7688: CREATE POLICY "company_select" ON "public"."purchasing"
+7693: CREATE POLICY "company_update" ON "public"."purchasing"
+7699: ALTER TABLE "public"."quality-control"
+7700: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7702: ALTER TABLE "public"."quality-control"
+7707: CREATE POLICY "company_delete" ON "public"."quality-control"
+7712: CREATE POLICY "company_insert" ON "public"."quality-control"
+7717: CREATE POLICY "company_select" ON "public"."quality-control"
+7722: CREATE POLICY "company_update" ON "public"."quality-control"
+7728: ALTER TABLE "public"."rfi"
+7729: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7731: ALTER TABLE "public"."rfi"
+7736: CREATE POLICY "company_delete" ON "public"."rfi"
+7741: CREATE POLICY "company_insert" ON "public"."rfi"
+7746: CREATE POLICY "company_select" ON "public"."rfi"
+7751: CREATE POLICY "company_update" ON "public"."rfi"
+7757: ALTER TABLE "public"."safety-logs"
+7758: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7760: ALTER TABLE "public"."safety-logs"
+7765: CREATE POLICY "company_delete" ON "public"."safety-logs"
+7770: CREATE POLICY "company_insert" ON "public"."safety-logs"
+7775: CREATE POLICY "company_select" ON "public"."safety-logs"
+7780: CREATE POLICY "company_update" ON "public"."safety-logs"
+7786: ALTER TABLE "public"."site-vault"
+7787: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7789: ALTER TABLE "public"."site-vault"
+7794: CREATE POLICY "company_delete" ON "public"."site-vault"
+7799: CREATE POLICY "company_insert" ON "public"."site-vault"
+7804: CREATE POLICY "company_select" ON "public"."site-vault"
+7809: CREATE POLICY "company_update" ON "public"."site-vault"
+7815: ALTER TABLE "public"."sub-compliance"
+7816: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7818: ALTER TABLE "public"."sub-compliance"
+7823: CREATE POLICY "company_delete" ON "public"."sub-compliance"
+7828: CREATE POLICY "company_insert" ON "public"."sub-compliance"
+7833: CREATE POLICY "company_select" ON "public"."sub-compliance"
+7838: CREATE POLICY "company_update" ON "public"."sub-compliance"
+7844: ALTER TABLE "public"."sub_quotes"
+7845: ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+7847: ALTER TABLE "public"."sub_quotes"
+7850: CREATE POLICY "v1_office" ON "public"."sub_quotes"
+7856: ALTER TABLE "public"."tailgate-logs"
+7857: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7859: ALTER TABLE "public"."tailgate-logs"
+7864: CREATE POLICY "company_delete" ON "public"."tailgate-logs"
+7869: CREATE POLICY "company_insert" ON "public"."tailgate-logs"
+7874: CREATE POLICY "company_select" ON "public"."tailgate-logs"
+7879: CREATE POLICY "company_update" ON "public"."tailgate-logs"
+7885: ALTER TABLE "public"."takeoff_items"
+7886: ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+7888: ALTER TABLE "public"."takeoff_items"
+7891: CREATE POLICY "v1_office" ON "public"."takeoff_items"
+7897: ALTER TABLE "public"."takeoff_sheets"
+7898: ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+7900: ALTER TABLE "public"."takeoff_sheets"
+7903: CREATE POLICY "v1_office" ON "public"."takeoff_sheets"
+7909: ALTER TABLE "public"."tool-crib"
+7910: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7912: ALTER TABLE "public"."tool-crib"
+7917: CREATE POLICY "company_delete" ON "public"."tool-crib"
+7922: CREATE POLICY "company_insert" ON "public"."tool-crib"
+7927: CREATE POLICY "company_select" ON "public"."tool-crib"
+7932: CREATE POLICY "company_update" ON "public"."tool-crib"
+7938: ALTER TABLE "public"."vehicles"
+7939: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7941: ALTER TABLE "public"."vehicles"
+7946: CREATE POLICY "company_delete" ON "public"."vehicles"
+7951: CREATE POLICY "company_insert" ON "public"."vehicles"
+7956: CREATE POLICY "company_select" ON "public"."vehicles"
+7961: CREATE POLICY "company_update" ON "public"."vehicles"
+7967: ALTER TABLE "public"."warehouse-inventory"
+7968: ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+7970: ALTER TABLE "public"."warehouse-inventory"
+7975: CREATE POLICY "company_delete" ON "public"."warehouse-inventory"
+7980: CREATE POLICY "company_insert" ON "public"."warehouse-inventory"
+7985: CREATE POLICY "company_select" ON "public"."warehouse-inventory"
+7990: CREATE POLICY "company_update" ON "public"."warehouse-inventory"
+7996: ALTER TABLE "public"."assemblies"
+7999: ALTER TABLE "public"."commissioning"
+8002: ALTER TABLE "public"."crm"
+8005: ALTER TABLE "public"."daily_logs"
+8008: ALTER TABLE "public"."documents"
+8011: ALTER TABLE "public"."drawings"
+8014: ALTER TABLE "public"."employees"
+8017: ALTER TABLE "public"."equipment"
+8020: ALTER TABLE "public"."estimate_items"
+8023: ALTER TABLE "public"."estimates"
+8026: ALTER TABLE "public"."fleet"
+8029: ALTER TABLE "public"."hiring"
+8032: ALTER TABLE "public"."inspections"
+8035: ALTER TABLE "public"."invoices"
+8038: ALTER TABLE "public"."maintenance"
+8041: ALTER TABLE "public"."payables"
+8044: ALTER TABLE "public"."projects"
+8047: ALTER TABLE "public"."proposals"
+8050: ALTER TABLE "public"."purchase_orders"
+8053: ALTER TABLE "public"."receivables"
+8056: ALTER TABLE "public"."rfis"
+8059: ALTER TABLE "public"."rfp"
+8062: ALTER TABLE "public"."rfq"
+8065: ALTER TABLE "public"."submittals"
+8068: ALTER TABLE "public"."tasks"
+8071: ALTER TABLE "public"."timecards"
+8074: ALTER TABLE "public"."vendors"
+8077: ALTER TABLE "public"."warranty"

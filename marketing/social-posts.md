@@ -34,7 +34,7 @@ Rules that apply to every post:
 Rule: write as `{owner_name}`. Fill the bracketed personal lines with something true, or delete the sentence.
 
 **Day 1: Launch**
-> This week TradeQuote PRO gets four things I wanted for years: a regional cost engine, about 20 trade calculators, an AI estimator and an AI assistant for Canadian code questions.
+> This week QuoteIron gets four things I wanted for years: a regional cost engine, about 20 trade calculators, an AI estimator and an AI assistant for Canadian code questions.
 >
 > The point is simple: price a job from real numbers, send a proposal the client e-signs from a link, then track what the job really cost.
 >
@@ -64,7 +64,7 @@ Asset: none (text only). Reply to each answer.
 Asset: A3. First comment: link. Note: check the technical statement against the CEC edition you use before posting; it is general practice, not a code quote.
 
 **Day 4: Client proposal**
-> A proposal is not a PDF you email and hope. In TradeQuote PRO the client gets a link, reads the line items at sell price, and accepts with an e-signature. No account, no app.
+> A proposal is not a PDF you email and hope. In QuoteIron the client gets a link, reads the line items at sell price, and accepts with an e-signature. No account, no app.
 >
 > You see when they open it and you follow up from the pipeline.
 >
@@ -75,7 +75,7 @@ Asset: A5.
 **Day 5: Owner story**
 > {Two or three true sentences: your trade or industry background and the moment that made you build this. If you have none you can state truthfully, write about what you saw in contractors' offices instead.}
 >
-> TradeQuote PRO is what I wish those shops had.
+> QuoteIron is what I wish those shops had.
 
 Asset: A11.
 
@@ -107,7 +107,7 @@ Asset: A14.
 **Day 9: Change orders**
 > The extra work you did and never billed is the most expensive line on your books.
 >
-> Change orders in TradeQuote PRO carry a client signature, so the approval exists before the work starts.
+> Change orders in QuoteIron carry a client signature, so the approval exists before the work starts.
 
 Asset: none or a screenshot of a change order with signature (demo data).
 
@@ -149,7 +149,7 @@ Asset: A9. Question drives comments.
 **Day 15: Job costing**
 > Bid versus actual is the only scorecard that matters.
 >
-> Job costing in TradeQuote PRO uses approved timecards, so the labour number is the labour you paid, not a guess.
+> Job costing in QuoteIron uses approved timecards, so the labour number is the labour you paid, not a guess.
 
 Asset: A6.
 
@@ -257,7 +257,7 @@ Asset: A1. Only state the number of spots left if it is true that day.
 > How do you send proposals? Email PDF, printed and signed, or an e-sign link? (I make estimating software, so I have a bias. I want honest answers.)
 
 **Group post 4 (reply template for a pain-point thread, when someone asks about estimating software):**
-> I make TradeQuote PRO, so take this with salt: {honest 2-sentence suggestion matching their question}. If it's not a fit for you, {honest alternative}. Happy to answer anything.
+> I make QuoteIron, so take this with salt: {honest 2-sentence suggestion matching their question}. If it's not a fit for you, {honest alternative}. Happy to answer anything.
 
 ## Part 3: Instagram, TikTok, YouTube Shorts (captions)
 
@@ -304,13 +304,13 @@ Subreddits: r/electricians, r/Construction, r/smallbusiness, r/Contractor.
 5. Don't ask for upvotes. Don't use alt accounts. Don't post identical text in multiple subs.
 6. Reddit's own rules require that you not manipulate votes and that you be transparent. Disclose every time.
 
-**Disclosure wording (first line of any post or comment that mentions TradeQuote PRO):**
+**Disclosure wording (first line of any post or comment that mentions QuoteIron):**
 
-> Disclosure: I'm the founder of TradeQuote PRO, which I'm mentioning here.
+> Disclosure: I'm the founder of QuoteIron, which I'm mentioning here.
 
 or in a reply:
 
-> I make an estimating tool (TradeQuote PRO), so I'm biased. Short answer: {useful answer}.
+> I make an estimating tool (QuoteIron), so I'm biased. Short answer: {useful answer}.
 
 **Ways to add value (post these without links):**
 
@@ -321,6 +321,6 @@ or in a reply:
 
 **Reply template when someone asks "what software do you use?":**
 
-> I make TradeQuote PRO (disclosure), so I'm biased. If your work is mostly service calls, look at {honest alternative}. If it's projects with change orders and holdback, you can try ours free for 14 days or the demo with no signup. Happy to answer questions here.
+> I make QuoteIron (disclosure), so I'm biased. If your work is mostly service calls, look at {honest alternative}. If it's projects with change orders and holdback, you can try ours free for 14 days or the demo with no signup. Happy to answer questions here.
 
 **Never:** say "I'm just a user", drop a link in a thread that did not ask for one, or argue with critics. Thank them and fix what they found.

@@ -4,11 +4,11 @@ Paste everything below the line into an AI coding tool (Claude Code, Cursor, Cop
 
 ---
 
-You are finishing **TradeQuote PRO**, a Next.js 14 + Supabase + Stripe SaaS for Canadian industrial and electrical contractors. Work through every task below, in order, without stopping to ask, until all are done or one is truly blocked.
+You are finishing **QuoteIron**, a Next.js 14 + Supabase + Stripe SaaS for Canadian industrial and electrical contractors. Work through every task below, in order, without stopping to ask, until all are done or one is truly blocked.
 
 ## Ground rules
 
-1. **Folder and branch:** `C:\Users\kylei\OneDrive\Desktop\tradequote-pro-saas\vigorous-einstein-749064`, branch `claude/trade-quote-pro-saas2-status-b309fa`. Never work in `C:\Users\kylei\tradequote-pro-saas` (an old branch with none of this work). Never apply branch `set-aside/outside-edits-2026-11-11`.
+1. **Folder and branch:** `C:\Users\kylei\OneDrive\Desktop\quoteiron-pro-saas\vigorous-einstein-749064`, branch `claude/trade-quote-pro-saas2-status-b309fa`. Never work in `C:\Users\kylei\quoteiron-pro-saas` (an old branch with none of this work). Never apply branch `set-aside/outside-edits-2026-11-11`.
 2. **Read first:** `STATUS.md`, then `README.md`, then `AGENTS.md`.
 3. **Prove the starting point:** `pwsh scripts/verify.ps1`. It must end with "All checks passed." If it doesn't, fixing that is task zero.
 4. **The loop, for every task:**

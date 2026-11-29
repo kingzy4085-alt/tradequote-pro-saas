@@ -21,7 +21,7 @@ All captions are 6 words or fewer: "Pick a job." (3), "Calculators size it." (3)
 
 **Full voice-over (67 words, read at a normal pace with pauses at cuts):**
 
-> Pricing a job shouldn't take all night. Pick the job. Size it with the trade calculators. Regional prices and labour rates apply, with markup and tax on top. Your client accepts and signs from a link, no account needed. Then track what the job costs and bill it with holdback. TradeQuote PRO, built for Canadian contractors. Try the demo. No signup. And the calculators are free, too.
+> Pricing a job shouldn't take all night. Pick the job. Size it with the trade calculators. Regional prices and labour rates apply, with markup and tax on top. Your client accepts and signs from a link, no account needed. Then track what the job costs and bill it with holdback. QuoteIron, built for Canadian contractors. Try the demo. No signup. And the calculators are free, too.
 
 If it reads long in the edit, cut the last sentence first, then "built for Canadian contractors".
 
@@ -64,7 +64,7 @@ For Reels, TikTok and Shorts. Crop to the centre of the screen or use the mobile
 
 ## Description text (YouTube and others)
 
-> Price jobs from regional costs and trade calculators, send proposals clients e-sign from a link, then track change orders, holdback invoices, timecards and job costs. Free calculators and a no-signup demo: {site_url}. 14-day free trial. TradeQuote PRO, for Canadian contractors.
+> Price jobs from regional costs and trade calculators, send proposals clients e-sign from a link, then track change orders, holdback invoices, timecards and job costs. Free calculators and a no-signup demo: {site_url}. 14-day free trial. QuoteIron, for Canadian contractors.
 >
 > Made with demo data. AI features draft for human review.
 

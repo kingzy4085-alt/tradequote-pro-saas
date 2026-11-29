@@ -1,4 +1,4 @@
-# TradeQuote PRO: market, competitors and positioning (Western Canada)
+# QuoteIron: market, competitors and positioning (Western Canada)
 
 Checked on **2026-11-07**. Every price below was read on that date from the link beside it. Prices change, so re-check before you quote one to a prospect.
 
@@ -29,9 +29,9 @@ US-dollar prices are converted at the Bank of Canada rate of **1.4113 CAD per US
 ### Positioning statement
 
 > **For** electrical and industrial contractors in Western Canada with about 5 to 60 people, who bid and run shutdowns, plant maintenance and commercial electrical jobs,
-> **TradeQuote PRO is** the one app that carries a job from estimate to final invoice, with the Canadian paperwork built in: LOTO permits, tailgate meetings, sub WCB clearance, lien holdback and GST/PST, billed flat in Canadian dollars.
+> **QuoteIron is** the one app that carries a job from estimate to final invoice, with the Canadian paperwork built in: LOTO permits, tailgate meetings, sub WCB clearance, lien holdback and GST/PST, billed flat in Canadian dollars.
 > **Unlike** Procore, which is built and priced for general contractors, or Jobber and ServiceTitan, which are built for service calls,
-> **TradeQuote PRO is** built around how an industrial electrical crew actually works and gets paid.
+> **QuoteIron is** built around how an industrial electrical crew actually works and gets paid.
 
 "Estimate to final invoice" and "holdback on invoices" are **Launching**. Until they ship, say:
 
@@ -140,7 +140,7 @@ Each card: who they are, price, where they're strong (be honest), where they fal
 - **Ask:**
   - "When a sub's WCB clearance lapses, how do you find out?"
   - "If a client disputes extra work from three months ago, how long does it take to find the signed daily log?"
-- **"We use Excel."** → "Keep Excel for what it's good at. Run one job in TradeQuote PRO, the estimate, daily logs and tailgates, and compare the paperwork at the end."
+- **"We use Excel."** → "Keep Excel for what it's good at. Run one job in QuoteIron, the estimate, daily logs and tailgates, and compare the paperwork at the end."
 
 ### 6.2 Jobber
 
@@ -293,7 +293,7 @@ Monthly billing where shown. USD × 1.4113.
 
 | | 5 users | 10 users | 20 users |
 |---|---|---|---|
-| **TradeQuote PRO** | $99 Field ($299 Crew) | $194 Field + 5 extra, or $299 Crew | $299 Crew |
+| **QuoteIron** | $99 Field ($299 Crew) | $194 Field + 5 extra, or $299 Crew | $299 Crew |
 | Jobber Grow (has job costing) | $422 | $563 | contact sales |
 | Jobber Connect (no job costing) | $281 | $422 | contact sales |
 | Housecall Pro | $267 (Essentials) | $563 (Max + 2) | $1,057 (Max + 12) |

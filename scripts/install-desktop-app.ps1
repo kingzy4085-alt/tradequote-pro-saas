@@ -1,10 +1,10 @@
-# Installs (or updates) TradeQuote PRO as a desktop app with its own local database.
+# Installs (or updates) QuoteIron as a desktop app with its own local database.
 #
 #   pwsh scripts/install-desktop-app.ps1
 #
 # Puts a copy of the app's main line (master) in C:\Users\<you>\TradeQuotePRO\app, outside
 # OneDrive and outside any temporary work folder, with the local database's settings in
-# ...\TradeQuotePRO\database. Builds it, and puts a "TradeQuote PRO" shortcut on the Desktop
+# ...\TradeQuotePRO\database. Builds it, and puts a "QuoteIron" shortcut on the Desktop
 # and in the Start menu. Run it again after master moves on, to update the desktop copy.
 #
 # Needs Git, Node.js, Docker Desktop and the Supabase command-line tool. Changes nothing on
@@ -77,13 +77,13 @@ if (-not (Test-Path $config)) {
   New-Item -ItemType Directory -Force $templates | Out-Null
   # The token_hash links from the README's Email Templates table
   $emails = [ordered]@{
-    invite       = @('You have been invited to TradeQuote PRO', 'Accept the invitation', 'type=invite&next=/onboarding')
+    invite       = @('You have been invited to QuoteIron', 'Accept the invitation', 'type=invite&next=/onboarding')
     confirmation = @('Confirm your email', 'Confirm your email', 'type=email')
     magic_link   = @('Your sign-in link', 'Sign in', 'type=magiclink')
     email_change = @('Confirm your new email', 'Confirm the new address', 'type=email_change')
     recovery     = @('Reset your password', 'Choose a new password', 'type=recovery')
   }
-  $c += "`n# TradeQuote PRO email templates`n"
+  $c += "`n# QuoteIron email templates`n"
   foreach ($k in $emails.Keys) {
     $subject, $label, $query = $emails[$k]
     Set-Content -Path (Join-Path $templates "$k.html") -Encoding utf8 -Value "<h2>$subject</h2>`n<p><a href=""{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&$query"">$label</a></p>"
@@ -115,4 +115,4 @@ try {
 & (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $appDir 'install-desktop-shortcut.ps1')
 if ($LASTEXITCODE -ne 0) { Fail 'Could not create the shortcut.' }
 
-Write-Host "`nInstalled. Double-click ""TradeQuote PRO"" on the Desktop." -ForegroundColor Green
+Write-Host "`nInstalled. Double-click ""QuoteIron"" on the Desktop." -ForegroundColor Green

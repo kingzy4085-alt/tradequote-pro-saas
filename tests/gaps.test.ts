@@ -361,12 +361,12 @@ describe('around the database', () => {
 
   describe('new lead email', () => {
     const lead = { name: 'Ann <b>', company: 'Co\nInjected: yes', email: 'ann@co.ca', phone: '306-555-0100' };
-    const OPERATOR = 'ops-private@tradequote.ca';
+    const OPERATOR = 'ops-private@quoteiron.ca';
     const post = (body: unknown = { ...lead, company: 'Co' }) => leads(new Request('https://app.test/api/leads', { method: 'POST', headers: { 'x-forwarded-for': '203.0.113.9' }, body: JSON.stringify(body) }));
     const configured = () => {
       vi.stubEnv('OPERATOR_EMAIL', OPERATOR);
       vi.stubEnv('RESEND_API_KEY', 'test-key');
-      vi.stubEnv('EMAIL_FROM', 'TradeQuote <hello@tradequote.ca>');
+      vi.stubEnv('EMAIL_FROM', 'QuoteIron <hello@quoteiron.ca>');
     };
     const adminOk = () => {
       mocks.admin = fakeSupabase({ leads: [] }, { rpc: () => ({ data: true, error: null }) });

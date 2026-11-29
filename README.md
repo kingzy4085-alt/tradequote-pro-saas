@@ -1,4 +1,4 @@
-# TradeQuote PRO
+# QuoteIron
 
 Operations software for Canadian industrial and electrical contractors: estimating, proposals, project controls, field logs, safety, finance and resources in one app, plus an AI assistant for Canadian code and construction questions. Runs in the browser and installs on Windows, Android and iPhone.
 
@@ -222,7 +222,7 @@ Edit `lib/modules.ts`, run `npm run db:generate`, then `npm test`. The generator
 
 ## Install as an app
 
-- **Windows:** create `.env.local`, then run `install-desktop-shortcut.ps1` once. The "TradeQuote PRO" shortcut starts the server on this computer only (`127.0.0.1:3001`) and opens the app window. Add `http://localhost:3001/auth/callback` to Supabase's redirect URLs. Scheduled jobs don't run from the desktop app. They run on the deployed host, and the desktop app has to share that host's Supabase project to get its alerts.
+- **Windows:** create `.env.local`, then run `install-desktop-shortcut.ps1` once. The "QuoteIron" shortcut starts the server on this computer only (`127.0.0.1:3001`) and opens the app window. Add `http://localhost:3001/auth/callback` to Supabase's redirect URLs. Scheduled jobs don't run from the desktop app. They run on the deployed host, and the desktop app has to share that host's Supabase project to get its alerts.
 - **Android / iPhone:** once deployed on HTTPS, open the site and choose *Install app* (Chrome) or *Share → Add to Home Screen* (Safari).
 
 ## Before you sell it
