@@ -254,11 +254,11 @@ describe('reading a table page by page', () => {
 describe('the file name', () => {
   it('names the company and the day, safely', () => {
     const day = new Date('2026-11-12T23:30:00Z');
-    expect(exportFileName('Alpha Electric Ltd.', day)).toBe('quoteiron-alpha-electric-ltd-2026-11-12.json');
-    expect(exportFileName('Électricité Côté & Fils', day)).toBe('quoteiron-electricite-cote-fils-2026-11-12.json');
-    expect(exportFileName('"/\\:*?<>|', day)).toBe('quoteiron-company-2026-11-12.json');
+    expect(exportFileName('Alpha Electric Ltd.', day)).toBe('QuoteIron-alpha-electric-ltd-2026-11-12.json');
+    expect(exportFileName('Électricité Côté & Fils', day)).toBe('QuoteIron-electricite-cote-fils-2026-11-12.json');
+    expect(exportFileName('"/\\:*?<>|', day)).toBe('QuoteIron-company-2026-11-12.json');
     // Cut to 60 characters without leaving a dash hanging off the end
-    expect(exportFileName(`${'a'.repeat(59)} b`, day)).toBe(`quoteiron-${'a'.repeat(59)}-2026-11-12.json`);
+    expect(exportFileName(`${'a'.repeat(59)} b`, day)).toBe(`QuoteIron-${'a'.repeat(59)}-2026-11-12.json`);
   });
 });
 
@@ -293,7 +293,7 @@ describe('GET /api/account/export', () => {
     const res = await exportRoute();
     expect(res.status).toBe(200);
     expect(res.headers.get('Content-Type')).toBe('application/json; charset=utf-8');
-    expect(res.headers.get('Content-Disposition')).toMatch(/^attachment; filename="quoteiron-alpha-electric-\d{4}-\d{2}-\d{2}\.json"$/);
+    expect(res.headers.get('Content-Disposition')).toMatch(/^attachment; filename="QuoteIron-alpha-electric-\d{4}-\d{2}-\d{2}\.json"$/);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     const file = JSON.parse(await res.text());
     expect(file).toMatchObject({ export_format: EXPORT_FORMAT, company_name: 'Alpha Electric', exported_by: USER.email });
