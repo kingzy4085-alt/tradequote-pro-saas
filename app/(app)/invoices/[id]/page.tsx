@@ -9,7 +9,7 @@ import InvoiceEditor, { type Invoice } from './invoice-editor';
 import { loadInvoiceOptions } from './options';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Invoice · TradeQuote PRO' };
+export const metadata = { title: 'Invoice · QuoteIron' };
 
 export default async function InvoicePage({ params }: { params: { id: string } }) {
   if (!uuidSchema.safeParse(params.id).success) notFound();

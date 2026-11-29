@@ -11,7 +11,7 @@ import { CATALOG, COSTBOOK_AS_OF, REGIONS } from '@/lib/costbook';
 import { FOUNDING_OFFER, PLAN_FEATURES, PLAN_NAME, foundingPriceLabel, planPriceLabel } from '@/lib/plan';
 
 export const metadata = pageMeta({
-  title: 'TradeQuote PRO: quotes that win, billing that pays, jobs you can measure',
+  title: 'QuoteIron: quotes that win, billing that pays, jobs you can measure',
   description: 'Estimating, signed proposals, change orders, progress billing with holdback and job costing for Canadian electrical, industrial and general contractors. Try the live demo, no signup.',
   path: '/',
 });

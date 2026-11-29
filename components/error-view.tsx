@@ -19,7 +19,7 @@ export default function ErrorView({ error, reset }: { error: Error & { digest?: 
 
   return (
     <div className="max-w-md text-center" role="alert">
-      <p className="text-sm font-bold uppercase tracking-wider text-amber-400">TradeQuote PRO</p>
+      <p className="text-sm font-bold uppercase tracking-wider text-amber-400">QuoteIron</p>
       <h1 className="mt-3 text-3xl font-bold text-white">Something went wrong</h1>
       <p className="mt-3 text-slate-400">We couldn't load this page. Your saved work is safe. Try again, and if it keeps happening, give it a few minutes.</p>
       {error.digest && <p className="mt-3 text-xs text-slate-500">{`Reference: ${error.digest}`}</p>}
@@ -29,7 +29,7 @@ export default function ErrorView({ error, reset }: { error: Error & { digest?: 
           Back to Command Center
         </ButtonLink>
       </div>
-      <SupportLine email={supportEmail} lead="Still not working?" subject={error.digest ? `TradeQuote PRO error, reference ${error.digest}` : 'TradeQuote PRO error'} />
+      <SupportLine email={supportEmail} lead="Still not working?" subject={error.digest ? `QuoteIron error, reference ${error.digest}` : 'QuoteIron error'} />
     </div>
   );
 }

@@ -9,7 +9,7 @@ body {
 }
 
 /* ============================================================================ */
-/* TRADEQUOTE PRO - MOBILE FIELD & SUNLIGHT READABILITY OPTIMIZATIONS           */
+/* QuoteIron - MOBILE FIELD & SUNLIGHT READABILITY OPTIMIZATIONS           */
 /* ============================================================================ */
 @media (max-width: 768px) {
   /* Increase minimum touch targets for gloved field use (min 48px) */

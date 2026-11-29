@@ -2,7 +2,7 @@
 // and the billing page both read from here, so they can't disagree. The Stripe Price itself is
 // set in the Stripe dashboard, and the figure below has to match it: this only sets what we show.
 
-export const PLAN_NAME = 'TradeQuote PRO';
+export const PLAN_NAME = 'QuoteIron';
 
 /** The owner's decision, still pending. Change it here, and create a Stripe Price to match. */
 export const PLAN_PRICE_MONTHLY_CAD = 299;

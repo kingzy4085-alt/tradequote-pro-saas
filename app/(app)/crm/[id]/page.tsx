@@ -12,7 +12,7 @@ import ClientActions from './client-actions';
 import ClientNotes from './client-notes';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Client · TradeQuote PRO' };
+export const metadata = { title: 'Client · QuoteIron' };
 
 // The figures are summed from these rows, so the read is wide; the page lists the newest few of each
 const SUM_ROWS = 1000;

@@ -29,7 +29,7 @@ export async function requireApi(opts: { minRank: number; write?: boolean }): Pr
 
 /** Turns a Supabase/PostgREST error into a safe client response without leaking internals. */
 export function dbError(error: { code?: string; message: string }, action: string) {
-  console.error(`Database error while ${action}:`, error);
+  console.error("Database error while " + action + ":", error);
   if (error.code === '42501') return jsonError(403, 'You do not have permission to do that');
   if (error.code === '23505') return jsonError(409, 'That record already exists');
   if (error.code === '23503') return jsonError(409, 'Other records are still linked to this one. Move or delete them first.');
@@ -40,6 +40,7 @@ export function dbError(error: { code?: string; message: string }, action: strin
   if (['23502', '23514', '22P02', '22007', '22008', '22003'].includes(error.code ?? '')) {
     return jsonError(400, 'Some values were not valid');
   }
+  // Unknown / internal errors: never leak message, details or hint to the client
   return jsonError(500, `Could not complete ${action}`);
 }
 
@@ -50,3 +51,4 @@ export async function readJson(request: Request, maxBytes = 200_000): Promise<un
   if (Buffer.byteLength(text) > maxBytes) throw new RangeError('Request body too large');
   return text ? JSON.parse(text) : {};
 }
+

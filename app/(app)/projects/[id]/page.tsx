@@ -13,7 +13,7 @@ import { uuidSchema } from '@/lib/validation';
 import ProjectActions from './project-actions';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Project · TradeQuote PRO' };
+export const metadata = { title: 'Project · QuoteIron' };
 
 const TAB_ROWS = 25;
 type Row = Record<string, unknown> & { id: string; title: string; status: string };

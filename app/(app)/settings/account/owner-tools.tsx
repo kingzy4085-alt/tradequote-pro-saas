@@ -28,7 +28,7 @@ export function ExportPanel() {
         return;
       }
       const blob = await res.blob();
-      const name = fileNameFrom(res.headers.get('Content-Disposition')) ?? 'tradequote-company-data.json';
+      const name = fileNameFrom(res.headers.get('Content-Disposition')) ?? 'QuoteIron-company-data.json';
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;

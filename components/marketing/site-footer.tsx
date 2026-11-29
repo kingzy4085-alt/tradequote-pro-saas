@@ -34,7 +34,7 @@ export function SiteFooter() {
       </div>
       <div className={`${WRAP} border-t border-slate-800/70 py-6 text-xs text-slate-500 space-y-1`}>
         <p>Reference prices on this site are dated baselines (cost book {COSTBOOK_AS_OF}). Confirm every price with your supplier before you quote. Sales tax and labour rates are starting points you can edit.</p>
-        <p>TradeQuote PRO. Prices in Canadian dollars.</p>
+        <p>QuoteIron. Prices in Canadian dollars.</p>
       </div>
     </footer>
   );
