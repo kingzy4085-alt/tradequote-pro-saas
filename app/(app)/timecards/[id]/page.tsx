@@ -6,7 +6,7 @@ import { uuidSchema } from '@/lib/validation';
 import TimecardEditor from './timecard-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Timecard · TradeQuote PRO' };
+export const metadata = { title: 'Timecard · QuoteIron' };
 
 export default async function TimecardPage({ params }: { params: { id: string } }) {
   if (!uuidSchema.safeParse(params.id).success) notFound();

@@ -1,4 +1,4 @@
-export const metadata = { title: 'Terms of Service · TradeQuote PRO' };
+export const metadata = { title: 'Terms of Service · QuoteIron' };
 
 // TEMPLATE — have a Canadian lawyer review and complete the bracketed details before launch.
 export default function TermsPage() {
@@ -7,7 +7,7 @@ export default function TermsPage() {
       <h1>Terms of Service</h1>
       <p className="text-amber-300 text-sm">Draft template. Replace the bracketed details and have it reviewed by counsel before accepting customers.</p>
       <p>Last updated: [date]</p>
-      <p>These terms are an agreement between your company and [legal company name] for the use of TradeQuote PRO.</p>
+      <p>These terms are an agreement between your company and [legal company name] for the use of QuoteIron.</p>
       <h2>Subscription and trial</h2>
       <p>
         New companies get a 14-day free trial. After that, the subscription is billed monthly in Canadian dollars until cancelled. You can cancel at any time from the Billing
