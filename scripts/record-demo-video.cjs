@@ -34,7 +34,7 @@ async function record({ name, width, height }) {
   await context.close();
   await browser.close();
   const webm = await video.path();
-  const mp4 = path.join(out, `tradequote-demo-${name}.mp4`);
+  const mp4 = path.join(out, `quoteiron-demo-${name}.mp4`);
   // Skip the page-load lead-in; fade in and out; H.264 for every platform
   const dur = Math.max(1, total - lead);
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-ss', lead.toFixed(2), '-i', webm, '-t', dur.toFixed(2),

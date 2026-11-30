@@ -8,6 +8,7 @@ import { filesHref, isAttachmentModule } from '@/lib/attachments';
 import { formatValue } from '@/lib/format';
 import { detailHref } from '@/lib/detail-pages';
 import { listViewLabel } from '@/lib/list-views';
+import { VoiceSearchButton } from '@/components/voice-search-button';
 import { getModule, pickableStatuses, type FieldDef, type ModuleDef } from '@/lib/modules';
 import { PAGE_SIZE, mergePages } from '@/lib/pagination';
 
@@ -378,14 +379,17 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
       )}
 
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
-        <Input
-          type="search"
-          aria-label={`Search ${mod.label}`}
-          placeholder={`Search ${mod.label.toLowerCase()}...`}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="sm:max-w-sm"
-        />
+        <div className="flex items-center gap-2 sm:max-w-sm w-full">
+          <Input
+            type="search"
+            aria-label={`Search ${mod.label}`}
+            placeholder={`Search ${mod.label.toLowerCase()}...`}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            className="w-full"
+          />
+          <VoiceSearchButton value={query} onChange={setQuery} label={`Search ${mod.label}`} />
+        </div>
         <Select
           aria-label="Filter by status"
           value={statusFilter.length > 1 ? SEVERAL_STATUSES : statusFilter[0] ?? ''}

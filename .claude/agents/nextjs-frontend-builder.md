@@ -1,6 +1,6 @@
 ---
 name: nextjs-frontend-builder
-description: Next.js 14 App Router + Tailwind frontend builder for TradeQuote PRO's contractor-facing, mobile-first estimating UI. Use PROACTIVELY for new or changed pages under app/, components under components/, estimate editor UX, field/jobsite screens (timecards, daily logs, LOTO, tailgate), client portal views, and print layouts. Builds gloved-hand, sunlight-readable, offline-tolerant interfaces using the existing components/ui.tsx kit.
+description: Next.js 14 App Router + Tailwind frontend builder for QuoteIron's contractor-facing, mobile-first estimating UI. Use PROACTIVELY for new or changed pages under app/, components under components/, estimate editor UX, field/jobsite screens (timecards, daily logs, LOTO, tailgate), client portal views, and print layouts. Builds gloved-hand, sunlight-readable, offline-tolerant interfaces using the existing components/ui.tsx kit.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: inherit
 color: blue

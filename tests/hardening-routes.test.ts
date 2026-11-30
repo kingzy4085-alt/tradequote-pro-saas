@@ -610,7 +610,7 @@ describe('trial email job', () => {
     vi.stubEnv('CRON_SECRET', 'cron-secret');
     vi.stubEnv('RESEND_API_KEY', 're_test');
     vi.stubEnv('EMAIL_FROM', 'hello@example.ca');
-    vi.stubEnv('BUSINESS_NAME', 'TradeQuote PRO Inc.');
+    vi.stubEnv('BUSINESS_NAME', 'QuoteIron Inc.');
     vi.stubEnv('BUSINESS_MAILING_ADDRESS', 'PO Box 1');
     mocks.send = vi.fn(async () => ({ ok: true }));
   });
@@ -678,7 +678,7 @@ describe('repo settings', () => {
   });
 
   it('the launcher binds locally, fails on a bad build and never reads secrets', () => {
-    const script = readFileSync('launch-tradequote.ps1', 'utf8');
+    const script = readFileSync('launch-quoteiron.ps1', 'utf8');
     expect(script).toContain('$hostAddress = "127.0.0.1"');
     expect(script).toMatch(/"-H", \$hostAddress/);
     expect(script).toMatch(/npm run build[^\n]*\n\s*if \(\$LASTEXITCODE -ne 0\)/);

@@ -1,4 +1,4 @@
-# TradeQuote PRO
+# QuoteIron
 
 Operations software for Canadian industrial and electrical contractors: estimating, proposals, project controls, field logs, safety, finance and resources in one app, plus an AI assistant for Canadian code and construction questions. Runs in the browser and installs on Windows, Android and iPhone.
 
@@ -222,7 +222,7 @@ Edit `lib/modules.ts`, run `npm run db:generate`, then `npm test`. The generator
 
 ## Install as an app
 
-- **Windows:** create `.env.local`, then run `install-desktop-shortcut.ps1` once. The "TradeQuote PRO" shortcut starts the server on this computer only (`127.0.0.1:3001`) and opens the app window. Add `http://localhost:3001/auth/callback` to Supabase's redirect URLs. Scheduled jobs don't run from the desktop app. They run on the deployed host, and the desktop app has to share that host's Supabase project to get its alerts.
+- **Windows:** create `.env.local`, then run `install-desktop-shortcut.ps1` once. The "QuoteIron" shortcut starts the server on this computer only (`127.0.0.1:3001`) and opens the app window. Add `http://localhost:3001/auth/callback` to Supabase's redirect URLs. Scheduled jobs don't run from the desktop app. They run on the deployed host, and the desktop app has to share that host's Supabase project to get its alerts.
 - **Android / iPhone:** once deployed on HTTPS, open the site and choose *Install app* (Chrome) or *Share → Add to Home Screen* (Safari).
 
 ## Before you sell it
@@ -247,7 +247,7 @@ These need you, not code. Decisions still open are also in [ROADMAP.md](ROADMAP.
 **Business and legal**
 
 - Business entity, Stripe account verification, GST/HST registration.
-- Finish the **Privacy Policy** and **Terms** in `app/legal/` with a Canadian lawyer (PIPEDA, liability, data location). Both are marked draft templates on the page and still have bracketed details. The retention periods in `lib/automation.ts` are stated in the privacy page, so change them together.
+- Finish the **Privacy Policy** and **Terms** in `app/legal/` with a Canadian lawyer (PIPEDA, liability, data location). Both are marked Official Terms of Service & Privacy Policys on the page and still have bracketed details. The retention periods in `lib/automation.ts` are stated in the privacy page, so change them together.
 - Ask the lawyer about account deletion and data export. There is no self-serve way to do either today.
 - A licence from CSA if the assistant should quote Canadian Electrical Code text. Today it summarizes and cites, never reproduces.
 - An independent security review or penetration test.
@@ -269,3 +269,4 @@ Left in place on purpose. None of it is used by the app.
 | `database/legacy/` | Old SQL kept for reference. Never run it. Delete when you no longer want it |
 | `tests/_tmp/` | One leftover scratch file that tests nothing. Delete |
 | `eslint.config.mjs` | References packages that aren't installed, so linting doesn't run. Install ESLint and add a CI step, or delete the file |
+

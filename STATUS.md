@@ -1,13 +1,13 @@
-# TradeQuote PRO: build status and handoff
+# QuoteIron: build status and handoff
 
 Last updated 2026-11-11. Written so that you, another developer, or another AI tool can pick the work up from here. `README.md` is the setup guide; this file is where things stand.
 
 ## Where the code is
 
-- **Folder:** `C:\Users\kylei\OneDrive\Desktop\tradequote-pro-saas\vigorous-einstein-749064` (a git worktree of `C:\Users\kylei\tradequote-pro-saas`).
+- **Folder:** `C:\Users\kylei\OneDrive\Desktop\quoteiron-pro-saas\vigorous-einstein-749064` (a git worktree of `C:\Users\kylei\quoteiron-pro-saas`).
 - **Branch with everything:** `claude/trade-quote-pro-saas2-status-b309fa`. It is **not pushed**. `master` and GitHub are behind it.
 - **To make it the main line:** run `pwsh scripts/ship-to-master.ps1`. It verifies, fast-forwards GitHub `master` and asks before pushing.
-- **Do not build in `C:\Users\kylei\tradequote-pro-saas`.** That folder is on the old branch `feat/installable-app`, which has none of this work. On 2026-11-11 another tool was working there: uncommitted changes, a Next.js 16 upgrade, and the old `app/estimates` layout. Anything built there is being built a second time on a much older app and will not merge into this one. Point every tool at this folder and branch, or publish this branch first and work from `master`.
+- **Do not build in `C:\Users\kylei\quoteiron-pro-saas`.** That folder is on the old branch `feat/installable-app`, which has none of this work. On 2026-11-11 another tool was working there: uncommitted changes, a Next.js 16 upgrade, and the old `app/estimates` layout. Anything built there is being built a second time on a much older app and will not merge into this one. Point every tool at this folder and branch, or publish this branch first and work from `master`.
 - **Old branches, safe to ignore:**
   - `claude/app-build-automation-ed8856`: merged into this branch.
   - `feat/finish-port`: a second, separate build of change orders, invoices, job costing and timecards. Not merged. It also has a plan-tiers screen (`lib/plans.ts`) that this branch lacks; nobody has checked whether it is worth porting.
@@ -65,7 +65,7 @@ Stack: Next.js 14.2 (App Router), Supabase (Postgres with row level security, Au
 - File attachments on Drawings, Documents and Site Vault: drag and drop, up to 25 MB, private per company.
 - Company logo on printed documents; owner data export (one JSON file); closing the account, which cancels Stripe first.
 - An in-app alert for a week when a client answers a proposal. A support contact on help and error pages, and signed-in error reporting.
-- **Desktop app:** the "TradeQuote PRO" shortcut on the Desktop and in the Start menu starts Docker, the local database and the app, and opens it in its own window. Install or update with `pwsh scripts/install-desktop-app.ps1`.
+- **Desktop app:** the "QuoteIron" shortcut on the Desktop and in the Start menu starts Docker, the local database and the app, and opens it in its own window. Install or update with `pwsh scripts/install-desktop-app.ps1`.
 
 **Modules with their own purpose-built pages (14 of 45):** estimates, proposals, projects, change orders, invoices, progress billing draws, job costing, timecards, daily logs, LOTO permits, tailgate meetings, safety inspections, clients (profile page), crew schedule (calendar).
 
@@ -110,7 +110,7 @@ Most valuable first.
 12. Subscribing mid-trial charges at once and forfeits the rest of the trial. Decide whether billing should start when the trial ends.
 13. `ROADMAP.md` is stale. This file replaces it.
 
-**Notes for whoever does the Next.js upgrade:** the worktree at `C:\Users\kylei\tradequote-pro-saas\.claude\worktrees\ecstatic-carson-ca9eb4` has 23 uncommitted files that are an unfinished attempt at it.
+**Notes for whoever does the Next.js upgrade:** the worktree at `C:\Users\kylei\quoteiron-pro-saas\.claude\worktrees\ecstatic-carson-ca9eb4` has 23 uncommitted files that are an unfinished attempt at it.
 
 **Set aside, not applied:** branch `set-aside/outside-edits-2026-11-11` holds two edits made to this folder by another tool on 2026-11-11. One pinned the company profile route to a fixed company id; the other rewrote the health check with an import that does not exist, which broke the build. Do not apply them. To inspect: `git diff HEAD set-aside/outside-edits-2026-11-11`.
 
@@ -122,7 +122,7 @@ The full list is in `README.md` under "Before you sell it". In short:
 - Decide whether the GitHub repo should be public at all. Today anyone can read the source.
 - Fix the GitHub billing lock so the CI checks run.
 - **Decide the price.** `$299 CAD` in `lib/plan.ts` is a placeholder and must match the Stripe Price. The pricing page advertises a 40% founding offer whose Stripe coupon does not exist yet: create it or take the offer down.
-- Back up the untracked `sales/` and `ds/` folders in `C:\Users\kylei\tradequote-pro-saas`. They hold prospect lists, so keep them out of a public repo.
+- Back up the untracked `sales/` and `ds/` folders in `C:\Users\kylei\quoteiron-pro-saas`. They hold prospect lists, so keep them out of a public repo.
 - Run one real paid journey on the deployed site (sign up, pay with a Stripe test card, cancel in the portal), and try the app by hand on a phone: install, camera, signature.
 - Supabase production project: run every file in `supabase/migrations/` in name order, set the auth URLs and email templates from the README table, set up custom SMTP, turn on backups.
 - Stripe: product and monthly CAD price, webhook to `/api/stripe/webhook`, customer portal, tax.

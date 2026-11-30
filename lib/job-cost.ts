@@ -160,7 +160,7 @@ export async function reconcileAllJobCosts(admin: SupabaseClient, timeBudgetMs =
       const { data: changed, error: rpcError } = await admin.rpc('reconcile_job_costs', { p_company: company.id });
       if (rpcError) {
         summary.failed++;
-        console.error(`Job cost reconcile failed for company ${company.id}`, rpcError);
+        console.error(`Job cost reconcile failed for company ${company.id}`, { code: rpcError.code, message: rpcError.message, details: rpcError.details, hint: rpcError.hint });
       } else {
         summary.changed += Number(changed ?? 0);
       }

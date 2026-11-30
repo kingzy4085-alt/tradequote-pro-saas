@@ -1,4 +1,4 @@
-# Adds a "TradeQuote PRO" shortcut to the Desktop and Start menu.
+# Adds a "QuoteIron" shortcut to the Desktop and Start menu.
 # Run once:  powershell -ExecutionPolicy Bypass -File .\install-desktop-shortcut.ps1
 # (scripts/install-desktop-app.ps1 runs this for you.)
 $projectDir = $PSScriptRoot
@@ -7,8 +7,8 @@ if (-not $projectDir) {
     Write-Host "Run this as a file: powershell -ExecutionPolicy Bypass -File .\install-desktop-shortcut.ps1" -ForegroundColor Red
     exit 1
 }
-$launcher = Join-Path $projectDir "launch-tradequote.ps1"
-$icon = Join-Path $projectDir "public\tradequote.ico"
+$launcher = Join-Path $projectDir "launch-quoteiron.ps1"
+$icon = Join-Path $projectDir "public\quoteiron.ico"
 if (-not (Test-Path $launcher)) {
     Write-Host "No launcher at $launcher" -ForegroundColor Red
     exit 1
@@ -21,12 +21,12 @@ $targets = @(
 )
 
 foreach ($folder in $targets) {
-    $link = $shell.CreateShortcut((Join-Path $folder "TradeQuote PRO.lnk"))
+    $link = $shell.CreateShortcut((Join-Path $folder "QuoteIron.lnk"))
     $link.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
     $link.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$launcher`""
     $link.WorkingDirectory = $projectDir
     $link.IconLocation = $icon
-    $link.Description = "TradeQuote PRO"
+    $link.Description = "QuoteIron"
     $link.Save()
     Write-Host "Created shortcut in $folder"
 }

@@ -14,10 +14,20 @@ const BATCH_SIZE = 200;
 // once a day and dueStep skips a missed step rather than sending a backlog.
 const TIME_BUDGET_MS = 50_000;
 
-type Member = { email: string | null; full_name: string | null; role: string };
-type CompanyRow = { id: string; name: string; created_at: string; trial_ends_at: string; company_users: Member[]; trial_emails: { step: string }[] };
+type Member = { email?: string | null; full_name?: string | null; role?: string | null };
+type CompanyRow = {
+  id: string;
+  name: string;
+  created_at: string;
+  trial_ends_at?: string | null;
+  company_users?: Member[] | Member | null;
+  trial_emails?: { step: string }[] | null;
+};
 
-const ownerOf = (c: CompanyRow) => c.company_users.find((u) => u.role === 'owner');
+const asArray = <T,>(val: T[] | T | null | undefined): T[] =>
+  Array.isArray(val) ? val : val ? [val] : [];
+
+const ownerOf = (c: CompanyRow) => asArray(c.company_users).find((u) => u.role === 'owner');
 
 /**
  * Daily job (vercel.json → crons) that sends each trialing company's owner the
@@ -61,10 +71,19 @@ export async function GET(request: Request) {
     if (cursor) query = query.gt('id', cursor);
     const { data, error } = await query;
     if (error) {
-      console.error('Trial email job could not load companies', error);
+      console.error('Trial email job could not load companies', {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
       return jsonError(500, 'Could not load companies');
     }
-    const companies = (data ?? []) as unknown as CompanyRow[];
+    const companies = ((data ?? []) as unknown as CompanyRow[]).map((c) => ({
+      ...c,
+      company_users: asArray(c.company_users),
+      trial_emails: asArray(c.trial_emails),
+    }));
     summary.checked += companies.length;
 
     // Only this batch's owners, so the list can't outgrow a single read. If it can't be
@@ -90,6 +109,7 @@ export async function GET(request: Request) {
       const owner = ownerOf(c);
       const to = owner?.email?.toLowerCase();
       const sent = new Set(c.trial_emails.map((s) => s.step));
+      if (!c.trial_ends_at) continue;
       const step = dueStep(new Date(c.created_at), new Date(c.trial_ends_at), sent);
       if (!step) continue;
       if (!to || optedOut.has(to)) {

@@ -1,4 +1,4 @@
-# TradeQuote PRO: one-pager
+# QuoteIron: one-pager
 
 > **Internal: delete this box before printing or sending.** Fill the placeholders. Price is **confirm before publishing**. Check each line against the live app. No customer quotes, logos or counts until a real customer gives written permission. Page 2 is the "what it does" list; print double-sided or keep it to one page by dropping the table.
 

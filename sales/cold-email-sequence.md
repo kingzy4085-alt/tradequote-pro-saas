@@ -1,4 +1,4 @@
-# TradeQuote PRO — cold email sequence
+# QuoteIron — cold email sequence
 
 Four short emails per contractor, sent from your business address (not a personal Gmail) once the app is live.
 Each one is about one pain point and asks for a free trial, never a call. Stop the sequence the moment someone replies or unsubscribes.
@@ -21,13 +21,13 @@ Hi {first_name},
 
 Most electrical shops we talk to build the bid in a spreadsheet, then re-type it into a Word proposal. Every re-type is a chance to drop a line or get the markup wrong.
 
-TradeQuote PRO does both from one record. You enter the material and labour hours per line, and it applies your markup and GST/PST. Then it prints a clean proposal with a signature block for the client.
+QuoteIron does both from one record. You enter the material and labour hours per line, and it applies your markup and GST/PST. Then it prints a clean proposal with a signature block for the client.
 
 It's built for electrical and industrial contractors in Western Canada, priced flat in CAD. It works on a phone with gloves on.
 
 Try it free for 14 days, no credit card: {trial_link}
 
-— The TradeQuote PRO team
+— The QuoteIron team
 
 {business_name} · {mailing_address}
 Don't want these emails? {unsubscribe_link}
@@ -42,11 +42,11 @@ Hi {first_name},
 
 The daily log usually gets written at the end of a long shift, if it gets written at all. When a dispute comes up three months later, nobody can find it.
 
-In TradeQuote PRO your foreman fills in the crew, hours, weather, work done and delays from their phone. They add job photos straight from the camera, and the client rep signs on the screen. Once signed, the log is locked. Every log is stored by job and is searchable, and prints to PDF.
+In QuoteIron your foreman fills in the crew, hours, weather, work done and delays from their phone. They add job photos straight from the camera, and the client rep signs on the screen. Once signed, the log is locked. Every log is stored by job and is searchable, and prints to PDF.
 
 14 days free: {trial_link}
 
-— The TradeQuote PRO team
+— The QuoteIron team
 
 {business_name} · {mailing_address}
 Unsubscribe: {unsubscribe_link}
@@ -61,12 +61,12 @@ Hi {first_name},
 
 Two things that cost contractors real money:
 
-1. A sub's WCB clearance or insurance lapses, and nobody notices until an audit or a claim. TradeQuote PRO shows everything expiring in the next 30 days on the first screen: sub insurance, employee tickets and warranties.
+1. A sub's WCB clearance or insurance lapses, and nobody notices until an audit or a claim. QuoteIron shows everything expiring in the next 30 days on the first screen: sub insurance, employee tickets and warranties.
 2. Somebody on site needs a CEC answer now. The built-in assistant answers Canadian code and construction questions, and cites the edition and section so you can check it.
 
 Free for 14 days: {trial_link}
 
-— The TradeQuote PRO team
+— The QuoteIron team
 
 {business_name} · {mailing_address}
 Unsubscribe: {unsubscribe_link}
@@ -85,7 +85,7 @@ The first 25 companies to subscribe get 40% off for as long as they stay.
 
 If now's not the time, no reply needed. You won't hear from us again.
 
-— The TradeQuote PRO team
+— The QuoteIron team
 
 {business_name} · {mailing_address}
 Unsubscribe: {unsubscribe_link}

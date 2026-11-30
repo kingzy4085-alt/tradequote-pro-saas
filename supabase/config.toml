@@ -2,7 +2,7 @@
 # https://supabase.com/docs/guides/local-development/cli/config
 # A string used to distinguish different Supabase projects on the same host. Defaults to the
 # working directory name when running `supabase init`.
-project_id = "tradequote-pro-reconcile"
+project_id = "quoteiron-pro-reconcile"
 
 [api]
 enabled = true
@@ -416,9 +416,9 @@ enabled = true
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
 
 
-# TradeQuote PRO local E2E email templates
+# QuoteIron local E2E email templates
 [auth.email.template.invite]
-subject = "You have been invited to TradeQuote PRO"
+subject = "You have been invited to QuoteIron"
 content_path = "./supabase/templates/invite.html"
 
 [auth.email.template.confirmation]

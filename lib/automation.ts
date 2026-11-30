@@ -223,7 +223,8 @@ export async function runAutomationJob(db: Db, options: { now?: () => Date; time
         result = data;
       } catch (err) {
         summary.failed++;
-        console.error(`Automation failed for company ${company.id}`, err);
+        const e = err as { code?: string; message?: string; details?: string; hint?: string } | null;
+        console.error(`Automation failed for company ${company.id}`, { code: e?.code, message: e?.message ?? String(err), details: e?.details, hint: e?.hint });
         continue;
       }
       const r = (result ?? {}) as { skipped?: boolean; flips?: number; raised?: number; changed?: number; resolved?: number };

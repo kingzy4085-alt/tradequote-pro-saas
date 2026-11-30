@@ -1,15 +1,18 @@
 {
-  "name": "trade-quote-pro",
+  "type": "module",
+  "name": "ingzy-trade",
   "version": "1.0.0",
   "private": true,
   "engines": {
+    "type": "module",
     "node": ">=22.18.0 <23"
   },
   "scripts": {
+    "type": "module",
     "dev": "next dev",
     "build": "node scripts/check-env.ts && next build",
     "start": "next start",
-    "test": "vitest run",
+    "test": "vitest run tests/",
     "typecheck": "tsc --noEmit",
     "db:generate": "node scripts/generate-migration.ts",
     "db:check": "node scripts/check-migrations.ts",
@@ -21,7 +24,7 @@
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.39.8",
     "lucide-react": "^0.344.0",
-    "next": "14.2.35",
+    "next": "^16.4.6",
     "react": "18.2.0",
     "react-dom": "18.2.0",
     "stripe": "^14.21.0",
@@ -39,7 +42,9 @@
     "vitest": "^2.1.8"
   },
   "overrides": {
+    "type": "module",
     "next": {
+      "type": "module",
       "postcss": "$postcss"
     }
   }

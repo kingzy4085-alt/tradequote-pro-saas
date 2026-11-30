@@ -1,4 +1,4 @@
-# TradeQuote PRO roadmap
+# QuoteIron roadmap
 
 Last updated 2026-11-06. All of this work is on branch `claude/app-build-automation-ed8856` and has not been committed, pushed or deployed. Nothing below has run against a real hosted service.
 
