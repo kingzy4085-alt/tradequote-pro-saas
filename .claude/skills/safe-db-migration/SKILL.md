@@ -1,6 +1,6 @@
 ---
 name: safe-db-migration
-description: Create and validate the smallest safe forward-only Supabase migration for QuoteIron. Use for any schema, RLS, grant, or function change.
+description: Create and validate the smallest safe forward-only Supabase migration for ScopeIron. Use for any schema, RLS, grant, or function change.
 disable-model-invocation: true
 ---
 

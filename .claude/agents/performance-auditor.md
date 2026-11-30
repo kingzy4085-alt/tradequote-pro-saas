@@ -1,6 +1,6 @@
 ---
 name: performance-auditor
-description: Read-only performance and index auditor for QuoteIron. Use for slow-query, index, build, and bundle investigation.
+description: Read-only performance and index auditor for ScopeIron. Use for slow-query, index, build, and bundle investigation.
 tools: Read, Glob, Grep, Bash
 model: sonnet
 ---

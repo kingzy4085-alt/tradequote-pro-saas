@@ -1,4 +1,4 @@
-# Listing QuoteIron where buyers look
+# Listing ScopeIron where buyers look
 
 Nobody but you can publish these: each one needs your own account and a live site. This file makes each listing a copy-and-paste job.
 
@@ -38,7 +38,7 @@ A listing makes the product findable. It does not send buyers by itself: on the 
 
 Check every line against the live app before you publish. Do not add a claim the app cannot back.
 
-**Name:** QuoteIron
+**Name:** ScopeIron
 
 **Tagline (under 60 characters):** Estimating and job control for electrical contractors
 
@@ -46,7 +46,7 @@ Check every line against the live app before you publish. Do not add a claim the
 
 **Long description:**
 
-QuoteIron is operations software built for Canadian industrial and electrical contractors. Price a shutdown or a service job with saved assemblies, add a non-productive time allowance for lockout and site orientation, and include the permit and inspection fee for your province. Send the proposal as a link: your client reads it and accepts with a signature, with no account to create.
+ScopeIron is operations software built for Canadian industrial and electrical contractors. Price a shutdown or a service job with saved assemblies, add a non-productive time allowance for lockout and site orientation, and include the permit and inspection fee for your province. Send the proposal as a link: your client reads it and accepts with a signature, with no account to create.
 
 Once the job is won, the same numbers follow it. Change orders are signed before the work starts, progress invoices handle holdback and show your GST/HST number, and job costing compares what you bid with what the job is costing, using approved timecards. In the field, crews fill in daily logs with photos, lockout/tagout permits, tailgate meetings and safety inspections from a phone, with sign-off.
 

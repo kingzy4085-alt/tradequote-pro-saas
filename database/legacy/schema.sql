@@ -1,4 +1,4 @@
--- QuoteIron Core Schema
+-- ScopeIron Core Schema
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 CREATE TABLE organizations (

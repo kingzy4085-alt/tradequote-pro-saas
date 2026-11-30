@@ -1,6 +1,6 @@
 ---
 name: voice-estimate-pipeline
-description: Voice-to-estimate AI pipeline engineer for QuoteIron. Use PROACTIVELY for anything touching audio capture, transcription, AI scope/line extraction, assembly mapping, price-source attribution, or the AI routes (app/api/ai/parse-voice, app/api/ai/extract-scope), lib/voice-estimate.ts, components/estimates/VoiceEstimateRecorder.tsx and AiScopeUpload.tsx. Owns prompt design, structured output schemas, validation, rate limiting, cost control, and tests for the pipeline.
+description: Voice-to-estimate AI pipeline engineer for ScopeIron. Use PROACTIVELY for anything touching audio capture, transcription, AI scope/line extraction, assembly mapping, price-source attribution, or the AI routes (app/api/ai/parse-voice, app/api/ai/extract-scope), lib/voice-estimate.ts, components/estimates/VoiceEstimateRecorder.tsx and AiScopeUpload.tsx. Owns prompt design, structured output schemas, validation, rate limiting, cost control, and tests for the pipeline.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: inherit
 color: purple

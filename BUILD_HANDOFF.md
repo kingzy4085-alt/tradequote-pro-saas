@@ -1,4 +1,4 @@
-# QuoteIron: where the build stands and what is left
+# ScopeIron: where the build stands and what is left
 
 Written 2026-11-18 at the end of a cloud build session (branch `claude/keen-bell-v8lz3z`). Read this first; paste the prompt at the bottom into the next AI session to carry on.
 
@@ -72,8 +72,8 @@ Written 2026-11-18 at the end of a cloud build session (branch `claude/keen-bell
 1. **Save the work**: section 1.
 2. **Revoke the API key** exposed in `.continue/agents/new-config.yaml` (still in public git history). Decide whether the repo should be private. `sales/prospect-research.csv` and `sales/prospects-western-canada.csv` (contact lists) are public.
 3. **Pick the production database.**
-   - `QuoteIron-Pro` (us-east-1): 5 users, 37 companies, 66 estimates. It is missing migrations `20261113000110`–`140` and the new `20261120000100`. **Its history shows the two quarantined migrations (`auth_helpers`, `user_company_id`) were applied there**: review what they changed.
-   - `QuoteIron-Pro-Secure` (ca-central-1): only the first 7 migrations.
+   - `ScopeIron-Pro` (us-east-1): 5 users, 37 companies, 66 estimates. It is missing migrations `20261113000110`–`140` and the new `20261120000100`. **Its history shows the two quarantined migrations (`auth_helpers`, `user_company_id`) were applied there**: review what they changed.
+   - `ScopeIron-Pro-Secure` (ca-central-1): only the first 7 migrations.
 4. **Fix Vercel production.** Every build fails on `NEXT_PUBLIC_SUPABASE_ANON_KEY` (missing) and `NEXT_PUBLIC_SUPABASE_URL` (not a valid https address). Remove the system variables that were uploaded as settings (`VERCEL`, `VERCEL_ENV`, `VERCEL_TARGET_ENV`, `VERCEL_OIDC_TOKEN`, `TURBO_*`, `NX_DAEMON`). Production is also behind Vercel login (SSO): add a custom domain or open production to the public.
 5. **Configure the AI assistant.** Production has an `ANTHROPIC_API_KEY` variable; confirm it is a valid key. Optionally set `ANTHROPIC_MODEL` (default `claude-opus-5-5`). Add the key to Preview too if you test there. Then ask one question in the assistant and run one "Draft with AI" to confirm.
 6. Price (`lib/plan.ts` $299 placeholder), the Stripe Price and founding coupon, finished Privacy/Terms, a support email.
@@ -99,7 +99,7 @@ Written 2026-11-18 at the end of a cloud build session (branch `claude/keen-bell
 ## 5. Prompt for the next session
 
 ```text
-You are continuing QuoteIron (Next.js 14.2 + Supabase + Stripe SaaS for Canadian contractors). Read BUILD_HANDOFF.md, then STATUS.md "Rules the test suite enforces", then AGENTS.md.
+You are continuing ScopeIron (Next.js 14.2 + Supabase + Stripe SaaS for Canadian contractors). Read BUILD_HANDOFF.md, then STATUS.md "Rules the test suite enforces", then AGENTS.md.
 
 Owner rules (strict):
 - Never run git add, commit, reset, clean, restore, checkout --, stash or any command that stages, discards or overwrites working-tree changes, unless the owner asks for that exact operation.

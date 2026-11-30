@@ -1,6 +1,6 @@
 ---
 name: production-audit
-description: Perform a read-only QuoteIron Production readiness and security audit. Use before launch and before proposing security remediations.
+description: Perform a read-only ScopeIron Production readiness and security audit. Use before launch and before proposing security remediations.
 disable-model-invocation: true
 ---
 

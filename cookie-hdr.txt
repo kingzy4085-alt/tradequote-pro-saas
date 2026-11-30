@@ -1,1 +1,1 @@
-Set-Location C:\Users\kylei\quoteiron-pro-reconcile
+Set-Location C:\Users\kylei\scopeiron-pro-reconcile

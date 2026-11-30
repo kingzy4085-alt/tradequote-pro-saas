@@ -1,5 +1,5 @@
 -- ============================================================================
--- QuoteIron — private storage for daily-log job photos.
+-- ScopeIron — private storage for daily-log job photos.
 -- Run after 20261101000000_saas_core.sql. Hand-written (Supabase storage schema).
 --
 -- Files live at <company id>/daily-logs/<log id>/<file>; a signed-in user can only

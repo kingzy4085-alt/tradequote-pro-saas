@@ -47,7 +47,7 @@ Method: acknowledge, ask or answer with one fact, end with a question. Never kno
 **Say:**
 > Procore is strong for general contractors. Many subs use it because the GC invites them. Is that your own licence or the GC's project? Some trade shops keep the GC's system for that job and run their own estimating, crew time, change orders and holdback in a separate tool. Where do your own estimates and timecards live today?
 **Fact (re-check):** the sales notes say Procore's price is quoted by construction volume; ours is a flat price on the pricing page.
-**Don't:** say QuoteIron replaces Procore for a GC.
+**Don't:** say ScopeIron replaces Procore for a GC.
 
 ## 6. "We already use Simpro"
 
@@ -66,7 +66,7 @@ Method: acknowledge, ask or answer with one fact, end with a question. Never kno
 ## 8. "Switching is a hassle" / "What about my existing data?"
 
 **Say:**
-> I get it, and I won't ask you to move everything. Run one job in parallel: bid it in QuoteIron next to your usual way and compare. If you like it, move the next one. If you want, send me one recent bid and your client list, and I'll set it up and rebuild the bid so you can check the totals.
+> I get it, and I won't ask you to move everything. Run one job in parallel: bid it in ScopeIron next to your usual way and compare. If you like it, move the next one. If you want, send me one recent bid and your client list, and I'll set it up and rebuild the bid so you can check the totals.
 **Facts:** there is no bulk import promised here; saved assemblies and your price book are set up in the app. {OWNER: confirm whether a client list import exists before promising it; the setup offer says "we import your client list" and only holds if you do it by hand.}
 **Also say plainly:** there's no live accounting sync; export a CSV for your bookkeeper; the trial is 14 days; cancel any time.
 **Don't:** promise that migration is painless or quick.

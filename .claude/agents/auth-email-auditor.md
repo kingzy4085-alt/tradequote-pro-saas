@@ -1,6 +1,6 @@
 ---
 name: auth-email-auditor
-description: Audit QuoteIron login, logout, recovery, redirects, confirmation, SMTP, and transactional-email readiness. Start read-only.
+description: Audit ScopeIron login, logout, recovery, redirects, confirmation, SMTP, and transactional-email readiness. Start read-only.
 tools: Read, Glob, Grep, WebSearch, WebFetch
 model: sonnet
 ---

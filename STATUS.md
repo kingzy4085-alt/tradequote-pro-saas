@@ -1,4 +1,4 @@
-# QuoteIron: build status and handoff
+# ScopeIron: build status and handoff
 
 Last updated 2026-11-11. Written so that you, another developer, or another AI tool can pick the work up from here. `README.md` is the setup guide; this file is where things stand.
 
@@ -65,7 +65,7 @@ Stack: Next.js 14.2 (App Router), Supabase (Postgres with row level security, Au
 - File attachments on Drawings, Documents and Site Vault: drag and drop, up to 25 MB, private per company.
 - Company logo on printed documents; owner data export (one JSON file); closing the account, which cancels Stripe first.
 - An in-app alert for a week when a client answers a proposal. A support contact on help and error pages, and signed-in error reporting.
-- **Desktop app:** the "QuoteIron" shortcut on the Desktop and in the Start menu starts Docker, the local database and the app, and opens it in its own window. Install or update with `pwsh scripts/install-desktop-app.ps1`.
+- **Desktop app:** the "ScopeIron" shortcut on the Desktop and in the Start menu starts Docker, the local database and the app, and opens it in its own window. Install or update with `pwsh scripts/install-desktop-app.ps1`.
 
 **Modules with their own purpose-built pages (14 of 45):** estimates, proposals, projects, change orders, invoices, progress billing draws, job costing, timecards, daily logs, LOTO permits, tailgate meetings, safety inspections, clients (profile page), crew schedule (calendar).
 

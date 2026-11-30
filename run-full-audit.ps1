@@ -5,7 +5,7 @@ param(
   [switch]$SkipBuild
 )
 $ErrorActionPreference = "Continue"
-$root = "C:\Users\kylei\quoteiron-pro-reconcile"
+$root = "C:\Users\kylei\scopeiron-pro-reconcile"
 Set-Location -LiteralPath $root
 
 function Section($title) { Write-Host "`n==================== $title ====================" -ForegroundColor Cyan }
@@ -22,7 +22,7 @@ $planRaw = if (Test-Path ".\lib\plan.ts") { Get-Content -LiteralPath ".\lib\plan
 $price149App = Get-ChildItem -Recurse -File -Include *.ts,*.tsx,*.js,*.jsx -Path .\app,.\components,.\lib -ErrorAction SilentlyContinue | Where-Object { $_.FullName -notmatch '\\(node_modules|\.next|\.git)\\' } | Select-String -Pattern '\$?\b149\b'
 Write-Host "PLAN_PRICE_MONTHLY_CAD = 299 present: $($planRaw -match '\b299\b') | App/Lib/Components hits for 149: $(@($price149App).Count)"
 try {
-  $r = Invoke-WebRequest -Uri "https://quoteiron-pro-five.vercel.app" -UseBasicParsing -TimeoutSec 20
+  $r = Invoke-WebRequest -Uri "https://scopeiron-pro-five.vercel.app" -UseBasicParsing -TimeoutSec 20
   Write-Host "Landing HTTP status: $($r.StatusCode)"
 } catch {
   Write-Host "Landing HTTP error: $($_.Exception.Message)" -ForegroundColor Yellow

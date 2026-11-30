@@ -1,6 +1,6 @@
 from pathlib import Path
 import re
-p = Path(r'C:\Users\kylei\quoteiron-pro-reconcile\app\(app)\page.tsx')
+p = Path(r'C:\Users\kylei\scopeiron-pro-reconcile\app\(app)\page.tsx')
 s = p.read_text(encoding='utf-8')
 s = s.replace("import { FOLLOW_UP_DAYS, WIN_RATE_DAYS, daysAgo, followUpsDue, winRateSince, type WinRate } from '@/lib/followups';", "import { FOLLOW_UP_DAYS, WIN_RATE_DAYS, daysAgo, type WinRate } from '@/lib/followups';")
 s = s.replace("import { PIPELINE_STAGES, toCard, type PipelineKind } from '@/lib/pipeline';", "import { PIPELINE_STAGES, type PipelineKind } from '@/lib/pipeline';")

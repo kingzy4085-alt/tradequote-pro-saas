@@ -8,7 +8,7 @@ Primary launch worktree used in the newest Copilot session:
 C:\\Users\\kylei\\quoteiron-pro-launch
 
 Earlier reconciliation workspace still exists:
-C:\\Users\\kylei\\quoteiron-pro-reconcile
+C:\\Users\\kylei\\scopeiron-pro-reconcile
 
 Before modifying anything, verify the actual current workspace, branch/HEAD, status, Vercel project link, and Supabase link. Do not assume an older workspace remains authoritative.
 
@@ -51,10 +51,10 @@ Do not use quoteiron-pro-saas for Production logs merely because the GitHub repo
 
 The Production Supabase project reference recovered from Vercel Production configuration was:
 bdnyqiojevpgvfdeqpmb
-Project label observed: QuoteIron-Pro (East US / North Virginia)
+Project label observed: ScopeIron-Pro (East US / North Virginia)
 
 Another Supabase project was visible to the login:
-zwzqwhprncttcijrstqg — QuoteIron-Pro-Secure (Canada Central)
+zwzqwhprncttcijrstqg — ScopeIron-Pro-Secure (Canada Central)
 
 Do not assume the Canada project is Production. The Production configuration investigation identified bdnyqiojevpgvfdeqpmb.
 
@@ -181,7 +181,7 @@ Do not infer deployment state from branch names alone.
 7. Verify Production logical backup remains current enough for the migration/release.
 8. Establish the missing Supabase Storage backup strategy.
 9. Decide whether PITR needs to be enabled before public launch.
-10. Keep the pre-launch brand rename requirement in mind: QuoteIron must be renamed before launch. Use a replaceable brand placeholder in new launch/marketing assets until the final name is chosen.
+10. Keep the pre-launch brand rename requirement in mind: ScopeIron must be renamed before launch. Use a replaceable brand placeholder in new launch/marketing assets until the final name is chosen.
 
 ## Release readiness definition
 Do not call the app finished merely because build/tests pass. Require:

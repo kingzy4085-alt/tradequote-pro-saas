@@ -1,5 +1,5 @@
 -- ============================================================================
--- QuoteIron: the safety record engine for LOTO permits, tailgate meetings
+-- ScopeIron: the safety record engine for LOTO permits, tailgate meetings
 -- and safety inspections. Hand-written and safe to run repeatedly. The columns
 -- come from the registry; this file holds the rules.
 --

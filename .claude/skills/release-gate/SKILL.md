@@ -1,6 +1,6 @@
 ---
 name: release-gate
-description: Run QuoteIron's final release checks and return a concise GO or NO-GO verdict. Use before commits, deployments, or declaring the app sellable.
+description: Run ScopeIron's final release checks and return a concise GO or NO-GO verdict. Use before commits, deployments, or declaring the app sellable.
 disable-model-invocation: true
 ---
 

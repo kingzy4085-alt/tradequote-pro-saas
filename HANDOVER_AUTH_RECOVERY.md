@@ -1,7 +1,7 @@
 # Handover: Auth Recovery Tests (`tests/auth-recovery.test.ts`)
 
 ## Workspace & Context
-- Repo path: `C:\Users\kylei\quoteiron-pro-reconcile`
+- Repo path: `C:\Users\kylei\scopeiron-pro-reconcile`
 - Run command: `npx vitest run tests/auth-recovery.test.ts`
 - Current state: **6 passed, 4 failed** out of 10 tests in `tests/auth-recovery.test.ts`.
 - Note on production browser errors: Read-only banner and blocked writes in production are enforced server-side via subscription gating (`ctx.canWrite`), not CORS.

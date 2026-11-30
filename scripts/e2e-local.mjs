@@ -95,7 +95,7 @@ function sessionCookie(session) {
 const created = { users: [], companies: [], files: [] };
 
 async function makePerson(tag, name) {
-  const email = `e2e-${RUN}-${tag}@quoteiron.test`;
+  const email = `e2e-${RUN}-${tag}@scopeiron.test`;
   const password = PASSWORD();
   const made = ok(`creating ${tag}`, await admin.auth.admin.createUser({ email, password, email_confirm: true }));
   created.users.push(made.user.id);
@@ -688,7 +688,7 @@ async function findInviteLink(email) {
 }
 
 async function inviteFlow({ owner, pm, companyId }) {
-  const email = `e2e-${RUN}-new@quoteiron.test`;
+  const email = `e2e-${RUN}-new@scopeiron.test`;
   check('a PM cannot invite', (await POST(pm, '/api/team', { email, role: 'electrician' })).status === 403);
   const sent = must('inviting a new person', await POST(owner, '/api/team', { email, role: 'foreman' }), 200);
   check('the email went out', /Invitation sent/.test(sent.message ?? ''), sent);

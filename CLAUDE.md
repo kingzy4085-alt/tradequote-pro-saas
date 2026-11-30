@@ -1,8 +1,8 @@
-# QuoteIron - Claude Code Operating Contract and Launch Handoff
+# ScopeIron - Claude Code Operating Contract and Launch Handoff
 
 ## Mission
 
-Take QuoteIron from its current working Production state to a safely sellable v1 as quickly as possible **without destabilising Production, rewriting working subsystems, destroying investigation evidence, or taking speculative/destructive actions**.
+Take ScopeIron from its current working Production state to a safely sellable v1 as quickly as possible **without destabilising Production, rewriting working subsystems, destroying investigation evidence, or taking speculative/destructive actions**.
 
 The priority is launch-blocker removal and verification, not feature expansion.
 
@@ -10,7 +10,7 @@ The priority is launch-blocker removal and verification, not feature expansion.
 
 Primary working repository:
 
-`C:\Users\kylei\quoteiron-pro-reconcile`
+`C:\Users\kylei\scopeiron-pro-reconcile`
 
 Current branch observed during the Production repair:
 
@@ -308,7 +308,7 @@ Agents must not silently “fix everything they notice”. Findings should be ra
 
 ## Definition of sellable v1
 
-QuoteIron is ready for controlled paying customers when:
+ScopeIron is ready for controlled paying customers when:
 
 - full regression is green;
 - launch-critical authenticated workflows complete in Production;

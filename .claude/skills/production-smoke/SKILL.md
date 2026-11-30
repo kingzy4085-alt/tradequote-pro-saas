@@ -1,6 +1,6 @@
 ---
 name: production-smoke
-description: Run safe public and authenticated QuoteIron Production smoke checks without mutating customer data.
+description: Run safe public and authenticated ScopeIron Production smoke checks without mutating customer data.
 disable-model-invocation: true
 ---
 

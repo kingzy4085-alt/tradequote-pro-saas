@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$repo = 'C:\Users\kylei\quoteiron-pro-reconcile'
+$repo = 'C:\Users\kylei\scopeiron-pro-reconcile'
 $p = Join-Path $repo 'app\(app)\page.tsx'
 Set-Location $repo
 

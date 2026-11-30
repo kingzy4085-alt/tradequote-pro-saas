@@ -1,4 +1,4 @@
-The repository is C:\Users\kylei\quoteiron-pro-reconcile.
+The repository is C:\Users\kylei\scopeiron-pro-reconcile.
 
 Read COPILOT_HANDOFF.md completely before doing anything.
 

@@ -71,11 +71,11 @@ Paste the `personalized_line` from the CSV in as the first line of Email 1 in `c
 >
 > Saw MM Energy has been doing industrial E&I work in the Heartland since 1998, and that your openings include estimators, foremen and project managers.
 >
-> If a new estimator starts on an old spreadsheet, every markup and tax line is a chance to slip. QuoteIron keeps the bid in one record: material and labour hours per line, your markup and GST built in, and a clean proposal printed from the same record. Foremen get daily logs, tailgate meetings and LOTO permits on their phone.
+> If a new estimator starts on an old spreadsheet, every markup and tax line is a chance to slip. ScopeIron keeps the bid in one record: material and labour hours per line, your markup and GST built in, and a clean proposal printed from the same record. Foremen get daily logs, tailgate meetings and LOTO permits on their phone.
 >
 > Try it free for 14 days, no credit card: {trial_link}
 >
-> The QuoteIron team
+> The ScopeIron team
 > {business_name} · {mailing_address}
 > Don't want these emails? {unsubscribe_link}
 

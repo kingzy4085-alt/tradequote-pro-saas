@@ -10,7 +10,7 @@ tests/ai-estimate.test.ts tests/costbook-contract.test.ts
 [33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated 
 for more details.[39m
 
-[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mC:/Users/kylei/quoteiron-pro-reconcile[39m
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mC:/Users/kylei/scopeiron-pro-reconcile[39m
 
  [32mΓ£ô[39m tests/calc-no-tables.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 220[2mms[22m[39m
  [32mΓ£ô[39m tests/calc-electrical.test.ts [2m([22m[2m72 tests[22m[2m)[22m[33m 508[2mms[22m[39m
