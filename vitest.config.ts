@@ -12,13 +12,13 @@ export default defineConfig({
     exclude: ['**/node_modules/**', '**/dist/**', '**/.git/**', '**/.claude/**', '**/.worktrees/**'],
   },
   resolve: {
-    alias: {
-      '@': path.resolve(__dirname, '.'),
-      '@/middleware': path.resolve(__dirname, 'lib/is-public.ts'),
-      '@/lib': path.resolve(__dirname, 'lib'),
-      '@/app': path.resolve(__dirname, 'app'),
-      '@/components': path.resolve(__dirname, 'components'),
-    },
+    alias: [
+      { find: '@/middleware', replacement: path.resolve(__dirname, 'proxy.ts') },
+      { find: '@/lib', replacement: path.resolve(__dirname, 'lib') },
+      { find: '@/app', replacement: path.resolve(__dirname, 'app') },
+      { find: '@/components', replacement: path.resolve(__dirname, 'components') },
+      { find: '@', replacement: path.resolve(__dirname, '.') },
+    ],
     extensions: ['.js', '.ts', '.tsx', '.json'],
     dedupe: ['react', 'react-dom'],
   },

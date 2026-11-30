@@ -135,3 +135,5 @@ export const config = {
   // Skip static assets, the PWA files and Next internals
   matcher: ['/((?!_next/static|favicon.ico|icons/|icon.png|apple-icon.png|manifest.webmanifest|sw.js|.*\\.(?:png|jpg|jpeg|svg|ico|webp)$).*)'],
 };
+
+export { proxy as middleware };

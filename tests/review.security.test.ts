@@ -428,8 +428,8 @@ describe('seams that hold: routes and the service role', () => {
     expect(routes.find((r) => r.path.endsWith('email/unsubscribe/route.ts'))!.src).toContain('verifyUnsubscribeToken');
     // The client portal's credential is the link's token: checked before anything else, then rate-limited and looked up by its hash
     const portalRoute = routes.find((r) => r.path.endsWith('portal/[token]/route.ts'))!.src;
-    expect(portalRoute.indexOf('isPortalToken(params.token)')).toBeGreaterThan(-1);
-    expect(portalRoute.indexOf('isPortalToken(params.token)')).toBeLessThan(portalRoute.indexOf('readJson('));
+    expect(portalRoute.indexOf('isPortalToken(resolvedParams.token)')).toBeGreaterThan(-1);
+    expect(portalRoute.indexOf('isPortalToken(resolvedParams.token)')).toBeLessThan(portalRoute.indexOf('readJson('));
     expect(portalRoute).toContain('answerPortal(');
     expect(portalRoute).not.toMatch(/createSupabase|\.from\(|\.rpc\(/);
   });
