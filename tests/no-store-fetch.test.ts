@@ -35,7 +35,7 @@ describe('nothing a server route fetches is cached by Next', () => {
   });
 
   it('the signed-in client asks for no-store', async () => {
-    await createSupabaseServerClient().from('projects').select('id');
+    await (await createSupabaseServerClient()).from('projects').select('id');
     expect(seen.map((s) => s.cache)).toEqual(['no-store']);
   });
 
