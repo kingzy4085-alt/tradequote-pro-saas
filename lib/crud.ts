@@ -12,7 +12,7 @@ import { LINK_OPTION_LIMIT, parsePage } from '@/lib/pagination';
 import { RECORD_MODULES, deleteBlock } from '@/lib/records';
 import { IMMEDIATE_MODULES, notifyImmediateAlerts } from '@/lib/automation';
 
-type Params = { params: { module: string; id?: string } };
+type Params = { params: Promise<{ module: string; id?: string }> };
 
 function resolve(slug: string): ModuleDef | Response {
   return getModule(slug) ?? jsonError(404, 'Unknown module');
@@ -51,7 +51,8 @@ async function withRestricted<T extends { id: string }>(ctx: Pick<AppContext, 's
 }
 
 export async function listRecords(request: Request, { params }: Params) {
-  const mod = resolve(params.module);
+  const { module: modSlug } = await params;
+  const mod = resolve(modSlug);
   if (mod instanceof Response) return mod;
   const ctx = await requireApi({ minRank: mod.read });
   if (ctx instanceof Response) return ctx;
@@ -98,7 +99,8 @@ export async function listLinkOptions(request: Request) {
 }
 
 export async function createRecord(request: Request, { params }: Params) {
-  const mod = resolve(params.module);
+  const { module: modSlug } = await params;
+  const mod = resolve(modSlug);
   if (mod instanceof Response) return mod;
   const ctx = await requireApi({ minRank: mod.write, write: true });
   if (ctx instanceof Response) return ctx;
@@ -119,13 +121,14 @@ export async function createRecord(request: Request, { params }: Params) {
 }
 
 export async function getRecord(_request: Request, { params }: Params) {
-  const mod = resolve(params.module);
+  const { module: modSlug, id } = await params;
+  const mod = resolve(modSlug);
   if (mod instanceof Response) return mod;
-  if (!uuidSchema.safeParse(params.id).success) return jsonError(404, 'Not found');
+  if (!uuidSchema.safeParse(id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: mod.read });
   if (ctx instanceof Response) return ctx;
 
-  const { data, error } = await ctx.supabase.from(mod.table).select(recordColumns(mod)).eq('id', params.id!).maybeSingle();
+  const { data, error } = await ctx.supabase.from(mod.table).select(recordColumns(mod)).eq('id', id!).maybeSingle();
   if (error) return dbError(error, `loading ${mod.label}`);
   if (!data) return jsonError(404, 'Not found');
   const full = await withRestricted(ctx, mod, [data as unknown as { id: string }]);
@@ -134,9 +137,10 @@ export async function getRecord(_request: Request, { params }: Params) {
 }
 
 export async function updateRecord(request: Request, { params }: Params) {
-  const mod = resolve(params.module);
+  const { module: modSlug, id } = await params;
+  const mod = resolve(modSlug);
   if (mod instanceof Response) return mod;
-  if (!uuidSchema.safeParse(params.id).success) return jsonError(404, 'Not found');
+  if (!uuidSchema.safeParse(id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: mod.write, write: true });
   if (ctx instanceof Response) return ctx;
 
@@ -145,7 +149,7 @@ export async function updateRecord(request: Request, { params }: Params) {
   const parsed = parseRecord(mod, body.body, 'update');
   if (!parsed.ok) return jsonError(400, 'Please fix the highlighted fields', parsed.errors);
 
-  const { data, error } = await ctx.supabase.from(mod.table).update(parsed.data).eq('id', params.id!).select(recordColumns(mod)).maybeSingle();
+  const { data, error } = await ctx.supabase.from(mod.table).update(parsed.data).eq('id', id!).select(recordColumns(mod)).maybeSingle();
   if (error) return dbError(error, `updating ${mod.label}`);
   if (!data) return jsonError(404, 'Not found');
   const full = await withRestricted(ctx, mod, [data as unknown as { id: string }]);
@@ -161,9 +165,10 @@ const PHOTO_DELETE_RULES: Record<string, { columns: string; noun: string; block:
 };
 
 export async function deleteRecord(_request: Request, { params }: Params) {
-  const mod = resolve(params.module);
+  const { module: modSlug, id } = await params;
+  const mod = resolve(modSlug);
   if (mod instanceof Response) return mod;
-  if (!uuidSchema.safeParse(params.id).success) return jsonError(404, 'Not found');
+  if (!uuidSchema.safeParse(id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: mod.remove, write: true });
   if (ctx instanceof Response) return ctx;
 
@@ -171,7 +176,7 @@ export async function deleteRecord(_request: Request, { params }: Params) {
   // exists and is unsigned, so they have to be removed before the record.
   const rule = PHOTO_DELETE_RULES[mod.slug];
   if (rule) {
-    const { data: row, error: readError } = await ctx.supabase.from(mod.table).select(rule.columns).eq('id', params.id!).maybeSingle();
+    const { data: row, error: readError } = await ctx.supabase.from(mod.table).select(rule.columns).eq('id', id!).maybeSingle();
     if (readError) return dbError(readError, `deleting from ${mod.label}`);
     if (!row) return jsonError(404, 'Not found');
     const record = row as unknown as Record<string, unknown>;
@@ -190,7 +195,7 @@ export async function deleteRecord(_request: Request, { params }: Params) {
   // Attached files are the same: storage only lets them go while their record exists. The record's
   // rows in record_attachments go with it in the database; this takes the files themselves.
   if (isAttachmentModule(mod.slug)) {
-    const files = await recordFilePaths(ctx.supabase, mod.slug, params.id!, ctx.company.id);
+    const files = await recordFilePaths(ctx.supabase, mod.slug, id!, ctx.company.id);
     const removed = 'error' in files ? { error: files.error } : files.paths.length ? await ctx.supabase.storage.from(ATTACHMENTS_BUCKET).remove(files.paths) : { error: null };
     if (removed.error) {
       console.error(`Could not remove ${mod.label} attachments`, removed.error);
@@ -198,10 +203,11 @@ export async function deleteRecord(_request: Request, { params }: Params) {
     }
   }
 
-  const { data, error } = await ctx.supabase.from(mod.table).delete().eq('id', params.id!).select('id');
+  const { data, error } = await ctx.supabase.from(mod.table).delete().eq('id', id!).select('id');
   if (error) return dbError(error, `deleting from ${mod.label}`);
   if (!data?.length) return jsonError(404, 'Not found');
   return NextResponse.json({ ok: true });
 }
+
 
 

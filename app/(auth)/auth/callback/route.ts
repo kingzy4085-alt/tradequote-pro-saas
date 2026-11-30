@@ -21,7 +21,7 @@ function toLogin(origin: string, message = INVALID_LINK): NextResponse {
 }
 
 async function verifyTokenHash(tokenHash: string, type: string): Promise<boolean> {
-  const { error } = await createSupabaseServerClient().auth.verifyOtp({ token_hash: tokenHash, type: type as EmailOtpType });
+  const { error } = await (await createSupabaseServerClient()).auth.verifyOtp({ token_hash: tokenHash, type: type as EmailOtpType });
   return !error;
 }
 
@@ -44,7 +44,7 @@ export async function GET(request: Request) {
     return toLogin(url.origin);
   }
   if (code) {
-    const { error } = await createSupabaseServerClient().auth.exchangeCodeForSession(code);
+    const { error } = await (await createSupabaseServerClient()).auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(new URL(destination(type, next), url.origin));
     return toLogin(url.origin, OTHER_BROWSER);
   }
@@ -74,3 +74,4 @@ export async function POST(request: Request) {
   if (!(await verifyTokenHash(tokenHash, type))) return toLogin(url.origin);
   return NextResponse.redirect(new URL(destination(type, next), url.origin), { status: 303 });
 }
+

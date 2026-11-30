@@ -11,17 +11,17 @@ export const noStoreFetch: typeof fetch = (input, init) => fetch(input, { ...ini
  * Supabase client acting as the signed-in user (anon key + their session cookie).
  * Every query runs under row level security, so it can only reach that user's company.
  */
-export function createSupabaseServerClient() {
-  const cookieStore = cookies();
+export async function createSupabaseServerClient() {
+  const cookieStore = await cookies();
   return createServerClient(env.supabaseUrl(), env.supabaseAnonKey(), {
     global: { fetch: noStoreFetch },
     cookies: {
       getAll() {
         return cookieStore.getAll();
       },
-      setAll(cookies: { name: string; value: string; options: CookieOptions }[]) {
+      setAll(cookiesToSet: { name: string; value: string; options: CookieOptions }[]) {
         try {
-          for (const { name, value, options } of cookies) cookieStore.set(name, value, options);
+          for (const { name, value, options } of cookiesToSet) cookieStore.set(name, value, options);
         } catch {
           // Server components can't set cookies; middleware refreshes the session instead.
         }

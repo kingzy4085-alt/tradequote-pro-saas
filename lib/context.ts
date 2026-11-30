@@ -40,7 +40,7 @@ export function subscriptionAllowsWrite(company: Pick<Company, 'subscription_sta
 
 /** The lookup behind getContext. Exported for tests; app code should call getContext. */
 export async function resolveContext(): Promise<ContextResult> {
-  const supabase = createSupabaseServerClient();
+  const supabase = await createSupabaseServerClient();
   const {
     data: { user },
     error: authError,
@@ -88,3 +88,4 @@ export async function getPageContext(): Promise<Exclude<ContextResult, { status:
   if (result.status === 'error') throw new Error('Could not load your account. Try again in a moment.');
   return result;
 }
+
