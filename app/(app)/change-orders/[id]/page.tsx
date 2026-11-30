@@ -8,7 +8,7 @@ import { uuidSchema } from '@/lib/validation';
 import ChangeOrderEditor, { type ChangeOrder } from './change-order-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Change Order · QuoteIron' };
+export const metadata = { title: 'Change Order · ScopeIron' };
 
 export default async function ChangeOrderPage({ params }: { params: { id: string } }) {
   if (!uuidSchema.safeParse(params.id).success) notFound();

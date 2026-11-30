@@ -35,7 +35,7 @@ function LoginForm() {
       subtitle="Welcome back to the Command Center."
       footer={
         <>
-          New to QuoteIron?{' '}
+          New to ScopeIron?{' '}
           <Link href="/signup" className="text-amber-400 hover:underline">
             Start a free 14-day trial
           </Link>

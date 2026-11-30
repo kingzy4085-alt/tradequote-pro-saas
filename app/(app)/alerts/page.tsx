@@ -7,7 +7,7 @@ import { getPageContext } from '@/lib/context';
 import { getModule } from '@/lib/modules';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Alerts · QuoteIron' };
+export const metadata = { title: 'Alerts · ScopeIron' };
 
 const isSeverity = (value: unknown): value is AlertSeverity => ALERT_SEVERITIES.includes(value as AlertSeverity);
 

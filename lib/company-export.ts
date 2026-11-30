@@ -5,7 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { recordColumns } from '@/lib/crud';
 import { MODULES } from '@/lib/modules';
 
-export const EXPORT_FORMAT = 'QuoteIron-company-export';
+export const EXPORT_FORMAT = 'ScopeIron-company-export';
 export const EXPORT_VERSION = 1;
 /** Rows per request. Supabase returns at most 1000 by default; reading goes on until the count is reached, whatever the server's limit. */
 export const EXPORT_PAGE_SIZE = 1000;
@@ -60,7 +60,7 @@ export const EXPORT_OMITTED_COLUMNS: Record<string, string[]> = {
 };
 
 const NOTES = [
-  'Every record your company has in QuoteIron, one list per table, as the owner could read it on the day of the export.',
+  'Every record your company has in ScopeIron, one list per table, as the owner could read it on the day of the export.',
   'Photos and the company logo are not inside this file. Records list the names of their files.',
   'Some cost and contract columns cannot be read directly by anyone signed in, so they are not in this file. They are listed under omitted_columns.',
 ];
@@ -152,6 +152,6 @@ export function exportFileName(companyName: string, now: Date = new Date()): str
     .replace(/^-+|-+$/g, '')
     .slice(0, 60)
     .replace(/-+$/g, '');
-  return `QuoteIron-${slug || 'company'}-${now.toISOString().slice(0, 10)}.json`;
+  return `ScopeIron-${slug || 'company'}-${now.toISOString().slice(0, 10)}.json`;
 }
 

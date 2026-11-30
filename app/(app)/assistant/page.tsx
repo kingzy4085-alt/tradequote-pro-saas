@@ -4,7 +4,7 @@ import { provinceName } from '@/lib/provinces';
 import AssistantChat from './assistant-chat';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'AI Assistant · QuoteIron' };
+export const metadata = { title: 'AI Assistant · ScopeIron' };
 
 export default async function AssistantPage() {
   const result = await getPageContext();

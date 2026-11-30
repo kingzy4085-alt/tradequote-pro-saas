@@ -10,7 +10,7 @@ const notice = (over: Partial<PortalNotice> = {}): PortalNotice => ({
   to: 'owner@alpha.ca', company: 'Alpha Electric', proposal_id: '7b0e7a52-6c5e-4d0e-9a55-0f6f3d2b9d11', title: 'Panel upgrade',
   client_name: 'Cargill', total_amount: 12500, decision: 'accepted', signer_name: 'Dana Smith', decline_reason: null, ...over,
 });
-const links = { siteUrl: 'https://app.example.ca/', unsubscribeUrl: 'https://app.example.ca/api/email/unsubscribe?e=x&t=y', sender: { business: 'QuoteIron', address: '1 Main St, Regina SK' } };
+const links = { siteUrl: 'https://app.example.ca/', unsubscribeUrl: 'https://app.example.ca/api/email/unsubscribe?e=x&t=y', sender: { business: 'ScopeIron', address: '1 Main St, Regina SK' } };
 
 describe('the words', () => {
   it('say who accepted, what and for how much, and link to the proposal', () => {
@@ -24,7 +24,7 @@ describe('the words', () => {
   it('carry the sender and a way to stop these emails, as every email from the app does', () => {
     const email = renderPortalNotice(notice(), links);
     for (const part of [email.text, email.html]) {
-      expect(part).toContain('QuoteIron · 1 Main St, Regina SK');
+      expect(part).toContain('ScopeIron · 1 Main St, Regina SK');
       expect(part).toContain('unsubscribe?e=x&');
     }
   });
@@ -57,7 +57,7 @@ describe('sending it', () => {
     vi.restoreAllMocks();
   });
 
-  const SETTINGS = { RESEND_API_KEY: 're_test_key', EMAIL_FROM: 'QuoteIron <no-reply@example.ca>', BUSINESS_NAME: 'QuoteIron', BUSINESS_MAILING_ADDRESS: '1 Main St, Regina SK', UNSUBSCRIBE_SECRET: 'u'.repeat(40), NEXT_PUBLIC_SITE_URL: 'https://app.example.ca' };
+  const SETTINGS = { RESEND_API_KEY: 're_test_key', EMAIL_FROM: 'ScopeIron <no-reply@example.ca>', BUSINESS_NAME: 'ScopeIron', BUSINESS_MAILING_ADDRESS: '1 Main St, Regina SK', UNSUBSCRIBE_SECRET: 'u'.repeat(40), NEXT_PUBLIC_SITE_URL: 'https://app.example.ca' };
   const configure = (over: Record<string, string> = {}) => {
     for (const [key, value] of Object.entries({ ...SETTINGS, ...over })) vi.stubEnv(key, value);
   };

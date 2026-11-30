@@ -28,7 +28,7 @@ export default function ToolsPage() {
         <div className="mt-16 flex flex-col items-start gap-4 rounded-2xl border border-amber-500/40 bg-slate-900 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xl font-bold text-white">Use them inside a real estimate</p>
-            <p className="mt-1 text-slate-400">In QuoteIron every calculator adds its takeoff to the estimate with your own prices and markup.</p>
+            <p className="mt-1 text-slate-400">In ScopeIron every calculator adds its takeoff to the estimate with your own prices and markup.</p>
           </div>
           <Link href="/signup" className={`${BTN_PRIMARY} shrink-0`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></Link>
         </div>

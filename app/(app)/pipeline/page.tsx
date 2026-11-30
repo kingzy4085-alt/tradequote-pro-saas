@@ -9,7 +9,7 @@ import { hasRank } from '@/lib/roles';
 import PipelineBoard from './pipeline-board';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Quote Pipeline · QuoteIron' };
+export const metadata = { title: 'Quote Pipeline · ScopeIron' };
 
 // The newest of each. Past this the board says so and points at the full lists.
 const PER_KIND = 150;

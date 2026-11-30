@@ -5,7 +5,7 @@ import { getModule } from '@/lib/modules';
 import { hasRank } from '@/lib/roles';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Bookkeeping Export · QuoteIron' };
+export const metadata = { title: 'Bookkeeping Export · ScopeIron' };
 
 // A plain link, not next/link: the browser downloads the file instead of the app trying to open it as a page
 const DOWNLOAD =

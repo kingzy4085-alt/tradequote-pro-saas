@@ -150,7 +150,7 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
         {quote.taxNote && <p className="mt-2 text-xs text-slate-500">{quote.taxNote}</p>}
         <p className="mt-3 text-xs text-slate-500">Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {quote.regionName}. Confirm with your supplier before you send it.</p>
         <Link href="/signup" className={`${BTN_PRIMARY} mt-4 w-full`}>
-          Build this quote in QuoteIron <ArrowRight className="h-4 w-4" aria-hidden />
+          Build this quote in ScopeIron <ArrowRight className="h-4 w-4" aria-hidden />
         </Link>
       </div>
     </div>

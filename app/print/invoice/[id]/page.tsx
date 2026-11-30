@@ -10,7 +10,7 @@ import { uuidSchema } from '@/lib/validation';
 import PrintButton from '../../proposal/[id]/print-button';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Invoice · QuoteIron' };
+export const metadata = { title: 'Invoice · ScopeIron' };
 
 export default async function PrintInvoice({ params }: { params: { id: string } }) {
   if (!uuidSchema.safeParse(params.id).success) notFound();

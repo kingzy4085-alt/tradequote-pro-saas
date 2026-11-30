@@ -16,14 +16,14 @@ export const TRIAL_STEPS: TrialStep[] = [
   {
     id: 'welcome',
     day: 0,
-    subject: 'Your QuoteIron trial is on',
+    subject: 'Your ScopeIron trial is on',
     body: [
       'Hi {name},',
       '{company} has 14 days of full access, with no card on file. Three things take about ten minutes and show you most of what the app does:',
       '1. Add one client in Clients.\n2. Build an estimate for a job you bid recently, and compare the total with the one you sent.\n3. Invite your foreman from Settings → Team so they can try the daily log on their phone.',
       'Install it on your phone too: open the app in Chrome (Android) or Safari (iPhone) and choose Install app or Add to Home Screen.',
     ],
-    cta: { label: 'Open QuoteIron', path: '/' },
+    cta: { label: 'Open ScopeIron', path: '/' },
   },
   {
     id: 'estimating',
@@ -31,7 +31,7 @@ export const TRIAL_STEPS: TrialStep[] = [
     subject: 'Bid once, print the proposal from the same record',
     body: [
       'Hi {name},',
-      'Most shops build the bid in a spreadsheet and then re-type it into a proposal. In QuoteIron the estimate already holds the client, the markup and the total, so the proposal comes from the same record and prints with a signature block.',
+      'Most shops build the bid in a spreadsheet and then re-type it into a proposal. In ScopeIron the estimate already holds the client, the markup and the total, so the proposal comes from the same record and prints with a signature block.',
       'Try it with a real bid: open Estimates, add the job, then turn it into a proposal and press Print.',
     ],
     cta: { label: 'Start an estimate', path: '/estimates' },
@@ -123,24 +123,24 @@ export function renderTrialEmail({ step, name, company, siteUrl, unsubscribeUrl,
   const text = [
     ...paragraphs,
     `${step.cta.label}: ${ctaUrl}`,
-    '— The QuoteIron team',
+    '— The ScopeIron team',
     '',
     footer,
-    `You're getting this because ${company} started a QuoteIron trial. Unsubscribe: ${unsubscribeUrl}`,
+    `You're getting this because ${company} started a ScopeIron trial. Unsubscribe: ${unsubscribeUrl}`,
   ].join('\n\n');
 
   const html = `<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px">
-<tr><td style="padding:20px 28px;background:#020617;border-radius:12px 12px 0 0;color:#f59e0b;font-weight:bold;font-size:18px">QuoteIron</td></tr>
+<tr><td style="padding:20px 28px;background:#020617;border-radius:12px 12px 0 0;color:#f59e0b;font-weight:bold;font-size:18px">ScopeIron</td></tr>
 <tr><td style="padding:24px 28px;font-size:15px;line-height:1.55">
 ${paragraphs.map((p) => `<p style="margin:0 0 14px">${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('\n')}
 <p style="margin:22px 0"><a href="${escapeHtml(ctaUrl)}" style="background:#f59e0b;color:#020617;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px;display:inline-block">${escapeHtml(step.cta.label)}</a></p>
-<p style="margin:0">— The QuoteIron team</p>
+<p style="margin:0">— The ScopeIron team</p>
 </td></tr>
 <tr><td style="padding:16px 28px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;line-height:1.5">
 ${escapeHtml(footer)}<br>
-You're getting this because ${escapeHtml(company)} started a QuoteIron trial. <a href="${escapeHtml(unsubscribeUrl)}" style="color:#64748b">Unsubscribe</a>
+You're getting this because ${escapeHtml(company)} started a ScopeIron trial. <a href="${escapeHtml(unsubscribeUrl)}" style="color:#64748b">Unsubscribe</a>
 </td></tr></table></td></tr></table></body></html>`;
 
   return { subject: step.subject, text, html };

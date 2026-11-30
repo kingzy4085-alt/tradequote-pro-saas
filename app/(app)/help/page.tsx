@@ -3,7 +3,7 @@ import { SupportEmailLink } from '@/components/support-contact';
 import { PageHeader, Panel } from '@/components/ui';
 import { env } from '@/lib/env';
 
-export const metadata = { title: 'How to Use · QuoteIron' };
+export const metadata = { title: 'How to Use · ScopeIron' };
 
 const STEPS = [
   { title: 'Set up your company', href: '/settings/company', link: 'Company Profile', text: 'Add your phone, address, default markup, sales tax, labour rate, overtime multiplier, holdback and proposal terms. New estimates, change orders and invoices start with them.' },
@@ -34,7 +34,7 @@ export default function HelpPage() {
   const supportEmail = env.supportEmail();
   return (
     <>
-      <PageHeader title="How to Use QuoteIron" subtitle="From first call to final bill." back={{ href: '/', label: 'Back to Command Center' }} />
+      <PageHeader title="How to Use ScopeIron" subtitle="From first call to final bill." back={{ href: '/', label: 'Back to Command Center' }} />
       <ol className="space-y-4 max-w-4xl">
         {STEPS.map((s, i) => (
           <li key={s.title} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex gap-4">
@@ -63,7 +63,7 @@ export default function HelpPage() {
         <Panel title="Need help?" className="mt-8 max-w-4xl">
           <p className="text-slate-300">
             {'Email '}
-            <SupportEmailLink email={supportEmail} subject="QuoteIron help" />
+            <SupportEmailLink email={supportEmail} subject="ScopeIron help" />
             {'. Say which page you were on and what you pressed. If an error screen showed a reference, include it.'}
           </p>
         </Panel>

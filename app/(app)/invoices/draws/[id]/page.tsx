@@ -6,7 +6,7 @@ import { uuidSchema } from '@/lib/validation';
 import DrawEditor, { type Draw } from './draw-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Progress Draw · QuoteIron' };
+export const metadata = { title: 'Progress Draw · ScopeIron' };
 
 export default async function DrawPage({ params }: { params: { id: string } }) {
   if (!uuidSchema.safeParse(params.id).success) notFound();

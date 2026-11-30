@@ -1,4 +1,4 @@
-export const metadata = { title: 'Privacy Policy · QuoteIron' };
+export const metadata = { title: 'Privacy Policy · ScopeIron' };
 
 // TEMPLATE — have a Canadian lawyer review and complete the bracketed details before launch.
 export default function PrivacyPage() {
@@ -8,7 +8,7 @@ export default function PrivacyPage() {
       <p className="text-amber-300 text-sm">Draft template. Replace the bracketed details and have it reviewed by counsel before accepting customers.</p>
       <p>Last updated: [date]</p>
       <p>
-        [Legal company name] (&quot;we&quot;) operates QuoteIron. This policy explains how we collect, use and protect personal information in line with the Personal
+        [Legal company name] (&quot;we&quot;) operates ScopeIron. This policy explains how we collect, use and protect personal information in line with the Personal
         Information Protection and Electronic Documents Act (PIPEDA) and applicable provincial privacy laws.
       </p>
       <h2>What we collect</h2>

@@ -1,4 +1,4 @@
-const PLACEHOLDER_ORIGIN = 'https://quoteiron.invalid';
+const PLACEHOLDER_ORIGIN = 'https://scopeiron.invalid';
 
 /**
  * Only allow same-site relative paths, so `?next=` can't send users to another site.

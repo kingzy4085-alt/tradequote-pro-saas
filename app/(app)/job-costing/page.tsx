@@ -9,7 +9,7 @@ import { hasRank } from '@/lib/roles';
 import OldJobs, { type OldJob } from './old-jobs';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Job Costing · QuoteIron' };
+export const metadata = { title: 'Job Costing · ScopeIron' };
 
 const FILTERS = ['On Track', 'At Risk', 'Over Budget', 'Closed'];
 // The jobs that need a look come first

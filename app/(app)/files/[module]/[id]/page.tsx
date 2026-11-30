@@ -7,7 +7,7 @@ import { uuidSchema } from '@/lib/validation';
 import FilesManager from './files-manager';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Files · QuoteIron' };
+export const metadata = { title: 'Files · ScopeIron' };
 
 // The files on one drawing, document or Site Vault item: drop them in, open them, delete them.
 // Who sees what follows the module's own read, write and delete ranks.

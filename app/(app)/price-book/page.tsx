@@ -6,7 +6,7 @@ import { hasRank } from '@/lib/roles';
 import PriceBookManager from './price-book-manager';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Price Book · QuoteIron' };
+export const metadata = { title: 'Price Book · ScopeIron' };
 
 export default async function PriceBookPage() {
   const result = await getPageContext();

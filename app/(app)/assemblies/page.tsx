@@ -6,7 +6,7 @@ import { hasRank } from '@/lib/roles';
 import AssembliesManager from './assemblies-manager';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Assemblies · QuoteIron' };
+export const metadata = { title: 'Assemblies · ScopeIron' };
 
 export default async function AssembliesPage() {
   const result = await getPageContext();

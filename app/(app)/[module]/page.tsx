@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export function generateMetadata({ params }: { params: { module: string } }) {
   const mod = getModule(params.module);
-  return { title: mod ? `${mod.label} · QuoteIron` : 'QuoteIron' };
+  return { title: mod ? `${mod.label} · ScopeIron` : 'ScopeIron' };
 }
 
 export default async function ModuleRoute({ params, searchParams }: { params: { module: string }; searchParams: { project?: string | string[]; new?: string | string[]; status?: string | string[]; view?: string | string[]; q?: string | string[] } }) {

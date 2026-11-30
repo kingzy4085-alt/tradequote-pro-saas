@@ -6,7 +6,7 @@ import { uuidSchema } from '@/lib/validation';
 import EstimateEditor from './estimate-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Estimate · QuoteIron' };
+export const metadata = { title: 'Estimate · ScopeIron' };
 
 export default async function EstimatePage({ params }: { params: { id: string } }) {
   if (!uuidSchema.safeParse(params.id).success) notFound();
