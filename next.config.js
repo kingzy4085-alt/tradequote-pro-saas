@@ -20,4 +20,5 @@ const nextConfig = {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
 };
-module.exports = nextConfig;
+
+export default nextConfig;
