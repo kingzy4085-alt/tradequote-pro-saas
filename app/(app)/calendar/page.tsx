@@ -4,10 +4,10 @@ import { companyToday } from '@/lib/alerts';
 import { parseCalendarParams, toItems, viewRange, visibleSources, type CalendarItem, type CalendarSource } from '@/lib/calendar';
 import { getPageContext, type AppContext } from '@/lib/context';
 import { getModule, type ModuleDef } from '@/lib/modules';
-import CalendarView from './calendar-view';
+import CalendarInteractiveView from './calendar-interactive-view';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Calendar · TradeQuote PRO' };
+export const metadata = { title: 'Calendar · QuoteIron' };
 
 // Most records one module puts on a single view. Past this the page says so.
 const PER_MODULE = 500;
@@ -75,7 +75,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: { v
           </Alert>
         </div>
       )}
-      <CalendarView view={view} date={date} today={today} sources={sources} items={items} />
+      <CalendarInteractiveView view={view} date={date} today={today} sources={sources} items={items} />
     </>
   );
 }

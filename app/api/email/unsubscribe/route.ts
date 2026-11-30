@@ -14,9 +14,9 @@ function page(title: string, message: string, form?: Link, status = 200) {
   const button = form
     ? `<form method="post" action="/api/email/unsubscribe?e=${encodeURIComponent(form.e)}&t=${encodeURIComponent(form.t)}${form.s === 'alerts' ? '&s=alerts' : ''}"><button style="margin-top:16px;background:#f59e0b;color:#020617;border:0;border-radius:8px;padding:12px 20px;font-weight:bold;font-size:15px;cursor:pointer">Unsubscribe</button></form>`
     : '';
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)} · TradeQuote PRO</title></head>
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)} · QuoteIron</title></head>
 <body style="margin:0;background:#020617;color:#f8fafc;font-family:Arial,Helvetica,sans-serif"><main style="max-width:480px;margin:15vh auto;padding:0 16px">
-<p style="color:#f59e0b;font-weight:bold">TradeQuote PRO</p><h1 style="font-size:24px">${esc(title)}</h1><p style="color:#cbd5e1;line-height:1.5">${esc(message)}</p>${button}</main></body></html>`;
+<p style="color:#f59e0b;font-weight:bold">QuoteIron</p><h1 style="font-size:24px">${esc(title)}</h1><p style="color:#cbd5e1;line-height:1.5">${esc(message)}</p>${button}</main></body></html>`;
   return new NextResponse(html, { status, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }
 
@@ -33,7 +33,7 @@ export async function GET(request: Request) {
   const params = check(request);
   if (!params) return page('Link not valid', 'This unsubscribe link is incomplete or has been changed. Reply to any of our emails and we will remove you by hand.', undefined, 400);
   if (params.s === 'alerts') return page('Stop alert emails?', `We'll stop emailing daily summaries and safety alerts to ${params.e}. They will still show in the app. Trial and account emails are separate.`, params);
-  return page('Stop these emails?', `We'll stop sending TradeQuote PRO trial and product emails to ${params.e}. Safety and compliance alerts and account emails such as password resets still arrive.`, params);
+  return page('Stop these emails?', `We'll stop sending QuoteIron trial and product emails to ${params.e}. Safety and compliance alerts and account emails such as password resets still arrive.`, params);
 }
 
 // Also used by Gmail and Outlook's one-click unsubscribe (List-Unsubscribe-Post)
@@ -45,6 +45,6 @@ export async function POST(request: Request) {
     console.error('Unsubscribe failed', error);
     return page('Something went wrong', 'We could not save that. Please try again, or reply to any of our emails and we will remove you by hand.', undefined, 500);
   }
-  if (params.s === 'alerts') return page('Alert emails are off', `${params.e} won't get alert emails from TradeQuote PRO. Alerts still show in the app.`);
-  return page("You're unsubscribed", `${params.e} won't get any more trial or product emails from TradeQuote PRO.`);
+  if (params.s === 'alerts') return page('Alert emails are off', `${params.e} won't get alert emails from QuoteIron. Alerts still show in the app.`);
+  return page("You're unsubscribed", `${params.e} won't get any more trial or product emails from QuoteIron.`);
 }

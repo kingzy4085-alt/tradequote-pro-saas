@@ -1,0 +1,1 @@
+-- Auto-reconcile missing columns across all module tables in lib/modules.ts

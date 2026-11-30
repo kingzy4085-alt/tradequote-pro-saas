@@ -1,5 +1,5 @@
 -- ============================================================================
--- TradeQuote PRO: the safety record engine for LOTO permits, tailgate meetings
+-- QuoteIron: the safety record engine for LOTO permits, tailgate meetings
 -- and safety inspections. Hand-written and safe to run repeatedly. The columns
 -- come from the registry; this file holds the rules.
 --
@@ -204,7 +204,7 @@ begin
       if new.signatures is distinct from v_entry or (to_jsonb(new) - v_fixed) is distinct from (to_jsonb(old) - v_fixed) then
         raise exception 'A reopen steps back one sign-off and changes nothing else.' using errcode = 'P0001';
       end if;
-      v_reason := nullif(public.safety_clean_text(current_setting('tradequote.reopen_reason', true)), '');
+      v_reason := nullif(public.safety_clean_text(current_setting('quoteiron.reopen_reason', true)), '');
       if v_reason is null then
         raise exception 'Enter a reason for reopening this record.' using errcode = 'P0001';
       end if;
@@ -470,7 +470,7 @@ begin
   if jsonb_array_length(v_signatures) = 0 then
     raise exception 'This record has no sign-offs to reopen.' using errcode = 'P0001';
   end if;
-  perform set_config('tradequote.reopen_reason', coalesce(p_reason, ''), true);
+  perform set_config('quoteiron.reopen_reason', coalesce(p_reason, ''), true);
   execute format('update public.%I t set signatures = $1 where t.id = $2 returning to_jsonb(t)', v_table)
     into v_row
     using (select coalesce(jsonb_agg(s.sig order by s.ord), '[]'::jsonb)

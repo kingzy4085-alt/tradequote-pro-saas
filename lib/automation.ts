@@ -90,7 +90,7 @@ function layout(heading: string, bodyHtml: string, footerText: string, unsubscri
   return `<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:12px">
-<tr><td style="padding:20px 28px;background:#020617;border-radius:12px 12px 0 0;color:#f59e0b;font-weight:bold;font-size:18px">TradeQuote PRO</td></tr>
+<tr><td style="padding:20px 28px;background:#020617;border-radius:12px 12px 0 0;color:#f59e0b;font-weight:bold;font-size:18px">QuoteIron</td></tr>
 <tr><td style="padding:24px 28px;font-size:15px;line-height:1.5"><h1 style="font-size:18px;margin:0 0 14px">${escapeHtml(heading)}</h1>${bodyHtml}</td></tr>
 <tr><td style="padding:16px 28px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;line-height:1.5">${escapeHtml(footerText)}<br><a href="${escapeHtml(unsubscribeLink)}" style="color:#64748b">Stop alert emails</a>. They will still show in the app.</td></tr>
 </table></td></tr></table></body></html>`;
@@ -112,7 +112,7 @@ export function renderDigest(input: { company: string; name: string; alerts: Ale
     intro,
     ...groups.map((g) => [g.severity === 'critical' ? SEVERITY_LABEL.critical.toUpperCase() : SEVERITY_LABEL[g.severity], ...g.alerts.map((a) => `- ${moduleLabel(a.module)}: ${a.title}. ${a.message} ${siteUrl}${alertHref(a)}`)].join('\n')),
     moreText,
-    `Open TradeQuote PRO: ${siteUrl}/`,
+    `Open QuoteIron: ${siteUrl}/`,
     footer,
     `Stop alert emails: ${unsubscribeUrl}`,
   ].filter(Boolean).join('\n\n');
@@ -128,7 +128,7 @@ export function renderDigest(input: { company: string; name: string; alerts: Ale
     .join('');
   const html = layout(
     subject,
-    `<p style="margin:0 0 6px">${escapeHtml(intro)}</p>${body}${hidden ? `<p>${escapeHtml(moreText)}</p>` : ''}<p style="margin:22px 0 0"><a href="${escapeHtml(`${siteUrl}/`)}" style="background:#f59e0b;color:#020617;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px;display:inline-block">Open TradeQuote PRO</a></p>`,
+    `<p style="margin:0 0 6px">${escapeHtml(intro)}</p>${body}${hidden ? `<p>${escapeHtml(moreText)}</p>` : ''}<p style="margin:22px 0 0"><a href="${escapeHtml(`${siteUrl}/`)}" style="background:#f59e0b;color:#020617;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px;display:inline-block">Open QuoteIron</a></p>`,
     footer,
     unsubscribeUrl
   );
@@ -223,7 +223,8 @@ export async function runAutomationJob(db: Db, options: { now?: () => Date; time
         result = data;
       } catch (err) {
         summary.failed++;
-        console.error(`Automation failed for company ${company.id}`, err);
+        const e = err as { code?: string; message?: string; details?: string; hint?: string } | null;
+        console.error(`Automation failed for company ${company.id}`, { code: e?.code, message: e?.message ?? String(err), details: e?.details, hint: e?.hint });
         continue;
       }
       const r = (result ?? {}) as { skipped?: boolean; flips?: number; raised?: number; changed?: number; resolved?: number };
@@ -520,9 +521,9 @@ export async function checkAutomationHealth(db: Db, settings: EmailSettings | nu
       const runDate = utcDate(now);
       const { data: told, error: toldError } = await db.from('automation_runs').select('id').eq('job', 'operator-alert').eq('run_date', runDate).limit(1);
       if (!toldError && !(told as unknown[] | null)?.length) {
-        const text = [`TradeQuote PRO automation needs a look.`, ...problems, `Status: ${settings.siteUrl}/api/cron/status`].join('\n\n');
+        const text = [`QuoteIron automation needs a look.`, ...problems, `Status: ${settings.siteUrl}/api/cron/status`].join('\n\n');
         const unsubscribeUrl = alertsUnsubscribeUrl(settings.siteUrl, to, settings.secret);
-        const result = await send({ to, subject: 'TradeQuote PRO automation needs a look', text, html: `<p>${problems.map(escapeHtml).join('</p><p>')}</p>`, unsubscribeUrl });
+        const result = await send({ to, subject: 'QuoteIron automation needs a look', text, html: `<p>${problems.map(escapeHtml).join('</p><p>')}</p>`, unsubscribeUrl });
         if (result.ok) {
           operatorEmailed = true;
           await recordRun(db, { run_date: runDate, job: 'operator-alert', companies_ok: 0, companies_failed: 0, duration_ms: 0, out_of_time: false, summary: { problems } });

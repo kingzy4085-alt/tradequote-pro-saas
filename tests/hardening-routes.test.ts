@@ -115,10 +115,17 @@ describe('auth callback', () => {
   });
 
   it('sends password resets to choose a password', async () => {
-    expect(await target(call('token_hash=abc&type=recovery').response)).toBe('https://app.test/update-password');
     expect(await target(call('code=xyz&type=recovery').response)).toBe('https://app.test/update-password');
     expect(await target(call('code=xyz&next=/update-password').response)).toBe('https://app.test/update-password');
-    expect(await target(call('token_hash=abc&type=recovery&next=/update-password').response)).toBe('https://app.test/update-password');
+  });
+
+  it('does not spend a reset token_hash on a GET, so mail scanners cannot use it up', async () => {
+    const plain = call('token_hash=abc&type=recovery');
+    expect(await target(plain.response)).toBe('https://app.test/auth/confirm?token_hash=abc&type=recovery');
+    expect(plain.verifyOtp).not.toHaveBeenCalled();
+    const withNext = call('token_hash=abc&type=recovery&next=/update-password');
+    expect(await target(withNext.response)).toBe('https://app.test/auth/confirm?token_hash=abc&type=recovery&next=%2Fupdate-password');
+    expect(withNext.verifyOtp).not.toHaveBeenCalled();
   });
 
   it('never redirects off-site', async () => {
@@ -220,9 +227,16 @@ describe('middleware', () => {
     expect(res.headers.get('location')).toBe(`https://app.test/login?next=${encodeURIComponent('/estimates')}`);
   });
 
-  it('signed-out visitors to the root go to pricing; other pages go to login; API gets 401', async () => {
+  it('signed-out visitors to the root see the landing page at the same URL; other pages go to login; API gets 401', async () => {
     stubAuth();
-    expect((await middleware(request('/'))).headers.get('location')).toBe('https://app.test/pricing');
+    const root = await middleware(request('/'));
+    expect(root.headers.get('location')).toBeNull();
+    expect(root.headers.get('x-middleware-rewrite')).toBe('https://app.test/welcome');
+    // A stale session cookie that Supabase rejects is signed out too
+    stubAuth({ user: false });
+    const stale = await middleware(request('/', { [COOKIE]: session(jwt(), 4_000_000_000) }));
+    expect(stale.headers.get('x-middleware-rewrite')).toBe('https://app.test/welcome');
+    stubAuth();
     expect((await middleware(request('/estimates?x=1'))).headers.get('location')).toBe(`https://app.test/login?next=${encodeURIComponent('/estimates?x=1')}`);
     expect((await middleware(request('/api/modules/rfis'))).status).toBe(401);
   });
@@ -273,7 +287,10 @@ describe('robots and sitemap', () => {
     const r = robots();
     expect(r.sitemap).toBe('https://app.example.ca/sitemap.xml');
     expect(r.rules).toMatchObject({ disallow: '/' });
-    expect(sitemap().map((s) => s.url)).toEqual(['https://app.example.ca/pricing', 'https://app.example.ca/about', 'https://app.example.ca/legal/terms', 'https://app.example.ca/legal/privacy']);
+    // The public marketing site is listed too: the landing page, the demo and every free calculator
+    const urls = sitemap().map((s) => s.url);
+    for (const path of ['', '/demo', '/tools', '/pricing', '/about', '/legal/terms', '/legal/privacy']) expect(urls).toContain(`https://app.example.ca${path}`);
+    for (const u of urls) expect(u).toMatch(/^https:\/\/app\.example\.ca(\/(demo|tools|pricing|about|legal\/(terms|privacy))(\/[a-z0-9-]+)?)?$/);
   });
 });
 
@@ -593,7 +610,7 @@ describe('trial email job', () => {
     vi.stubEnv('CRON_SECRET', 'cron-secret');
     vi.stubEnv('RESEND_API_KEY', 're_test');
     vi.stubEnv('EMAIL_FROM', 'hello@example.ca');
-    vi.stubEnv('BUSINESS_NAME', 'TradeQuote PRO Inc.');
+    vi.stubEnv('BUSINESS_NAME', 'QuoteIron Inc.');
     vi.stubEnv('BUSINESS_MAILING_ADDRESS', 'PO Box 1');
     mocks.send = vi.fn(async () => ({ ok: true }));
   });
@@ -661,7 +678,7 @@ describe('repo settings', () => {
   });
 
   it('the launcher binds locally, fails on a bad build and never reads secrets', () => {
-    const script = readFileSync('launch-tradequote.ps1', 'utf8');
+    const script = readFileSync('launch-quoteiron.ps1', 'utf8');
     expect(script).toContain('$hostAddress = "127.0.0.1"');
     expect(script).toMatch(/"-H", \$hostAddress/);
     expect(script).toMatch(/npm run build[^\n]*\n\s*if \(\$LASTEXITCODE -ne 0\)/);

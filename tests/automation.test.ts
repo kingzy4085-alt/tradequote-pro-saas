@@ -871,7 +871,7 @@ describe('alertsForMember', () => {
 });
 
 describe('the digest job', () => {
-  const settings: EmailSettings = { config: { apiKey: 'k', from: 'a@b.ca' }, sender: { business: 'TradeQuote Inc.', address: 'PO Box 1, Regina SK' }, secret: 's3cret', siteUrl: 'https://app.test' };
+  const settings: EmailSettings = { config: { apiKey: 'k', from: 'a@b.ca' }, sender: { business: 'QuoteIron Inc.', address: 'PO Box 1, Regina SK' }, secret: 's3cret', siteUrl: 'https://app.test' };
   const NOW = () => new Date();
   const MEMBERS = [
     { user_id: USERS.ownerA.id, email: USERS.ownerA.email, full_name: 'Olive Owner', role: 'owner' },
@@ -1057,7 +1057,7 @@ describe('the digest job', () => {
     expect(email.html).not.toContain('<script>x');
     expect(email.html).toContain('&lt;script&gt;');
     for (const body of [email.text, email.html]) {
-      expect(body).toContain('TradeQuote Inc.');
+      expect(body).toContain('QuoteIron Inc.');
       expect(body).toContain('PO Box 1, Regina SK');
       expect(body).toContain('s=alerts');
     }
@@ -1253,7 +1253,7 @@ describe('the cron routes', () => {
     const runRow = (over: object) => ({ job: 'automation', run_date: '2027-01-05', companies_ok: 5, companies_failed: 0, out_of_time: false, created_at: ago(3_600_000), ...over });
     const check = async (rows: object[]) => {
       quiet();
-      vi.stubEnv('OPERATOR_EMAIL', 'ops@tradequote.ca');
+      vi.stubEnv('OPERATOR_EMAIL', 'ops@quoteiron.ca');
       const sent: string[] = [];
       const db = fakeSupabase({ automation_runs: rows as Record<string, unknown>[] });
       const send: SendFn = async (e) => (sent.push(e.to), { ok: true });
@@ -1271,7 +1271,7 @@ describe('the cron routes', () => {
       expect((await check([runRow({ created_at: ago(STALE_AFTER_MS - 1000) })])).health.healthy).toBe(true);
       const stale = await check([runRow({ created_at: ago(STALE_AFTER_MS + 1000) })]);
       expect(stale.health.healthy).toBe(false);
-      expect(stale.sent).toEqual(['ops@tradequote.ca']);
+      expect(stale.sent).toEqual(['ops@quoteiron.ca']);
     });
 
     it('failures and running out of time are problems, and no run at all is too', async () => {

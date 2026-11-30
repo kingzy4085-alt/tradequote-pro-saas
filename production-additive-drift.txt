@@ -1,0 +1,208 @@
+CREATE TABLE "public"."ai_generate_proposal" (
+CREATE TABLE "public"."assembly_items" (
+CREATE TABLE "public"."asset-tracking" (
+CREATE TABLE "public"."cable-testing" (
+CREATE TABLE "public"."change-orders" (
+CREATE TABLE "public"."crew-schedule" (
+CREATE TABLE "public"."customers" (
+CREATE TABLE "public"."daily-logs" (
+CREATE TABLE "public"."defect-liability" (
+CREATE TABLE "public"."doc_counters" (
+CREATE TABLE "public"."equipment-rentals" (
+CREATE TABLE "public"."estimate_headers" (
+CREATE TABLE "public"."estimate_lines" (
+CREATE TABLE "public"."estimate_template_lines" (
+CREATE TABLE "public"."estimate_templates" (
+CREATE TABLE "public"."field-logs" (
+CREATE TABLE "public"."inventory" (
+CREATE TABLE "public"."job-costing" (
+CREATE TABLE "public"."labour_rates" (
+CREATE TABLE "public"."loto-permits" (
+CREATE TABLE "public"."material_catalog" (
+CREATE TABLE "public"."non-conformance" (
+CREATE TABLE "public"."organizations" (
+CREATE TABLE "public"."progress-billing" (
+CREATE TABLE "public"."project_change_orders" (
+CREATE TABLE "public"."project_expenses" (
+CREATE TABLE "public"."proposal_headers" (
+CREATE TABLE "public"."proposal_lines" (
+CREATE TABLE "public"."proposal_signatures" (
+CREATE TABLE "public"."punch-list" (
+CREATE TABLE "public"."purchase-orders" (
+CREATE TABLE "public"."purchase_order_lines" (
+CREATE TABLE "public"."purchasing" (
+CREATE TABLE "public"."quality-control" (
+CREATE TABLE "public"."rfi" (
+CREATE TABLE "public"."safety-logs" (
+CREATE TABLE "public"."site-vault" (
+CREATE TABLE "public"."sub-compliance" (
+CREATE TABLE "public"."sub_quotes" (
+CREATE TABLE "public"."tailgate-logs" (
+CREATE TABLE "public"."takeoff_items" (
+CREATE TABLE "public"."takeoff_sheets" (
+CREATE TABLE "public"."tool-crib" (
+CREATE TABLE "public"."vehicles" (
+CREATE TABLE "public"."warehouse-inventory" (
+CREATE TABLE "public"."zz_data_api_probe" (
+  ADD COLUMN "unit_label" text NOT NULL DEFAULT 'each'::text;
+  ADD COLUMN "notes" text;
+  ADD COLUMN "takeoff_divisor" numeric(12,4) NOT NULL DEFAULT 1;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "company_name" text;
+  ADD COLUMN "subscription_plan" text DEFAULT 'free'::text;
+  ADD COLUMN "active" boolean DEFAULT true;
+  ADD COLUMN "overtime_after_hours" numeric(4,2) NOT NULL DEFAULT 8;
+  ADD COLUMN "default_material_markup" numeric(6,2) NOT NULL DEFAULT 15;
+  ADD COLUMN "default_labour_markup" numeric(6,2) NOT NULL DEFAULT 25;
+  ADD COLUMN "target_margin_pct" numeric(5,2) NOT NULL DEFAULT 20;
+  ADD COLUMN "licence_no" text;
+  ADD COLUMN "approval_threshold" numeric(14,2) NOT NULL DEFAULT 0;
+  ADD COLUMN "approval_below_margin" boolean NOT NULL DEFAULT false;
+  ADD COLUMN "main_contact" text;
+  ADD COLUMN "sales_tax" numeric;
+  ADD COLUMN "labour_rate" numeric;
+  ADD COLUMN "proposal_terms" text;
+  ADD COLUMN "id" uuid NOT NULL DEFAULT gen_random_uuid();
+  ADD COLUMN "name" text;
+  ADD COLUMN "title" text;
+  ADD COLUMN "status" text DEFAULT 'Active'::text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "notes" text;
+  ADD COLUMN "labour_classification" text;
+  ADD COLUMN "customer_id" uuid;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "clientName" text;
+  ADD COLUMN "contactPerson" text;
+  ADD COLUMN "projectSite" text;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "created_at" timestamp WITH time zone NOT NULL DEFAULT now();
+  ADD COLUMN "conduit_spec" text;
+  ADD COLUMN "conduit_length" numeric;
+  ADD COLUMN "wire_gauge" text;
+  ADD COLUMN "wire_count" integer;
+  ADD COLUMN "total_material_cost" numeric;
+  ADD COLUMN "estimated_labor_hours" numeric;
+  ADD COLUMN "job_number" text;
+  ADD COLUMN "estimated_labor_cost" numeric;
+  ADD COLUMN "total_bid" numeric;
+  ADD COLUMN "risk_notes" text;
+  ADD COLUMN "projectName" text;
+  ADD COLUMN "clientName" text;
+  ADD COLUMN "markupPercentage" numeric;
+  ADD COLUMN "labourRate" numeric DEFAULT 0;
+  ADD COLUMN "taxPercentage" numeric DEFAULT 5;
+  ADD COLUMN "clientAddress" text;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "project" text;
+  ADD COLUMN "subtotal" numeric DEFAULT 0;
+  ADD COLUMN "tax" numeric DEFAULT 0;
+  ADD COLUMN "holdback" numeric DEFAULT 0;
+  ADD COLUMN "budget_hours" numeric DEFAULT 0;
+  ADD COLUMN "actual_hours" numeric DEFAULT 0;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "organization_id" uuid;
+  ADD COLUMN "name" character varying(255);
+  ADD COLUMN "description" text;
+  ADD COLUMN "customer_id" uuid;
+  ADD COLUMN "project_number" text;
+  ADD COLUMN "project_name" text;
+  ADD COLUMN "project_name" character varying(255) NOT NULL;
+  ADD COLUMN "amount" numeric(12,2) NOT NULL;
+  ADD COLUMN "scope_details" text;
+  ADD COLUMN "proposalTitle" text;
+  ADD COLUMN "clientName" text;
+  ADD COLUMN "totalAmount" numeric;
+  ADD COLUMN "scopeOfWork" text;
+  ADD COLUMN "clientSignature" text;
+  ADD COLUMN "po_number" text NOT NULL;
+  ADD COLUMN "supplier" text NOT NULL;
+  ADD COLUMN "received_at" timestamp WITH time zone;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "data" jsonb DEFAULT '{}'::jsonb;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "user_id" uuid;
+  ADD COLUMN "clock_in" timestamp WITH time zone;
+  ADD COLUMN "clock_out" timestamp WITH time zone;
+  ADD COLUMN "total_cost" numeric(14,2) DEFAULT 0;
+  ADD COLUMN "project" text;
+  ADD COLUMN "task" text;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "vendorName" text;
+  ADD COLUMN "tradeCategory" text;
+  ADD COLUMN "contactPerson" text;
+  ADD COLUMN "wcbStatus" text;
+  ADD COLUMN "insuranceExpiry" date;
+  ADD COLUMN "name" text;
+  ADD COLUMN "description" text;
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid NOT NULL DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();
+  ADD COLUMN "company_id" uuid DEFAULT public.current_company_id();

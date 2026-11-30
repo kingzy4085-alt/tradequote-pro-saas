@@ -1,0 +1,25 @@
+node.exe : npm notice run trade-quote-pro@1.0.0 test
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\kylei\AppData\Roaming\ ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm notice run ...-pro@1.0.0 test:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+npm notice run vitest run tests/calc-no-tables.test.ts tests/calc-electrical.test.ts tests/assistant-tools.test.ts 
+tests/ai-estimate.test.ts tests/costbook-contract.test.ts
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated 
+for more details.[39m
+
+[1m[7m[36m RUN [39m[27m[22m [36mv2.1.8 [39m[90mC:/Users/kylei/quoteiron-pro-reconcile[39m
+
+ [32mΓ£ô[39m tests/calc-no-tables.test.ts [2m([22m[2m5 tests[22m[2m)[22m[90m 220[2mms[22m[39m
+ [32mΓ£ô[39m tests/calc-electrical.test.ts [2m([22m[2m72 tests[22m[2m)[22m[33m 508[2mms[22m[39m
+ [32mΓ£ô[39m tests/costbook-contract.test.ts [2m([22m[2m10 tests[22m[2m)[22m[33m 536[2mms[22m[39m
+ [32mΓ£ô[39m tests/assistant-tools.test.ts [2m([22m[2m17 tests[22m[2m)[22m[90m 83[2mms[22m[39m
+ [32mΓ£ô[39m tests/ai-estimate.test.ts [2m([22m[2m31 tests[22m[2m)[22m[90m 178[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m5 passed[39m[22m[90m (5)[39m
+[2m      Tests [22m [1m[32m135 passed[39m[22m[90m (135)[39m
+[2m   Start at [22m 05:49:48
+[2m   Duration [22m 5.92s[2m (transform 2.46s, setup 0ms, collect 9.25s, tests 1.52s, environment 3ms, prepare 2.65s)[22m
+

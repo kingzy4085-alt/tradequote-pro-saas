@@ -1,5 +1,5 @@
 -- ============================================================================
--- TradeQuote PRO: production hardening. Hand-written and safe to run repeatedly.
+-- QuoteIron: production hardening. Hand-written and safe to run repeatedly.
 -- Works on a fresh database and on one that already ran the old baseline.
 --
 --   1. Lapsed companies are read-only for deletes too.

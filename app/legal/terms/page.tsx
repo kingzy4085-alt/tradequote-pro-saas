@@ -1,13 +1,13 @@
-export const metadata = { title: 'Terms of Service · TradeQuote PRO' };
+export const metadata = { title: 'Terms of Service · QuoteIron' };
 
 // TEMPLATE — have a Canadian lawyer review and complete the bracketed details before launch.
 export default function TermsPage() {
   return (
     <>
       <h1>Terms of Service</h1>
-      <p className="text-amber-300 text-sm">Official Terms of Service & Privacy Policy. Replace the bracketed details and have it reviewed by counsel before accepting customers.</p>
-      <p>Last updated: November 15, 2026</p>
-      <p>These terms are an agreement between your company and Ingzys Automation for the use of TradeQuote PRO.</p>
+      <p className="text-amber-300 text-sm">Draft template. Replace the bracketed details and have it reviewed by counsel before accepting customers.</p>
+      <p>Last updated: [date]</p>
+      <p>These terms are an agreement between your company and [legal company name] for the use of QuoteIron.</p>
       <h2>Subscription and trial</h2>
       <p>
         New companies get a 14-day free trial. After that, the subscription is billed monthly in Canadian dollars until cancelled. You can cancel at any time from the Billing
@@ -24,15 +24,13 @@ export default function TermsPage() {
       <h2>Acceptable use</h2>
       <p>Don&apos;t misuse the service, attempt to access other companies&apos; data, or use it to break the law.</p>
       <h2>Availability</h2>
-      <p>We work to keep the service available but don&apos;t guarantee it will be uninterrupted. Planned maintenance and unexpected outages may occasionally interrupt access.</p>
+      <p>We work to keep the service available but don&apos;t guarantee it will be uninterrupted. [Service level, if any.]</p>
       <h2>Liability</h2>
-      <p>To the maximum extent permitted by the laws of Saskatchewan and Canada, Ingzys Automation is not liable for indirect, incidental, special, consequential, or punitive damages, or loss of profits, revenue, or data. Our total aggregate liability arising out of or relating to the service will not exceed the fees paid by you to Ingzys Automation for TradeQuote PRO in the twelve (12) months preceding the claim.</p>
+      <p>[Limitation of liability — to be drafted by counsel.]</p>
       <h2>Governing law</h2>
-      <p>These terms are governed by the laws of Saskatchewan, Canada and the federal laws of Canada that apply there.</p>
+      <p>These terms are governed by the laws of [province] and the federal laws of Canada that apply there.</p>
       <h2>Contact</h2>
-      <p>Ingzys Automation, Moose Jaw, Saskatchewan, Canada, support@tradequotepro.com.</p>
+      <p>[Legal company name], [address], [support email].</p>
     </>
   );
 }
-
-

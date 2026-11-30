@@ -5,7 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { recordColumns } from '@/lib/crud';
 import { MODULES } from '@/lib/modules';
 
-export const EXPORT_FORMAT = 'tradequote-company-export';
+export const EXPORT_FORMAT = 'QuoteIron-company-export';
 export const EXPORT_VERSION = 1;
 /** Rows per request. Supabase returns at most 1000 by default; reading goes on until the count is reached, whatever the server's limit. */
 export const EXPORT_PAGE_SIZE = 1000;
@@ -60,7 +60,7 @@ export const EXPORT_OMITTED_COLUMNS: Record<string, string[]> = {
 };
 
 const NOTES = [
-  'Every record your company has in TradeQuote PRO, one list per table, as the owner could read it on the day of the export.',
+  'Every record your company has in QuoteIron, one list per table, as the owner could read it on the day of the export.',
   'Photos and the company logo are not inside this file. Records list the names of their files.',
   'Some cost and contract columns cannot be read directly by anyone signed in, so they are not in this file. They are listed under omitted_columns.',
 ];
@@ -146,12 +146,12 @@ export async function buildCompanyExport(
 export function exportFileName(companyName: string, now: Date = new Date()): string {
   const slug = companyName
     .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 60)
     .replace(/-+$/g, '');
-  return `tradequote-${slug || 'company'}-${now.toISOString().slice(0, 10)}.json`;
+  return `QuoteIron-${slug || 'company'}-${now.toISOString().slice(0, 10)}.json`;
 }
 

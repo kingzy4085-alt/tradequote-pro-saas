@@ -4,7 +4,7 @@
 > - Fill in the `{placeholders}` and check the prices against the live pricing page. Prices here were taken from `app/pricing/pricing-view.tsx` on 7 Nov 2026.
 > - No customer quotes, logos or counts belong here until real customers give written permission.
 
-# TradeQuote PRO
+# QuoteIron
 
 ## Bid it, run it, bill it, and know what you made.
 
