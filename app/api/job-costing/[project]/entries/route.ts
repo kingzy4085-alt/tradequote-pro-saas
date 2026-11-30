@@ -6,11 +6,12 @@ import { uuidSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
-type Params = { params: { project: string } };
+type Params = { params: Promise<{ project: string }> };
 
 // Adds a manual cost to a job. A negative amount is a credit. company_id and created_by come from the session.
 export async function POST(request: Request, { params }: Params) {
-  if (!uuidSchema.safeParse(params.project).success) return jsonError(404, 'Not found');
+  const resolvedParams = await params;
+  if (!uuidSchema.safeParse(resolvedParams.project).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: getModule('job-costing')!.write, write: true });
   if (ctx instanceof Response) return ctx;
 
@@ -23,7 +24,7 @@ export async function POST(request: Request, { params }: Params) {
   const parsed = EntrySchema.safeParse(body);
   if (!parsed.success) return jsonError(400, firstIssue(parsed.error));
 
-  const { data, error } = await ctx.supabase.from('job_cost_entries').insert({ ...parsed.data, project_id: params.project }).select('id, project_id, category, description, amount, entry_date').single();
+  const { data, error } = await ctx.supabase.from('job_cost_entries').insert({ ...parsed.data, project_id: resolvedParams.project }).select('id, project_id, category, description, amount, entry_date').single();
   if (error) return dbError(error, 'saving the cost');
   return NextResponse.json({ data }, { status: 201 });
 }

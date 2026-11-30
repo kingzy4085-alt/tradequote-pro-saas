@@ -5,26 +5,27 @@ import { uuidSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
-type Params = { params: { module: string; id: string } };
+type Params = { params: Promise<{ module: string; id: string }> };
 
 // The files on one drawing, document or vault item. The browser puts a file in storage itself, with
 // the user's own session, then posts here to record it. Everything runs as the signed-in user, so
 // the database and storage rules (20261113000130_attachments.sql) have the last word.
 
 export async function GET(_request: Request, { params }: Params) {
-  const mod = attachmentModuleDef(params.module);
-  if (!mod || !uuidSchema.safeParse(params.id).success) return jsonError(404, 'Not found');
+  const resolvedParams = await params;
+  const mod = attachmentModuleDef(resolvedParams.module);
+  if (!mod || !uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: mod.read });
   if (ctx instanceof Response) return ctx;
 
-  const { data: record, error: recordError } = await ctx.supabase.from(mod.table).select('id').eq('id', params.id).maybeSingle();
+  const { data: record, error: recordError } = await ctx.supabase.from(mod.table).select('id').eq('id', resolvedParams.id).maybeSingle();
   if (recordError) return dbError(recordError, 'loading the files');
   if (!record) return jsonError(404, 'Not found');
   const { data, error } = await ctx.supabase
     .from('record_attachments')
     .select(ATTACHMENT_COLUMNS)
     .eq('module', mod.slug)
-    .eq('record_id', params.id)
+    .eq('record_id', resolvedParams.id)
     .order('created_at', { ascending: false })
     .order('id', { ascending: false });
   if (error) return dbError(error, 'loading the files');
@@ -32,8 +33,9 @@ export async function GET(_request: Request, { params }: Params) {
 }
 
 export async function POST(request: Request, { params }: Params) {
-  const mod = attachmentModuleDef(params.module);
-  if (!mod || !uuidSchema.safeParse(params.id).success) return jsonError(404, 'Not found');
+  const resolvedParams = await params;
+  const mod = attachmentModuleDef(resolvedParams.module);
+  if (!mod || !uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: mod.write, write: true });
   if (ctx instanceof Response) return ctx;
 
@@ -44,17 +46,17 @@ export async function POST(request: Request, { params }: Params) {
     return jsonError(err instanceof RangeError ? 413 : 400, err instanceof RangeError ? 'Request too large' : 'Invalid JSON');
   }
   // The folder comes from the session's company and the address, never from the request body
-  const parsed = parseAttachmentUpload(body, attachmentFolder(ctx.company.id, mod.slug, params.id));
+  const parsed = parseAttachmentUpload(body, attachmentFolder(ctx.company.id, mod.slug, resolvedParams.id));
   if (!parsed.ok) return jsonError(400, parsed.error);
 
-  const { data: record, error: recordError } = await ctx.supabase.from(mod.table).select('id').eq('id', params.id).maybeSingle();
+  const { data: record, error: recordError } = await ctx.supabase.from(mod.table).select('id').eq('id', resolvedParams.id).maybeSingle();
   if (recordError) return dbError(recordError, `adding a file to this ${recordNoun(mod)}`);
   if (!record) return jsonError(404, 'Not found');
 
   // company_id and created_by come from database defaults tied to the session
   const { data, error } = await ctx.supabase
     .from('record_attachments')
-    .insert({ module: mod.slug, record_id: params.id, ...parsed.data })
+    .insert({ module: mod.slug, record_id: resolvedParams.id, ...parsed.data })
     .select(ATTACHMENT_COLUMNS)
     .single();
   if (error) {

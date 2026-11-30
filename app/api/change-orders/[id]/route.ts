@@ -12,7 +12,7 @@ import { uuidSchema } from '@/lib/validation';
 export const dynamic = 'force-dynamic';
 
 const changeOrders = getModule('change-orders')!;
-type Params = { params: { id: string } };
+type Params = { params: Promise<{ id: string }> };
 
 const ActionSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('approve'), approved_by: SignerName, signature: SignatureImage }),
@@ -22,7 +22,8 @@ const ActionSchema = z.discriminatedUnion('action', [
 // Approving and reopening. Editing and the other status moves go through /api/modules/change-orders.
 // The database decides whether either is allowed and works out the money: see guard_change_order.
 export async function PUT(request: Request, { params }: Params) {
-  if (!uuidSchema.safeParse(params.id).success) return jsonError(404, 'Not found');
+  const resolvedParams = await params;
+  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: changeOrders.write, write: true });
   if (ctx instanceof Response) return ctx;
 
@@ -39,7 +40,7 @@ export async function PUT(request: Request, { params }: Params) {
     parsed.data.action === 'approve'
       ? { status: 'Approved', approved_by: parsed.data.approved_by, signature: parsed.data.signature }
       : { status: 'Draft' };
-  const { data, error } = await ctx.supabase.from(changeOrders.table).update(update).eq('id', params.id).select(recordColumns(changeOrders)).maybeSingle();
+  const { data, error } = await ctx.supabase.from(changeOrders.table).update(update).eq('id', resolvedParams.id).select(recordColumns(changeOrders)).maybeSingle();
   const action = parsed.data.action === 'approve' ? 'approving the change order' : 'reopening the change order';
   if (error) return dbError(error, action);
   if (!data) return jsonError(404, 'Not found');

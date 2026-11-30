@@ -12,10 +12,11 @@ const MAX_BODY = 400_000;
 
 // Saving, photos, signing and reopening a safety record. The database enforces the
 // rules; this route checks the shape of the request and passes the rest on as the user.
-export async function PUT(request: Request, { params }: { params: { module: string; id: string } }) {
-  const config = recordConfig(params.module);
-  const mod = getModule(params.module);
-  if (!config || !mod || !uuidSchema.safeParse(params.id).success) return jsonError(404, 'Not found');
+export async function PUT(request: Request, { params }: { params: Promise<{ module: string; id: string }> }) {
+  const resolvedParams = await params;
+  const config = recordConfig(resolvedParams.module);
+  const mod = getModule(resolvedParams.module);
+  if (!config || !mod || !uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
 
   let body: unknown;
   try {
@@ -35,15 +36,15 @@ export async function PUT(request: Request, { params }: { params: { module: stri
   if (action.action === 'sign' || action.action === 'reopen') {
     const { data, error } =
       action.action === 'sign'
-        ? await ctx.supabase.rpc('sign_safety_record', { p_module: config.slug, p_id: params.id, p_slot: action.slot, p_name: action.name, p_signature: action.signature })
-        : await ctx.supabase.rpc('reopen_safety_record', { p_module: config.slug, p_id: params.id, p_reason: action.reason, p_expected_slot: action.slot ?? null });
+        ? await ctx.supabase.rpc('sign_safety_record', { p_module: config.slug, p_id: resolvedParams.id, p_slot: action.slot, p_name: action.name, p_signature: action.signature })
+        : await ctx.supabase.rpc('reopen_safety_record', { p_module: config.slug, p_id: resolvedParams.id, p_reason: action.reason, p_expected_slot: action.slot ?? null });
     if (error) return dbError(error, `updating this ${config.noun}`);
     return NextResponse.json({ data });
   }
 
   let update: Record<string, unknown>;
   if (action.action === 'photos') {
-    const folder = recordPhotoFolder(ctx.company.id, config.slug, params.id);
+    const folder = recordPhotoFolder(ctx.company.id, config.slug, resolvedParams.id);
     if (!action.photos.every((p) => isRecordPhotoPath(folder, p))) return jsonError(400, 'Invalid photo');
     update = { photos: action.photos };
   } else {
@@ -61,7 +62,7 @@ export async function PUT(request: Request, { params }: { params: { module: stri
       // An item the record already holds can stay after it leaves the list, same as the trigger
       const offList = values.filter((v) => !list.options.includes(v));
       if (offList.length > 0) {
-        const { data: row, error } = await ctx.supabase.from(mod.table).select(key).eq('id', params.id).maybeSingle();
+        const { data: row, error } = await ctx.supabase.from(mod.table).select(key).eq('id', resolvedParams.id).maybeSingle();
         if (error) return dbError(error, `updating this ${config.noun}`);
         const held = (row as unknown as Record<string, unknown> | null)?.[key];
         if (!Array.isArray(held) || offList.some((v) => !held.includes(v))) return jsonError(400, 'Invalid checklist');
@@ -71,7 +72,7 @@ export async function PUT(request: Request, { params }: { params: { module: stri
     if (Object.keys(update).length === 0) return jsonError(400, 'Nothing to update');
   }
 
-  const { data, error } = await ctx.supabase.from(mod.table).update(update).eq('id', params.id).select().maybeSingle();
+  const { data, error } = await ctx.supabase.from(mod.table).update(update).eq('id', resolvedParams.id).select().maybeSingle();
   if (error) return dbError(error, `updating this ${config.noun}`);
   if (!data) return jsonError(404, 'Not found');
   if (IMMEDIATE_MODULES.has(mod.slug)) await notifyImmediateAlerts(ctx.company.id);

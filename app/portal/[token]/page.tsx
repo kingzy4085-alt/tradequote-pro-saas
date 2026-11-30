@@ -31,15 +31,17 @@ function Message({ title, children }: { title: string; children: React.ReactNode
 }
 
 // What the client sees from a shared link: the proposal, then accept or decline. No account.
-export default async function PortalPage({ params }: { params: { token: string } }) {
+export default async function PortalPage({ params }: { params: Promise<{ token: string }> }) {
+  const { token } = await params;
   const invalid = (
     <Message title="This link is not valid">
       <p>Check that you opened the whole link, or ask the company that sent it for a new one.</p>
     </Message>
   );
-  if (!isPortalToken(params.token)) return invalid;
+  if (!isPortalToken(token)) return invalid;
 
-  const result = await loadPortal(params.token, portalIp(headers()));
+  const headerStore = await headers();
+  const result = await loadPortal(token, portalIp(headerStore));
   if (result.status === 'limited') {
     return (
       <Message title="Too many requests">
@@ -156,7 +158,7 @@ export default async function PortalPage({ params }: { params: { token: string }
       )}
 
       {view.state === 'open' ? (
-        <DecisionForm token={params.token} company={view.company.name} />
+        <DecisionForm token={token} company={view.company.name} />
       ) : (
         <section role="status" className={`rounded-xl border-2 p-5 text-base ${view.state === 'accepted' ? 'border-green-700 bg-green-50 text-green-900' : 'border-gray-400 bg-gray-50 text-gray-800'}`}>
           <p className="font-bold">

@@ -5,24 +5,25 @@ import { uuidSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
-type Params = { params: { module: string; id: string; file: string } };
+type Params = { params: Promise<{ module: string; id: string; file: string }> };
 
 const NO_STORE = { 'Cache-Control': 'private, no-store' };
 
 // Opens one file through a short-lived signed link made for this request, and deletes one file.
 // Runs as the signed-in user, so storage only signs a file their rank may read.
 export async function GET(request: Request, { params }: Params) {
-  const mod = attachmentModuleDef(params.module);
-  if (!mod || !uuidSchema.safeParse(params.id).success || !uuidSchema.safeParse(params.file).success) return jsonError(404, 'Not found');
+  const resolvedParams = await params;
+  const mod = attachmentModuleDef(resolvedParams.module);
+  if (!mod || !uuidSchema.safeParse(resolvedParams.id).success || !uuidSchema.safeParse(resolvedParams.file).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: mod.read });
   if (ctx instanceof Response) return ctx;
 
   const { data: row, error } = await ctx.supabase
     .from('record_attachments')
     .select('path, file_name')
-    .eq('id', params.file)
+    .eq('id', resolvedParams.file)
     .eq('module', mod.slug)
-    .eq('record_id', params.id)
+    .eq('record_id', resolvedParams.id)
     .maybeSingle();
   if (error) return dbError(error, 'opening the file');
   if (!row) return jsonError(404, 'That file could not be found. It may have been deleted.');
@@ -40,17 +41,18 @@ export async function GET(request: Request, { params }: Params) {
 }
 
 export async function DELETE(_request: Request, { params }: Params) {
-  const mod = attachmentModuleDef(params.module);
-  if (!mod || !uuidSchema.safeParse(params.id).success || !uuidSchema.safeParse(params.file).success) return jsonError(404, 'Not found');
+  const resolvedParams = await params;
+  const mod = attachmentModuleDef(resolvedParams.module);
+  if (!mod || !uuidSchema.safeParse(resolvedParams.id).success || !uuidSchema.safeParse(resolvedParams.file).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: mod.remove, write: true });
   if (ctx instanceof Response) return ctx;
 
   const { data: row, error } = await ctx.supabase
     .from('record_attachments')
     .select('id, path')
-    .eq('id', params.file)
+    .eq('id', resolvedParams.file)
     .eq('module', mod.slug)
-    .eq('record_id', params.id)
+    .eq('record_id', resolvedParams.id)
     .maybeSingle();
   if (error) return dbError(error, 'deleting the file');
   if (!row) return jsonError(404, 'Not found');

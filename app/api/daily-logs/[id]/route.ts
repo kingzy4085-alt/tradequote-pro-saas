@@ -10,8 +10,9 @@ const dailyLogs = getModule('daily-logs')!;
 
 // Photos, sign-off and reopening. Plain field edits go through /api/modules/daily-logs/[id].
 // The database enforces the rules too: a signed log is locked, and only a foreman or above can reopen it.
-export async function PUT(request: Request, { params }: { params: { id: string } }) {
-  if (!uuidSchema.safeParse(params.id).success) return jsonError(404, 'Not found');
+export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: dailyLogs.write, write: true });
   if (ctx instanceof Response) return ctx;
 
@@ -27,7 +28,7 @@ export async function PUT(request: Request, { params }: { params: { id: string }
 
   let update: Record<string, unknown>;
   if (action.action === 'photos') {
-    const folder = photoFolder(ctx.company.id, params.id);
+    const folder = photoFolder(ctx.company.id, resolvedParams.id);
     if (action.photos.some((p) => !p.startsWith(folder) || p.includes('..'))) return jsonError(400, 'Invalid photo');
     update = { photos: action.photos };
   } else if (action.action === 'sign') {
@@ -36,7 +37,7 @@ export async function PUT(request: Request, { params }: { params: { id: string }
     update = { signed_by: null, signature: null, signed_at: null };
   }
 
-  const { data, error } = await ctx.supabase.from(dailyLogs.table).update(update).eq('id', params.id).select().maybeSingle();
+  const { data, error } = await ctx.supabase.from(dailyLogs.table).update(update).eq('id', resolvedParams.id).select().maybeSingle();
   if (error) return dbError(error, 'updating the daily log');
   if (!data) return jsonError(404, 'Not found');
   return NextResponse.json({ data });

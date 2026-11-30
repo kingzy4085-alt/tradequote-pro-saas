@@ -12,8 +12,9 @@ const Action = z.discriminatedUnion('action', [
 ]);
 
 /** Snoozes or dismisses an alert for the person asking. Everyone else still sees it. */
-export async function POST(request: Request, { params }: { params: { id: string } }) {
-  if (!uuidSchema.safeParse(params.id).success) return jsonError(404, 'Not found');
+export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: 1, write: true });
   if (ctx instanceof Response) return ctx;
 
@@ -30,9 +31,9 @@ export async function POST(request: Request, { params }: { params: { id: string 
   if (parsed.data.action === 'snooze') {
     const until = new Date(`${companyToday(ctx.company.province)}T00:00:00Z`);
     until.setUTCDate(until.getUTCDate() + parsed.data.days);
-    ({ error } = await ctx.supabase.rpc('snooze_alert', { p_alert: params.id, p_until: until.toISOString().slice(0, 10) }));
+    ({ error } = await ctx.supabase.rpc('snooze_alert', { p_alert: resolvedParams.id, p_until: until.toISOString().slice(0, 10) }));
   } else {
-    ({ error } = await ctx.supabase.rpc('dismiss_alert', { p_alert: params.id }));
+    ({ error } = await ctx.supabase.rpc('dismiss_alert', { p_alert: resolvedParams.id }));
   }
   if (error) return dbError(error, 'updating the alert');
   return NextResponse.json({ ok: true });

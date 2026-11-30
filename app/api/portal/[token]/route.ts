@@ -5,13 +5,14 @@ import { answerPortal, portalIp } from '@/lib/portal-server';
 
 export const dynamic = 'force-dynamic';
 
-type Params = { params: { token: string } };
+type Params = { params: Promise<{ token: string }> };
 
 // Public: no session. The client's answer to a shared proposal. The link's token is the only
 // credential; lib/portal-server.ts rate-limits it, and the database decides everything else
 // (the link exists, is open and unanswered, and the proposal is still Sent).
 export async function POST(request: Request, { params }: Params) {
-  if (!isPortalToken(params.token)) return jsonError(404, 'This link is not valid.');
+  const resolvedParams = await params;
+  if (!isPortalToken(resolvedParams.token)) return jsonError(404, 'This link is not valid.');
 
   let body: unknown;
   try {
@@ -23,7 +24,7 @@ export async function POST(request: Request, { params }: Params) {
   const parsed = PortalDecision.safeParse(body);
   if (!parsed.success) return jsonError(400, parsed.error.issues[0]?.message ?? 'Invalid request');
 
-  const result = await answerPortal(params.token, parsed.data, portalIp(request.headers), request.headers.get('user-agent'));
+  const result = await answerPortal(resolvedParams.token, parsed.data, portalIp(request.headers), request.headers.get('user-agent'));
   if (!result.ok) return jsonError(result.status, result.error);
   return NextResponse.json({ ok: true, decision: parsed.data.decision });
 }
