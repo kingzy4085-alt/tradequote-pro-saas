@@ -58,3 +58,8 @@ supabase/.temp/
 /contractor_leads*.csv
 /fix-pw.js
 /vitest-fail.txt
+sales/*.csv
+sales/*.log
+*.bak_*
+
+scripts/*.ps1

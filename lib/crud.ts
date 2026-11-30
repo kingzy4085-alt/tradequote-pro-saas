@@ -51,8 +51,8 @@ async function withRestricted<T extends { id: string }>(ctx: Pick<AppContext, 's
 }
 
 export async function listRecords(request: Request, { params }: Params) {
-  const { module: modSlug } = await params;
-  const mod = resolve(modSlug);
+  const { module: moduleSlug } = await params;
+  const mod = resolve(moduleSlug);
   if (mod instanceof Response) return mod;
   const ctx = await requireApi({ minRank: mod.read });
   if (ctx instanceof Response) return ctx;
@@ -99,8 +99,8 @@ export async function listLinkOptions(request: Request) {
 }
 
 export async function createRecord(request: Request, { params }: Params) {
-  const { module: modSlug } = await params;
-  const mod = resolve(modSlug);
+  const { module: moduleSlug } = await params;
+  const mod = resolve(moduleSlug);
   if (mod instanceof Response) return mod;
   const ctx = await requireApi({ minRank: mod.write, write: true });
   if (ctx instanceof Response) return ctx;
@@ -121,8 +121,8 @@ export async function createRecord(request: Request, { params }: Params) {
 }
 
 export async function getRecord(_request: Request, { params }: Params) {
-  const { module: modSlug, id } = await params;
-  const mod = resolve(modSlug);
+  const { module: moduleSlug, id } = await params;
+  const mod = resolve(moduleSlug);
   if (mod instanceof Response) return mod;
   if (!uuidSchema.safeParse(id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: mod.read });
@@ -137,8 +137,8 @@ export async function getRecord(_request: Request, { params }: Params) {
 }
 
 export async function updateRecord(request: Request, { params }: Params) {
-  const { module: modSlug, id } = await params;
-  const mod = resolve(modSlug);
+  const { module: moduleSlug, id } = await params;
+  const mod = resolve(moduleSlug);
   if (mod instanceof Response) return mod;
   if (!uuidSchema.safeParse(id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: mod.write, write: true });
@@ -165,8 +165,8 @@ const PHOTO_DELETE_RULES: Record<string, { columns: string; noun: string; block:
 };
 
 export async function deleteRecord(_request: Request, { params }: Params) {
-  const { module: modSlug, id } = await params;
-  const mod = resolve(modSlug);
+  const { module: moduleSlug, id } = await params;
+  const mod = resolve(moduleSlug);
   if (mod instanceof Response) return mod;
   if (!uuidSchema.safeParse(id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: mod.remove, write: true });
@@ -208,6 +208,3 @@ export async function deleteRecord(_request: Request, { params }: Params) {
   if (!data?.length) return jsonError(404, 'Not found');
   return NextResponse.json({ ok: true });
 }
-
-
-

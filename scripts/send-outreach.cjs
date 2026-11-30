@@ -2,7 +2,6 @@ const fs = require('fs');
 const path = require('path');
 const { Resend } = require('resend');
 
-// Load Resend API key from environment
 const apiKey = process.env.RESEND_API_KEY;
 if (!apiKey) {
     console.error("ERROR: RESEND_API_KEY is not set in your environment variables!");
@@ -10,39 +9,77 @@ if (!apiKey) {
 }
 
 const resend = new Resend(apiKey);
-const senderEmail = process.env.EMAIL_FROM || 'onboarding@resend.dev'; // Replace with your verified domain email
+const senderEmail = process.env.EMAIL_FROM || 'outreach@scopeiron.ca';
+
+function parseCsvLine(line) {
+    const fields = [];
+    let current = '';
+    let inQuotes = false;
+
+    for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+            if (inQuotes && line[i + 1] === '"') {
+                current += '"';
+                i++;
+            } else {
+                inQuotes = !inQuotes;
+            }
+        } else if (ch === ',' && !inQuotes) {
+            fields.push(current.trim());
+            current = '';
+        } else {
+            current += ch;
+        }
+    }
+    fields.push(current.trim());
+    return fields;
+}
 
 async function runOutreach() {
     console.log("=== STARTING AUTOMATED OUTREACH ENGINE ===");
-    
+
     const csvPath = path.join(__dirname, '../leads.csv');
     if (!fs.existsSync(csvPath)) {
         console.error("leads.csv not found!");
         return;
     }
 
-    const lines = fs.readFileSync(csvPath, 'utf8').split('\n').filter(Boolean);
-    const headers = lines[0].split(',').map(h => h.trim());
-    const rows = lines.slice(1);
+    const lines = fs.readFileSync(csvPath, 'utf8').split(/\r?\n/).filter(line => line.trim().length > 0);
+    if (lines.length < 2) {
+        console.log("No lead rows found in leads.csv.");
+        console.log("=== OUTREACH BATCH COMPLETE ===");
+        return;
+    }
 
-    for (const row of rows) {
-        const [shopName, contactName, email] = row.split(',').map(val => val ? val.trim() : '');
+    const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+    const shopIdx = headers.indexOf('shopname') !== -1 ? headers.indexOf('shopname') : 0;
+    const emailIdx = headers.indexOf('email') !== -1 ? headers.indexOf('email') : 1;
+    const contactIdx = headers.indexOf('contactname');
+
+    for (const line of lines.slice(1)) {
+        const cols = parseCsvLine(line);
+        const shopName = cols[shopIdx] || 'your team';
+        const email = (cols[emailIdx] || '').trim();
+        const contactName = (contactIdx !== -1 && cols[contactIdx]) ? cols[contactIdx] : 'there';
+
         if (!email) continue;
 
-        console.log(`Sending automated pitch to ${contactName} at ${shopName} (${email})...`);
+        console.log(`Sending automated pitch to ${shopName} (${email})...`);
 
         try {
             const { data, error } = await resend.emails.send({
                 from: senderEmail,
                 to: [email],
-                subject: `Quick question about estimating at ${shopName}`,
+                subject: `Quick question about quoting jobs at ${shopName}`,
                 html: `
                     <p>Hi ${contactName},</p>
-                    <p>I know you're busy on the tools running ${shopName}, so I'll keep this short.</p>
-                    <p>Most electrical contractors lose hours every week wrestling with manual takeoff math and bloated spreadsheets.</p>
-                    <p>I built <strong>TradeQuote PRO</strong> specifically to automate electrical estimates, material markups, and job costing in seconds instead of hours.</p>
-                    <p>You can check it out and test it here: <a href="https://tradequotepro.com">tradequotepro.com</a></p>
-                    <p>Best,<br>Kyle Ingalls<br>Ingzys Automation</p>
+                    <p>I know you're busy running ${shopName}, so I'll keep this brief.</p>
+                    <p>As an electrician working in the trades, I got tired of coming off the tools after a long day only to spend hours wrestling with takeoffs, material markups, and job costing in spreadsheets.</p>
+                    <p>That's why I built <strong>ScopeIron</strong> (<a href="https://scopeiron.ca">scopeiron.ca</a>)—a straightforward estimating and job-costing tool built specifically for trade contractors to price jobs accurately, send clean proposals, and track actual job costs without the admin headache.</p>
+                    <p>Worth a quick look this week, or are you pretty happy with how you're quoting right now?</p>
+                    <p>Best,<br>Kyle Ingalls<br>Founder, ScopeIron | Ingzys Automation<br><a href="https://scopeiron.ca">https://scopeiron.ca</a></p>
+                    <p style="font-size:11px;color:#666;margin-top:24px;border-top:1px solid #eee;padding-top:12px;">Sent by Kyle Ingalls | Ingzys Automation (ScopeIron) &bull; 965 Grace Street, Moose Jaw, SK S6H 3B9 &bull; <a href="https://scopeiron.ca">scopeiron.ca</a><br>Don't want to hear from me again? Simply reply "unsubscribe" to this email and you'll be removed immediately.</p>
                 `
             });
 
@@ -50,12 +87,20 @@ async function runOutreach() {
                 console.error(`Failed to send to ${email}:`, error);
             } else {
                 console.log(`Successfully sent! Message ID: ${data.id}`);
+                const trackerFile = "path.join(require('os').homedir(), 'Desktop', 'outreach_tracker.csv')";
+                const stamp = new Date().toISOString().replace("T", " ").slice(0, 19);
+                const safeName = `"${shopName.replace(/"/g, '""')}"`;
+                const safeEmail = `"${email.replace(/"/g, '""')}"`;
+                const csvLine = `${stamp},${safeName},${safeEmail},Sent\n`;
+                if (!fs.existsSync(trackerFile)) {
+                    fs.writeFileSync(trackerFile, "Timestamp,Name,Email,Status\n", "utf8");
+                }
+                fs.appendFileSync(trackerFile, csvLine, "utf8");
             }
         } catch (err) {
             console.error(`Error sending to ${email}:`, err.message);
         }
 
-        // Wait 2 seconds between emails to avoid rate limits
         await new Promise(resolve => setTimeout(resolve, 2000));
     }
 
@@ -63,3 +108,4 @@ async function runOutreach() {
 }
 
 runOutreach();
+
