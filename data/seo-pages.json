@@ -1,0 +1,107 @@
+[
+  {
+    "painPoints": [
+      "Clunky estimating for multi-step electrical and mechanical jobs",
+      "No built-in Lockout/Tagout (LOTO) safety documentation tied to jobs",
+      "Timecards disconnected from actual job-costing margins and WCB reporting",
+      "Per-user pricing jumps as soon as you add apprentices or techs"
+    ],
+    "competitorName": "Generic Field Apps (Jobber / Housecall)",
+    "slug": "jobber-alternative-for-contractors",
+    "keyword": "Jobber alternative for trade contractors",
+    "title": "Jobber Alternative for Electrical & Multi-Trade Contractors \\vert{} ScopeIron",
+    "headline": "The Jobber Alternative Built for Electrical & Multi-Trade Contractors",
+    "scopeIronWins": [
+      "Fast trade-ready quoting & branded proposals from the truck",
+      "Built-in LOTO safety tracking and job-site documentation",
+      "Field timecards that feed directly into live job costing and WCB readiness",
+      "Interactive /demo + 7-day free trial with full platform access"
+    ],
+    "subheadline": "Estimate jobs, send clean proposals, track WCB-ready timecards, log LOTO safety sheets, and see true job profitability in one workspace.",
+    "metaDescription": "Jobber alternative built for real field work. Trade estimating, proposals, WCB-ready timecards, LOTO safety sheets, and job costing."
+  },
+  {
+    "painPoints": [
+      "Hours lost copying material and labor rates between spreadsheets",
+      "Unformatted PDF quotes that make solo operators look small",
+      "Zero visibility into whether a quoted panel upgrade actually made money",
+      "Paper timecards and scattered safety sheets lost between trucks"
+    ],
+    "competitorName": "Spreadsheets & Legacy Estimating Suites",
+    "slug": "electrical-estimating-and-proposal-software",
+    "keyword": "Electrical estimating and proposal software",
+    "title": "Electrical Estimating & Proposal Software \\vert{} ScopeIron",
+    "headline": "Electrical Estimating & Proposal Software Without the Bloated Setup",
+    "scopeIronWins": [
+      "Reusable line items and rapid markup calculations for service & project work",
+      "Clean, client-ready proposals accessible on any phone or desktop",
+      "Real-time labor vs. estimate tracking on every work order",
+      "Integrated LOTO logs and timecard exports ready for payroll and WCB"
+    ],
+    "subheadline": "Turn site walk-throughs into itemized quotes and signed proposals in minutes—then track crew hours, LOTO compliance, and job profit automatically.",
+    "metaDescription": "Create accurate electrical estimates, proposals, timecards, and LOTO logs in minutes with ScopeIron."
+  },
+  {
+    "painPoints": [
+      "Chasing texts and crumpled paper cards every week to run payroll",
+      "No clear split between billable job hours, shop time, and travel",
+      "Scrambling during WCB audits or payroll reconciliations",
+      "Guessing labor burden until after the invoice is already paid"
+    ],
+    "competitorName": "Paper Timesheets & Basic Clock-In Apps",
+    "slug": "contractor-timecard-and-wcb-tracking",
+    "keyword": "Contractor timecard and WCB tracking software",
+    "title": "Contractor Timecard & WCB Tracking App \\vert{} ScopeIron",
+    "headline": "Field Timecards & WCB-Ready Job Tracking Built for Trade Crews",
+    "scopeIronWins": [
+      "One-tap job-linked time entries from any mobile browser",
+      "Automatic roll-up of crew hours into live job profitability",
+      "Clean, exportable audit trail for WCB and payroll compliance",
+      "Connected directly to your CRM, pipeline, and invoicing workflow"
+    ],
+    "subheadline": "Replace Friday paper-chase headaches with digital crew timecards linked straight to your estimates, CRM, and job-costing ledger.",
+    "metaDescription": "Track crew field hours, tie labor directly to active jobs, and keep clean records for WCB and payroll reporting with ScopeIron."
+  },
+  {
+    "painPoints": [
+      "LOTO checklists buried in gloveboxes instead of tied to the work order",
+      "Supervisors lack instant visibility into active lockouts across sites",
+      "Safety compliance treated as extra admin instead of part of the workflow",
+      "No link between field execution, crew hours, and final job profit"
+    ],
+    "competitorName": "Paper Binders & Disconnected Safety Apps",
+    "slug": "loto-safety-and-job-costing-software",
+    "keyword": "LOTO safety and job costing software for contractors",
+    "title": "LOTO Safety Tracking & Job Costing for Contractors \\vert{} ScopeIron",
+    "headline": "Lockout/Tagout (LOTO) Safety & Job Costing in One Field Platform",
+    "scopeIronWins": [
+      "Digital LOTO tracking embedded right alongside job details and schedules",
+      "Timestamped records ready for site inspections and client sign-off",
+      "Unified CRM, pipeline, estimating, timecards, and job-costing engine",
+      "Zero-install web app that works on phones, tablets, and office desktops"
+    ],
+    "subheadline": "Manage LOTO procedures, quotes, timecards, and job margins from one dashboard.",
+    "metaDescription": "Keep Lockout/Tagout (LOTO) safety records attached to every job while tracking material, labor, and profit margins in real time."
+  },
+  {
+    "painPoints": [
+      "Paying for marketing bloat while missing core trade job-costing and LOTO tools",
+      "Rigid workflows built for residential cleaning rather than technical trades",
+      "Mandatory sales calls or onboarding demos just to test real features",
+      "Add-on fees for basic reporting and multi-user time tracking"
+    ],
+    "competitorName": "QuoteIQ / Housecall Pro",
+    "slug": "quoteiq-and-housecall-pro-alternative",
+    "keyword": "QuoteIQ and Housecall Pro alternative for solo operators",
+    "title": "QuoteIQ & Housecall Pro Alternative for Solo & Growing Trades \\vert{} ScopeIron",
+    "headline": "Built for Solo Trade Operators & Growing Crews Who Want Speed",
+    "scopeIronWins": [
+      "Instant self-serve interactive /demo—test the live UI in 10 seconds",
+      "Purpose-built for electrical, HVAC, plumbing, and mechanical contractors",
+      "Full CRM, visual pipeline, estimating, timecards, and LOTO included",
+      "Start a 7-day free trial online with zero phone calls"
+    ],
+    "subheadline": "Get the quoting speed, CRM pipeline, timecards, and safety tracking you actually use—without enterprise bloat or training calls.",
+    "metaDescription": "Compare ScopeIron against QuoteIQ and Housecall Pro. Built for solo trade contractors and small crews."
+  }
+]
