@@ -1,15 +1,20 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { Resend } = require('resend');
 
+const dryRun = process.argv.includes('--dry-run');
 const apiKey = process.env.RESEND_API_KEY;
-if (!apiKey) {
+if (!apiKey && !dryRun) {
     console.error("ERROR: RESEND_API_KEY is not set in your environment variables!");
     process.exit(1);
 }
 
-const resend = new Resend(apiKey);
+const resend = apiKey ? new Resend(apiKey) : null;
 const senderEmail = process.env.EMAIL_FROM || 'outreach@scopeiron.ca';
+const trackerFile =
+    process.env.OUTREACH_TRACKER_PATH ||
+    path.join(os.homedir(), 'Desktop', 'outreach_tracker.csv');
 
 function parseCsvLine(line) {
     const fields = [];
@@ -36,8 +41,45 @@ function parseCsvLine(line) {
     return fields;
 }
 
+function loadAlreadySentEmails(filePath) {
+    const sent = new Set();
+    if (!fs.existsSync(filePath)) return sent;
+
+    const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/).filter(line => line.trim().length > 0);
+    if (lines.length < 2) return sent;
+
+    const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+    const emailIdx = headers.indexOf('email') !== -1 ? headers.indexOf('email') : 2;
+    const statusIdx = headers.indexOf('status') !== -1 ? headers.indexOf('status') : 3;
+
+    for (const line of lines.slice(1)) {
+        const cols = parseCsvLine(line);
+        const addr = (cols[emailIdx] || '').trim().toLowerCase();
+        const status = (cols[statusIdx] || '').trim().toLowerCase();
+        if (addr && status === 'sent') {
+            sent.add(addr);
+        }
+    }
+    return sent;
+}
+
+function appendTrackerRow(filePath, shopName, email, status = 'Sent') {
+    const stamp = new Date().toISOString().replace("T", " ").slice(0, 19);
+    const safeName = `"${String(shopName).replace(/"/g, '""')}"`;
+    const safeEmail = `"${String(email).replace(/"/g, '""')}"`;
+    const safeStatus = `"${String(status).replace(/"/g, '""')}"`;
+    const csvLine = `${stamp},${safeName},${safeEmail},${safeStatus}\n`;
+
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    if (!fs.existsSync(filePath)) {
+        fs.writeFileSync(filePath, "Timestamp,Name,Email,Status\n", "utf8");
+    }
+    fs.appendFileSync(filePath, csvLine, "utf8");
+}
+
 async function runOutreach() {
-    console.log("=== STARTING AUTOMATED OUTREACH ENGINE ===");
+    console.log(dryRun ? "=== STARTING OUTREACH ENGINE (DRY RUN) ===" : "=== STARTING AUTOMATED OUTREACH ENGINE ===");
+    console.log(`Tracker path: ${trackerFile}`);
 
     const csvPath = path.join(__dirname, '../leads.csv');
     if (!fs.existsSync(csvPath)) {
@@ -52,6 +94,7 @@ async function runOutreach() {
         return;
     }
 
+    const alreadySent = loadAlreadySentEmails(trackerFile);
     const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
     const shopIdx = headers.indexOf('shopname') !== -1 ? headers.indexOf('shopname') : 0;
     const emailIdx = headers.indexOf('email') !== -1 ? headers.indexOf('email') : 1;
@@ -64,6 +107,15 @@ async function runOutreach() {
         const contactName = (contactIdx !== -1 && cols[contactIdx]) ? cols[contactIdx] : 'there';
 
         if (!email) continue;
+        if (alreadySent.has(email.toLowerCase())) {
+            console.log(`Skipping already-sent lead: ${email}`);
+            continue;
+        }
+
+        if (dryRun) {
+            console.log(`[DRY RUN] Would send pitch to ${shopName} (${email}) [Contact: ${contactName}]`);
+            continue;
+        }
 
         console.log(`Sending automated pitch to ${shopName} (${email})...`);
 
@@ -87,15 +139,8 @@ async function runOutreach() {
                 console.error(`Failed to send to ${email}:`, error);
             } else {
                 console.log(`Successfully sent! Message ID: ${data.id}`);
-                const trackerFile = "path.join(require('os').homedir(), 'Desktop', 'outreach_tracker.csv')";
-                const stamp = new Date().toISOString().replace("T", " ").slice(0, 19);
-                const safeName = `"${shopName.replace(/"/g, '""')}"`;
-                const safeEmail = `"${email.replace(/"/g, '""')}"`;
-                const csvLine = `${stamp},${safeName},${safeEmail},Sent\n`;
-                if (!fs.existsSync(trackerFile)) {
-                    fs.writeFileSync(trackerFile, "Timestamp,Name,Email,Status\n", "utf8");
-                }
-                fs.appendFileSync(trackerFile, csvLine, "utf8");
+                appendTrackerRow(trackerFile, shopName, email, 'Sent');
+                alreadySent.add(email.toLowerCase());
             }
         } catch (err) {
             console.error(`Error sending to ${email}:`, err.message);
@@ -108,4 +153,3 @@ async function runOutreach() {
 }
 
 runOutreach();
-
