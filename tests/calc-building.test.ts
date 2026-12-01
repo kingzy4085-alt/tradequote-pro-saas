@@ -9,12 +9,12 @@ const run = (id: string, input: Record<string, number | string | boolean> = {}) 
   if (!r) throw new Error(`no calculator ${id}`);
   return r;
 };
-const BUILDING = ['concrete-slab', 'concrete-footing-wall', 'concrete-piles', 'drywall', 'paint', 'wall-framing', 'roofing', 'flooring', 'insulation'];
+const BUILDING = ['concrete-slab', 'concrete-footing-wall', 'concrete-piles', 'concrete-steps-rebar', 'drywall', 'drywall-finishing', 'paint', 'exterior-trim-paint', 'wall-framing', 'floor-joist-takeoff', 'roofing', 'roof-flashing-venting', 'flooring', 'tile-subfloor-takeoff', 'insulation', 'attic-wall-insulation'];
 const qty = (r: ReturnType<typeof run>, code: string) => r.takeoff.find((t) => t.code === code)?.quantity;
 
 describe('building calculators: shape', () => {
   it('are registered after the electrical set, in order', () => {
-    expect(CALCULATORS.map((c) => c.id).slice(10, 19)).toEqual(BUILDING);
+    expect(CALCULATORS.map((c) => c.id).slice(10, 26)).toEqual(BUILDING);
   });
 
   it('describe every field, give one emphasised summary line and use catalog units', () => {
@@ -322,3 +322,5 @@ describe('insulation', () => {
     expect(qty(wall, 'INSUL-BATT-R24')).toBe(1000);
   });
 });
+
+
