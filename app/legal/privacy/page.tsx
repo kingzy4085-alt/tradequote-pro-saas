@@ -1,14 +1,11 @@
 export const metadata = { title: 'Privacy Policy · ScopeIron' };
-
-// TEMPLATE — have a Canadian lawyer review and complete the bracketed details before launch.
 export default function PrivacyPage() {
   return (
     <>
       <h1>Privacy Policy</h1>
-      <p className="text-amber-300 text-sm">Draft template. Replace the bracketed details and have it reviewed by counsel before accepting customers.</p>
-      <p>Last updated: [date]</p>
+<p>Last updated: November 30, 2026</p>
       <p>
-        [Legal company name] (&quot;we&quot;) operates ScopeIron. This policy explains how we collect, use and protect personal information in line with the Personal
+        Ingzys Automation (&quot;we&quot;) operates ScopeIron. This policy explains how we collect, use and protect personal information in line with the Personal
         Information Protection and Electronic Documents Act (PIPEDA) and applicable provincial privacy laws.
       </p>
       <h2>What we collect</h2>
@@ -23,8 +20,8 @@ export default function PrivacyPage() {
       <p>To provide and secure the service, bill your subscription, answer support requests and meet legal obligations. We do not sell personal information.</p>
       <h2>Who we share it with</h2>
       <p>
-        Service providers who process data on our behalf: [hosting provider], Supabase (database and authentication), Stripe (payments) and Anthropic (AI Assistant). Some
-        providers may store or process data outside Canada, including in the United States. [List data locations.]
+        Service providers who process data on our behalf: Vercel, Supabase (database and authentication), Stripe (payments) and Anthropic (AI Assistant). Some
+        providers may store or process data outside Canada, including in the United States. Cloud infrastructure and sub-processors may host or process data in Canada and the United States depending on region configuration.
       </p>
       <h2>Your company&apos;s data</h2>
       <p>Each company&apos;s records are isolated from every other company. Your company&apos;s owner and admins control who on your team can see which records.</p>
@@ -43,9 +40,9 @@ export default function PrivacyPage() {
         <li>Automation event logs: 24 months.</li>
       </ul>
       <h2>Your rights</h2>
-      <p>You can ask to access or correct your personal information, or withdraw consent, by contacting our Privacy Officer at [privacy email]. You may also contact the Office of the Privacy Commissioner of Canada.</p>
+      <p>You can ask to access or correct your personal information, or withdraw consent, by contacting our Privacy Officer at kingzy4085@gmail.com. You may also contact the Office of the Privacy Commissioner of Canada.</p>
       <h2>Contact</h2>
-      <p>Privacy Officer, [legal company name], [address], [privacy email].</p>
+      <p>Privacy Officer, Ingzys Automation, Moose Jaw, Saskatchewan, Canada, kingzy4085@gmail.com.</p>
     </>
   );
 }

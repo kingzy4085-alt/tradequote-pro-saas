@@ -1,13 +1,10 @@
 export const metadata = { title: 'Terms of Service · ScopeIron' };
-
-// TEMPLATE — have a Canadian lawyer review and complete the bracketed details before launch.
 export default function TermsPage() {
   return (
     <>
       <h1>Terms of Service</h1>
-      <p className="text-amber-300 text-sm">Draft template. Replace the bracketed details and have it reviewed by counsel before accepting customers.</p>
-      <p>Last updated: [date]</p>
-      <p>These terms are an agreement between your company and [legal company name] for the use of ScopeIron.</p>
+<p>Last updated: November 30, 2026</p>
+      <p>These terms are an agreement between your company and Ingzys Automation for the use of ScopeIron.</p>
       <h2>Subscription and trial</h2>
       <p>
         New companies get a 14-day free trial. After that, the subscription is billed monthly in Canadian dollars until cancelled. You can cancel at any time from the Billing
@@ -24,13 +21,13 @@ export default function TermsPage() {
       <h2>Acceptable use</h2>
       <p>Don&apos;t misuse the service, attempt to access other companies&apos; data, or use it to break the law.</p>
       <h2>Availability</h2>
-      <p>We work to keep the service available but don&apos;t guarantee it will be uninterrupted. [Service level, if any.]</p>
+      <p>We work to keep the service available but don&apos;t guarantee it will be uninterrupted. Best-effort availability with no guaranteed uptime SLA.</p>
       <h2>Liability</h2>
-      <p>[Limitation of liability — to be drafted by counsel.]</p>
+      <p>To the maximum extent permitted by applicable law, Ingzys Automation is not liable for indirect, incidental, special, or consequential damages, or lost profits or data, arising out of or relating to the service, and total liability is capped at the amounts paid by you for the service in the preceding twelve months.</p>
       <h2>Governing law</h2>
-      <p>These terms are governed by the laws of [province] and the federal laws of Canada that apply there.</p>
+      <p>These terms are governed by the laws of Saskatchewan and the federal laws of Canada that apply there.</p>
       <h2>Contact</h2>
-      <p>[Legal company name], [address], [support email].</p>
+      <p>Ingzys Automation, Moose Jaw, Saskatchewan, Canada, kingzy4085@gmail.com.</p>
     </>
   );
 }
