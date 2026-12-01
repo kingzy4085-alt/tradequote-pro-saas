@@ -12,7 +12,7 @@ export const PLAN_PRICE_MONTHLY_CAD = 299;
  * which checkout already accepts. The owner has to create that coupon. Set enabled to false to
  * take every mention of the offer off the pricing page.
  */
-export const FOUNDING_OFFER: { enabled: boolean; percentOff: number; spots: number } = { enabled: false, percentOff: 40, spots: 25 };
+export const FOUNDING_OFFER: { enabled: boolean; percentOff: number; spots: number } = { enabled: false, percentOff: 0, spots: 25 };
 
 export const PLAN_FEATURES = [
   'Estimates and proposals from one record, printed with your letterhead',
