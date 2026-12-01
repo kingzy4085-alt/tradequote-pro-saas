@@ -31,9 +31,6 @@ function Get-FallbackWesternCanadaSites {
     [PSCustomObject]@{ ShopName = "Prairie Electric Ltd."; Website = "https://www.prairieelectric.ca/"; City = "Regina"; Province = "SK"; Trade = "Electrical" },
     [PSCustomObject]@{ ShopName = "Vanguard Mechanical"; Website = "https://www.vanguardmechanical.ca/"; City = "Regina"; Province = "SK"; Trade = "HVAC" },
     [PSCustomObject]@{ ShopName = "Bridge City Electric"; Website = "https://www.bridgecityelectric.ca/"; City = "Saskatoon"; Province = "SK"; Trade = "Electrical" },
-    [PSCustomObject]@{ ShopName = "Peak Plumbing & Heating"; Website = "https://www.peakplumbingheating.ca/"; City = "Saskatoon"; Province = "SK"; Trade = "Plumbing" },
-    [PSCustomObject]@{ ShopName = "Chinook Electrical"; Website = "https://www.chinookelectrical.ca/"; City = "Calgary"; Province = "AB"; Trade = "Electrical" },
-    [PSCustomObject]@{ ShopName = "North Star HVAC Ltd."; Website = "https://www.northstarhvac.ca/"; City = "Edmonton"; Province = "AB"; Trade = "HVAC" },
     [PSCustomObject]@{ ShopName = "River City Electric"; Website = "https://www.rivercityelectric.ca/"; City = "Edmonton"; Province = "AB"; Trade = "Electrical" }
   )
 }
