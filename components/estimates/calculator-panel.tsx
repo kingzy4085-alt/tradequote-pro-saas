@@ -4,20 +4,81 @@ import { useMemo, useState } from 'react';
 import { Alert, Button, Label } from '@/components/ui';
 import { CalcResultView, CalculatorFields, useCalculator } from '@/components/calc/calculator-form';
 import { CALCULATORS } from '@/lib/calc/registry';
-import { getRegion, type CompanyPrice } from '@/lib/costbook';
+import { COSTBOOK_AS_OF, getRegion, type CompanyPrice } from '@/lib/costbook';
 import type { EstimateLine } from '@/lib/estimate-math';
-import { TRADE_LABEL, addedNote, buildEstimateLines } from '@/lib/estimate-helpers';
+import { money } from '@/components/marketing/ui';
+import { TRADE_LABEL, addedNote, buildEstimateLines, priceSourceLabel } from '@/lib/estimate-helpers';
 
-function CalculatorBody({ calcId, region, prices, onAdd }: { calcId: string; region: string; prices: CompanyPrice[]; onAdd: (lines: EstimateLine[], note: string) => void }) {
+function CalculatorBody({
+  calcId,
+  region,
+  prices,
+  onAdd,
+}: {
+  calcId: string;
+  region: string;
+  prices: CompanyPrice[];
+  onAdd: (lines: EstimateLine[], note: string) => void;
+}) {
   const { calc, input, setInput, result } = useCalculator(calcId);
   if (!calc || !result) return null;
+
   const built = buildEstimateLines(result.takeoff, region, prices);
+  const regionName = getRegion(region).name;
+  const materialTotal = built.priced.reduce((sum, l) => sum + l.quantity * l.materialUnitCost, 0);
+  const labourHoursTotal = built.priced.reduce((sum, l) => sum + l.quantity * l.labourHoursPerUnit, 0);
+
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-400">{calc.summary}</p>
       <CalculatorFields calcId={calcId} input={input} onChange={setInput} />
-      <CalcResultView result={result} />
-      <Button disabled={built.lines.length === 0} onClick={() => onAdd(built.lines, addedNote(built, getRegion(region).name, calc.name))}>
+      <CalcResultView result={result} showTakeoff={false} />
+
+      {built.priced.length > 0 && (
+        <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Priced takeoff ({regionName})
+            </p>
+            <p className="text-xs text-slate-400 tabular-nums">
+              Materials: <span className="text-slate-200 font-semibold">{money(materialTotal)}</span>
+              {labourHoursTotal > 0 ? ` · Labour: ${Math.round(labourHoursTotal * 100) / 100} h` : ''}
+            </p>
+          </div>
+
+          <ul className="divide-y divide-slate-800/80 rounded-lg border border-slate-800/80 bg-slate-950">
+            {built.priced.map((l, i) => {
+              const extMat = l.quantity * l.materialUnitCost;
+              const extHrs = Math.round(l.quantity * l.labourHoursPerUnit * 100) / 100;
+              return (
+                <li key={`${l.code}-${i}`} className="grid grid-cols-[1fr_auto] gap-x-4 px-3 py-2 text-sm">
+                  <span className="min-w-0 text-slate-200">{l.description}</span>
+                  <span className="text-right font-semibold tabular-nums text-white">
+                    {l.materialUnitCost > 0 ? money(extMat) : 'Price pending'}
+                  </span>
+                  <span className="text-xs text-slate-500">
+                    {l.quantity} {l.unit}
+                    {l.materialUnitCost > 0 ? ` @ ${money(l.materialUnitCost)}` : ''}
+                    {` · ${priceSourceLabel(l.priceSource)}`}
+                  </span>
+                  <span className="text-right text-xs text-slate-500 tabular-nums">
+                    {extHrs > 0 ? `${extHrs} h` : ''}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+
+          <p className="text-xs text-slate-500">
+            Reference costs baseline {COSTBOOK_AS_OF} for {regionName}; saved company prices override reference rates when present. Estimate markup and tax apply when added.
+          </p>
+        </div>
+      )}
+
+      <Button
+        disabled={built.lines.length === 0}
+        onClick={() => onAdd(built.lines, addedNote(built, regionName, calc.name))}
+      >
         Add {built.lines.length} {built.lines.length === 1 ? 'line' : 'lines'} to the estimate
       </Button>
     </div>
@@ -41,6 +102,7 @@ export default function CalculatorPanel({
     for (const c of CALCULATORS) by.set(c.trade, [...(by.get(c.trade) ?? []), c]);
     return [...by.entries()];
   }, []);
+
   return (
     <div className="space-y-4">
       <div>
@@ -66,7 +128,12 @@ export default function CalculatorPanel({
           ))}
         </select>
       </div>
-      {calcId ? <CalculatorBody key={calcId} calcId={calcId} region={region} prices={prices} onAdd={onAdd} /> : <Alert tone="info">Pick a calculator to work out quantities, then add them as priced lines.</Alert>}
+      {calcId ? (
+        <CalculatorBody key={calcId} calcId={calcId} region={region} prices={prices} onAdd={onAdd} />
+      ) : (
+        <Alert tone="info">Pick a calculator to work out quantities, then add them as priced lines.</Alert>
+      )}
     </div>
   );
 }
+
