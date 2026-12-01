@@ -13,11 +13,12 @@ const run = (id: string, input: Record<string, number | string | boolean> = {}) 
 const qty = (r: ReturnType<typeof run>, code: string) => r.takeoff.find((t) => t.code === code)?.quantity;
 
 describe('registry', () => {
-  it('lists 21 calculators with unique ids, mechanical last', () => {
+  it('lists 31 calculators with unique ids, mechanical last', () => {
     const ids = CALCULATORS.map((c) => c.id);
-    expect(ids.length).toBe(21);
-    expect(new Set(ids).size).toBe(21);
-    expect(ids.slice(19)).toEqual(['heat-loss', 'water-heater-sizing']);
+    expect(ids.length).toBe(31);
+    expect(new Set(ids).size).toBe(31);
+    expect(ids.slice(26, 30)).toEqual(['heat-loss', 'hvac-airflow-duct', 'water-heater-sizing', 'plumbing-pipe-takeoff']);
+    expect(ids.slice(30)).toEqual(['site-haul-equipment']);
     expect(getCalculator('nope')).toBeUndefined();
     expect(runCalculator('nope', {})).toBeNull();
   });
@@ -175,3 +176,5 @@ describe('every calculator takes only catalog codes in the catalog unit', () => 
     }
   });
 });
+
+
