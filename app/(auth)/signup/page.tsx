@@ -95,7 +95,7 @@ export default function SignupPage() {
   return (
     <AuthCard
       title="Start your free trial"
-      subtitle="14 days, full access. No card needed to start."
+      subtitle="7 days, full access. No card needed to start."
       footer={
         <>
           Already have an account?{' '}

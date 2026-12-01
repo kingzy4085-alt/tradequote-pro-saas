@@ -146,7 +146,7 @@ export async function bootDb<U extends string>(users: Record<U, TestUser>, optio
   }
 
   async function setLapsed(companyId: string, lapsed: boolean): Promise<void> {
-    await asSystem(`update public.companies set subscription_status = 'trialing', trial_ends_at = now() + ($1 || ' days')::interval where id = $2`, [lapsed ? '-1' : '14', companyId]);
+    await asSystem(`update public.companies set subscription_status = 'trialing', trial_ends_at = now() + ($1 || ' days')::interval where id = $2`, [lapsed ? '-1' : '7', companyId]);
   }
 
   return { pg, as, asService, asSystem, fails, createCompany, join, setLapsed };

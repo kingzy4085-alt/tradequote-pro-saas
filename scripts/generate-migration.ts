@@ -34,7 +34,7 @@ create table public.companies (
   stripe_customer_id text unique,
   stripe_subscription_id text,
   subscription_status text not null default 'trialing',
-  trial_ends_at timestamptz not null default (now() + interval '14 days'),
+  trial_ends_at timestamptz not null default (now() + interval '7 days'),
   current_period_end timestamptz,
   -- Profile and estimating defaults shown on proposals
   contact text check (char_length(contact) <= 200),

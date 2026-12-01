@@ -4,7 +4,7 @@ import { TRIAL_STEPS, dueStep, renderTrialEmail, unsubscribeToken, unsubscribeUr
 
 const DAY = 86_400_000;
 const created = new Date('2026-11-01T18:00:00Z');
-const trialEnd = new Date(created.getTime() + 14 * DAY);
+const trialEnd = new Date(created.getTime() + 7 * DAY);
 const at = (days: number) => new Date(created.getTime() + days * DAY + 60_000);
 
 describe('trial email schedule', () => {
@@ -25,14 +25,14 @@ describe('trial email schedule', () => {
   });
 
   it('sends nothing after the trial ends', () => {
-    expect(dueStep(created, trialEnd, new Set(), at(14))).toBeNull();
+    expect(dueStep(created, trialEnd, new Set(), at(7))).toBeNull();
     expect(dueStep(created, new Date(created.getTime() + 3 * DAY), new Set(['welcome', 'estimating']), at(5))).toBeNull();
   });
 
   it('has unique ids, increasing days and the last email before day 14', () => {
     expect(new Set(TRIAL_STEPS.map((s) => s.id)).size).toBe(TRIAL_STEPS.length);
     TRIAL_STEPS.forEach((s, i) => i && expect(s.day).toBeGreaterThan(TRIAL_STEPS[i - 1].day));
-    expect(TRIAL_STEPS.at(-1)!.day).toBeLessThan(14);
+    expect(TRIAL_STEPS.at(-1)!.day).toBeLessThan(7);
   });
 });
 
@@ -68,7 +68,7 @@ describe('rendered email', () => {
 
   it('fills in the name and company', () => {
     expect(email.text).toContain('Hi Alex,');
-    expect(email.text).toContain('Alpha <Electric> & Sons has 14 days');
+    expect(email.text).toContain('Alpha <Electric> & Sons has 7 days');
   });
 
   it('includes the business, mailing address and unsubscribe link (CASL)', () => {

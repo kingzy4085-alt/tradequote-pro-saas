@@ -82,7 +82,7 @@ const FAQ = [
   ['Does it handle Canadian tax and holdback?', 'Tax follows the province: GST, HST, PST and QST are set by region. In BC, Saskatchewan and Manitoba the client is charged GST while PST on installed materials sits in your cost. Progress billing carries holdback on every draw.'],
   ['Who is it for?', 'Electrical and industrial contractors first, and general trades such as drywall, roofing and carpentry. It is built around Canadian work, codes and paperwork.'],
   ['How many people can use it?', 'The price is for your company, not per person. Invite your crew and give each person a role.'],
-  ['What happens after the trial?', 'Every account starts with a 14-day free trial and no credit card. If you do not subscribe, your records stay readable.'],
+  ['What happens after the trial?', 'Every account starts with a 7-day free trial and no credit card. If you do not subscribe, your records stay readable.'],
 ];
 
 export default function WelcomePage() {
@@ -114,7 +114,7 @@ export default function WelcomePage() {
                   <Play className="h-4 w-4 text-amber-400" aria-hidden /> Try the live demo
                 </Link>
               </div>
-              <p className="mt-4 text-sm text-slate-400">14-day free trial, no credit card. The demo needs no signup either.</p>
+              <p className="mt-4 text-sm text-slate-400">7-day free trial, no credit card. The demo needs no signup either.</p>
             </div>
             <div className="tq-rise tq-rise-2 min-w-0">
               <QuoteBuilder compact />
@@ -202,7 +202,7 @@ export default function WelcomePage() {
           <div className={`${WRAP} grid gap-10 py-16 sm:py-24 lg:grid-cols-[1fr_minmax(0,30rem)]`}>
             <div>
               <h2 className={`${H} text-4xl text-white sm:text-6xl`}>One plan. Every module. Your whole crew.</h2>
-              <p className="mt-5 max-w-xl text-lg text-slate-400">A flat monthly price in Canadian dollars for the company, not per person. Start with 14 days free and no credit card.</p>
+              <p className="mt-5 max-w-xl text-lg text-slate-400">A flat monthly price in Canadian dollars for the company, not per person. Start with 7 days free and no credit card.</p>
               <ul className="mt-6 grid gap-2 text-slate-300 sm:grid-cols-2">
                 {PLAN_FEATURES.slice(0, 8).map((f) => (
                   <li key={f} className="flex gap-2 text-sm"><span className="text-amber-400" aria-hidden>&#10003;</span>{f}</li>
@@ -213,11 +213,6 @@ export default function WelcomePage() {
               <p className="text-lg font-bold text-white">{PLAN_NAME}</p>
               <p className="mt-3 text-5xl font-extrabold text-white">{planPriceLabel()}</p>
               <p className="mt-1 text-sm text-slate-400">CAD / month, plus applicable tax</p>
-              {FOUNDING_OFFER.enabled && (
-                <p className="mt-4 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
-                  Founding offer: {foundingPriceLabel()} a month for as long as you stay subscribed. {FOUNDING_OFFER.spots} spots.
-                </p>
-              )}
               <Link href="/signup" className={`${BTN_PRIMARY} mt-6 w-full`}>Start free trial</Link>
               <Link href="/pricing" className={`${BTN_GHOST} mt-3 w-full`}>See what is included</Link>
             </div>

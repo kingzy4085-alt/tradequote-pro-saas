@@ -37,7 +37,7 @@ function LoginForm() {
         <>
           New to ScopeIron?{' '}
           <Link href="/signup" className="text-amber-400 hover:underline">
-            Start a free 14-day trial
+            Start a free 7-day trial
           </Link>
           {' · '}
           <Link href="/pricing" className="text-amber-400 hover:underline">

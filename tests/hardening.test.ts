@@ -103,7 +103,7 @@ const pathFor = (log: string, file = 'a.jpg', company = companyA) => `${company}
 const upload = (who: U, name: string) => as(who, `insert into storage.objects (bucket_id, name) values ('job-photos', $1)`, [name]);
 const removeFile = async (who: U, name: string) => (await as(who, `delete from storage.objects where bucket_id = 'job-photos' and name = $1 returning id`, [name])).length;
 const setLapsed = (lapsed: boolean) =>
-  asSystem(`update public.companies set subscription_status = 'trialing', trial_ends_at = now() + ($1 || ' days')::interval where id = $2`, [lapsed ? '-1' : '14', companyA]);
+  asSystem(`update public.companies set subscription_status = 'trialing', trial_ends_at = now() + ($1 || ' days')::interval where id = $2`, [lapsed ? '-1' : '7', companyA]);
 
 beforeAll(async () => {
   db = await PGlite.create();

@@ -24,7 +24,7 @@ const PAINS = [
 ];
 
 const COMPARE = [
-  ['Built for electrical & industrial shutdown work', 'yes', 'no', 'no'],
+  ['Built for multi-trade & industrial shutdown work', 'yes', 'no', 'no'],
   ['LOTO permits, tailgate & cable-testing logs included', 'yes', 'add-on / custom', 'no'],
   ['WCB & insurance tracking for subs', 'yes', 'varies', 'manual'],
   ['Flat monthly price in CAD', 'yes', 'priced on construction volume', 'free, but costs you hours'],
@@ -33,14 +33,12 @@ const COMPARE = [
 ];
 
 const FAQ = [
-  ['Why not just use Procore or another big platform?', 'They are excellent for large general contractors — and priced and built for them. ScopeIron is focused on electrical and industrial trade contractors, with a flat monthly price and the field logs your crews actually fill out.'],
-  ['Is it built for Canada?', 'Yes. Prices are in CAD, and WCB tracking, LOTO permits and tailgate meetings are built in.'],
-  ['Does it work on phones and tablets?', 'Yes. Install it from Chrome or Safari and it opens full-screen like any other app.'],
+  ['Why not just use Procore or another big platform?', 'They are excellent for large general contractors — and priced and built for them. ScopeIron is built for multi-trade and industrial contractors, with a flat monthly price and fillable field records your crews actually use.'],
+  ['Is it built for Canada?', 'Yes. Pricing is in CAD with tax and holdback support, alongside Canadian trade workflows, fillable WCB/compliance and safety documents inside the app, and records built for how field crews and shutdowns actually run.'],
+  ['Does it work on phones and tablets?', 'Yes. Field crews can fill out LOTO permits, WCB/compliance forms, timecards, tailgate meetings, and safety checks inside the app using typed text or voice-to-text—and scan photos or documents where supported—from iOS, Android, or desktop browsers with large tap targets and readable layouts on site.'],
   ['How many people can use it?', 'The price is for your company, not per person. Invite your crew from Settings and give each person a role.'],
-  ...(FOUNDING_OFFER.enabled
-    ? [['What does the founding offer include?', `The first ${FOUNDING_OFFER.spots} companies get ${FOUNDING_OFFER.percentOff}% off for as long as they stay subscribed, in exchange for honest feedback. We email you a code to enter at checkout.`]]
-    : []),
-  ['When do I pay?', 'Every account starts with a 14-day free trial — no credit card. Subscribe from Billing when you are ready; if you don’t, your records stay readable.'],
+
+  ['When do I pay?', 'Every account starts with a 7-day free trial — no credit card. Subscribe from Billing when you are ready; if you don’t, your records stay readable.'],
   ['Is there an AI assistant?', 'Yes. Ask it Canadian code and construction questions; it searches current sources and cites them. It can also look things up in your own company’s records.'],
 ];
 
@@ -105,8 +103,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
             Bid faster, run cleaner jobs and get paid sooner — estimates, proposals, timecards, change orders, invoices, job costing and LOTO and safety sign-offs in one app that works as hard in the field as it does in the office.
           </p>
           <div className="flex flex-wrap gap-3 mt-8">
-            <Link href="/signup" className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-6 py-3.5 rounded-xl transition-colors">Start my 14-day free trial</Link>
-            {FOUNDING_OFFER.enabled && <a href="#join" className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-6 py-3.5 rounded-xl border border-slate-700 transition-colors">Reserve a founding spot</a>}
+            <Link href="/signup" className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-6 py-3.5 rounded-xl transition-colors">Start my 7-day free trial</Link>
             <a href="#compare" className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-6 py-3.5 rounded-xl border border-slate-700 transition-colors">Compare to the big names</a>
           </div>
           <p className="text-sm text-slate-500 mt-4">No credit card. CAD pricing. Works on Windows, Android and iPhone.</p>
@@ -191,7 +188,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
       <section id="pricing" className={`${section} py-20`}>
         <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">Pricing</p>
         <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mt-2">One plan. Every module. Your whole crew.</h2>
-        <p className="text-slate-400 mt-2">A flat monthly price in Canadian dollars. Start with 14 days free, no credit card.</p>
+        <p className="text-slate-400 mt-2">A flat monthly price in Canadian dollars. Start with 7 days free, no credit card.</p>
         <div className="mt-10 max-w-3xl bg-slate-900 rounded-2xl p-6 sm:p-8 shadow-xl border border-amber-500">
           <h3 className="text-xl font-bold text-white">{PLAN_NAME}</h3>
           <p className="text-5xl font-extrabold text-white mt-4">{planPriceLabel()}</p>
@@ -199,38 +196,11 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
           <ul className="mt-6 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm text-slate-300">
             {PLAN_FEATURES.map((f) => <li key={f}><span className="text-amber-400">✓</span> {f}</li>)}
           </ul>
-          <Link href="/signup" className="mt-8 block text-center font-semibold py-3 rounded-xl transition-colors bg-amber-500 hover:bg-amber-600 text-slate-950">Start my 14-day free trial</Link>
+          <Link href="/signup" className="mt-8 block text-center font-semibold py-3 rounded-xl transition-colors bg-amber-500 hover:bg-amber-600 text-slate-950">Start my 7-day free trial</Link>
         </div>
       </section>
 
       {/* Join */}
-      {FOUNDING_OFFER.enabled && (
-        <section id="join" className="border-y border-slate-800 bg-slate-900/60">
-          <div className="max-w-3xl mx-auto px-4 sm:px-8 py-20">
-            <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">Founding {FOUNDING_OFFER.spots}</p>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mt-2">{FOUNDING_OFFER.percentOff}% off, for as long as you stay subscribed.</h2>
-            <p className="text-slate-400 mt-2">That&apos;s {foundingPriceLabel()} a month instead of {planPriceLabel()}. No payment now. Join the list and we&apos;ll email you a code to enter at checkout.</p>
-            {state === 'done' ? (
-              <p className="mt-8 bg-slate-900 border border-emerald-500/50 rounded-2xl p-6 text-emerald-400 font-semibold">You&apos;re on the list! We&apos;ll be in touch.</p>
-            ) : (
-              <form onSubmit={submit} className="mt-8 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl grid sm:grid-cols-2 gap-4">
-                <input required className={input} placeholder="Your name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-                <input required className={input} placeholder="Company" value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} />
-                <input required type="email" className={input} placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-                <input className={input} placeholder="Phone (optional)" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-                <input tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" name="website" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
-                <p className="sm:col-span-2 text-xs text-slate-500">
-                  We only use these details to contact you about ScopeIron. See our <Link href="/legal/privacy" className="underline">Privacy Policy</Link>.
-                </p>
-                {state === 'error' && <p className="sm:col-span-2 text-sm text-red-400">Couldn&apos;t save: {error}</p>}
-                <button disabled={state === 'sending'} className="sm:col-span-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold py-3.5 rounded-xl">
-                  {state === 'sending' ? 'Saving…' : 'Reserve my founding spot'}
-                </button>
-              </form>
-            )}
-          </div>
-        </section>
-      )}
 
       {/* FAQ */}
       <section className="max-w-3xl mx-auto px-4 sm:px-8 py-20">
