@@ -15,8 +15,9 @@ export function generateStaticParams() {
   return CALCULATORS.map((c) => ({ id: c.id }));
 }
 
-export function generateMetadata({ params }: { params: { id: string } }) {
-  const calc = getCalculator(params.id);
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const calc = getCalculator(id);
   if (!calc) return {};
   return pageMeta({
     title: `${calc.name}: free, with a priced takeoff`,
@@ -25,8 +26,9 @@ export function generateMetadata({ params }: { params: { id: string } }) {
   });
 }
 
-export default function ToolPage({ params }: { params: { id: string } }) {
-  const calc = getCalculator(params.id);
+export default async function ToolPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const calc = getCalculator(id);
   if (!calc) notFound();
   const sample = calc.run(defaultInput(calc));
   const related = CALCULATORS.filter((c) => c.trade === calc.trade && c.id !== calc.id).slice(0, 4);
