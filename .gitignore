@@ -63,3 +63,5 @@ sales/*.log
 *.bak_*
 
 scripts/*.ps1
+
+outreach-master-prompt.txt
