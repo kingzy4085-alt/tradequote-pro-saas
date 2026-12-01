@@ -12,6 +12,9 @@ if (!apiKey && !dryRun) {
 
 const resend = apiKey ? new Resend(apiKey) : null;
 const senderEmail = process.env.EMAIL_FROM || 'outreach@scopeiron.ca';
+const replyToEmail = process.env.EMAIL_REPLY_TO || senderEmail;
+const unsubscribeMailto = process.env.UNSUBSCRIBE_MAILTO || `mailto:${replyToEmail}?subject=unsubscribe`;
+const unsubscribeUrl = process.env.UNSUBSCRIBE_URL || '';
 const trackerFile =
     process.env.OUTREACH_TRACKER_PATH ||
     path.join(os.homedir(), 'Desktop', 'outreach_tracker.csv');
@@ -63,6 +66,33 @@ function loadAlreadySentEmails(filePath) {
     return sent;
 }
 
+function loadSuppressedEmails(suppPath, trackerPath) {
+    const sup = new Set();
+    if (suppPath && fs.existsSync(suppPath)) {
+        for (const raw of fs.readFileSync(suppPath, 'utf8').split(/\r?\n/)) {
+            const v = raw.trim().toLowerCase();
+            if (v && !v.startsWith('#') && v.includes('@')) sup.add(v);
+        }
+    }
+    if (trackerPath && fs.existsSync(trackerPath)) {
+        const lines = fs.readFileSync(trackerPath, 'utf8').split(/\r?\n/).filter(l => l.trim().length > 0);
+        if (lines.length >= 2) {
+            const h = parseCsvLine(lines[0]).map(x => x.toLowerCase());
+            const eIdx = h.indexOf('email') !== -1 ? h.indexOf('email') : 2;
+            const stIdx = h.indexOf('status') !== -1 ? h.indexOf('status') : 3;
+            const dsIdx = h.indexOf('delivery_status');
+            for (const line of lines.slice(1)) {
+                const c = parseCsvLine(line);
+                const addr = (c[eIdx] || '').trim().toLowerCase();
+                const st = (c[stIdx] || '').trim().toLowerCase();
+                const ds = dsIdx !== -1 ? (c[dsIdx] || '').trim().toLowerCase() : '';
+                if (addr && (st === 'bounced' || st === 'complained' || ds === 'bounced' || ds === 'complained')) sup.add(addr);
+            }
+        }
+    }
+    return sup;
+}
+
 function appendTrackerRow(filePath, shopName, email, status = 'Sent') {
     const stamp = new Date().toISOString().replace("T", " ").slice(0, 19);
     const safeName = `"${String(shopName).replace(/"/g, '""')}"`;
@@ -94,6 +124,8 @@ async function runOutreach() {
         return;
     }
 
+    const suppressionFile = process.env.SUPPRESSION_PATH || path.join(__dirname, '../data/suppressed_recipients.txt');
+    const suppressed = loadSuppressedEmails(suppressionFile, trackerFile);
     const alreadySent = loadAlreadySentEmails(trackerFile);
     const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
     const shopIdx = headers.indexOf('shopname') !== -1 ? headers.indexOf('shopname') : 0;
@@ -107,7 +139,12 @@ async function runOutreach() {
         const contactName = (contactIdx !== -1 && cols[contactIdx]) ? cols[contactIdx] : 'there';
 
         if (!email) continue;
-        if (alreadySent.has(email.toLowerCase())) {
+        const normEmail = email.toLowerCase();
+        if (suppressed.has(normEmail)) {
+            console.log(`Skipping suppressed recipient: ${email}`);
+            continue;
+        }
+        if (alreadySent.has(normEmail)) {
             console.log(`Skipping already-sent lead: ${email}`);
             continue;
         }
@@ -120,20 +157,58 @@ async function runOutreach() {
         console.log(`Sending automated pitch to ${shopName} (${email})...`);
 
         try {
-            const { data, error } = await resend.emails.send({
-                from: senderEmail,
-                to: [email],
-                subject: `Quick question about quoting jobs at ${shopName}`,
-                html: `
-                    <p>Hi ${contactName},</p>
-                    <p>I know you're busy running ${shopName}, so I'll keep this brief.</p>
-                    <p>As an electrician working in the trades, I got tired of coming off the tools after a long day only to spend hours wrestling with takeoffs, material markups, and job costing in spreadsheets.</p>
-                    <p>That's why I built <strong>ScopeIron</strong> (<a href="https://scopeiron.ca">scopeiron.ca</a>)—a straightforward estimating and job-costing tool built specifically for trade contractors to price jobs accurately, send clean proposals, and track actual job costs without the admin headache.</p>
-                    <p>Worth a quick look this week, or are you pretty happy with how you're quoting right now?</p>
-                    <p>Best,<br>Kyle Ingalls<br>Founder, ScopeIron | Ingzys Automation<br><a href="https://scopeiron.ca">https://scopeiron.ca</a></p>
-                    <p style="font-size:11px;color:#666;margin-top:24px;border-top:1px solid #eee;padding-top:12px;">Sent by Kyle Ingalls | Ingzys Automation (ScopeIron) &bull; 965 Grace Street, Moose Jaw, SK S6H 3B9 &bull; <a href="https://scopeiron.ca">scopeiron.ca</a><br>Don't want to hear from me again? Simply reply "unsubscribe" to this email and you'll be removed immediately.</p>
-                `
-            });
+            const unsubscribeParts = [];
+if (unsubscribeUrl) unsubscribeParts.push(`<${unsubscribeUrl}>`);
+if (unsubscribeMailto) unsubscribeParts.push(`<${unsubscribeMailto}>`);
+
+const headers = {};
+if (unsubscribeParts.length > 0) {
+  headers['List-Unsubscribe'] = unsubscribeParts.join(', ');
+  if (unsubscribeUrl) {
+    headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
+  }
+}
+
+const textBody = [
+  `Hi ${contactName},`,
+  '',
+  `I know you're busy running ${shopName}, so I'll keep this brief.`,
+  '',
+  `As an electrician working in the trades, I got tired of coming off the tools after a long day only to spend hours wrestling with takeoffs, material markups, and job costing in spreadsheets.`,
+  '',
+  `That's why I built ScopeIron (https://scopeiron.ca) — a straightforward estimating and job-costing tool built specifically for trade contractors to price jobs accurately, send clean proposals, and track actual job costs without the admin headache.`,
+  '',
+  `Worth a quick look this week, or are you pretty happy with how you're quoting right now?`,
+  '',
+  `Best,`,
+  `Kyle Ingalls`,
+  `Founder, ScopeIron | Ingzys Automation`,
+  `https://scopeiron.ca`,
+  ``,
+  `---`,
+  `Sent by Kyle Ingalls | Ingzys Automation (ScopeIron) • 965 Grace Street, Moose Jaw, SK S6H 3B9 • https://scopeiron.ca`,
+  `Don't want to hear from me again? Simply reply "unsubscribe" to this email and you'll be removed immediately.`
+].join('\n');
+
+const { data, error } = await resend.emails.send({
+  from: senderEmail,
+  replyTo: replyToEmail,
+  to: [email],
+  subject: `Quick question about quoting jobs at ${shopName}`,
+  text: textBody,
+  headers,
+  open_tracking: false,
+  click_tracking: false,
+  html: `
+    <p>Hi ${contactName},</p>
+    <p>I know you're busy running ${shopName}, so I'll keep this brief.</p>
+    <p>As an electrician working in the trades, I got tired of coming off the tools after a long day only to spend hours wrestling with takeoffs, material markups, and job costing in spreadsheets.</p>
+    <p>That's why I built <strong>ScopeIron</strong> (<a href="https://scopeiron.ca">scopeiron.ca</a>)—a straightforward estimating and job-costing tool built specifically for trade contractors to price jobs accurately, send clean proposals, and track actual job costs without the admin headache.</p>
+    <p>Worth a quick look this week, or are you pretty happy with how you're quoting right now?</p>
+    <p>Best,<br>Kyle Ingalls<br>Founder, ScopeIron | Ingzys Automation<br><a href="https://scopeiron.ca">https://scopeiron.ca</a></p>
+    <p style="font-size:11px;color:#666;margin-top:24px;border-top:1px solid #eee;padding-top:12px;">Sent by Kyle Ingalls | Ingzys Automation (ScopeIron) &bull; 965 Grace Street, Moose Jaw, SK S6H 3B9 &bull; <a href="https://scopeiron.ca">scopeiron.ca</a><br>Don't want to hear from me again? Simply reply "unsubscribe" to this email and you'll be removed immediately.</p>
+  `
+});
 
             if (error) {
                 console.error(`Failed to send to ${email}:`, error);
@@ -153,3 +228,4 @@ async function runOutreach() {
 }
 
 runOutreach();
+
