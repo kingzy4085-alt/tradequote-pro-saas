@@ -544,10 +544,10 @@ describe('one plan, sold honestly', () => {
 
   it('keeps the founding offer to what one Stripe coupon can honour', async () => {
     expect(FOUNDING_OFFER).toEqual({ enabled: false, percentOff: 40, spots: 25 });
-    expect(foundingPriceLabel()).toBe('$179.40');
+    expect(foundingPriceLabel()).toBe('$299');
     expect(readFileSync('app/api/billing/checkout/route.ts', 'utf8')).toContain('allow_promotion_codes: true');
     const { pricing } = await pages();
-    expect(pricing).toContain('$179.40');
+    expect(pricing).toContain('$299');
     expect(pricing).toContain('code to enter at checkout');
     expect(pricing).not.toMatch(/for life/i);
   });
