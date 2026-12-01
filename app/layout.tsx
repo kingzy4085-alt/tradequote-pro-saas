@@ -12,7 +12,7 @@ const InterSans = Inter({
 
 export const metadata: Metadata = {
   title: "ScopeIron",
-  description: "Industrial Shutdown & Electrical Contracting Operations Hub",
+  description: "Multi-Trade Contracting Operations Hub — estimating, proposals, timecards, safety and job costing",
   applicationName: "ScopeIron",
   appleWebApp: {
     capable: true,

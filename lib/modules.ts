@@ -254,8 +254,8 @@ export const MODULES: ModuleDef[] = [
   },
   {
     slug: 'estimates', table: 'estimates', label: 'Estimates', group: 'Estimating & Sales',
-    description: 'Bids for shutdowns, electrical projects and service work.',
-    titleLabel: 'Project', titlePlaceholder: 'e.g. Canola Plant Shutdown Maintenance', recordLabel: 'Estimate',
+    description: 'Bids for multi-trade projects, site work and service calls.',
+    titleLabel: 'Project', titlePlaceholder: 'e.g. Commercial Fit-Out & Service Package', recordLabel: 'Estimate',
     statuses: ['Draft', 'Submitted', 'Won', 'Lost'],
     fields: [
       clientLink,
@@ -315,7 +315,7 @@ export const MODULES: ModuleDef[] = [
   {
     slug: 'projects', table: 'projects', label: 'Projects', group: 'Project Controls',
     description: 'Active jobs with client, site, dates and contract value.',
-    titleLabel: 'Project', titlePlaceholder: 'e.g. 24-118 Canola Plant Shutdown',
+    titleLabel: 'Project', titlePlaceholder: 'e.g. 26-104 Main St Commercial & Site Work',
     statuses: ['Planning', 'Active', 'On Hold', 'Complete'],
     fields: [
       clientLink,
@@ -468,7 +468,7 @@ export const MODULES: ModuleDef[] = [
   {
     slug: 'job-costing', table: 'job_costing', label: 'Job Costing', group: 'Finance',
     description: 'Budget, actual cost, billing and margin by job. Kept current from timecards, bills, POs, change orders and invoices.',
-    titleLabel: 'Job', titlePlaceholder: 'e.g. 24-118 Canola Plant Shutdown',
+    titleLabel: 'Job', titlePlaceholder: 'e.g. 26-104 Main St Commercial & Site Work',
     statuses: ['On Track', 'At Risk', 'Over Budget', 'Closed'],
     // Worked out from actual against budget. Only closing or reopening a job is a person's call, through set_job_closed.
     systemStatuses: ['On Track', 'At Risk', 'Over Budget'],

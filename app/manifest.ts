@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'ScopeIron',
     short_name: 'ScopeIron',
-    description: 'Industrial Shutdown & Electrical Contracting Operations Hub',
+    description: 'Multi-Trade Contracting Operations Hub — estimating, proposals, timecards, safety and job costing',
     start_url: '/',
     scope: '/',
     display: 'standalone',

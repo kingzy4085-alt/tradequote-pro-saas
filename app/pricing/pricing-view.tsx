@@ -24,7 +24,7 @@ const PAINS = [
 ];
 
 const COMPARE = [
-  ['Built for multi-trade & industrial shutdown work', 'yes', 'no', 'no'],
+  ['Built for multi-trade & field contracting work', 'yes', 'no', 'no'],
   ['LOTO permits, tailgate & cable-testing logs included', 'yes', 'add-on / custom', 'no'],
   ['WCB & insurance tracking for subs', 'yes', 'varies', 'manual'],
   ['Flat monthly price in CAD', 'yes', 'priced on construction volume', 'free, but costs you hours'],
@@ -34,7 +34,7 @@ const COMPARE = [
 
 const FAQ = [
   ['Why not just use Procore or another big platform?', 'They are excellent for large general contractors — and priced and built for them. ScopeIron is built for multi-trade and industrial contractors, with a flat monthly price and fillable field records your crews actually use.'],
-  ['Is it built for Canada?', 'Yes. Pricing is in CAD with tax and holdback support, alongside Canadian trade workflows, fillable WCB/compliance and safety documents inside the app, and records built for how field crews and shutdowns actually run.'],
+  ['Is it built for Canada?', 'Yes. Pricing is in CAD with tax and holdback support, alongside Canadian trade workflows, fillable WCB/compliance and safety documents inside the app, and records built for how crews run in the field and on site.'],
   ['Does it work on phones and tablets?', 'Yes. Field crews can fill out LOTO permits, WCB/compliance forms, timecards, tailgate meetings, and safety checks inside the app using typed text or voice-to-text—and scan photos or documents where supported—from iOS, Android, or desktop browsers with large tap targets and readable layouts on site.'],
   ['How many people can use it?', 'The price is for your company, not per person. Invite your crew from Settings and give each person a role.'],
 
@@ -97,7 +97,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
             </span>
           )}
           <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-[1.05]">
-            The job-site app built for <span className="text-amber-400">electrical & shutdown</span> contractors.
+            The job-site app built for <span className="text-amber-400">multi-trade</span> contractors.
           </h1>
           <p className="text-lg text-slate-400 mt-6 max-w-xl">
             Bid faster, run cleaner jobs and get paid sooner — estimates, proposals, timecards, change orders, invoices, job costing and LOTO and safety sign-offs in one app that works as hard in the field as it does in the office.
@@ -131,7 +131,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
       {/* Niche strip */}
       <section className="border-y border-slate-800 bg-slate-900/60">
         <div className={`${section} py-6 flex flex-wrap justify-center gap-x-8 gap-y-2 text-sm font-semibold text-slate-400 uppercase tracking-wider`}>
-          {['Industrial shutdowns', 'Electrical contractors', 'Plant maintenance', 'Commercial electrical', 'Instrumentation'].map((n) => <span key={n}>{n}</span>)}
+          {['Multi-trade contractors', 'General contractors', 'Electrical & mechanical', 'Commercial & industrial', 'Service & maintenance'].map((n) => <span key={n}>{n}</span>)}
         </div>
       </section>
 
@@ -197,6 +197,9 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
             {PLAN_FEATURES.map((f) => <li key={f}><span className="text-amber-400">✓</span> {f}</li>)}
           </ul>
           <Link href="/signup" className="mt-8 block text-center font-semibold py-3 rounded-xl transition-colors bg-amber-500 hover:bg-amber-600 text-slate-950">Start my 7-day free trial</Link>
+          <p className="text-xs text-slate-400 mt-4">
+            Founding offer ({FOUNDING_OFFER.spots} spots, {FOUNDING_OFFER.percentOff}% off while subscribed): {foundingPriceLabel()} CAD / month with a promo code to enter at checkout{FOUNDING_OFFER.enabled ? '' : ' when open'}.
+          </p>
         </div>
       </section>
 

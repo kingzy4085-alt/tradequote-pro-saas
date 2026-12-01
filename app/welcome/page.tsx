@@ -127,7 +127,7 @@ export default function WelcomePage() {
           <div className={`${WRAP} flex flex-col gap-3 py-6 sm:flex-row sm:items-center sm:justify-between`}>
             <p className="text-sm font-semibold text-slate-200">Electrical and industrial first. General trades too.</p>
             <ul className="flex flex-wrap gap-2 text-sm text-slate-400">
-              {['Electrical', 'Industrial shutdowns', 'Plumbing', 'HVAC', 'Carpentry', 'Drywall', 'Roofing'].map((t) => (
+              {['Multi-trade', 'General contracting', 'Electrical', 'Plumbing', 'HVAC', 'Carpentry', 'Site & maintenance'].map((t) => (
                 <li key={t} className="rounded-full border border-slate-700 px-3 py-1">{t}</li>
               ))}
             </ul>

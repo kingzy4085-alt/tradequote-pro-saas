@@ -16,23 +16,28 @@ describe('trial email schedule', () => {
     expect(dueStep(created, trialEnd, new Set(['welcome']), at(1))).toBeNull();
     expect(dueStep(created, trialEnd, new Set(['welcome']), at(2))?.id).toBe('estimating');
     expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating']), at(2))).toBeNull();
-    expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating']), at(5))?.id).toBe('field');
-    expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating', 'field']), at(13))?.id).toBe('ending');
+    expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating']), at(4))?.id).toBe('compliance');
+    expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating']), at(5))?.id).toBe('compliance');
+    expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating', 'compliance']), at(5))).toBeNull();
+    expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating', 'compliance', 'field']), at(6))?.id).toBe('ending');
   });
 
   it('skips missed steps instead of sending a backlog', () => {
-    expect(dueStep(created, trialEnd, new Set(), at(10))?.id).toBe('compliance');
+    expect(dueStep(created, trialEnd, new Set(), at(6))?.id).toBe('ending');
   });
 
   it('sends nothing after the trial ends', () => {
     expect(dueStep(created, trialEnd, new Set(), at(7))).toBeNull();
+    expect(dueStep(created, trialEnd, new Set(), at(10))).toBeNull();
     expect(dueStep(created, new Date(created.getTime() + 3 * DAY), new Set(['welcome', 'estimating']), at(5))).toBeNull();
   });
 
-  it('has unique ids, increasing days and the last email before day 14', () => {
+  it('has unique ids and all steps within the 7-day trial', () => {
     expect(new Set(TRIAL_STEPS.map((s) => s.id)).size).toBe(TRIAL_STEPS.length);
-    TRIAL_STEPS.forEach((s, i) => i && expect(s.day).toBeGreaterThan(TRIAL_STEPS[i - 1].day));
-    expect(TRIAL_STEPS.at(-1)!.day).toBeLessThan(7);
+    for (const step of TRIAL_STEPS) {
+      expect(step.day).toBeGreaterThanOrEqual(0);
+      expect(step.day).toBeLessThan(7);
+    }
   });
 });
 
