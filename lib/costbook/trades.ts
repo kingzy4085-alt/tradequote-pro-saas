@@ -1,48 +1,106 @@
-import type { PricedLine, Trade } from './types';
+export type Trade =
+  | 'electrical'
+  | 'hvac'
+  | 'plumbing'
+  | 'instrumentation'
+  | 'general';
+
+export type JobsiteConditionId =
+  | 'standard_commercial'
+  | 'occupied_retrofit_shutdown'
+  | 'remote_winter_high_spec';
+
+export type TradeMultiplierTarget = 'material' | 'labour' | 'both' | 'materialCost' | 'labourHours';
+
+export interface JobsiteConditionPreset {
+  id: JobsiteConditionId;
+  label: string;
+  summary: string;
+  materialFactor: number;
+  labourFactor: number;
+}
 
 export const TRADE_MULTIPLIERS: Record<Trade, number> = {
   electrical: 1.15,
-  plumbing: 1.1,
   hvac: 1.1,
-  carpentry: 1,
-  drywall: 1,
-  insulation: 1,
-  concrete: 1,
-  roofing: 1,
-  painting: 1,
-  flooring: 1,
-  general: 1,
+  plumbing: 1.1,
+  instrumentation: 1.2,
+  general: 1.0,
+};
+
+export const JOBSITE_CONDITIONS: Record<JobsiteConditionId, JobsiteConditionPreset> = {
+  standard_commercial: {
+    id: 'standard_commercial',
+    label: 'Standard Commercial',
+    summary: 'Baseline commercial access, normal material supply, and standard day-shift pace.',
+    materialFactor: 1.0,
+    labourFactor: 1.0,
+  },
+  occupied_retrofit_shutdown: {
+    id: 'occupied_retrofit_shutdown',
+    label: 'Occupied / Retrofit / Shutdown',
+    summary: 'Live tie-ins, phased work zones, and tight outage windows that slow crew productivity.',
+    materialFactor: 1.05,
+    labourFactor: 1.25,
+  },
+  remote_winter_high_spec: {
+    id: 'remote_winter_high_spec',
+    label: 'Remote / Winter / High-Spec',
+    summary: 'Freight/cold-weather exposure, specialty specs, and heavy handling requirements.',
+    materialFactor: 1.15,
+    labourFactor: 1.2,
+  },
 };
 
 export function getTradeMultiplier(
-  trade: Trade | null | undefined,
-  overrides?: Partial<Record<Trade, number>>,
+  trade: Trade | string | null | undefined,
+  overrides?: Partial<Record<string, number>>
 ): number {
-  if (!trade) return 1;
-  const raw = overrides?.[trade] ?? TRADE_MULTIPLIERS[trade] ?? 1;
-  return Number.isFinite(raw) && raw > 0 ? raw : 1;
+  const key = (trade ?? 'general').toLowerCase();
+  const overrideVal = overrides?.[key];
+  if (typeof overrideVal === 'number' && Number.isFinite(overrideVal) && overrideVal > 0) {
+    return overrideVal;
+  }
+  const baseVal = TRADE_MULTIPLIERS[key as Trade];
+  if (typeof baseVal === 'number' && Number.isFinite(baseVal) && baseVal > 0) {
+    return baseVal;
+  }
+  return 1.0;
 }
 
-export function applyTradeMultiplierToLine(
-  line: PricedLine,
-  opts?: {
-    multipliers?: Partial<Record<Trade, number>>;
-    applyTo?: 'labourHours' | 'materialCost' | 'both';
-  },
-): PricedLine {
-  const factor = getTradeMultiplier(line.trade, opts?.multipliers);
-  if (factor === 1) return line;
+export function applyTradeMultiplierToLine<
+  T extends { materialUnitCost: number; labourHoursPerUnit: number; trade?: string | null }
+>(
+  line: T,
+  options?: {
+    multiplier?: number;
+    multipliers?: Partial<Record<string, number>>;
+    overrides?: Partial<Record<string, number>>;
+    applyTo?: TradeMultiplierTarget;
+    scaleMaterial?: boolean;
+    scaleLabour?: boolean;
+  }
+): T {
+  const target = options?.applyTo ?? 'both';
+  const scaleMaterial = options?.scaleMaterial ?? ((target === 'material' || target === 'materialCost' || target === 'both'));
+  const scaleLabour = options?.scaleLabour ?? ((target === 'labour' || target === 'labourHours' || target === 'both'));
+  const combinedOverrides = {
+    ...(options?.multipliers ?? {}),
+    ...(options?.overrides ?? {}),
+  };
 
-  const target = opts?.applyTo ?? 'both';
+  const mult =
+    typeof options?.multiplier === 'number' && Number.isFinite(options.multiplier) && options.multiplier > 0
+      ? options.multiplier
+      : getTradeMultiplier(line.trade, combinedOverrides);
+
   return {
     ...line,
-    materialUnitCost:
-      target === 'materialCost' || target === 'both'
-        ? line.materialUnitCost * factor
-        : line.materialUnitCost,
-    labourHoursPerUnit:
-      target === 'labourHours' || target === 'both'
-        ? line.labourHoursPerUnit * factor
-        : line.labourHoursPerUnit,
+    materialUnitCost: scaleMaterial
+      ? Number((line.materialUnitCost * mult).toFixed(2))
+      : line.materialUnitCost,
+    labourHoursPerUnit: scaleLabour
+      ? Number((line.labourHoursPerUnit * mult).toFixed(3))
+      : line.labourHoursPerUnit,
   };
 }
