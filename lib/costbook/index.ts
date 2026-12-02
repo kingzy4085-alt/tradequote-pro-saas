@@ -11,11 +11,13 @@ import { MECHANICAL_ITEMS } from './catalog-mechanical';
 import { REGIONS } from './regions';
 import { salesTax } from './tax';
 import type { CatalogItem, CompanyPrice, PricedLine, Region, TakeoffLine, Trade } from './types';
+import { applyTradeMultiplierToLine } from './trades';
 
 export type * from './types';
 export { CORE_ITEMS, CORE_CODES } from './codes';
 export { REGIONS } from './regions';
 export { salesTax } from './tax';
+export { TRADE_MULTIPLIERS, getTradeMultiplier, applyTradeMultiplierToLine } from './trades';
 export { billingRate, labourCost, BILLING_DEFAULTS, annualContributions, STATUTORY_2026, APPRENTICE_PCT } from './labour';
 
 /** Month the reference prices were last checked. */
@@ -94,7 +96,7 @@ const companyPriceFor = (code: string, prices: readonly CompanyPrice[] | undefin
  * Where the contractor pays PST it cannot recover on installed materials (BC, and Manitoba general
  * trades), that PST is added to the material cost of catalog and company prices and the note says so.
  */
-export function priceTakeoff(lines: readonly TakeoffLine[], opts: { region: string; companyPrices?: readonly CompanyPrice[] }): PricedLine[] {
+export function priceTakeoff(lines: readonly TakeoffLine[], opts: { region: string; companyPrices?: readonly CompanyPrice[]; tradeMultipliers?: Partial<Record<Trade, number>>; applyTradeMultipliers?: boolean; tradeMultiplierTarget?: 'labourHours' | 'materialCost' | 'both' }): PricedLine[] {
   const region = getRegion(opts.region);
   return lines.map((line) => {
     const quantity = Number.isFinite(line.quantity) && line.quantity > 0 ? line.quantity : 0;
@@ -110,6 +112,7 @@ export function priceTakeoff(lines: readonly TakeoffLine[], opts: { region: stri
         materialUnitCost: round2(own.unitCost * (1 + pst.pct / 100)),
         labourHoursPerUnit: line.labourHoursPerUnit ?? own.labourHours ?? item?.labourHours ?? 0,
         labourClass: line.labourClass ?? item?.labourClass ?? null,
+        trade: line.trade ?? item?.trade ?? null,
         priceSource: 'company',
         confidence: null,
         note: joinNotes(line.note, pst.note),
@@ -126,13 +129,14 @@ export function priceTakeoff(lines: readonly TakeoffLine[], opts: { region: stri
         materialUnitCost: round2(ref.cost * (1 + pst.pct / 100)),
         labourHoursPerUnit: line.labourHoursPerUnit ?? item.labourHours,
         labourClass: line.labourClass ?? item.labourClass,
+        trade: line.trade ?? item.trade,
         priceSource: 'reference',
         confidence: item.confidence,
         note: joinNotes(line.note, ref.note, pst.note),
       };
     }
     const hasOwnCost = typeof line.materialUnitCost === 'number' && Number.isFinite(line.materialUnitCost);
-    return {
+    const priced: PricedLine = {
       code: line.code ?? null,
       description: line.description,
       quantity,
@@ -140,10 +144,14 @@ export function priceTakeoff(lines: readonly TakeoffLine[], opts: { region: stri
       materialUnitCost: hasOwnCost ? round2(Math.max(line.materialUnitCost!, 0)) : 0,
       labourHoursPerUnit: line.labourHoursPerUnit ?? 0,
       labourClass: line.labourClass ?? null,
+      trade: line.trade ?? null,
       priceSource: hasOwnCost ? 'line' : 'none',
       confidence: null,
       note: line.note,
     };
+    return Boolean(opts.applyTradeMultipliers || opts.tradeMultipliers)
+      ? applyTradeMultiplierToLine(priced, { multipliers: opts.tradeMultipliers, applyTo: opts.tradeMultiplierTarget ?? 'both' })
+      : priced;
   });
 }
 

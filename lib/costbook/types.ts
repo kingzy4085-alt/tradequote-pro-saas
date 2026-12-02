@@ -136,6 +136,7 @@ export interface TakeoffLine {
   /** Overrides the catalog's labour hours per unit. */
   labourHoursPerUnit?: number;
   labourClass?: LabourClass;
+  trade?: Trade | null;
   note?: string;
 }
 
@@ -148,6 +149,7 @@ export interface PricedLine {
   materialUnitCost: number;
   labourHoursPerUnit: number;
   labourClass: LabourClass | null;
+  trade?: Trade | null;
   /** company: the company's saved price; reference: catalog x region; line: the takeoff's own figure; none: no price known. */
   priceSource: 'company' | 'reference' | 'line' | 'none';
   confidence: Confidence | null;
