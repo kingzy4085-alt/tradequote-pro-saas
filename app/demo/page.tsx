@@ -2,6 +2,7 @@ import { Suspense } from 'react';
 import { SiteShell } from '@/components/marketing/site-footer';
 import { pageMeta } from '@/components/marketing/seo';
 import DemoClient from './demo-client';
+import { TradeMultiplierWalkthrough } from '@/components/TradeMultiplierWalkthrough';
 
 export const metadata = pageMeta({
   title: 'Live demo: price a job, get it signed, see what happens next',
@@ -12,6 +13,7 @@ export const metadata = pageMeta({
 export default function DemoPage() {
   return (
     <SiteShell>
+      <TradeMultiplierWalkthrough />
       <Suspense fallback={<div className="min-h-[100dvh]" />}>
         <DemoClient />
       </Suspense>

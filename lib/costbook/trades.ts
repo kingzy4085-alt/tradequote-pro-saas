@@ -1,9 +1,9 @@
 import type { PricedLine, Trade } from './types';
 
 export const TRADE_MULTIPLIERS: Record<Trade, number> = {
-  electrical: 1,
-  plumbing: 1,
-  hvac: 1,
+  electrical: 1.15,
+  plumbing: 1.1,
+  hvac: 1.1,
   carpentry: 1,
   drywall: 1,
   insulation: 1,
