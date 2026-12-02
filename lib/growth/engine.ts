@@ -96,3 +96,24 @@ export async function dispatchGrowthWebhookEvent(params: { event: string; payloa
     return { dispatched: false, status: null, targetUrlConfigured: true, event: params.event, error: err instanceof Error ? err.message : 'Webhook failed' };
   }
 }
+export async function dispatchGrowthWebhookSecure(params: {
+  event: string;
+  payload: Record<string, unknown>;
+  webhookUrl?: string;
+  timeoutMs?: number;
+}): Promise<WebhookDispatchResult> {
+  const url = (params.webhookUrl || process.env.N8N_GROWTH_WEBHOOK_URL || '').trim();
+  if (!url) return { dispatched: false, status: null, targetUrlConfigured: false, event: params.event };
+  const headers: Record<string, string> = { 'Content-Type': 'application/json', 'X-ScopeIron-Event': params.event };
+  const token = (process.env.N8N_GROWTH_WEBHOOK_TOKEN || '').trim();
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  try {
+    const res = await fetch(url, {
+      method: 'POST', headers, signal: AbortSignal.timeout(params.timeoutMs ?? 6000),
+      body: JSON.stringify({ event: params.event, sentAt: new Date().toISOString(), data: params.payload }),
+    });
+    return { dispatched: res.ok, status: res.status, targetUrlConfigured: true, event: params.event };
+  } catch (err) {
+    return { dispatched: false, status: null, targetUrlConfigured: true, event: params.event, error: err instanceof Error ? err.message : 'Webhook failed' };
+  }
+}

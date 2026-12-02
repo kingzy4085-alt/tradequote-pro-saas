@@ -18,3 +18,16 @@ describe('growth and automation engine', () => {
     expect(plan.cleanSlateWorkspace).toBe(true);
   });
 });
+import { describe, expect, it } from 'vitest';
+import { recordIdempotentGrowthEvent, resolveNextLeadStage } from '@/lib/growth/ledger';
+
+describe('growth idempotency ledger and stage guard', () => {
+  it('deduplicates repeated keys and prevents stage regression', () => {
+    const first = recordIdempotentGrowthEvent({ key: 'test-key-1', eventType: 'lead.pipeline_scored', email: 'crew@example.ca', stage: 'trial_started' });
+    expect(first.duplicate).toBe(false);
+    const second = recordIdempotentGrowthEvent({ key: 'test-key-1', eventType: 'lead.pipeline_scored', email: 'crew@example.ca', stage: 'captured' });
+    expect(second.duplicate).toBe(true);
+    expect(second.record.hits).toBe(2);
+    expect(resolveNextLeadStage('trial_started', 'sequence_active')).toBe('trial_started');
+  });
+});
