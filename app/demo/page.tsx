@@ -3,6 +3,7 @@ import { SiteShell } from '@/components/marketing/site-footer';
 import { pageMeta } from '@/components/marketing/seo';
 import DemoClient from './demo-client';
 import { TradeMultiplierWalkthrough } from '@/components/TradeMultiplierWalkthrough';
+import { ScopeIronCommandCenter } from '@/components/ScopeIronCommandCenter';
 
 export const metadata = pageMeta({
   title: 'Live demo: price a job, get it signed, see what happens next',
@@ -14,6 +15,7 @@ export default function DemoPage() {
   return (
     <SiteShell>
       <TradeMultiplierWalkthrough />
+      <ScopeIronCommandCenter />
       <Suspense fallback={<div className="min-h-[100dvh]" />}>
         <DemoClient />
       </Suspense>
