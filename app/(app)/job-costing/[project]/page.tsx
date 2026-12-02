@@ -8,7 +8,7 @@ import { uuidSchema } from '@/lib/validation';
 import JobEditor from './job-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Job Cost · TradeQuote PRO' };
+export const metadata = { title: 'Job Cost · Scope Iron Pro' };
 
 export default async function JobCostPage(props: { params: Promise<{ project: string }> }) {
   const params = await props.params;

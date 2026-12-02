@@ -73,7 +73,7 @@ export default function ToolWorkbench({ calcId }: { calcId: string }) {
               <dt className="font-semibold text-white">Your cost, before markup and tax</dt><dd className="text-right text-lg font-bold tabular-nums text-amber-400">{money(totals.subtotal)}</dd>
             </dl>
             <p className="mt-3 text-xs text-slate-500">
-              Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {getRegion(region).name}. Confirm them with your supplier. In TradeQuote PRO your own saved prices replace these.
+              Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {getRegion(region).name}. Confirm them with your supplier. In Scope Iron Pro your own saved prices replace these.
             </p>
           </div>
         )}

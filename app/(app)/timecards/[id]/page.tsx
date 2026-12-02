@@ -6,7 +6,7 @@ import { uuidSchema } from '@/lib/validation';
 import TimecardEditor from './timecard-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Timecard · TradeQuote PRO' };
+export const metadata = { title: 'Timecard · Scope Iron Pro' };
 
 export default async function TimecardPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;

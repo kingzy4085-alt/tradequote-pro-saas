@@ -6,7 +6,7 @@ import { uuidSchema } from '@/lib/validation';
 import DrawEditor, { type Draw } from './draw-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Progress Draw · TradeQuote PRO' };
+export const metadata = { title: 'Progress Draw · Scope Iron Pro' };
 
 export default async function DrawPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;

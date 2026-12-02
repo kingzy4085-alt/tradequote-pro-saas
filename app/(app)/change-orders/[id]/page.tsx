@@ -8,7 +8,7 @@ import { uuidSchema } from '@/lib/validation';
 import ChangeOrderEditor, { type ChangeOrder } from './change-order-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Change Order · TradeQuote PRO' };
+export const metadata = { title: 'Change Order · Scope Iron Pro' };
 
 export default async function ChangeOrderPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;

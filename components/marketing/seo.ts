@@ -9,7 +9,7 @@ export function pageMeta({ title, description, path }: { title: string; descript
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { type: 'website', siteName: 'TradeQuote PRO', title, description, url: path, locale: 'en_CA' },
+    openGraph: { type: 'website', siteName: 'Scope Iron Pro', title, description, url: path, locale: 'en_CA' },
     twitter: { card: 'summary_large_image', title, description },
   };
 }

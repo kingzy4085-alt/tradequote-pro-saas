@@ -71,7 +71,7 @@ export default async function ToolPage(props: { params: Promise<{ id: string }> 
 
         <section className="mt-14 flex flex-col items-start gap-4 rounded-2xl border border-amber-500/40 bg-slate-900 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-xl font-bold text-white">Add this to a real estimate in TradeQuote PRO</p>
+            <p className="text-xl font-bold text-white">Add this to a real estimate in Scope Iron Pro</p>
             <p className="mt-1 text-slate-400">The takeoff lands as estimate lines with your prices, markup and tax, then becomes a proposal the client signs.</p>
           </div>
           <Link href="/signup" className={`${BTN_PRIMARY} shrink-0`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></Link>

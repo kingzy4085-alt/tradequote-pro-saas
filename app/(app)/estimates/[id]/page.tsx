@@ -6,7 +6,7 @@ import { uuidSchema } from '@/lib/validation';
 import EstimateEditor from './estimate-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Estimate · TradeQuote PRO' };
+export const metadata = { title: 'Estimate · Scope Iron Pro' };
 
 export default async function EstimatePage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;

@@ -8,7 +8,7 @@ import TimecardBoard from './timecard-board';
 const ADMIN_RANK = 4;
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Timecards · TradeQuote PRO' };
+export const metadata = { title: 'Timecards · Scope Iron Pro' };
 
 export default async function TimecardsPage(
   props: { searchParams: Promise<{ week?: string | string[]; project?: string | string[] }> }

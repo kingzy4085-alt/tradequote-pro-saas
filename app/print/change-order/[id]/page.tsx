@@ -11,7 +11,7 @@ import { uuidSchema } from '@/lib/validation';
 import PrintButton from '../../proposal/[id]/print-button';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Change Order · TradeQuote PRO' };
+export const metadata = { title: 'Change Order · Scope Iron Pro' };
 
 // What the client signs: the scope and the price. Cost, labour and markup stay off the page.
 export default async function PrintChangeOrder(props: { params: Promise<{ id: string }> }) {

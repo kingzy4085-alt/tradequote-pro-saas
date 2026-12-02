@@ -2,7 +2,7 @@ export function PromotionalVideo() {
   return (
     <div className="rounded-xl border border-gray-800 bg-gray-900 p-6 shadow-xl my-6">
       <h3 className="text-lg font-semibold text-white mb-3">
-        See TradeQuote PRO in Action
+        See Scope Iron Pro in Action
       </h3>
       <p className="text-sm text-gray-400 mb-4">
         Build lightning-fast estimates, manage your pipeline, and win more bids.

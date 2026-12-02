@@ -10,7 +10,7 @@ import { uuidSchema } from '@/lib/validation';
 import PrintButton from '../../proposal/[id]/print-button';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Invoice · TradeQuote PRO' };
+export const metadata = { title: 'Invoice · Scope Iron Pro' };
 
 export default async function PrintInvoice(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;

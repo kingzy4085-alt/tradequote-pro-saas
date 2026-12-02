@@ -12,7 +12,7 @@ import { hasRank } from '@/lib/roles';
 import { uuidSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Print Record · TradeQuote PRO' };
+export const metadata = { title: 'Print Record · Scope Iron Pro' };
 
 // What goes on the document name, one per record type.
 const DOCUMENT_NAMES: Record<string, string> = {

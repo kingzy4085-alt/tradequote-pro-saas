@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata(props: { params: Promise<{ module: string }> }) {
   const params = await props.params;
   const mod = getModule(params.module);
-  return { title: mod ? `${mod.label} · TradeQuote PRO` : 'TradeQuote PRO' };
+  return { title: mod ? `${mod.label} · Scope Iron Pro` : 'Scope Iron Pro' };
 }
 
 export default async function ModuleRoute(

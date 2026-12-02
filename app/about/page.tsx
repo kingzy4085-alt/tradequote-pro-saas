@@ -16,8 +16,8 @@ const AREAS = [
 ];
 
 export const metadata = pageMeta({
-  title: 'About TradeQuote PRO',
-  description: 'TradeQuote PRO is one app for running an electrical, industrial or general contracting business in Canada, from the first client call to the final bill.',
+  title: 'About Scope Iron Pro',
+  description: 'Scope Iron Pro is one app for running an electrical, industrial or general contracting business in Canada, from the first client call to the final bill.',
   path: '/about',
 });
 
@@ -26,11 +26,11 @@ export default function AboutPage() {
     <SiteShell>
       <SiteHeader />
       <main className={`${WRAP} max-w-5xl py-12 sm:py-16`}>
-        <h1 className={`${H} text-5xl text-white sm:text-7xl`}>About TradeQuote PRO</h1>
+        <h1 className={`${H} text-5xl text-white sm:text-7xl`}>About Scope Iron Pro</h1>
         <p className="mt-3 text-lg text-slate-400">Industrial Shutdown &amp; Electrical Contracting Operations Hub</p>
 
         <div className="mt-8 max-w-3xl space-y-4 text-lg text-slate-300">
-          <p>TradeQuote PRO is one app for running an electrical or industrial contracting business — from the first client call to the final bill.</p>
+          <p>Scope Iron Pro is one app for running an electrical or industrial contracting business — from the first client call to the final bill.</p>
           <p>It is built for Canadian contractors: estimators who are tired of re-typing spreadsheets, office staff chasing paperwork, and field crews who need big buttons that work with gloves on and in sunlight.</p>
         </div>
 

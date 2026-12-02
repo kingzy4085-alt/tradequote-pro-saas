@@ -6,7 +6,7 @@ import { uuidSchema } from '@/lib/validation';
 import ProposalEditor, { type Proposal } from './proposal-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Proposal · TradeQuote PRO' };
+export const metadata = { title: 'Proposal · Scope Iron Pro' };
 
 export default async function ProposalPage(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
