@@ -12,10 +12,10 @@ export const NAV = [
 
 export function Logo({ className = '' }: { className?: string }) {
   return (
-    <Link href="/" className={`inline-flex items-center gap-2 min-h-[48px] lg:min-h-0 font-extrabold tracking-tight text-white whitespace-nowrap ${className}`} aria-label="TradeQuote PRO home">
+    <Link href="/" className={`inline-flex items-center gap-2 min-h-[48px] lg:min-h-0 font-extrabold tracking-tight text-white whitespace-nowrap ${className}`} aria-label="Scope Iron Pro home">
       <span aria-hidden className="grid h-7 w-7 place-items-center rounded-md bg-amber-500 text-slate-950 text-sm font-black">T</span>
       <span className="text-base sm:text-lg">
-        TradeQuote <span className="text-amber-400">PRO</span>
+        Scope Iron <span className="text-amber-400">Pro</span>
       </span>
     </Link>
   );

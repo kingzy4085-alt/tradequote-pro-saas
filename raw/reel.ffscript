@@ -1,0 +1,15 @@
+color=c=#0B0F17:s=1080x1920:d=15:r=30[bg];
+[bg]drawbox=x=70:y=220:w=940:h=1480:color=#131A26@0.95:t=fill[panel];
+[panel]drawbox=x=70:y=220:w=940:h=8:color=#F59E0B:t=fill[bar];
+[bar]drawtext=text='SCOPEIRON':fontcolor=#F59E0B:fontsize=64:x=120:y=280,
+drawtext=text='SPREADSHEETS BREAK ON REAL CREWS.':fontcolor=#FFFFFF:fontsize=42:x=120:y=410:enable='between(t,0,4.5)',
+drawtext=text='Missing timecards. Scattered WCB & LOTO logs.':fontcolor=#94A3B8:fontsize=34:x=120:y=480:enable='between(t,0,4.5)',
+drawtext=text='01 / WEEKLY TIMECARDS':fontcolor=#38BDF8:fontsize=36:x=120:y=660:enable='between(t,4.5,8.5)',
+drawtext=text='Hours roll straight into crew & job totals':fontcolor=#E2E8F0:fontsize=34:x=120:y=720:enable='between(t,4.5,8.5)',
+drawtext=text='02 / WCB, SAFETY & LOTO':fontcolor=#34D399:fontsize=36:x=120:y=860:enable='between(t,4.5,11.5)',
+drawtext=text='Audit-ready records without paper folders':fontcolor=#E2E8F0:fontsize=34:x=120:y=920:enable='between(t,4.5,11.5)',
+drawtext=text='03 / TRUE JOB COSTING':fontcolor=#F59E0B:fontsize=36:x=120:y=1060:enable='between(t,8.5,15)',
+drawtext=text='Labor + materials + real margins in one view':fontcolor=#E2E8F0:fontsize=34:x=120:y=1120:enable='between(t,8.5,15)',
+drawtext=text='TRY THE LIVE DEMO':fontcolor=#FFFFFF:fontsize=46:x=120:y=1380:enable='between(t,11,15)',
+drawtext=text='scopeiron.ca/demo':fontcolor=#FBBF24:fontsize=54:x=120:y=1455:enable='between(t,11,15)',
+drawtext=text='Timecard & WCB guide - scopeiron.ca/compare/contractor-timecard-and-wcb-tracking':fontcolor=#94A3B8:fontsize=24:x=120:y=1545:enable='between(t,11,15)'[out]
