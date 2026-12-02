@@ -1,9 +1,9 @@
-# Scope Iron Pro — Contractor Pitch & Clean-Slate Onboarding Checklist
+# Scope Iron Pro - Contractor Pitch & Clean-Slate Onboarding Checklist
 
 ## 1. 60-Second Contractor Pitch
 - **Lead with Margin Protection:** Stop losing profit to unbilled extras, overtime creep, and disconnected spreadsheets.
-- **Proof Over Promises:** Test trade multipliers, jobsite conditions (*Standard Commercial*, *Occupied / Retrofit / Shutdown*, *Remote / Winter / High-Spec*), margin drift, and progress billing live.
-- **Field Speed Wins Adoption:** Keep daily logs, LOTO status, and timecards fast and low-friction so crews actually use them—and idempotent sync prevents duplicate headaches on spotty sites.
+- **Proof Over Promises:** Test trade multipliers, jobsite conditions (Standard Commercial, Occupied / Retrofit / Shutdown, Remote / Winter / High-Spec), margin drift, and progress billing live.
+- **Field Speed Wins Adoption:** Keep daily logs, LOTO status, and timecards fast and low-friction so crews actually use them - and idempotent sync prevents duplicate headaches on spotty sites.
 - **Clean Onboarding:** Every paying contractor workspace starts clean with zero leftover test records, while interactive walkthroughs stay self-contained.
 
 ## 2. Contractor Onboarding Checklist (Day 1 to First Live Job)

@@ -155,7 +155,7 @@ export function calculateJobCostSnapshot(
     guardrails.push({
       id: 'overtime-burn',
       severity: input.actualOvertimeHours >= 20 ? 'warning' : 'info',
-      title: `Overtime Logged (${input.actualOvertimeHours} OT hrs @ ${otMult.toFixed(2)}×)`,
+      title: `Overtime Logged (${input.actualOvertimeHours} OT hrs @ ${otMult.toFixed(2)}x)`,
       action: 'Verify shift authorization and billable outage/shutdown coverage on active progress draw.',
     });
   }

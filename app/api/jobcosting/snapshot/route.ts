@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireApi } from '@/lib/api';
 import { evaluateAndPersistJobCost } from '@/lib/ops/persistence';
 import type { JobCostInput } from '@/lib/jobcosting/engine';
 
 export async function POST(req: NextRequest) {
+  const ctx = await requireApi({ minRank: 3, write: true });
+  if (ctx instanceof Response) return ctx;
+
   try {
     const body = (await req.json()) as Partial<JobCostInput> & {
       defaultMarkupPct?: number;
@@ -39,3 +43,4 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: message }, { status: 400 });
   }
 }
+

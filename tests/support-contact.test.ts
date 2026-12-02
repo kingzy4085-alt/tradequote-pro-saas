@@ -95,7 +95,7 @@ describe('error screens', () => {
     expect(html).toContain('Something went wrong');
     expect(html).toContain('Reference: 4242');
     // The reference goes in the subject, so the email can be matched to the logged report
-    expect(html).toContain(`href="mailto:${ADDRESS}?subject=TradeQuote%20PRO%20error%2C%20reference%204242"`);
+    expect(html).toContain(`href="mailto:${ADDRESS}?subject=Scope%20Iron%20Pro%20error%2C%20reference%204242"`);
     expect(html).toContain(`>${ADDRESS}</a>`);
     expect(html).toContain('Still not working? Email ');
     expect(html).not.toContain(FALLBACK);
@@ -109,7 +109,7 @@ describe('error screens', () => {
 
   it('a screen with no reference still links, with a plain subject', () => {
     const html = inLayout(ADDRESS, createElement(AppError, { error: new Error('No digest'), reset }));
-    expect(html).toContain(`href="mailto:${ADDRESS}?subject=TradeQuote%20PRO%20error"`);
+    expect(html).toContain(`href="mailto:${ADDRESS}?subject=Scope%20Iron%20Pro%20error"`);
     expect(html).not.toContain('Reference');
   });
 
@@ -129,7 +129,7 @@ describe('error screens', () => {
   it('the not-found screen links to the support address when it is set, and says who to ask when not', () => {
     configure(ADDRESS);
     const html = renderToStaticMarkup(createElement(NotFound));
-    expect(html).toContain(`href="mailto:${ADDRESS}?subject=TradeQuote%20PRO%20page%20not%20found"`);
+    expect(html).toContain(`href="mailto:${ADDRESS}?subject=Scope%20Iron%20Pro%20page%20not%20found"`);
     expect(html).not.toContain(FALLBACK);
     configure();
     const without = renderToStaticMarkup(createElement(NotFound));
@@ -154,7 +154,7 @@ describe('the help page', () => {
     configure(ADDRESS);
     const html = renderToStaticMarkup(createElement(HelpPage));
     expect(html).toContain('Need help?');
-    expect(html).toContain(`href="mailto:${ADDRESS}?subject=TradeQuote%20PRO%20help"`);
+    expect(html).toContain(`href="mailto:${ADDRESS}?subject=Scope%20Iron%20Pro%20help"`);
   });
 
   it('adds nothing when none is set', () => {
@@ -172,7 +172,7 @@ describe('the pricing page', () => {
     const footer = html.slice(html.indexOf('<footer'));
     expect(html.indexOf('<footer')).toBeGreaterThan(html.indexOf('Questions</h2>'));
     expect(footer).toContain('Questions before you start? Email ');
-    expect(footer).toContain(`href="mailto:${ADDRESS}?subject=TradeQuote%20PRO%20question"`);
+    expect(footer).toContain(`href="mailto:${ADDRESS}?subject=Scope%20Iron%20Pro%20question"`);
     expect(footer).toMatch(/<\/footer><\/main>$/);
   });
 

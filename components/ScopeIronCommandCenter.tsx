@@ -14,7 +14,7 @@ const PITCH_POINTS = [
   {
     headline: 'Margin Protection First',
     detail:
-      'Catch overtime burn, unbilled extras, and cost variance mid-job—not after final invoicing when profit is already gone.',
+      'Catch overtime burn, unbilled extras, and cost variance mid-job - not after final invoicing when profit is already gone.',
   },
   {
     headline: 'Field Speed & Reliability',
@@ -126,7 +126,7 @@ export function ScopeIronCommandCenter() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-amber-400">
-            Scope Iron Pro • Margin Guardrails, Change Orders &amp; Progress Billing
+            Scope Iron Pro - Margin Guardrails, Change Orders &amp; Progress Billing
           </p>
           <h2 className="mt-1 text-xl font-bold">
             Live Margin-Burn, Change Order &amp; Progress Billing Command Center
@@ -311,7 +311,7 @@ export function ScopeIronCommandCenter() {
             {money(snapshot.progressBilling.netInvoiceDueNow)}
           </div>
           <div className="mt-0.5 text-[11px] text-slate-400">
-            Gross earned: {money(snapshot.progressBilling.grossEarnedToDate)} • Holdback:{' '}
+            Gross earned: {money(snapshot.progressBilling.grossEarnedToDate)} - Holdback:{' '}
             {money(snapshot.progressBilling.retainageHeldToDate)}
           </div>
         </div>
@@ -343,7 +343,7 @@ export function ScopeIronCommandCenter() {
             >
               <div>
                 <span className="font-semibold text-white">{g.title}</span>
-                <span className="ml-2 text-slate-400">— {g.action}</span>
+                <span className="ml-2 text-slate-400">- {g.action}</span>
               </div>
               <span
                 className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase ${
@@ -367,7 +367,7 @@ export function ScopeIronCommandCenter() {
             Scale &amp; Audit Readiness: Costbook {quoteSnapshot.version}
           </span>
           <span className="font-mono text-emerald-400">
-            Idempotent Queue: 3 → {sampleQueue.length} unique • Clean-Slate Check:{' '}
+            Idempotent Queue: 3 -&gt; {sampleQueue.length} unique - Clean-Slate Check:{' '}
             {freshTenantClean ? 'VERIFIED (0 test rows)' : 'CHECK'}
           </span>
         </div>
@@ -395,7 +395,7 @@ export function ScopeIronCommandCenter() {
           <ul className="mt-3 space-y-2 text-xs text-slate-300">
             {ONBOARDING_CHECKLIST.map((step) => (
               <li key={step} className="flex items-start gap-2">
-                <span className="mt-0.5 font-mono text-emerald-400">✓</span>
+                <span className="mt-0.5 font-mono text-emerald-400">[x]</span>
                 <span>{step}</span>
               </li>
             ))}
