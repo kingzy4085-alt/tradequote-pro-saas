@@ -61,3 +61,26 @@ export function recordIdempotentGrowthEvent(params: {
   ledger.set(cleanKey, created);
   return { duplicate: false, record: created };
 }
+
+export interface GrowthLedgerAdapter {
+  save(record: GrowthLedgerRecord): Promise<void> | void;
+}
+
+let activeAdapter: GrowthLedgerAdapter | null = null;
+
+export function setGrowthLedgerAdapter(adapter: GrowthLedgerAdapter | null): void {
+  activeAdapter = adapter;
+}
+
+export async function recordIdempotentGrowthEventDurable(params: {
+  key: string;
+  eventType: string;
+  email: string;
+  stage: LeadStage;
+}): Promise<{ duplicate: boolean; record: GrowthLedgerRecord }> {
+  const res = recordIdempotentGrowthEvent(params);
+  if (activeAdapter) {
+    await activeAdapter.save(res.record);
+  }
+  return res;
+}
