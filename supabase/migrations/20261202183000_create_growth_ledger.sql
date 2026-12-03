@@ -9,4 +9,4 @@ create table if not exists public.growth_ledger (
 );
 
 alter table public.growth_ledger enable row level security;
-revoke all on table public.growth_ledger from public, anon;
+revoke all on table public.growth_ledger from public, anon, authenticated;
