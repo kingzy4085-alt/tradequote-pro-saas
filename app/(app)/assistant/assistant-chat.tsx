@@ -59,6 +59,7 @@ export default function AssistantChat({ province }: { province: string }) {
     setStatus('Thinking…');
 
     const controller = new AbortController();
+    let streamError = '';
     abortRef.current = controller;
     try {
       const res = await fetch('/api/assistant', {
@@ -70,7 +71,7 @@ export default function AssistantChat({ province }: { province: string }) {
       });
       if (!res.ok || !res.body) {
         const json = await res.json().catch(() => ({}));
-        throw new Error(json.error ?? 'The assistant could not answer.');
+        const apiErr = json.error ?? `HTTP ${res.status}: The assistant could not answer.`; streamError = apiErr; throw new Error(apiErr);
       }
 
       const reader = res.body.getReader();
@@ -101,13 +102,13 @@ export default function AssistantChat({ province }: { province: string }) {
               return copy;
             });
           } else if (event.type === 'error') {
-            setError(event.text); setMessages((m) => (m.length && m[m.length - 1].role === 'assistant' && !m[m.length - 1].content.trim() ? m.slice(0, -1) : m));
+            streamError = event.text; setError(event.text); setMessages((m) => (m.length && m[m.length - 1].role === 'assistant' && !m[m.length - 1].content.trim() ? m.slice(0, -1) : m));
           }
         }
       }
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
-        setError(err instanceof Error ? err.message : 'The assistant could not answer.');
+        const msg = err instanceof Error ? err.message : 'The assistant could not answer.'; streamError = msg; setError(msg);
       }
     } finally {
       setBusy(false);
@@ -119,7 +120,7 @@ export default function AssistantChat({ province }: { province: string }) {
         const copy = [...m];
         copy[copy.length - 1] = {
           ...copy[copy.length - 1],
-          content: error || 'No response from assistant.',
+          content: streamError || 'No response from assistant.',
         };
         return copy;
       });
@@ -224,5 +225,6 @@ export default function AssistantChat({ province }: { province: string }) {
     </div>
   );
 }
+
 
 
