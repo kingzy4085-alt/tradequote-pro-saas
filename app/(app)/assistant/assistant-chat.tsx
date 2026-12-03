@@ -119,7 +119,7 @@ export default function AssistantChat({ province }: { province: string }) {
         const copy = [...m];
         copy[copy.length - 1] = {
           ...copy[copy.length - 1],
-          content: 'No response was returned. Check your account trial/subscription status, `GROQ_API_KEY` in Vercel, and browser Network/Console logs.',
+          content: error || 'No response from assistant.',
         };
         return copy;
       });
