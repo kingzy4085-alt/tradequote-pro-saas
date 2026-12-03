@@ -4,6 +4,7 @@ import { SupportEmailProvider } from "@/components/support-contact";
 import { env } from "@/lib/env";
 import RegisterServiceWorker from "./register-sw";
 import "./globals.css";
+import { GlobalVoiceInputs } from '@/components/global-voice-inputs';
 
 const InterSans = Inter({
   variable: "--font-inter",
@@ -38,7 +39,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <RegisterServiceWorker />
         {/* Error screens are client components with no props of their own, so they read the address from here */}
         <SupportEmailProvider email={env.supportEmail()}>{children}</SupportEmailProvider>
+        <GlobalVoiceInputs />
       </body>
     </html>
   );
 }
+
