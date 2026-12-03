@@ -102,7 +102,7 @@ export default function AssistantChat({ province }: { province: string }) {
               return copy;
             });
           } else if (event.type === 'error') {
-            streamError = event.text; setError(event.text); setMessages((m) => (m.length && m[m.length - 1].role === 'assistant' && !m[m.length - 1].content.trim() ? m.slice(0, -1) : m));
+            streamError = event.text; setError(event.text); setMessages((m) => { if (!m.length || m[m.length - 1].role !== 'assistant') return m; const copy = [...m]; copy[copy.length - 1] = { ...copy[copy.length - 1], content: event.text }; return copy; });
           }
         }
       }
@@ -225,6 +225,7 @@ export default function AssistantChat({ province }: { province: string }) {
     </div>
   );
 }
+
 
 
 

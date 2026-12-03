@@ -89,6 +89,8 @@ export async function POST(request: Request) {
 
         const decoder = new TextDecoder();
         let buffer = '';
+        let sentText = false;
+        let sawData = false;
         for (;;) {
           const { value, done } = await reader.read();
           if (done) break;
@@ -100,9 +102,30 @@ export async function POST(request: Request) {
             if (!trimmed.startsWith('data:')) continue;
             const payload = trimmed.slice(5).trim();
             if (payload === '[DONE]') continue;
-            const delta = JSON.parse(payload)?.choices?.[0]?.delta?.content;
-            if (typeof delta === 'string' && delta.length > 0) send({ type: 'text', text: delta });
+            sawData = true;
+            const parsed = JSON.parse(payload);
+            const errMsg = parsed?.error?.message;
+            if (typeof errMsg === 'string' && errMsg.length > 0) {
+              send({ type: 'error', text: errMsg });
+              controller.close();
+              return;
+            }
+            const delta = parsed?.choices?.[0]?.delta?.content;
+            if (typeof delta === 'string' && delta.length > 0) {
+              sentText = true;
+              send({ type: 'text', text: delta });
+            }
           }
+        }
+        if (!sentText) {
+          send({
+            type: 'error',
+            text: sawData
+              ? 'Groq stream ended without text content (check GROQ_MODEL or model output).'
+              : 'Groq returned an empty stream.'
+          });
+          controller.close();
+          return;
         }
         send({ type: 'done' });
       } catch (err) {
@@ -122,3 +145,4 @@ export async function POST(request: Request) {
     },
   });
 }
+
