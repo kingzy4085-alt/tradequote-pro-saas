@@ -7,3 +7,6 @@ create table if not exists public.growth_ledger (
   last_updated_at timestamptz not null,
   hits integer not null default 1
 );
+
+alter table public.growth_ledger enable row level security;
+revoke all on table public.growth_ledger from public, anon;
