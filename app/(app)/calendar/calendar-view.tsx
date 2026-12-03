@@ -175,7 +175,7 @@ export default function CalendarView(props: CalendarViewProps) {
   return (
     <>
       {/* Phones and tablets: one week at a time. */}
-      <div className="lg:hidden">
+      <div className="sm:hidden">
         <div className="mb-4 space-y-3">
           <p className="text-lg font-semibold text-slate-100">Week of {rangeLabel('week', date)}</p>
           <Steps view={view} date={date} today={today} unit="week" />
@@ -185,7 +185,7 @@ export default function CalendarView(props: CalendarViewProps) {
       </div>
 
       {/* Desk: the month or week grid. */}
-      <div className="hidden lg:block">
+      <div className="hidden sm:block">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-4">
             <Steps view={view} date={date} today={today} unit={view} />
