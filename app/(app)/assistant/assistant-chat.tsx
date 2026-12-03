@@ -181,7 +181,7 @@ export default function AssistantChat({ province }: { province: string }) {
             </div>
           )
         )}
-        {error && <Alert>{error}</Alert>}
+        {error && messages[messages.length - 1]?.content !== error && <Alert>{error}</Alert>}
         <div ref={endRef} />
       </div>
 
@@ -225,6 +225,7 @@ export default function AssistantChat({ province }: { province: string }) {
     </div>
   );
 }
+
 
 
 
