@@ -4,6 +4,8 @@ import type Stripe from 'stripe';
 import { findLiveSubscription, getStripe, keepsFreeTrial, subscriptionEnded, subscriptionLive, subscriptionUpdate } from '@/lib/billing';
 import { env } from '@/lib/env';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
+import { triggerGrowthActivationFromBilling } from '@/lib/growth/bridge';
+import type { StripeActivationInput } from '@/lib/growth/engine';
 import { uuidSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
@@ -12,12 +14,20 @@ const HANDLED = new Set(['checkout.session.completed', 'customer.subscription.cr
 
 interface CompanyBilling {
   id: string;
+  name?: string | null;
+  email?: string | null;
   stripe_customer_id: string | null;
   stripe_subscription_id: string | null;
   subscription_status?: string | null;
   trial_ends_at?: string | null;
 }
-const COMPANY_COLUMNS = 'id, stripe_customer_id, stripe_subscription_id, subscription_status, trial_ends_at';
+const COMPANY_COLUMNS = 'id, name, email, stripe_customer_id, stripe_subscription_id, subscription_status, trial_ends_at';
+
+const ACTIVATION_EVENTS = new Set<StripeActivationInput['eventType']>([
+  'checkout.session.completed',
+  'customer.subscription.created',
+  'customer.subscription.updated',
+]);
 
 const idOf = (value: string | { id: string } | null | undefined) => (typeof value === 'string' ? value : (value?.id ?? null));
 
@@ -142,6 +152,27 @@ export async function POST(request: Request) {
             .update({ ...subscriptionUpdate(apply), stripe_customer_id: customerId })
             .eq('id', company.id);
           if (error) throw error;
+
+          if (ACTIVATION_EVENTS.has(event.type as StripeActivationInput['eventType'])) {
+            const session = event.type === 'checkout.session.completed'
+              ? (event.data.object as Stripe.Checkout.Session)
+              : null;
+            const customerEmail =
+              company.email?.trim() ||
+              session?.customer_details?.email?.trim() ||
+              session?.customer_email?.trim() ||
+              'billing@scopeiron.ca';
+            const companyName =
+              company.name?.trim() ||
+              session?.metadata?.company_name?.trim() ||
+              'Contractor Workspace';
+            await triggerGrowthActivationFromBilling({
+              eventId: event.id,
+              eventType: event.type as StripeActivationInput['eventType'],
+              customerEmail,
+              companyName,
+            });
+          }
         } else {
           console.warn(`Stripe event ${event.id}: ${incoming.id} is not company ${company.id}'s current subscription; ignored`);
         }
