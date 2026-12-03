@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildOutreachSequence, buildWorkspaceActivationPlan, evaluateConversionEconomics, normalizeAndScoreLeads, routeLeadReplyAndPipeline, scoreContractorLead, type ContractorLead } from '@/lib/growth/engine';
-import { recordIdempotentGrowthEvent, resolveNextLeadStage } from '@/lib/growth/ledger';
+import { recordIdempotentGrowthEvent, resolveNextLeadStage, setGrowthLedgerAdapter } from '@/lib/growth/ledger';
+import { triggerGrowthActivationFromBilling } from '@/lib/growth/bridge';
 
 describe('growth and automation engine', () => {
   it('scores warm leads above cold leads and builds sequence', () => {
@@ -25,5 +26,27 @@ describe('growth and automation engine', () => {
     expect(second.duplicate).toBe(true);
     expect(second.record.hits).toBe(2);
     expect(resolveNextLeadStage('trial_started', 'sequence_active')).toBe('trial_started');
+  });
+
+  it('activates billing once, persists via adapter, and suppresses duplicate webhook replay', async () => {
+    const saved: string[] = [];
+    setGrowthLedgerAdapter({ save: (rec) => { saved.push(`${rec.key}:${rec.hits}`); } });
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    try {
+      const first = await triggerGrowthActivationFromBilling({ eventId: 'evt_live_001', eventType: 'checkout.session.completed', customerEmail: 'owner@prairie.ca', companyName: 'Prairie Power', planTier: 'pro', webhookUrl: 'https://n8n.example.com/webhook/growth' });
+      expect(first.ledger.duplicate).toBe(false);
+      expect(first.webhook.dispatched).toBe(true);
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+      const replay = await triggerGrowthActivationFromBilling({ eventId: 'evt_live_001', eventType: 'checkout.session.completed', customerEmail: 'owner@prairie.ca', companyName: 'Prairie Power', planTier: 'pro', webhookUrl: 'https://n8n.example.com/webhook/growth' });
+      expect(replay.ledger.duplicate).toBe(true);
+      expect(replay.webhook.dispatched).toBe(false);
+      expect(replay.webhook.event).toBe('billing_event_deduplicated');
+      expect(fetchSpy).toHaveBeenCalledTimes(1);
+      expect(saved.length).toBe(2);
+    } finally {
+      setGrowthLedgerAdapter(null);
+      fetchSpy.mockRestore();
+    }
   });
 });
