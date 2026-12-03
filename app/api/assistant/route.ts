@@ -5,8 +5,6 @@ import { env } from '@/lib/env';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
-// Streams newline-delimited JSON events to the chat page:
-// {type:"text",text} {type:"status",text} {type:"sources",items} {type:"error",text} {type:"done"}
 export async function POST(request: Request) {
   const ctx = await requireApi({ minRank: 1 });
   if (ctx instanceof Response) return ctx;
@@ -38,7 +36,7 @@ export async function POST(request: Request) {
       429,
       usage.daily_limit === 0
         ? 'The assistant is available on an active trial or subscription.'
-        : `Your company has used today's ${usage.daily_limit} assistant questions. The limit resets at midnight.`
+        : 'Daily assistant question limit reached. Resets at midnight.'
     );
   }
 
@@ -68,7 +66,7 @@ export async function POST(request: Request) {
           body: JSON.stringify({
             model: env.groqModel(),
             stream: true,
-            max_completion_tokens: 4096,
+            max_completion_tokens: 2048,
             messages,
           }),
           signal: request.signal,
@@ -76,55 +74,41 @@ export async function POST(request: Request) {
 
         if (!upstream.ok) {
           const errText = await upstream.text().catch(() => '');
-          console.error('Groq assistant request failed', upstream.status, errText);
-          const msg =
-            upstream.status === 429
-              ? 'The assistant is busy right now. Try again in a minute.'
-              : upstream.status === 401 || upstream.status === 403
-                ? 'The assistant is not configured correctly. Contact support.'
-                : upstream.status >= 500
-                  ? 'The AI service is having trouble. Try again shortly.'
-                  : 'Something went wrong while answering.';
-          send({ type: 'error', text: msg });
+          console.error('Groq error', upstream.status, errText);
+          send({ type: 'error', text: `Groq ${upstream.status}: ${errText.slice(0, 180) || 'Request failed'}` });
           controller.close();
           return;
         }
 
-        if (!upstream.body) {
-          send({ type: 'error', text: 'Something went wrong while answering.' });
+        const reader = upstream.body?.getReader();
+        if (!reader) {
+          send({ type: 'error', text: 'Empty stream from Groq.' });
           controller.close();
           return;
         }
 
-        const reader = upstream.body.getReader();
         const decoder = new TextDecoder();
         let buffer = '';
-
         for (;;) {
           const { value, done } = await reader.read();
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
           const lines = buffer.split('\n');
           buffer = lines.pop() ?? '';
-
           for (const line of lines) {
             const trimmed = line.trim();
             if (!trimmed.startsWith('data:')) continue;
             const payload = trimmed.slice(5).trim();
             if (payload === '[DONE]') continue;
-            const parsed = JSON.parse(payload);
-            const deltaText = parsed?.choices?.[0]?.delta?.content;
-            if (typeof deltaText === 'string' && deltaText.length > 0) {
-              send({ type: 'text', text: deltaText });
-            }
+            const delta = JSON.parse(payload)?.choices?.[0]?.delta?.content;
+            if (typeof delta === 'string' && delta.length > 0) send({ type: 'text', text: delta });
           }
         }
-
         send({ type: 'done' });
       } catch (err) {
         if (request.signal.aborted) return controller.close();
-        console.error('Assistant request failed', err);
-        send({ type: 'error', text: 'Something went wrong while answering.' });
+        console.error('Assistant failed', err);
+        send({ type: 'error', text: err instanceof Error ? err.message : 'Request failed.' });
       }
       controller.close();
     },
