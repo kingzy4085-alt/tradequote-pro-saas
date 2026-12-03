@@ -55,7 +55,8 @@ function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement, value: strin
 
 function isSupportedField(el: Element): el is HTMLInputElement | HTMLTextAreaElement {
   if (el.getAttribute('data-voice-attached') === '1') return false;
-  if (el.closest('[data-voice-ignore="true"]')) return false;
+    if (el.closest('[data-voice-ignore="true"]')) return false;
+  if (el.closest('form') && el.closest('form')!.querySelector('button[type="submit"], button:not([type])')) return false;
 
   if (el instanceof HTMLTextAreaElement) {
     return !el.disabled && !el.readOnly;
@@ -220,3 +221,4 @@ export function GlobalVoiceInputs() {
 
   return null;
 }
+

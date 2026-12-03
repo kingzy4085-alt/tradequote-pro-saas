@@ -101,7 +101,7 @@ export default function AssistantChat({ province }: { province: string }) {
               return copy;
             });
           } else if (event.type === 'error') {
-            setError(event.text);
+            setError(event.text); setMessages((m) => (m.length && m[m.length - 1].role === 'assistant' && !m[m.length - 1].content.trim() ? m.slice(0, -1) : m));
           }
         }
       }
@@ -119,7 +119,7 @@ export default function AssistantChat({ province }: { province: string }) {
         const copy = [...m];
         copy[copy.length - 1] = {
           ...copy[copy.length - 1],
-          content: 'No response was returned. Check your account trial/subscription status, GROQ_API_KEY in Vercel, and browser Network/Console logs.',
+          content: 'No response was returned. Check your account trial/subscription status, `GROQ_API_KEY` in Vercel, and browser Network/Console logs.',
         };
         return copy;
       });
@@ -224,4 +224,5 @@ export default function AssistantChat({ province }: { province: string }) {
     </div>
   );
 }
+
 
