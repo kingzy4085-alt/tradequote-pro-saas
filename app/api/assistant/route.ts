@@ -110,7 +110,8 @@ export async function POST(request: Request) {
               controller.close();
               return;
             }
-            const delta = parsed?.choices?.[0]?.delta?.content;
+            const d = parsed?.choices?.[0]?.delta;
+            const delta = d?.content ?? d?.reasoning ?? d?.reasoning_content;
             if (typeof delta === 'string' && delta.length > 0) {
               sentText = true;
               send({ type: 'text', text: delta });
@@ -145,4 +146,5 @@ export async function POST(request: Request) {
     },
   });
 }
+
 

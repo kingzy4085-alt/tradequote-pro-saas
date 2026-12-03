@@ -28,7 +28,7 @@ export const env = {
   stripePriceId: () => required('STRIPE_PRICE_ID'),
   anthropicModel: () => process.env.ANTHROPIC_MODEL || 'claude-opus-5-5',
   groqApiKey: () => required('GROQ_API_KEY'),
-  groqModel: () => process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
+  groqModel: () => process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
   cronSecret: () => required('CRON_SECRET'),
   resendApiKey: () => required('RESEND_API_KEY'),
   emailFrom: () => required('EMAIL_FROM'),
@@ -45,3 +45,4 @@ export const env = {
    */
   supportEmail: () => emailAddress(process.env.SUPPORT_EMAIL) ?? emailAddress(process.env.EMAIL_REPLY_TO),
 };
+
