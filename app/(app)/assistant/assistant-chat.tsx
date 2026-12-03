@@ -113,7 +113,16 @@ export default function AssistantChat({ province }: { province: string }) {
       setBusy(false);
       setStatus('');
       abortRef.current = null;
-      setMessages((m) => (m.length && m[m.length - 1].role === 'assistant' && !m[m.length - 1].content.trim() ? m.slice(0, -1) : m));
+      setMessages((m) => {
+        if (!m.length || m[m.length - 1].role !== 'assistant') return m;
+        if (m[m.length - 1].content.trim()) return m;
+        const copy = [...m];
+        copy[copy.length - 1] = {
+          ...copy[copy.length - 1],
+          content: 'No response was returned. Check your account trial/subscription status, GROQ_API_KEY in Vercel, and browser Network/Console logs.',
+        };
+        return copy;
+      });
     }
   }
 
@@ -215,3 +224,4 @@ export default function AssistantChat({ province }: { province: string }) {
     </div>
   );
 }
+
