@@ -12,7 +12,7 @@ type Link = z.infer<typeof Params>;
 function page(title: string, message: string, form?: Link, status = 200) {
   const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
   const button = form
-    ? `<form method="post" action="/api/email/unsubscribe?e=${encodeURIComponent(form.e)}&t=${encodeURIComponent(form.t)}${form.s === 'alerts' ? '&s=alerts' : ''}"><button style="margin-top:16px;background:#f59e0b;color:#020617;border:0;border-radius:8px;padding:12px 20px;font-weight:bold;font-size:15px;cursor:pointer">Unsubscribe</button></form>`
+    ? `<form method="post" action="/api/email/unsubscribe?e=${encodeURIComponent(form.e)}${form.s === 'alerts' ? '&s=alerts' : ''}"><button style="margin-top:16px;background:#f59e0b;color:#020617;border:0;border-radius:8px;padding:12px 20px;font-weight:bold;font-size:15px;cursor:pointer">Unsubscribe</button></form>`
     : '';
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)} · Scope Iron Pro</title></head>
 <body style="margin:0;background:#020617;color:#f8fafc;font-family:Arial,Helvetica,sans-serif"><main style="max-width:480px;margin:15vh auto;padding:0 16px">
@@ -57,4 +57,5 @@ export async function POST(request: Request) {
   if (params.s === 'alerts') return page('Alert emails are off', `${params.e} won't get alert emails from Scope Iron Pro. Alerts still show in the app.`);
   return page("You're unsubscribed", `${params.e} won't get any more trial or product emails from Scope Iron Pro.`);
 }
+
 
