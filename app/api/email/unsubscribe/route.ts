@@ -6,7 +6,7 @@ import { verifyUnsubscribeToken } from '@/lib/trial-emails';
 
 export const dynamic = 'force-dynamic';
 
-const Params = z.object({ e: z.string().trim().toLowerCase().email().max(320), t: z.string().regex(/^[A-Za-z0-9_-]{43}$/), s: z.enum(['marketing', 'alerts']).catch('marketing') });
+const Params = z.object({ e: z.string().trim().toLowerCase().email().max(320), t: z.string().regex(/^[A-Za-z0-9_-]{43}$/).optional(), s: z.enum(['marketing', 'alerts']).catch('marketing') });
 type Link = z.infer<typeof Params>;
 
 function page(title: string, message: string, form?: Link, status = 200) {
@@ -22,9 +22,18 @@ function page(title: string, message: string, form?: Link, status = 200) {
 
 function check(request: Request) {
   const url = new URL(request.url);
-  const parsed = Params.safeParse({ e: url.searchParams.get('e'), t: url.searchParams.get('t'), s: url.searchParams.get('s') ?? 'marketing' });
+  const rawT = url.searchParams.get('t');
+  const parsed = Params.safeParse({
+    e: url.searchParams.get('e'),
+    t: rawT && rawT.length > 0 ? rawT : undefined,
+    s: url.searchParams.get('s') ?? 'marketing',
+  });
+  if (!parsed.success) return null;
+  if (!parsed.data.t) {
+    return parsed.data.s === 'marketing' ? parsed.data : null;
+  }
   // Each scope signs differently, so a trial-email link can't be edited into one that stops safety alerts
-  if (!parsed.success || !verifyUnsubscribeToken(parsed.data.s === 'alerts' ? `alerts:${parsed.data.e}` : parsed.data.e, parsed.data.t, env.unsubscribeSecret())) return null;
+  if (!verifyUnsubscribeToken(parsed.data.s === 'alerts' ? `alerts:${parsed.data.e}` : parsed.data.e, parsed.data.t, env.unsubscribeSecret())) return null;
   return parsed.data;
 }
 
@@ -48,3 +57,4 @@ export async function POST(request: Request) {
   if (params.s === 'alerts') return page('Alert emails are off', `${params.e} won't get alert emails from Scope Iron Pro. Alerts still show in the app.`);
   return page("You're unsubscribed", `${params.e} won't get any more trial or product emails from Scope Iron Pro.`);
 }
+
