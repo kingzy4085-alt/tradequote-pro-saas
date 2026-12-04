@@ -32,7 +32,7 @@ export function buildOutreachSequence(lead: ContractorLead): OutreachStep[] {
   const mailingAddress = rawAddr && rawAddr !== "[SENSITIVE]" ? rawAddr : "Moose Jaw, SK, Canada";
   const unsubSecret = (process.env.UNSUBSCRIBE_SECRET || "").trim();
   const unsubLink = unsubSecret && unsubSecret !== "[SENSITIVE]"
-    ? unsubscribeUrl(siteUrl, lead.email, unsubSecret, "marketing")
+    ? unsubscribeUrl(siteUrl, lead.email, unsubSecret)
     : `${siteUrl}/api/email/unsubscribe?e=${encodeURIComponent(lead.email)}`;
   const caslFooter = `\n\n---\n${businessName} | ${mailingAddress} | ${siteUrl}\nSent to publicly listed business contact (${lead.email}). Unsubscribe anytime: ${unsubLink}`;
 
@@ -150,5 +150,6 @@ export async function dispatchGrowthWebhookSecure(params: {
     return { dispatched: false, status: null, targetUrlConfigured: true, event: params.event, error: err instanceof Error ? err.message : 'Webhook failed' };
   }
 }
+
 
 
