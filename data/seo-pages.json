@@ -103,5 +103,81 @@
     ],
     "subheadline": "Get the quoting speed, CRM pipeline, timecards, and safety tracking you actually use—without enterprise bloat or training calls.",
     "metaDescription": "Compare ScopeIron against QuoteIQ and Housecall Pro. Built for solo trade contractors and small crews."
+  },
+  {
+    "slug": "servicetitan-alternative-for-small-electrical-contractors",
+    "keyword": "ServiceTitan Alternative for Electrical Contractors",
+    "title": "ServiceTitan Alternative for Canadian Electrical Contractors | ScopeIron Pro",
+    "metaDescription": "Skip $300+/seat enterprise bloat. ScopeIron Pro gives Canadian electrical and HVAC crews fast CAD estimating, CEC-aware assemblies, LOTO permits, and WCB timecards.",
+    "headline": "The Canadian ServiceTitan Alternative Without Per-Seat Bloat",
+    "subheadline": "Built for 1-25 person electrical, HVAC, and mechanical shops that need fast CAD quotes, change orders, LOTO permits, and WCB timecards without $300/month per-tech contracts.",
+    "competitorName": "ServiceTitan",
+    "painPoints": [
+      "High per-technician monthly minimums and multi-year enterprise lock-in contracts",
+      "Months-long onboarding built for 50+ truck franchises rather than lean field crews",
+      "US-first tax, payroll, and pricing defaults instead of Canadian GST/PST/HST and CEC workflows"
+    ],
+    "scopeIronWins": [
+      "Flat, predictable pricing with instant self-serve setup and zero mandatory sales calls",
+      "Turn walk-through scopes into branded CAD estimates, client proposals, and progress draws in minutes",
+      "Built-in LOTO permits, tailgate logs, WCB-ready timecards, and real-time job costing"
+    ]
+  },
+  {
+    "slug": "buildertrend-alternative-canada",
+    "keyword": "Buildertrend Alternative Canada",
+    "title": "Buildertrend Alternative for Canadian Trade Contractors | ScopeIron Pro",
+    "metaDescription": "Looking for a simpler Canadian Buildertrend alternative? Quote jobs in CAD, track change orders, manage crew timecards, and protect project margins.",
+    "headline": "A Faster Buildertrend Alternative Built for Canadian Trade Contractors",
+    "subheadline": "Trade subcontractors do not need residential homebuilder bloat. Quote, bill progress draws, track field labour, and protect margins on every commercial and industrial job.",
+    "competitorName": "Buildertrend",
+    "painPoints": [
+      "Heavy general-contractor workflows that slow down electrical, plumbing, and HVAC estimating",
+      "Steep monthly price jumps as soon as you add estimators, foremen, or active projects",
+      "Disconnected field safety forms, LOTO tracking, and provincial WCB reporting"
+    ],
+    "scopeIronWins": [
+      "Trade-specific assemblies, supplier price books, and instant estimate-to-proposal conversion",
+      "One-click change orders and progress billing draws that stop unbilled field extras",
+      "Mobile crew timecards, daily logs, and LOTO permits tied directly to job cost budgets"
+    ]
+  },
+  {
+    "slug": "excel-electrical-estimating-template-vs-software",
+    "keyword": "Excel Electrical Estimating vs Software",
+    "title": "Excel Electrical Estimating Template vs. ScopeIron Pro (Canada)",
+    "metaDescription": "Stop losing margin to broken spreadsheet formulas. Move from Excel electrical estimating templates to automated CAD quotes, proposals, and job costing.",
+    "headline": "Outgrowing Your Excel Electrical Estimating Spreadsheet?",
+    "subheadline": "Keep the speed and control of your own material and labour rates without broken formulas, copy-paste proposals, or blind spots once the crew hits site.",
+    "competitorName": "Manual Excel Spreadsheets",
+    "painPoints": [
+      "Broken cell formulas and outdated copper/conduit pricing quietly eating 5-12% of job margin",
+      "Hours wasted re-typing spreadsheet line items into Word/PDF client quotes and invoices",
+      "Zero live visibility into actual crew hours vs. estimated hours until the job is over"
+    ],
+    "scopeIronWins": [
+      "Reusable assemblies and price books with automatic labour burden, markup, and Canadian tax math",
+      "Client-ready digital proposals with e-signature and instant conversion to progress invoices",
+      "Live job-costing snapshots comparing quoted hours and materials against field timecards"
+    ]
+  },
+  {
+    "slug": "alberta-saskatchewan-contractor-wcb-timecard-software",
+    "keyword": "Alberta & Saskatchewan Contractor Timecard & WCB Software",
+    "title": "Alberta & Saskatchewan Contractor WCB Timecard & Job Costing Software | ScopeIron Pro",
+    "metaDescription": "Track crew hours, overtime, safety logs, and WCB-ready payroll exports for Alberta and Saskatchewan contractors without chasing paper timesheets.",
+    "headline": "Field Timecards, Safety Logs & WCB Tracking for Prairie Contractors",
+    "subheadline": "Built for Alberta and Saskatchewan electrical, mechanical, and industrial crews running 4x10s, shutdowns, and multi-site commercial jobs.",
+    "competitorName": "Paper Timesheets & Generic Time Clocks",
+    "painPoints": [
+      "Chasing crumpled Friday timesheets and manually re-keying crew hours into payroll",
+      "Missing job-phase coding so you never know which project blew its labour budget",
+      "Separate binders for LOTO permits, tailgate meetings, and safety inspections"
+    ],
+    "scopeIronWins": [
+      "Fast mobile timecard entry by project and cost code with foreman approval and CSV export",
+      "Built-in LOTO permits, tailgate logs, and safety inspections in the same field app",
+      "Automatic labour cost roll-up into live project profit and margin dashboards"
+    ]
   }
 ]

@@ -22,11 +22,38 @@ export function scoreContractorLead(lead: ContractorLead): number {
   return Math.min(100, (TRADE_SCORE[lead.trade] ?? 15) + (SOURCE_SCORE[lead.source] ?? 10) + crewPts + budgetPts);
 }
 export function buildOutreachSequence(lead: ContractorLead): OutreachStep[] {
-  const score = scoreContractorLead(lead); const hi = score >= 65;
+  const score = scoreContractorLead(lead);
+  const hi = score >= 65;
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://scopeiron.ca").replace(/\/+$/, "");
+  const businessName = (process.env.BUSINESS_NAME || "Ingzys Automation (ScopeIron Pro)").trim();
+  const mailingAddress = (process.env.BUSINESS_ADDRESS || "Moose Jaw, SK, Canada").trim();
+  const unsubLink = `${siteUrl}/api/email/unsubscribe?e=${encodeURIComponent(lead.email)}`;
+  const caslFooter = `\n\n---\n${businessName} | ${mailingAddress} | ${siteUrl}\nSent to publicly listed business contact (${lead.email}). Unsubscribe anytime: ${unsubLink}`;
+
   return [
-    { dayOffset: 0, channel: 'email', subject: `${lead.companyName}: cut quoting & margin leak in ${lead.region}`, bodyTemplate: `Hi ${lead.contactName}, Scope Iron Pro helps ${lead.trade} crews (${lead.crewSize}+) protect margins, change orders, and field logs. Want a quick walkthrough or sandbox?`, requiresHumanApproval: false },
-    { dayOffset: 3, channel: 'email', subject: `Re: ${lead.companyName} margin guardrails & progress billing`, bodyTemplate: `Quick follow-up for ${lead.contactName} — catch unbilled extras and burn early. Want a sample ${lead.trade} snapshot?`, requiresHumanApproval: false },
-    { dayOffset: 7, channel: hi ? 'webhook' : 'email', subject: hi ? `High-intent trigger: ${lead.companyName} (${score})` : `Final check-in: ${lead.companyName}`, bodyTemplate: hi ? `Route ${lead.companyName} (${lead.email}, score ${score}) to trial/calendar queue.` : `Reply "sandbox" anytime for an instant workspace.`, requiresHumanApproval: hi },
+    {
+      dayOffset: 0,
+      channel: "email",
+      subject: `${lead.companyName}: faster CAD quotes & margin guardrails in ${lead.region}`,
+      bodyTemplate: `Hi ${lead.contactName},\n\nSaw ${lead.companyName} handles ${lead.trade} work in ${lead.region}. I built ScopeIron Pro for Canadian ${lead.trade} shops (${lead.crewSize}+ crew) to turn walk-through scopes into branded CAD quotes, proposals, LOTO permits, and WCB timecards without $300/mo per-seat bloat.\n\nTry the live interactive sandbox (no signup or call required): ${siteUrl}/demo${caslFooter}`,
+      requiresHumanApproval: false,
+    },
+    {
+      dayOffset: 4,
+      channel: "email",
+      subject: `Re: ${lead.companyName} - stopping unbilled change orders & labour overrun`,
+      bodyTemplate: `Hi ${lead.contactName},\n\nQuick follow-up - most ${lead.trade} contractors lose 5-12% margin to unbilled field extras and late paper timecards. ScopeIron Pro links your estimate straight to digital change orders, progress draws, and live crew job costing.\n\nTest it with sample ${lead.trade} numbers here: ${siteUrl}/demo${caslFooter}`,
+      requiresHumanApproval: false,
+    },
+    {
+      dayOffset: 9,
+      channel: hi ? "webhook" : "email",
+      subject: hi ? `High-intent trigger: ${lead.companyName} (${score})` : `Quick question for ${lead.companyName}`,
+      bodyTemplate: hi
+        ? `Route ${lead.companyName} (${lead.email}, score ${score}) to self-serve trial follow-up queue.`
+        : `Hi ${lead.contactName},\n\nAre you quoting jobs in spreadsheets or using Jobber/ServiceTitan right now? If you ever want a clean self-serve workspace to test on your next quote, start a free 7-day trial here: ${siteUrl}/pricing${caslFooter}`,
+      requiresHumanApproval: hi,
+    },
   ];
 }
 export function evaluateConversionEconomics(input: ConversionPlanInput): ConversionPlanSummary {
@@ -117,3 +144,4 @@ export async function dispatchGrowthWebhookSecure(params: {
     return { dispatched: false, status: null, targetUrlConfigured: true, event: params.event, error: err instanceof Error ? err.message : 'Webhook failed' };
   }
 }
+

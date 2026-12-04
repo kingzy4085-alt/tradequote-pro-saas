@@ -78,7 +78,19 @@ export default function ToolWorkbench({ calcId }: { calcId: string }) {
           </div>
         )}
       </div>
-    </div>
+    
+      <div className="mt-8 rounded-xl border border-amber-500/30 bg-slate-900/90 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div>
+          <p className="text-xs uppercase tracking-wider text-amber-400 font-semibold">ScopeIron Pro Field-to-Quote</p>
+          <p className="text-sm text-slate-200 mt-1">Turn this calculation into a branded CAD quote, proposal, and job-cost budget in under 60 seconds.</p>
+        </div>
+        <div className="flex flex-wrap gap-3 shrink-0">
+          <a href="/demo" className="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 text-sm font-semibold hover:bg-amber-400">Try Live Sandbox</a>
+          <a href="/pricing" className="px-4 py-2 rounded-lg border border-slate-700 text-slate-200 text-sm hover:border-slate-500">Start 7-Day Trial</a>
+        </div>
+      </div>
+</div>
   );
 }
+
 
