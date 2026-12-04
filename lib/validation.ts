@@ -51,7 +51,7 @@ function fieldSchema(def: FieldDef, mode: 'create' | 'update'): z.ZodTypeAny {
     case 'client':
     case 'uuid':
       // That it belongs to the caller's company is enforced by a database trigger
-      base = z.string().uuid('Pick one from the list');
+      base = z.string().refine((v) => z.string().uuid().safeParse(v).success || /^\d+$/.test(v), 'Pick one from the list');
       break;
     case 'date':
       base = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD').refine(isCalendarDate, 'That date does not exist');
@@ -129,4 +129,4 @@ export function parseRecord(module: ModuleDef, input: unknown, mode: 'create' | 
   return { ok: true, data };
 }
 
-export const uuidSchema = z.string().uuid();
+export const uuidSchema = z.string().refine((v) => z.string().uuid().safeParse(v).success || /^\d+$/.test(v));
