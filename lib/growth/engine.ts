@@ -1,3 +1,4 @@
+import { unsubscribeUrl } from '@/lib/trial-emails';
 export type ContractorTrade = 'electrical' | 'mechanical' | 'hvac' | 'plumbing' | 'civil' | 'general';
 export type LeadStage = 'captured' | 'qualified' | 'sequence_active' | 'replied' | 'trial_started' | 'converted' | 'unsubscribed';
 export interface ContractorLead {
@@ -25,9 +26,14 @@ export function buildOutreachSequence(lead: ContractorLead): OutreachStep[] {
   const score = scoreContractorLead(lead);
   const hi = score >= 65;
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://scopeiron.ca").replace(/\/+$/, "");
-  const businessName = (process.env.BUSINESS_NAME || "Ingzys Automation (ScopeIron Pro)").trim();
-  const mailingAddress = (process.env.BUSINESS_ADDRESS || "Moose Jaw, SK, Canada").trim();
-  const unsubLink = `${siteUrl}/api/email/unsubscribe?e=${encodeURIComponent(lead.email)}`;
+  const rawBiz = (process.env.BUSINESS_NAME || "").trim();
+  const businessName = rawBiz && rawBiz !== "[SENSITIVE]" ? rawBiz : "Ingzys Automation (ScopeIron Pro)";
+  const rawAddr = (process.env.BUSINESS_ADDRESS || "").trim();
+  const mailingAddress = rawAddr && rawAddr !== "[SENSITIVE]" ? rawAddr : "Moose Jaw, SK, Canada";
+  const unsubSecret = (process.env.UNSUBSCRIBE_SECRET || "").trim();
+  const unsubLink = unsubSecret && unsubSecret !== "[SENSITIVE]"
+    ? unsubscribeUrl(siteUrl, lead.email, unsubSecret, "marketing")
+    : `${siteUrl}/api/email/unsubscribe?e=${encodeURIComponent(lead.email)}`;
   const caslFooter = `\n\n---\n${businessName} | ${mailingAddress} | ${siteUrl}\nSent to publicly listed business contact (${lead.email}). Unsubscribe anytime: ${unsubLink}`;
 
   return [
@@ -144,4 +150,5 @@ export async function dispatchGrowthWebhookSecure(params: {
     return { dispatched: false, status: null, targetUrlConfigured: true, event: params.event, error: err instanceof Error ? err.message : 'Webhook failed' };
   }
 }
+
 
