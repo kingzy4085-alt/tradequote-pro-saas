@@ -13,7 +13,6 @@ import { MODULE_GROUPS, MODULES, getModule } from '@/lib/modules';
 import { provinceTimeZone } from '@/lib/provinces';
 import { ROLE_RANK, hasRank } from '@/lib/roles';
 import { weekStart } from '@/lib/timecards';
-import CompanySettingsDrawer from '@/components/CompanySettingsDrawer';
 
 export const dynamic = 'force-dynamic';
 
@@ -273,7 +272,6 @@ export default async function CommandCenter() {
           <ButtonLink href="/assistant" variant="secondary">
             Ask the AI Assistant
           </ButtonLink>
-          <CompanySettingsDrawer companyId={ctx.company?.id} />
         </div>
       </div>
 
@@ -384,4 +382,3 @@ export default async function CommandCenter() {
     </>
   );
 }
-
