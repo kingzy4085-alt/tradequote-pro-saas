@@ -61,7 +61,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const trialDaysLeft =
     ctx.company.subscription_status === 'trialing'
-      ? Math.max(0, Math.ceil((new Date(ctx.company.trial_ends_at).getTime() - Date.now()) / 86_400_000))
+      ? Math.max(0, Math.ceil((new Date(ctx.company.trial_ends_at).getTime() - (Math.floor(Date.now() / 21_600_000) * 21_600_000)) / 86_400_000))
       : null;
 
   return (

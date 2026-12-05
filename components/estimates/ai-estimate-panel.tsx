@@ -49,7 +49,7 @@ const SOURCE_STYLE: Record<PricedLine['priceSource'], string> = {
 };
 const CONFIDENCE_LABEL = { high: 'High confidence', medium: 'Medium confidence', low: 'Low confidence' } as const;
 
-const money = (n: number) => n.toLocaleString('en-CA', { style: 'currency', currency: 'CAD' });
+const money = (n: number) => `$${Number(n || 0).toFixed(2)}`;
 const fileSize = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
 
 export default function AiEstimatePanel({
@@ -148,7 +148,7 @@ export default function AiEstimatePanel({
             disabled={busy || !canWrite}
             placeholder="e.g. Finish the basement: 12 pot lights, 8 receptacles and a 15 A circuit from the main panel"
           />
-          <p className="text-xs text-slate-500 mt-1">{scope.length.toLocaleString('en-CA')} of {MAX_SCOPE.toLocaleString('en-CA')} characters</p>
+          <p className="text-xs text-slate-500 mt-1">{scope.length} of {MAX_SCOPE} characters</p>
         </div>
 
         <div>
