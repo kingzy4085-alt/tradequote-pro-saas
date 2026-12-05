@@ -41,7 +41,12 @@ export default async function EstimatesPage() {
       />
       {rows.length === 0 ? (
         <Panel>
-          <p className="text-slate-300">No estimates yet.</p>
+          <div className="space-y-2">
+            <p className="font-semibold text-white">No estimates yet.</p>
+            <p className="text-sm text-slate-300">
+              Click <span className="font-semibold text-amber-400">+ New Estimate</span> to add line items, set your labour rate and markup %, and generate a client proposal link.
+            </p>
+          </div>
         </Panel>
       ) : (
         <div className="space-y-3">
@@ -65,3 +70,4 @@ export default async function EstimatesPage() {
     </>
   );
 }
+

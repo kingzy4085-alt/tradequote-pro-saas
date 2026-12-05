@@ -58,3 +58,12 @@ supabase/.temp/
 /contractor_leads*.csv
 /fix-pw.js
 /vitest-fail.txt
+
+# Local scratch & outreach files
+_handoff_context.txt
+_outreach_batch_preview.json
+_scopeiron_landing_copy.html
+_sent_outreach_log.json
+_trade_quote_calculator.html
+leads.csv
+

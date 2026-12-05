@@ -369,6 +369,29 @@ export default function EstimateEditor({
           )}
         </Panel>
 
+                <div className="grid gap-3 rounded-2xl border border-slate-800 bg-slate-900/90 p-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div>
+            <p className="text-xs uppercase tracking-wider text-slate-400">Labour rate</p>
+            <p className="mt-1 text-base font-semibold text-white">{formatMoney(Number(header.labour_rate) || 0)}/hr</p>
+          </div>
+          <div>
+            <p className="text-xs uppercase tracking-wider text-slate-400">Markup</p>
+            <p className="mt-1 text-base font-semibold text-amber-400">{Number(header.markup_percentage) || 0}%</p>
+          </div>
+          <div>
+            <p className="text-xs uppercase tracking-wider text-slate-400">Subtotal (pre-markup)</p>
+            <p className="mt-1 text-base font-semibold text-slate-200">{formatMoney(t.subtotal)}</p>
+          </div>
+          <div>
+            <p className="text-xs uppercase tracking-wider text-slate-400">Before tax</p>
+            <p className="mt-1 text-base font-semibold text-white">{formatMoney(t.beforeTax)}</p>
+          </div>
+          <div>
+            <p className="text-xs uppercase tracking-wider text-slate-400">Total (incl. tax)</p>
+            <p className="mt-1 text-base font-semibold text-emerald-400">{formatMoney(t.total)}</p>
+          </div>
+        </div>
+
         <section className="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm min-w-[860px]">
@@ -630,4 +653,5 @@ export default function EstimateEditor({
     </>
   );
 }
+
 

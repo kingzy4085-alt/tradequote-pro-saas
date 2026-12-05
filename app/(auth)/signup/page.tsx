@@ -1,143 +1,131 @@
 'use client';
 
+import { FormEvent, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
-import { Alert, AuthCard, Button, Input, Label } from '@/components/ui';
-import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 
 export default function SignupPage() {
   const router = useRouter();
+  const [companyName, setCompanyName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [agreed, setAgreed] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [sent, setSent] = useState(false);
-  const [resent, setResent] = useState(false);
-  const [loading, setLoading] = useState(false);
 
-  async function onSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (password.length < 10) return setError('Use at least 10 characters for your password.');
-    if (!agreed) return setError('Please accept the Terms and Privacy Policy.');
-    setLoading(true);
+    setBusy(true);
     setError('');
-    const { data, error } = await getSupabaseBrowserClient().auth.signUp({
-      email: email.trim(),
-      password,
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding` },
-    });
-    setLoading(false);
-    if (error) return setError(error.message);
-    if (data.session) {
-      router.replace('/onboarding');
+    try {
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          companyName: companyName.trim(),
+          company_name: companyName.trim(),
+          email: email.trim(),
+          password,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error ?? data.message ?? 'Could not create your account.');
+      }
+      router.push(data.redirectTo ?? '/estimates');
       router.refresh();
-    } else {
-      setSent(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not create your account.');
+      setBusy(false);
     }
   }
 
-  async function resend() {
-    setLoading(true);
-    setError('');
-    setResent(false);
-    const { error } = await getSupabaseBrowserClient().auth.resend({
-      type: 'signup',
-      email: email.trim(),
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding` },
-    });
-    setLoading(false);
-    if (error) return setError(error.message);
-    setResent(true);
-  }
-
-  if (sent) {
-    return (
-      <AuthCard
-        title="Check your email"
-        subtitle={`We sent a confirmation link to ${email}.`}
-        footer={
-          <Link href="/login" className="text-amber-400 hover:underline">
-            Back to sign in
-          </Link>
-        }
-      >
-        <p className="text-sm text-slate-300">Open the link on this device to finish setting up your company. It can take a minute to arrive — check spam if you don't see it.</p>
-        {error && (
-          <div className="mt-4">
-            <Alert>{error}</Alert>
-          </div>
-        )}
-        {resent && (
-          <div className="mt-4">
-            <Alert tone="success">Sent again.</Alert>
-          </div>
-        )}
-        <div className="flex flex-col sm:flex-row gap-3 mt-6">
-          <Button variant="secondary" disabled={loading} onClick={resend}>
-            {loading ? 'Sending...' : 'Send it again'}
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              setSent(false);
-              setError('');
-              setResent(false);
-            }}
-          >
-            Use a different email
-          </Button>
-        </div>
-      </AuthCard>
-    );
-  }
-
   return (
-    <AuthCard
-      title="Start your free trial"
-      subtitle="14 days, full access. No card needed to start."
-      footer={
-        <>
+    <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6 py-12 text-slate-100">
+      <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
+        <div className="mb-6">
+          <Link href="/" className="text-xs font-medium text-amber-400 hover:underline">
+            &larr; Back to overview
+          </Link>
+          <h1 className="mt-3 text-2xl font-bold text-white">Start your contractor workspace</h1>
+          <p className="mt-1 text-sm text-slate-400">
+            Create your account to build marked-up estimates and shareable client proposals.
+          </p>
+        </div>
+
+        {error && (
+          <div role="alert" className="mb-4 rounded-lg border border-red-500/40 bg-red-950/50 px-4 py-3 text-sm text-red-200">
+            {error}
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label htmlFor="companyName" className="block text-sm font-medium text-slate-200">
+              Company or trade name
+            </label>
+            <input
+              id="companyName"
+              name="companyName"
+              type="text"
+              required
+              value={companyName}
+              onChange={(e) => setCompanyName(e.target.value)}
+              placeholder="e.g. Prairie Electric & Controls"
+              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="email" className="block text-sm font-medium text-slate-200">
+              Work email
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@company.ca"
+              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="password" className="block text-sm font-medium text-slate-200">
+              Password
+            </label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              minLength={8}
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 8 characters"
+              className="mt-1.5 w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-amber-400 focus:outline-none"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={busy}
+            className="w-full rounded-xl bg-amber-500 px-4 py-3 text-sm font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-60"
+          >
+            {busy ? 'Creating workspace...' : 'Create account'}
+          </button>
+        </form>
+
+        <p className="mt-6 text-center text-sm text-slate-400">
           Already have an account?{' '}
-          <Link href="/login" className="text-amber-400 hover:underline">
+          <Link href="/login" className="font-medium text-amber-400 hover:underline">
             Sign in
           </Link>
-          {' · '}
-          <Link href="/pricing" className="text-amber-400 hover:underline">
-            See pricing
-          </Link>
-        </>
-      }
-    >
-      <form onSubmit={onSubmit} className="space-y-4">
-        {error && <Alert>{error}</Alert>}
-        <div>
-          <Label htmlFor="email">Work Email</Label>
-          <Input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
-        </div>
-        <div>
-          <Label htmlFor="password">Password</Label>
-          <Input id="password" type="password" autoComplete="new-password" required minLength={10} value={password} onChange={(e) => setPassword(e.target.value)} />
-          <p className="text-xs text-slate-500 mt-1">At least 10 characters.</p>
-        </div>
-        <label className="flex gap-3 items-start text-sm text-slate-300">
-          <input type="checkbox" className="mt-1 h-4 w-4 accent-amber-500" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-          <span>
-            I agree to the{' '}
-            <Link href="/legal/terms" className="text-amber-400 hover:underline">
-              Terms of Service
-            </Link>{' '}
-            and{' '}
-            <Link href="/legal/privacy" className="text-amber-400 hover:underline">
-              Privacy Policy
-            </Link>
-            .
-          </span>
-        </label>
-        <Button type="submit" size="lg" className="w-full" disabled={loading}>
-          {loading ? 'Creating account...' : 'Create Account'}
-        </Button>
-      </form>
-    </AuthCard>
+        </p>
+      </div>
+    </main>
   );
 }
