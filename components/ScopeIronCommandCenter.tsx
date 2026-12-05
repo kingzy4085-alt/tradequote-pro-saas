@@ -9,6 +9,7 @@ import {
   isCleanSlateAccount,
 } from '@/lib/ops/scale';
 import { TRADE_MULTIPLIERS } from '@/lib/costbook/trades';
+import CompanySettingsDrawer from "@/components/CompanySettingsDrawer";
 
 const PITCH_POINTS = [
   {
@@ -135,17 +136,7 @@ export function ScopeIronCommandCenter() {
             Connects quoted scope, overtime hours, unbilled extras, progress billing, and idempotent field sync in one place.
           </p>
         </div>
-        <span
-          className={`rounded-full px-3 py-1 text-xs font-bold uppercase ${
-            snapshot.burnStatus === 'healthy'
-              ? 'bg-emerald-500/15 text-emerald-300'
-              : snapshot.burnStatus === 'watch'
-              ? 'bg-amber-400/15 text-amber-300'
-              : 'bg-rose-500/15 text-rose-300'
-          }`}
-        >
-          Margin Status: {snapshot.burnStatus}
-        </span>
+        <div className="flex flex-wrap items-center gap-2.5">           <CompanySettingsDrawer onSaved={(updated: { default_labour_rate?: number } | null | undefined) => { if (updated && typeof updated.default_labour_rate === "number") setBaseLabourRate(updated.default_labour_rate); }} />         </div>
       </div>
 
       <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
