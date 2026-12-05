@@ -23,10 +23,12 @@ export default function CompanySettingsDrawer({
   const [defaultLabourRate, setDefaultLabourRate] = useState("0");
   const [defaultTax, setDefaultTax] = useState("5");
 
-  const supabase = createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  );
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const supabase = useMemo(() => {
+    if (!supabaseUrl || !supabaseAnonKey) return null;
+    return createBrowserClient(supabaseUrl, supabaseAnonKey);
+  }, [supabaseUrl, supabaseAnonKey]);
 
   useEffect(() => {
     if (!open) return;
@@ -34,6 +36,10 @@ export default function CompanySettingsDrawer({
     let active = true;
 
     async function loadCompany() {
+      if (!supabase) {
+        setError("Supabase browser configuration is missing.");
+        return;
+      }
       setLoading(true);
       setError(null);
       setStatusMessage(null);
@@ -90,6 +96,12 @@ export default function CompanySettingsDrawer({
     if (Number.isNaN(parsedTax) || parsedTax < 0) {
       setSaving(false);
       setError("Enter a valid non-negative default tax percentage.");
+      return;
+    }
+
+    if (!supabase) {
+      setSaving(false);
+      setError("Supabase browser configuration is missing.");
       return;
     }
 
@@ -261,4 +273,5 @@ export default function CompanySettingsDrawer({
     </>
   );
 }
+
 
