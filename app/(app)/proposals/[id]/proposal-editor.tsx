@@ -171,10 +171,10 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
               )}
             </div>
             <div>
-              <Label htmlFor="p-total">Total</Label>
+              <Label htmlFor={fromEstimate ? undefined : "p-total"}>Total</Label>
               {fromEstimate ? (
                 <>
-                  <p id="p-total" className="py-3 text-xl font-bold text-white">
+                  <p id="p-total-display" className="py-3 text-xl font-bold text-white">
                     {formatMoney(saved.total_amount)}
                   </p>
                   <p className="text-xs text-slate-400">
