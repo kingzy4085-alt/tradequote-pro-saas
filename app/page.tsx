@@ -1,4 +1,8 @@
+import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import { getPageContext } from '@/lib/context';
+
+export const dynamic = 'force-dynamic';
 
 const WORKFLOW_STEPS = [
   {
@@ -33,7 +37,10 @@ const VALUE_PILLARS = [
   },
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const result = await getPageContext();
+  if (result.status === 'ok') redirect('/dashboard');
+  if (result.status === 'no-company') redirect('/onboarding');
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100">
       <header className="border-b border-slate-800/80 bg-slate-950/90 backdrop-blur">
@@ -169,3 +176,4 @@ export default function HomePage() {
     </main>
   );
 }
+
