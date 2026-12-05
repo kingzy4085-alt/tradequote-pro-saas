@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 
 // The phone's bottom bar, in order of preference. The first four this role can open are shown.
 const MOBILE_TABS: { href: string; label: string; slug?: string }[] = [
-  { href: '/', label: 'Home' },
+  { href: '/dashboard', label: 'Home' },
   { href: '/pipeline', label: 'Quotes', slug: 'estimates' },
   { href: '/crm', label: 'Clients', slug: 'crm' },
   { href: '/timecards', label: 'Time', slug: 'timecards' },
@@ -30,7 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     {
       label: 'Workspace',
       items: [
-        { href: '/', label: 'Command Center' },
+        { href: '/dashboard', label: 'Command Center' },
         ...(seesPipeline ? [{ href: '/pipeline', label: 'Quote Pipeline' }] : []),
         { href: '/calendar', label: 'Calendar' },
         ...(canOpen(ctx.role, 'estimates') ? [{ href: '/assemblies', label: 'Assemblies' }] : []),
@@ -80,3 +80,4 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     </AppShell>
   );
 }
+
