@@ -12,6 +12,7 @@ export const metadata = { title: "Company · Scope Iron Pro" };
 
 export default async function CompanyPage() {
   const result = await getPageContext();
+  if (result.status === "no-company") redirect("/onboarding");
   if (result.status !== "ok") redirect("/login");
   const { ctx } = result;
   const fallbackProfile: Record<string, unknown> = { name: ctx.company.name, province: ctx.company.province };
@@ -70,4 +71,5 @@ export default async function CompanyPage() {
     </>
   );
 }
+
 
