@@ -23,7 +23,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: () => {}, refresh: () => {} }),
 }));
 
-import CommandCenter from '@/app/(app)/page';
+import CommandCenter from '@/app/(app)/dashboard/page';
 import AlertsPage from '@/app/(app)/alerts/page';
 import BillingPage from '@/app/(app)/settings/billing/page';
 import PricingView from '@/app/pricing/pricing-view';
@@ -617,3 +617,4 @@ describe('.env.example', () => {
     for (const name of ['CRON_SECRET', 'UNSUBSCRIBE_SECRET', 'RESEND_API_KEY', 'EMAIL_FROM', 'EMAIL_REPLY_TO', 'BUSINESS_NAME', 'BUSINESS_MAILING_ADDRESS', 'OPERATOR_EMAIL']) expect(example, name).toContain(`${name}=`);
   });
 });
+
