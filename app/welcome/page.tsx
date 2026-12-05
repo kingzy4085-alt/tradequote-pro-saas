@@ -8,7 +8,7 @@ import { pageMeta } from '@/components/marketing/seo';
 import { BTN_GHOST, BTN_PRIMARY, H, WRAP } from '@/components/marketing/ui';
 import { CALCULATORS } from '@/lib/calc/registry';
 import { CATALOG, COSTBOOK_AS_OF, REGIONS } from '@/lib/costbook';
-import { FOUNDING_OFFER, PLAN_FEATURES, PLAN_NAME, foundingPriceLabel, planPriceLabel } from '@/lib/plan';
+import { PLAN_FEATURES, PLAN_NAME, planPriceLabel } from '@/lib/plan';
 
 export const metadata = pageMeta({
   title: 'Scope Iron Pro: quotes that win, billing that pays, jobs you can measure',
@@ -95,11 +95,6 @@ export default function WelcomePage() {
           <div className="tq-grid-bg absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" aria-hidden />
           <div className={`${WRAP} relative grid gap-10 py-12 sm:py-16 lg:grid-cols-[1fr_minmax(0,34rem)] lg:gap-14 lg:py-20`}>
             <div className="tq-rise lg:self-start lg:pt-6">
-              {FOUNDING_OFFER.enabled && (
-                <Link href="/pricing#join" className="mb-5 inline-flex min-h-[48px] items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm font-semibold text-amber-300 hover:bg-amber-500/15 lg:min-h-0">
-                  Founding offer: {FOUNDING_OFFER.percentOff}% off for the first {FOUNDING_OFFER.spots} companies
-                </Link>
-              )}
               <h1 className={`${H} text-[3.1rem] text-white sm:text-7xl lg:text-[4.6rem]`}>
                 Quote it once. Win it, bill it, and know it paid.
               </h1>
@@ -212,12 +207,7 @@ export default function WelcomePage() {
             <div className="self-start rounded-2xl border border-amber-500 bg-slate-900 p-6 shadow-2xl shadow-black/40 sm:p-8">
               <p className="text-lg font-bold text-white">{PLAN_NAME}</p>
               <p className="mt-3 text-5xl font-extrabold text-white">{planPriceLabel()}</p>
-              <p className="mt-1 text-sm text-slate-400">CAD / month, plus applicable tax</p>
-              {FOUNDING_OFFER.enabled && (
-                <p className="mt-4 rounded-lg bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
-                  Founding offer: {foundingPriceLabel()} a month for as long as you stay subscribed. {FOUNDING_OFFER.spots} spots.
-                </p>
-              )}
+              <p className="mt-1 text-sm text-slate-400">One company subscription per month, plus applicable tax.</p>
               <Link href="/signup" className={`${BTN_PRIMARY} mt-6 w-full`}>Start free trial</Link>
               <Link href="/pricing" className={`${BTN_GHOST} mt-3 w-full`}>See what is included</Link>
             </div>

@@ -118,10 +118,10 @@ Asset: none or a screenshot of a change order with signature (demo data).
 
 Asset: A8.
 
-**Day 11: Founding offer** (only if enabled)
-> We're keeping the first {25} spots for founding customers: {40}% off for as long as you stay, in exchange for honest feedback. That's {$179.40} a month instead of {$299}, **confirm before publishing**.
+**Day 11: One monthly plan**
+> ScopeIron has one subscription plan at $299 CAD per month. Verify the configured Stripe Price matches before publishing or enabling checkout.
 >
-> Trial first: 14 days, no card. Join the list: {site_url}/pricing#join
+> See what it does: {site_url}/pricing
 
 Asset: pricing page screenshot.
 
@@ -231,9 +231,9 @@ Asset: A1.
 > Four weeks since launch. What we shipped, what we learned: {3 bullets that are true}. Next: {one thing you will build, if you will really build it}.
 
 **Day 30: Offer**
-> Trial: 14 days, no card. Founding spots left: {number from your Stripe coupon redemptions}. {site_url}
+> Trial: 14 days, no card. ScopeIron has one $299 CAD monthly plan. Publish only after the Stripe Price is verified. {site_url}
 
-Asset: A1. Only state the number of spots left if it is true that day.
+Asset: A1.
 
 ## Part 2: Facebook pages and contractor groups
 

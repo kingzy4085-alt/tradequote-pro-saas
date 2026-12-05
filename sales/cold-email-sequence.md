@@ -81,7 +81,7 @@ Hi {first_name},
 
 I won't keep filling your inbox. If running bids, daily logs, timecards and change orders in one place would help {company}, the free trial is here: {trial_link}
 
-The first 25 companies to subscribe get 40% off for as long as they stay.
+The single plan is $299 CAD per month. Do not send this template unless outreach is explicitly enabled, consent/source evidence is verified, and a human approves it.
 
 If now's not the time, no reply needed. You won't hear from us again.
 
@@ -98,8 +98,8 @@ When someone replies, I draft an answer for you to approve. It always offers to 
 
 | They say | Answer with |
 |---|---|
-| "We use Procore / another tool" | Ask what they wish it did better for electrical work. Point to the flat CAD price and the field logs. |
-| "Too busy right now" | Offer to set up their company and import their customer list for them. |
-| "How much?" | A link to /pricing plus the founding offer. |
+| "We use Procore / another tool" | Ask what they wish it did better for electrical work. Point to the $299 CAD monthly plan and field logs. |
+| "Too busy right now" | Offer a product walkthrough only; do not promise setup or data-import services. |
+| "How much?" | A link to /pricing and the single $299 CAD monthly plan; no discount or alternate tier. |
 | "Can I see it?" | A link to the 2–3 minute demo video plus the trial link. |
 | "Remove me" | Unsubscribe them right away and send no reply. |

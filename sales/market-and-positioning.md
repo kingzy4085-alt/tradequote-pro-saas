@@ -18,8 +18,8 @@ US-dollar prices are converted at the Bank of Canada rate of **1.4113 CAD per US
 1. **The real competitor is a spreadsheet, a Word proposal, QuickBooks and paper.** Most shops in our target market are small. Win against that first.
 2. **Nobody in this list is built for Canadian industrial electrical work.** The field-service tools (Jobber, Housecall Pro, ServiceTitan, Tradify, FieldEdge) are built for service calls. The construction platforms (Procore, Buildertrend, Fieldwire) are built for GCs and builders. The electrical-specific ones (Simpro, BuildOps, eSUB, Accubid, McCormick) are sales-led, mostly US-priced, and none showed LOTO permits, tailgate/FLHA sign-offs or WCB clearance tracking on its public pages.
 3. **Simpro is the closest real competitor** for an electrical contractor: it has progress claims with automatic retention. Jobber is the one prospects will name most often: it's Canadian, cheap at the low end and well known.
-4. **Flat pricing in Canadian dollars is a genuine edge.** Jobber and Housecall Pro bill in US dollars, Knowify doesn't state a currency, and Fieldwire's pricing page defaults to US dollars. At 1.41, a USD bill moves every month.
-5. **Our prices are low: Crew is about 29 to 67% below published prices at 10 users, and 66 to 83% below at 20 users** (section 8). Hold them until the 25 founding spots are gone. Then raise Crew to $399 and Contractor to $899 for new customers, and put basic invoicing and LOTO in Field.
+4. **The launch price is one flat $299 CAD monthly plan.** Do not advertise a per-user comparison, alternate plan or discount without verified product and billing support.
+5. **Do not infer seat limits or promise integrations from price alone.** Confirm product fit and Stripe configuration before launch.
 6. **The objection that will cost us the most deals is "does it sync with QuickBooks?"** Accounting sync is not in the build spec. CSV export is launching. Be upfront about it.
 
 ---
@@ -279,13 +279,11 @@ Each card: who they are, price, where they're strong (be honest), where they fal
 
 ---
 
-## 8. Pricing recommendation
+## 8. Launch subscription price
 
-### What we charge now
+The single ScopeIron launch plan is **$299 CAD per month**. There are no alternate subscription tiers, founding discounts, annual price, extra-seat price, enterprise price, onboarding fee or import fee in the published offer. Do not promise seat limits or additional commercial terms that have not been verified.
 
-From `app/pricing/pricing-view.tsx`: Field **$99/mo** (up to 5 users), Crew **$299** (up to 20), Contractor **$699** (up to 60). Yearly = 10 × monthly. Extra users $19/mo. Enterprise from $1,500/mo. Guided onboarding $499. Data import $750. Founding offer: first 25 companies get 40% off their plan for life.
-
-Price per user at the cap: Field $99 ÷ 5 = **$19.80**. Crew $299 ÷ 20 = **$14.95**. Contractor $699 ÷ 60 = **$11.65**.
+The competitor prices below remain dated research, not ScopeIron pricing. They are not a like-for-like comparison unless the supported user count and feature scope are independently confirmed. Recheck all competitor prices before use.
 
 ### What a shop pays elsewhere (CAD per month, list prices, 2026-11-07)
 
@@ -293,7 +291,6 @@ Monthly billing where shown. USD × 1.4113.
 
 | | 5 users | 10 users | 20 users |
 |---|---|---|---|
-| **TradeQuote PRO** | $99 Field ($299 Crew) | $194 Field + 5 extra, or $299 Crew | $299 Crew |
 | Jobber Grow (has job costing) | $422 | $563 | contact sales |
 | Jobber Connect (no job costing) | $281 | $422 | contact sales |
 | Housecall Pro | $267 (Essentials) | $563 (Max + 2) | $1,057 (Max + 12) |
@@ -305,40 +302,11 @@ Monthly billing where shown. USD × 1.4113.
 
 Sources: the section 5 links. Formulas: Jobber Grow 10 = US$399 × 1.4113; Housecall Max + 2 = (329 + 2 × 35) × 1.4113; Knowify Core + 4 = (99 or 149 + 4 × 29) × 1.4113; Fieldwire = users × 64 × 1.4113; Procore = 10,000 × 1.4113 ÷ 12. Knowify's currency isn't stated; we assumed USD.
 
-**What this says:** Crew at $299 is 29% below the cheapest published 10-user price (Jobber Connect, $422, which has no job costing) and up to 67% below (Fieldwire, $903). At 20 users it's 66% to 83% below (Knowify $874 to Fieldwire $1,806). Formula: 1 − 299 ÷ their price. And those tools don't cover LOTO, tailgates, WCB or holdback. At 5 users Field is below even Jobber Connect. Being cheapest is fine right now: no reviews, no customers to point to, and the money loop is still launching. But Crew and Contractor have room.
-
-### Recommendations, in order
-
-1. **Hold every list price until the 25 founding spots are gone.** The founding offer promises "lock in 40% off". Changing prices mid-offer muddies that, and we have no conversion data yet. The founding offer is already public and in the build spec (G5), so honour it exactly as written.
-
-2. **Put basic invoicing in Field.** Every entry plan we checked includes invoicing: Jobber Core, Tradify Lite, Housecall Pro Basic, Knowify Core. Without it, Field loses head to head with all of them. Keep progress draws with holdback in Crew; that's the commercial and industrial value. (Owner decision; plan gating is build spec decision 11.)
-
-3. **Move LOTO permits into Field.** LOTO is the one thing no field-service competitor shows out of the box, and a 5-person industrial maintenance crew is exactly our entry customer. Gating it at $299 blocks the wedge. Let Crew's reasons to upgrade be job costing, change orders, holdback billing, crew schedule and more than 5 users.
-
-4. **After the founding 25 (or after 90 days, whichever comes first), raise Crew to $399 and Contractor to $899 for new customers only.** Keep Field at $99 as the way in.
-   - Crew $399 for 20 users = $19.95 a user. Still below Jobber Grow at 10 users ($563), Housecall Pro at 10 ($563) and Tradify Pro at 10 ($680).
-   - Contractor $899 for 60 users = $14.98 a user. Still below the low-end third-party Procore estimate (about $1,176/mo).
-   - **Test it with real numbers, don't guess.** The founder console (G1) shows trial-to-paid by tier. The raise pays for itself if conversion stays at or above *old price ÷ new price* of what it was: Crew 299 ÷ 399 = **75%**, Contractor 699 ÷ 899 = **78%**. Below that, go back. (Simple arithmetic; it ignores any difference in churn.) Wait for at least 30 trials per tier before judging; fewer than that is noise (assumption).
-   - Existing customers keep their price.
-
-5. **Sell the extra-user price as shutdown seats, with a cap.** Crews swing from 15 to 60 for a three-week turnaround. Let customers add $19 seats for the month and drop them after. Promise: "your bill never goes above the next tier's price that month". The break-even is (699 − 299) ÷ 19 ≈ 21 extra seats on Crew, after which Contractor is cheaper, so the cap is easy to explain. Needs build work on the Stripe extra-seat price (decision 11 already names `STRIPE_PRICE_EXTRA_SEAT`).
-
-6. **Make basic data import free.** The cold-email reply plan already offers to "import their customer list for them", which contradicts the $750 import fee. Make CSV import of clients, vendors and employees free for everyone (CSV import is Launching). Keep $750 for full migrations such as old job history. Include the $499 guided onboarding free with yearly Contractor. "No setup fee" is a real wedge: third-party sources report ServiceTitan setup of US$5,000–$50,000 ([Projul][projul-st]).
-
-7. **Keep yearly at 10 × monthly** (two months free, about 17% off). Jobber advertises up to 25% off yearly; we don't need to match it.
-
-8. **Shout the Canadian-dollar price, and show tax.** Put "CAD, plus GST/PST" beside every price. Jobber and Housecall Pro show USD, and Fieldwire defaults to USD.
-
-9. **Don't add a cheaper solo plan.** Solo electricians are well served by Joist, Jobber Core and Tradify Lite, and the AI assistant has a real cost per company. Our customer is a crew.
-
-10. **Before the first founding signup, write down what the 40% covers.** The FAQ says "40% off their plan". Read literally, that's the plan price, not extra seats, onboarding or import. Say so in the terms so nobody is surprised later.
+**Tax and checkout:** Do not state tax treatment or enable checkout until the actual Stripe Price is verified at exactly $299 CAD monthly and the required automatic-tax configuration is confirmed.
 
 ### Illustrative revenue math (assumption)
 
-The tier mix below is invented to show the arithmetic. Replace it with real signups.
-
-- Founding 25, mix of 10 Field, 12 Crew, 3 Contractor. List MRR = 10 × 99 + 12 × 299 + 3 × 699 = **$6,675**. At 40% off: 6,675 × 0.6 = **$4,005 CAD/mo**.
-- The next 25 with the same mix at current prices = $6,675/mo. At the proposed prices = 10 × 99 + 12 × 399 + 3 × 899 = **$8,475/mo**, which is $1,800 (27%) more for the same number of customers.
+At the published price, 25 paying companies would be 25 × $299 = **$7,475 CAD/month** before any applicable tax. This is arithmetic, not a forecast or approval to send outreach.
 
 ### Size of the market (context, with limits)
 
@@ -346,7 +314,7 @@ ISED's 2025 figures for NAICS 2382, building equipment contractors (electrical, 
 
 Assumption: if the West has the national size mix, 12,548 × 40.5% ≈ **5,080** businesses with 5 to 99 employees. Electrical is only part of that. For the electrical-only count (NAICS 238210) by province, pull Statistics Canada's Canadian Business Counts table; we couldn't get it from the public pages.
 
-What it means for pricing: most shops have under 5 people, so Field's price and features decide most first sales. Crew and Contractor are where the revenue per customer is.
+What it means for pricing: the market-size data is not evidence about ScopeIron's supported seat limits or the best customer segment. Validate fit using product evidence rather than inventing additional tiers.
 
 ---
 

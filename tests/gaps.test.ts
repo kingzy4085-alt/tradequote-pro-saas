@@ -368,25 +368,23 @@ describe('around the database', () => {
       vi.stubEnv('RESEND_API_KEY', 'test-key');
       vi.stubEnv('EMAIL_FROM', 'TradeQuote <hello@tradequote.ca>');
     };
-    const adminOk = () => {
-      mocks.admin = fakeSupabase({ leads: [] }, { rpc: () => ({ data: true, error: null }) });
-      return mocks.admin as ReturnType<typeof fakeSupabase>;
-    };
-
-    it('goes to the operator with the details, and the visitor never sees the address', async () => {
-      configured();
-      const admin = adminOk();
-      const send = vi.fn(async () => ({ ok: true }));
+    it.each([
+      ['configured mail', { OPERATOR_EMAIL: OPERATOR, EMAIL_REPLY_TO: '', RESEND_API_KEY: 'test-key', EMAIL_FROM: 'TradeQuote <hello@tradequote.ca>' }],
+      ['missing operator address', { OPERATOR_EMAIL: '', EMAIL_REPLY_TO: '', RESEND_API_KEY: 'test-key', EMAIL_FROM: 'a@b.ca' }],
+      ['missing mail key', { OPERATOR_EMAIL: OPERATOR, RESEND_API_KEY: '', EMAIL_FROM: 'a@b.ca' }],
+    ])('keeps public lead capture disabled with %s until release facts are confirmed', async (_name, vars) => {
+      for (const [k, v] of Object.entries(vars)) vi.stubEnv(k, v);
+      const admin = fakeSupabase({ leads: [] }, { rpc: () => ({ data: true, error: null }) });
+      mocks.admin = admin;
+      const send = vi.fn();
       mocks.send = send;
+
       const res = await post();
-      expect(res.status).toBe(200);
+      expect(res.status).toBe(503);
       expect(await res.text()).not.toContain(OPERATOR);
-      expect(admin.tables.leads).toHaveLength(1);
-      expect(send).toHaveBeenCalledOnce();
-      const [config, email] = send.mock.calls[0] as unknown as [{ replyTo: string; apiKey: string }, { to: string; subject: string; text: string; html: string }];
-      expect(email.to).toBe(OPERATOR);
-      expect(config.replyTo).toBe('ann@co.ca');
-      expect(email.text).toContain('306-555-0100');
+      expect(admin.log).toEqual([]);
+      expect(admin.tables.leads).toEqual([]);
+      expect(send).not.toHaveBeenCalled();
     });
 
     it('escapes what the visitor typed, and a line break cannot reach the subject', async () => {
@@ -398,29 +396,6 @@ describe('around the database', () => {
       expect(email.html).toContain('Ann &lt;b&gt;');
       expect(email.html).not.toContain('<b>');
       expect(email.subject).not.toMatch(/[\r\n]/);
-    });
-
-    it.each([
-      ['no operator address', { OPERATOR_EMAIL: '', EMAIL_REPLY_TO: '', RESEND_API_KEY: 'test-key', EMAIL_FROM: 'a@b.ca' }],
-      ['no mail key', { OPERATOR_EMAIL: OPERATOR, RESEND_API_KEY: '', EMAIL_FROM: 'a@b.ca' }],
-    ])('is skipped cleanly with %s, and the signup still saves', async (_name, vars) => {
-      for (const [k, v] of Object.entries(vars)) vi.stubEnv(k, v);
-      const admin = adminOk();
-      const send = vi.fn();
-      mocks.send = send;
-      expect((await post()).status).toBe(200);
-      expect(admin.tables.leads).toHaveLength(1);
-      expect(send).not.toHaveBeenCalled();
-    });
-
-    it('a failed send cannot fail the signup', async () => {
-      configured();
-      const admin = adminOk();
-      for (const send of [async () => ({ ok: false, error: 'Resend 500' }), async () => Promise.reject(new Error('down'))]) {
-        mocks.send = send;
-        expect((await post()).status).toBe(200);
-      }
-      expect(admin.tables.leads).toHaveLength(2);
     });
 
     it('a mail server that hangs cannot hold up the visitor', async () => {
@@ -440,15 +415,6 @@ describe('around the database', () => {
       }
     });
 
-    it('a bot gets no email', async () => {
-      configured();
-      adminOk();
-      const send = vi.fn();
-      mocks.send = send;
-      expect((await post({ ...lead, company: 'Co', website: 'http://spam' })).status).toBe(200);
-      expect(send).not.toHaveBeenCalled();
-    });
-
     it('the address is a server setting, not one a page can read', () => {
       expect(readFileSync('lib/env.ts', 'utf8')).not.toMatch(/NEXT_PUBLIC_OPERATOR/);
       expect(readFileSync('.env.example', 'utf8')).toMatch(/OPERATOR_EMAIL=/);
@@ -459,9 +425,13 @@ describe('around the database', () => {
     it('the estimate print page says it is a quote preview, with no validity date and nowhere to sign', async () => {
       const id = '33333333-3333-4333-8333-333333333333';
       const supabase = fakeSupabase({
-        estimates: [{ id, title: 'Unit 3 MCC', client_name: 'Cargill', labour_rate: 80, markup_percentage: 10, tax_percentage: 5, created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-01T00:00:00Z' }],
-        estimate_items: [],
+        estimate_headers: [{ id, title: 'Unit 3 MCC', client_name: 'Cargill', tax_pct: 5, created_at: '2026-11-01T00:00:00Z', updated_at: '2026-11-01T00:00:00Z' }],
+        estimate_lines: [],
         companies: [{ id: COMPANY.id, name: 'Alpha' }],
+      }, {
+        rpc: (name) => name === 'estimate_totals'
+          ? { data: { subtotal: 0, tax: 0, total: 0 }, error: null }
+          : { data: null, error: null },
       });
       mocks.pageContext = { status: 'ok', ctx: { supabase, role: 'project_manager', company: COMPANY } };
       const html = renderToStaticMarkup(await PrintEstimate({ params: Promise.resolve({ id }) }));

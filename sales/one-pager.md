@@ -1,7 +1,7 @@
 > **INTERNAL: delete this box before printing or sending.**
 > - Page 1 is the sales sheet. Page 2 is the ROI worksheet. Print them double-sided.
 > - Lines tagged **(launching)** describe features being built right now. Before printing, check each one works in production. If it doesn't, delete the line. Marketing copy may only describe what the app actually does.
-> - Fill in the `{placeholders}` and check the prices against the live pricing page. Prices here were taken from `app/pricing/pricing-view.tsx` on 7 Nov 2026.
+> - Fill in the `{placeholders}` and verify the $299 CAD monthly Stripe Price before publishing.
 > - No customer quotes, logos or counts belong here until real customers give written permission.
 
 # TradeQuote PRO
@@ -35,14 +35,9 @@
 - **Morning alerts** (launching): WCB clearances expiring, invoices overdue, LOTO permits left open, timecards waiting. On your screen and in your inbox.
 - **AI assistant** for Canadian code and construction questions. It cites the edition and section so you can check it.
 
-### Flat pricing in Canadian dollars
+### One plan, in Canadian dollars
 
-| Field | Crew | Contractor |
-|---|---|---|
-| **$99/month**, up to 5 users | **$299/month**, up to 20 users | **$699/month**, up to 60 users |
-| Estimates and proposals, daily logs, timecards, safety and tailgate logs, punch list | Everything in Field, plus job costing, change orders, RFIs, submittals, LOTO, progress billing, crew schedule, tool crib | Everything in Crew, plus sub compliance (WCB and insurance), warranty, commissioning, cable testing, priority support and guided onboarding |
-
-Annual billing gets you 2 months free. Extra users are $19/month. **Founding offer: the first 25 companies to subscribe get 40% off for as long as they stay.**
+**$299 CAD per month.** One subscription plan; no alternate tiers or advertised discounts.
 
 ### We'll set you up
 
@@ -88,14 +83,14 @@ Send us your client list and one recent bid. We set up your company, import your
 
 ### Compare it to the price
 
-| | Formula | Example (Crew plan) | Yours |
+| | Formula | Example | Yours |
 |---|---|---|---|
-| Monthly price | from the pricing table | $299.00 (founding price $179.40) | |
-| **Net each month** | total saved + money lines − price | $791.25 − $299.00 = **$492.25** (founding: **$611.85**) | |
-| **Break-even hours** | monthly price ÷ A | $299 ÷ $40 = **7.5 hours a month** (founding: 4.5) | |
+| Monthly price | from the pricing page | $299.00 | |
+| **Net each month** | total saved + money lines − price | $791.25 − $299.00 = **$492.25** | |
+| **Break-even hours** | monthly price ÷ A | $299 ÷ $40 = **7.5 hours a month** | |
 
-**Break-even at $40/hour of office time:** Field $99 = 2.5 hours a month · Crew $299 = 7.5 hours · Contractor $699 = 17.5 hours. With the founding 40% off: 1.5 · 4.5 · 10.5 hours.
+**Break-even at $40/hour of office time:** $299 is about 7.5 hours a month.
 
-**Think our minutes are too high?** Cut every line in half. The example still saves $395.63 a month, more than the $299 Crew price.
+**Think our minutes are too high?** Cut every line in half. The example still saves $395.63 a month, more than the $299 monthly plan.
 
 This worksheet estimates time saved. It doesn't guarantee savings, and it isn't financial advice. Try it on your own jobs for 14 days and see.

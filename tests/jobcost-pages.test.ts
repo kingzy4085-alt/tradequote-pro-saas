@@ -97,9 +97,8 @@ beforeEach(() => {
 
 describe('the proposal the client sees', () => {
   const tables = {
-    proposals: [{ id: ID, title: 'Unit 3 MCC', status: 'Sent', client_name: 'Cargill', total_amount: 4305, valid_until: '2026-12-04', scope_of_work: 'Replace the MCC', terms: 'Net 30', estimate_id: ROW, created_at: '2026-11-04T12:00:00Z' }],
-    estimates: [{ id: ROW, client_address: '1 Plant Rd', labour_rate: 80, markup_percentage: 25, tax_percentage: 5 }],
-    estimate_items: [{ id: 'i1', estimate_id: ROW, sort: 0, description: 'New MCC panel', quantity: 2, unit: 'ea', material_unit_cost: 1000, labour_hours_per_unit: 10 }],
+    proposal_headers: [{ id: ID, title: 'Unit 3 MCC', status: 'pending', client_name: 'Cargill', client_address: '1 Plant Rd', subtotal: 4500, tax: 0, total: 4500, valid_until: '2026-12-04', scope: 'Replace the MCC', terms: 'Net 30', estimate_id: ROW, created_at: '2026-11-04T12:00:00Z' }],
+    proposal_lines: [{ id: 'i1', proposal_id: ID, position: 0, description: 'New MCC panel', quantity: 1, unit: 'ea', total: 4500, is_optional: false, selected: true }],
     companies: [{ id: COMPANY.id, name: 'Alpha Electric', address: '9 Shop St', phone: '306-555-0100' }],
   };
 
@@ -110,7 +109,6 @@ describe('the proposal the client sees', () => {
     expect(page).toContain('Alpha Electric');
     expect(page).toContain('9 Shop St');
     expect(page).toContain('1 Plant Rd');
-    // (2000 material + 20 h x 80) x 1.25
     expect(page).toContain('$4,500.00');
     expect(page).toContain('Net 30');
   });
@@ -124,7 +122,21 @@ describe('the proposal the client sees', () => {
   });
 
   it('a hand-typed proposal prints its typed total', async () => {
-    signIn('project_manager', { proposals: [{ ...tables.proposals[0], estimate_id: null, total_amount: 5000 }], companies: tables.companies });
+    signIn('project_manager', {
+      proposals: [{
+        id: ID,
+        title: 'Unit 3 MCC',
+        status: 'Sent',
+        client_name: 'Cargill',
+        total_amount: 5000,
+        valid_until: '2026-12-04',
+        scope_of_work: 'Replace the MCC',
+        terms: 'Net 30',
+        estimate_id: null,
+        created_at: '2026-11-04T12:00:00Z',
+      }],
+      companies: tables.companies,
+    });
     const page = await html(PrintProposal({ params: Promise.resolve({ id: ID }) }));
     expect(page).toContain('$5,000.00');
     expect(page).toContain('before applicable taxes');
@@ -138,7 +150,7 @@ describe('the proposal the client sees', () => {
   it('fails loudly rather than print a client document with its lines missing', async () => {
     const { supabase } = signIn('project_manager', tables);
     const realFrom = supabase.from.bind(supabase);
-    const failing = (table: string) => (table === 'estimate_items' ? fakeSupabase({}, { failOn: () => ({ message: 'boom' }) }).from(table) : realFrom(table));
+    const failing = (table: string) => (table === 'proposal_lines' ? fakeSupabase({}, { failOn: () => ({ message: 'boom' }) }).from(table) : realFrom(table));
     (mocks.result as { ctx: { supabase: unknown } }).ctx.supabase = { ...supabase, from: failing };
     await expect(PrintProposal({ params: Promise.resolve({ id: ID }) })).rejects.toThrow('Could not load');
   });
@@ -317,7 +329,7 @@ describe('the routes', () => {
     expect((await res.json()).data.id).toBe(ROW);
     await convertProposal(post(), { params: Promise.resolve({ id: ID }) });
     expect(rpcCalls).toEqual([
-      { name: 'create_proposal_from_estimate', args: { p_estimate: ID } },
+      { name: 'create_proposal_from_estimate', args: { p_estimate: ID, p_terms: null, p_valid_days: 30 } },
       { name: 'create_project_from_proposal', args: { p_proposal: ID } },
     ]);
   });

@@ -40,7 +40,7 @@
 
 - **Free calculators, no account:** `{site_url}/tools`
 - **Live demo, no signup:** `{site_url}/demo`
-- **14-day free trial.** Then {$299} CAD per month for the whole company (**confirm before publishing**), cancel any time. Founding offer, if enabled: first {25} companies get {40}% off for as long as they stay.
+- **14-day free trial.** Then $299 CAD per month. One plan, with no alternate tiers or advertised discounts. Verify the configured Stripe Price and required tax settings before publishing or enabling checkout.
 
 ### Good to know
 

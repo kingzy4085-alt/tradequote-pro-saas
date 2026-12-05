@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import type { LeadStage } from '@/lib/growth/engine';
 
 export interface GrowthLedgerRecord {
@@ -21,6 +23,50 @@ const STAGE_RANK: Record<LeadStage, number> = {
 };
 
 const ledger = new Map<string, GrowthLedgerRecord>();
+
+export async function recordGrowthOutreachReviewEvent(
+  supabase: SupabaseClient,
+  input: {
+    idempotencyKey: string;
+    eventType: string;
+    email: string;
+    source: 'seo_calculator' | 'comparison_page' | 'outbound_list' | 'referral' | 'reply' | 'billing';
+    sourceReference: string;
+    stage: LeadStage;
+    status: 'pending_review' | 'suppressed' | 'not_eligible';
+    consent?: { recordedAt: string; source: string; evidence: string };
+  }
+): Promise<{ duplicate: boolean; id: string }> {
+  const hash = (value: string) => createHash('sha256').update(value).digest('hex');
+  const { data, error } = await supabase
+    .from('growth_outreach_events')
+    .insert({
+      idempotency_key: hash(input.idempotencyKey),
+      event_type: input.eventType,
+      email_sha256: hash(input.email.trim().toLowerCase()),
+      source: input.source,
+      source_reference: input.sourceReference,
+      consent_recorded_at: input.consent?.recordedAt ?? null,
+      consent_source: input.consent?.source ?? null,
+      consent_evidence_sha256: input.consent ? hash(input.consent.evidence) : null,
+      stage: input.stage,
+      status: input.status,
+    })
+    .select('id')
+    .single();
+
+  if (!error && typeof data?.id === 'string') return { duplicate: false, id: data.id };
+  if (error?.code !== '23505') throw error ?? new Error('Could not record outreach review event.');
+
+  const { data: existing, error: readError } = await supabase
+    .from('growth_outreach_events')
+    .select('id')
+    .eq('idempotency_key', hash(input.idempotencyKey))
+    .maybeSingle();
+  if (readError) throw readError;
+  if (typeof existing?.id !== 'string') throw new Error('Could not find the existing outreach review event.');
+  return { duplicate: true, id: existing.id };
+}
 
 export function resolveNextLeadStage(current: LeadStage | undefined, candidate: LeadStage): LeadStage {
   if (!current) return candidate;

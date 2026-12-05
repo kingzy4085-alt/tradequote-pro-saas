@@ -1394,6 +1394,7 @@ describe('unsubscribe scopes', () => {
 
   it('a marketing link writes marketing, and an alerts link writes alerts', async () => {
     vi.stubEnv('CRON_SECRET', 'k');
+    vi.stubEnv('UNSUBSCRIBE_SECRET', 'k');
     const db = fakeSupabase({ email_unsubscribes: [] });
     mocks.admin = db;
     const marketing = new URL(unsubscribeUrl('https://app.test', 'a@b.ca', 'k')).search.slice(1);
@@ -1405,6 +1406,7 @@ describe('unsubscribe scopes', () => {
 
   it('a marketing link cannot be edited into one that stops safety alerts, or the reverse', async () => {
     vi.stubEnv('CRON_SECRET', 'k');
+    vi.stubEnv('UNSUBSCRIBE_SECRET', 'k');
     const db = fakeSupabase({ email_unsubscribes: [] });
     mocks.admin = db;
     const marketing = new URL(unsubscribeUrl('https://app.test', 'a@b.ca', 'k')).search.slice(1);
@@ -1416,6 +1418,7 @@ describe('unsubscribe scopes', () => {
 
   it('the confirmation page says what stops, and its form keeps the scope', async () => {
     vi.stubEnv('CRON_SECRET', 'k');
+    vi.stubEnv('UNSUBSCRIBE_SECRET', 'k');
     const alerts = new URL(alertsUnsubscribeUrl('https://app.test', 'a@b.ca', 'k')).search.slice(1);
     const html = await (await unsubGet(page(alerts, 'GET'))).text();
     expect(html).toContain('Stop alert emails?');
@@ -1501,7 +1504,8 @@ describe('the service role stays where it belongs', () => {
       'app/api/cron/status/route.ts',
       'app/api/cron/trial-emails/route.ts',
       'app/api/email/unsubscribe/route.ts',
-      'app/api/leads/route.ts',
+      'app/api/growth/pipeline/route.ts',
+      'app/api/growth/reply/route.ts',
       'app/api/stripe/webhook/route.ts',
       'app/api/team/route.ts',
       'lib/automation.ts',

@@ -10,7 +10,7 @@ import { uuidSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
-const HANDLED = new Set(['checkout.session.completed', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted']);
+const HANDLED = new Set(['checkout.session.completed', 'customer.subscription.created', 'customer.subscription.updated', 'customer.subscription.deleted', 'invoice.paid', 'invoice.payment_failed']);
 
 interface CompanyBilling {
   id: string;
@@ -47,6 +47,10 @@ function subjectOf(event: Stripe.Event): { subscriptionId: string | null; compan
     const session = event.data.object as Stripe.Checkout.Session;
     if (session.mode !== 'subscription') return { subscriptionId: null, companyId: null };
     return { subscriptionId: idOf(session.subscription), companyId: session.client_reference_id ?? session.metadata?.company_id ?? null };
+  }
+  if (event.type === 'invoice.paid' || event.type === 'invoice.payment_failed') {
+    const invoice = event.data.object as Stripe.Invoice;
+    return { subscriptionId: idOf(invoice.subscription), companyId: invoice.metadata?.company_id ?? null };
   }
   return { subscriptionId: (event.data.object as Stripe.Subscription).id, companyId: null };
 }

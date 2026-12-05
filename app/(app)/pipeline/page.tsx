@@ -4,7 +4,7 @@ import { companyToday } from '@/lib/alerts';
 import { getPageContext, type AppContext } from '@/lib/context';
 import { FOLLOW_UP_DAYS, daysAgo, followUpsDue } from '@/lib/followups';
 import { getModule } from '@/lib/modules';
-import { PIPELINE_STAGES, toCard, type PipelineCard, type PipelineKind } from '@/lib/pipeline';
+import { toCard, type PipelineCard, type PipelineKind } from '@/lib/pipeline';
 import { hasRank } from '@/lib/roles';
 import PipelineBoard from './pipeline-board';
 
@@ -17,23 +17,25 @@ const PER_KIND = 150;
 const WAITING_PER_KIND = 100;
 
 const COLUMNS: Record<PipelineKind, string> = {
-  estimates: 'id, title, status, client_name, client_id, notes, total_amount, bid_due, updated_at',
-  proposals: 'id, title, status, client_name, client_id, notes, total_amount, valid_until, updated_at',
+  estimates: 'id, title, status, created_at',
+  proposals: 'id, title, status, total, valid_until, created_at',
 };
-
-const SENT = PIPELINE_STAGES.find((s) => s.key === 'sent')!;
 
 /** As the signed-in user: row security decides which quotes come back. */
 async function loadKind(ctx: AppContext, kind: PipelineKind, today: string): Promise<{ cards: PipelineCard[]; more: boolean } | null> {
-  const table = getModule(kind)!.table;
+  const table = kind === 'estimates' ? 'estimate_headers' : 'proposal_headers';
+  const sentStatus = kind === 'estimates' ? 'sent' : 'pending';
+  const ageColumn = 'created_at';
   const [recent, waiting] = await Promise.all([
-    ctx.supabase.from(table).select(COLUMNS[kind]).order('updated_at', { ascending: false }).limit(PER_KIND + 1),
+    (kind === 'estimates'
+      ? ctx.supabase.from(table).select(COLUMNS[kind]).in('status', ['draft', 'sent'])
+      : ctx.supabase.from(table).select(COLUMNS[kind])).order(ageColumn, { ascending: false }).limit(PER_KIND + 1),
     ctx.supabase
       .from(table)
       .select(COLUMNS[kind])
-      .eq('status', SENT.accepts[kind]!)
-      .lt('updated_at', daysAgo(today, FOLLOW_UP_DAYS - 1))
-      .order('updated_at', { ascending: true })
+      .eq('status', sentStatus)
+      .lt(ageColumn, daysAgo(today, FOLLOW_UP_DAYS - 1))
+      .order(ageColumn, { ascending: true })
       .limit(WAITING_PER_KIND),
   ]);
   if (recent.error || waiting.error) {
@@ -41,12 +43,35 @@ async function loadKind(ctx: AppContext, kind: PipelineKind, today: string): Pro
     return null;
   }
   const rows = (recent.data ?? []) as unknown as Record<string, unknown>[];
-  const cards = rows.slice(0, PER_KIND).map((row) => toCard(kind, row));
-  const seen = new Set(cards.map((c) => c.id));
+  const selected = rows.slice(0, PER_KIND);
+  const cards = await Promise.all(selected.map(async (row) => {
+    if (kind !== 'estimates') return toCard(kind, row);
+    const { data, error } = await ctx.supabase.rpc('estimate_totals', { p_estimate: String(row.id) });
+    if (error) {
+      console.error('Could not calculate an estimate total for the pipeline', error);
+      return null;
+    }
+    const totals = Array.isArray(data) ? data[0] : data;
+    return toCard(kind, { ...row, total_amount: totals?.total ?? null, updated_at: row.created_at });
+  }));
+  if (cards.some((card) => card === null)) return null;
+  const validCards = cards.filter((card): card is PipelineCard => card !== null);
+  const seen = new Set(validCards.map((c) => c.id));
   for (const row of (waiting.data ?? []) as unknown as Record<string, unknown>[]) {
-    if (!seen.has(String(row.id))) cards.push(toCard(kind, row));
+    if (!seen.has(String(row.id))) {
+      if (kind !== 'estimates') validCards.push(toCard(kind, row));
+      else {
+        const { data, error } = await ctx.supabase.rpc('estimate_totals', { p_estimate: String(row.id) });
+        if (error) {
+          console.error('Could not calculate an estimate total for the pipeline', error);
+          return null;
+        }
+        const totals = Array.isArray(data) ? data[0] : data;
+        validCards.push(toCard(kind, { ...row, total_amount: totals?.total ?? null, updated_at: row.created_at }));
+      }
+    }
   }
-  return { cards, more: rows.length > PER_KIND };
+  return { cards: validCards, more: rows.length > PER_KIND };
 }
 
 /** Client emails for the quotes due a follow-up, by client id. Without them the list still works, minus the email link. */
@@ -78,14 +103,15 @@ export default async function PipelinePage() {
   const [est, prop] = await Promise.all([loadKind(ctx, 'estimates', today), loadKind(ctx, 'proposals', today)]);
   const cards = [...(est?.cards ?? []), ...(prop?.cards ?? [])];
   const emails = await loadEmails(ctx, cards, today);
-  const canMove = { estimates: ctx.canWrite && hasRank(ctx.role, estimates.write), proposals: ctx.canWrite && hasRank(ctx.role, proposals.write) };
+  const canMove = { estimates: false, proposals: false };
+  const canCreateEstimate = ctx.canWrite && hasRank(ctx.role, estimates.write);
 
   return (
     <>
       <PageHeader
         title="Quote Pipeline"
-        subtitle="Every estimate and proposal by stage. Drag a card to move it, or use Move on the card."
-        actions={canMove.estimates ? <ButtonLink href="/estimates?new=1">+ New Estimate</ButtonLink> : undefined}
+        subtitle="Every estimate and proposal by stage. Open a card to review its details and continue its workflow."
+        actions={canCreateEstimate ? <ButtonLink href="/estimates">+ New Estimate</ButtonLink> : undefined}
       />
       {(!est || !prop) && (
         <div className="mb-6">

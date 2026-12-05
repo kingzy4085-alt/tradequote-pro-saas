@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSupabase } from './helpers/fake-supabase';
 import { bootDb, type TestDb } from './helpers/db';
 
@@ -33,7 +33,7 @@ import { alertCountsByModule, attentionOrder, checkIsStale, dashboardAccess, isO
 import type { JobCost } from '@/lib/job-cost';
 import { listViewFilter, listViewLabel } from '@/lib/list-views';
 import { MODULES } from '@/lib/modules';
-import { FOUNDING_OFFER, PLAN_FEATURES, PLAN_PRICE_MONTHLY_CAD, foundingPriceLabel, planPriceLabel } from '@/lib/plan';
+import { PLAN_FEATURES, PLAN_PRICE_CONFIRMED, PLAN_PRICE_MONTHLY_CAD, planPriceLabel, stripeCheckoutSettingsPresent } from '@/lib/plan';
 import { TRIAL_STEPS } from '@/lib/trial-emails';
 import type { Role } from '@/lib/roles';
 
@@ -524,15 +524,26 @@ describe('one plan, sold honestly', () => {
     return { pricing: renderToStaticMarkup(createElement(PricingView)), billing: await render(BillingPage({ searchParams: Promise.resolve({}) })) };
   };
 
-  it('both pages show the one price from lib/plan.ts, and the default is what was asked for', async () => {
+  beforeEach(() => {
+    vi.stubEnv('STRIPE_PRICE_ID', '');
+    vi.stubEnv('STRIPE_SECRET_KEY', '');
+    vi.stubEnv('STRIPE_AUTOMATIC_TAX', '');
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', '');
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  it('shows exactly one $299 CAD monthly plan on pricing and billing', async () => {
     expect(PLAN_PRICE_MONTHLY_CAD).toBe(299);
+    expect(PLAN_PRICE_CONFIRMED).toBe(true);
     const { pricing, billing } = await pages();
     for (const html of [pricing, billing]) {
       expect(html).toContain(planPriceLabel());
-      expect(html).toContain('CAD / month');
+      expect(html).toContain('$299 CAD / month');
+      expect(html).not.toMatch(/\$(49|99|499|699)\b/);
       for (const f of PLAN_FEATURES) expect(html.replace(/&amp;/g, '&')).toContain(f);
     }
-    expect(pricing).not.toMatch(/\$(99|699|1,500|19|499|750)\b/);
+    expect(planPriceLabel()).toBe('$299 CAD / month');
+    expect(billing).toContain('Checkout is unavailable until the verified $299 CAD monthly Stripe Price');
   });
 
   it('promises no tiers, seat caps or extras, and nothing the scope parked', async () => {
@@ -542,21 +553,46 @@ describe('one plan, sold honestly', () => {
     expect(sold).not.toMatch(/coming soon|client portal|AI estimat|AI proposal|cost prediction|material catalog|Guided onboarding|Data import/i);
   });
 
-  it('keeps the founding offer to what one Stripe coupon can honour', async () => {
-    expect(FOUNDING_OFFER).toEqual({ enabled: true, percentOff: 40, spots: 25 });
-    expect(foundingPriceLabel()).toBe('$179.40');
-    expect(readFileSync('app/api/billing/checkout/route.ts', 'utf8')).toContain('allow_promotion_codes: true');
-    const { pricing } = await pages();
-    expect(pricing).toContain('$179.40');
-    expect(pricing).toContain('code to enter at checkout');
-    expect(pricing).not.toMatch(/for life/i);
+  it('does not expose tiers, founding discounts or a second checkout price', async () => {
+    const { pricing, billing } = await pages();
+    const copy = `${pricing} ${billing} ${readFileSync('app/api/billing/checkout/route.ts', 'utf8')}`;
+    expect(copy).not.toMatch(/founding|% off|promotion code|starter|multi_crew|solo|shop\/crew|\$(49|99|499|699)\b/i);
+    expect(copy).toContain('PLAN_PRICE_MONTHLY_CAD');
+    expect(copy).toContain('unit_amount !== PLAN_PRICE_MONTHLY_CAD * 100');
   });
 
-  it('no hard-coded price or module count is left in the copy', () => {
+  it('keeps current launch copy aligned with the sole price', () => {
     for (const file of ['app/pricing/pricing-view.tsx', 'app/(app)/settings/billing/page.tsx', 'app/about/page.tsx', 'app/(app)/help/page.tsx', 'lib/trial-emails.ts', 'README.md']) {
       const text = readFileSync(file, 'utf8');
-      expect(text, file).not.toMatch(/\b44 modules\b|\$299|all 44/i);
+      expect(text, file).not.toMatch(/\$(49|99|499|699)\b|\b44 modules\b|all 44|founding offer|40% off|starter plan|multi_crew/i);
     }
+    expect(readFileSync('README.md', 'utf8')).toContain('$299 CAD per month');
+    expect(stripeCheckoutSettingsPresent()).toBe(false);
+  });
+
+  it('keeps launch and sales collateral on one $299 CAD monthly plan', () => {
+    const files = [
+      'sales/one-pager.md',
+      'sales/playbook.md',
+      'sales/prospect-research.md',
+      'sales/cold-email-sequence.md',
+      'marketing/social-posts.md',
+      'marketing/objection-handling.md',
+      'marketing/outreach-playbook.md',
+      'marketing/email-sequences.md',
+      'marketing/faq.md',
+      'marketing/one-pager.md',
+      'marketing/demo-call-script.md',
+      'BUILD_HANDOFF.md',
+      'LAUNCH_LISTINGS.md',
+      'CLAUDE.md',
+    ];
+    const copy = files.map((file) => readFileSync(file, 'utf8')).join('\n');
+    expect(copy).toContain('$299 CAD per month');
+    expect(copy).not.toMatch(/\$179\.40|\$419\.40|40% off|Field \(up to 5 users\)|\bField \$99\b|\$99 Field|\bContractor \$699\b|first \{?25\} companies.{0,30}off/i);
+    const currentPricingAnalysis = readFileSync('sales/market-and-positioning.md', 'utf8').split('## 8. Launch subscription price')[1]?.split('## 9. Gaps we have to own')[0] ?? '';
+    expect(currentPricingAnalysis).toContain('single ScopeIron launch plan is **$299 CAD per month**');
+    expect(currentPricingAnalysis).not.toMatch(/\bField \$99\b|\$99 Field|founding 25|40% off|Contractor to \$899|Crew to \$399/i);
   });
 
   it('the trial email no longer promises a 30-day list', () => {

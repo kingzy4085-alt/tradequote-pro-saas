@@ -387,7 +387,8 @@ describe('seams that hold: routes and the service role', () => {
       'app/api/cron/status/route.ts',
       'app/api/cron/trial-emails/route.ts',
       'app/api/email/unsubscribe/route.ts',
-      'app/api/leads/route.ts',
+      'app/api/growth/pipeline/route.ts',
+      'app/api/growth/reply/route.ts',
       'app/api/stripe/webhook/route.ts',
       'app/api/team/route.ts',
       'lib/automation.ts',
@@ -400,6 +401,12 @@ describe('seams that hold: routes and the service role', () => {
     const portal = readFileSync('lib/portal-server.ts', 'utf8');
     expect(portal).not.toMatch(/\.from\(/);
     expect([...portal.matchAll(/\.rpc\('([a-z_]+)'/g)].map((m) => m[1]).sort()).toEqual(['portal_decide', 'portal_notice', 'portal_view']);
+    const growthRoutes = ['app/api/growth/pipeline/route.ts', 'app/api/growth/reply/route.ts'].map((path) => readFileSync(path, 'utf8'));
+    for (const source of growthRoutes) {
+      expect(source).toContain("requireApi({ minRank: 3, write: true })");
+      expect(source).toContain(".from('email_unsubscribes')");
+      expect(source).not.toContain(".from('growth_outreach_events')");
+    }
     // The email it sends afterwards holds no key of its own: its settings come from lib/automation.ts
     expect(readFileSync('lib/portal-notify.ts', 'utf8')).not.toMatch(/createSupabase|SERVICE_ROLE|\.from\(|\.rpc\(/);
   });

@@ -17,6 +17,13 @@ export async function POST(request: Request) {
   }
   if (!input.success) return jsonError(400, input.error.issues[0]?.message ?? 'Invalid request');
 
+  const { data: userAllowed, error: userLimitError } = await ctx.supabase.rpc('consume_user_rate_limit', { p_bucket: 'ai' });
+  if (userLimitError) {
+    console.error('Per-user assistant rate limit check failed', userLimitError);
+    return jsonError(503, 'Could not check your assistant allowance. Try again shortly.');
+  }
+  if (userAllowed === false) return jsonError(429, 'You have used a lot of assistant requests this hour. Try again later.');
+
   let apiKey: string;
   try {
     apiKey = env.groqApiKey();

@@ -1,6 +1,6 @@
 # Objection handling
 
-Method: acknowledge, ask or answer with one fact, end with a question. Never knock a competitor. Never promise a feature that isn't live. No savings numbers. Price is {$299} CAD per month, **confirm before publishing**. Competitor facts below come from `sales/market-and-positioning.md` (dated 2026-11-07); competitors change prices and features, so **re-check any fact before saying it**. Where a fact is not there, I did not state one.
+Method: acknowledge, ask or answer with one fact, end with a question. Never knock a competitor. Never promise a feature that isn't live. No savings numbers. ScopeIron has one plan at $299 CAD per month; verify the configured Stripe Price before publishing or enabling checkout. Competitor facts below come from `sales/market-and-positioning.md` (dated 2026-11-07); competitors change prices and features, so **re-check any fact before saying it**. Where a fact is not there, I did not state one.
 
 ## 1. "It's too expensive" / "$299 is a lot"
 
@@ -9,9 +9,9 @@ Method: acknowledge, ask or answer with one fact, end with a question. Never kno
 **Say:**
 > Fair. Let's check it against your own numbers. How many hours a month does your team spend retyping estimates, chasing signatures, and sorting out job costs? If it saves less than the price, it isn't worth it. The trial is 14 days, no card, so you can test it on one real bid.
 
-**Then:** offer the setup (rebuild one recent bid and compare totals). If they want a discount, only the founding offer applies ({40}% off for as long as they stay, first {25}, if enabled), because it's the same for everyone.
+**Then:** offer only a product demonstration. Do not promise setup services, a discount or alternate subscription terms.
 
-**Don't:** discount before they've tried it, or claim a payback period or a savings figure you can't back. Don't invent an ROI.
+**Don't:** discount or claim a payback period or a savings figure you can't back. Don't invent an ROI.
 
 ## 2. "Spreadsheets work fine"
 

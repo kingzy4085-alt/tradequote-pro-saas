@@ -12,6 +12,7 @@ const GOOD = {
   STRIPE_SECRET_KEY: 'sk_live_value',
   STRIPE_WEBHOOK_SECRET: 'whsec_value',
   STRIPE_PRICE_ID: 'price_value',
+  GROQ_API_KEY: 'groq-value',
   ANTHROPIC_API_KEY: 'anthropic-value',
   GEMINI_API_KEY: 'gemini-value',
   CRON_SECRET: 'c'.repeat(32),
@@ -32,7 +33,7 @@ describe('check-env', () => {
     const { problems } = checkProductionEnv({});
     expect(problems).toContain('STRIPE_SECRET_KEY is not set');
     expect(problems).toContain('CRON_SECRET is not set');
-    expect(problems).toHaveLength(14);
+    expect(problems).toHaveLength(15);
   });
 
   it.each([
@@ -113,7 +114,7 @@ describe('check-env', () => {
         m[2],
       ]),
     );
-    expect(checkProductionEnv(example).problems).toHaveLength(14);
+    expect(checkProductionEnv(example).problems).toHaveLength(15);
   });
 });
 

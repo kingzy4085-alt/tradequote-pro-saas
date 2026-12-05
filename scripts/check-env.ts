@@ -41,6 +41,7 @@ const REQUIRED: Array<{ name: string; rule?: Rule }> = [
   { name: 'STRIPE_SECRET_KEY', rule: startsWith('sk_live_', 'rk_live_') },
   { name: 'STRIPE_WEBHOOK_SECRET', rule: startsWith('whsec_') },
   { name: 'STRIPE_PRICE_ID', rule: startsWith('price_') },
+  { name: 'GROQ_API_KEY' },
   { name: 'ANTHROPIC_API_KEY' },
   { name: 'GEMINI_API_KEY' },
   { name: 'CRON_SECRET', rule: atLeast(32) },

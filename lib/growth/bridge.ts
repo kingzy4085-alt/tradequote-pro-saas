@@ -11,7 +11,6 @@ export async function triggerGrowthActivationFromBilling(params: {
   eventType: StripeActivationInput['eventType'];
   customerEmail: string;
   companyName: string;
-  planTier?: StripeActivationInput['planTier'];
   trialDays?: number;
   trade?: ContractorTrade;
   webhookUrl?: string;
@@ -20,7 +19,6 @@ export async function triggerGrowthActivationFromBilling(params: {
     eventType: params.eventType,
     customerEmail: params.customerEmail,
     companyName: params.companyName,
-    planTier: params.planTier,
     trialDays: params.trialDays,
     trade: params.trade,
   });

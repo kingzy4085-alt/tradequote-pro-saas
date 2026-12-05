@@ -31,19 +31,19 @@ const lineAction = 'inline-flex items-center min-h-[48px] lg:min-h-0 lg:py-1 tex
 export default function EstimateEditor({
   estimate,
   initialItems,
-  statuses,
   proposal,
   province,
   canWrite,
+  supportedFields,
 }: {
   estimate: Record<string, unknown> & { id: string };
   initialItems: EstimateLine[];
-  statuses: string[];
   /** The proposal made from this estimate, if there is one. */
   proposal: { id: string; status: string } | null;
   /** The company's province, which decides how the permit line is worded. */
   province?: string;
   canWrite: boolean;
+  supportedFields: string[];
 }) {
   const handleScopeExtracted = (data: { estimatedLabor: number; estimatedMaterials: number; description: string }) => {
     editHeader('scope', data.description);
@@ -223,27 +223,18 @@ export default function EstimateEditor({
     setError('');
     setNotice('');
     try {
-      // Rates first: the server computes the stored total from the saved rates
-      const res = await fetch(`/api/modules/estimates/${estimate.id}`, {
+      const res = await fetch(`/api/estimates/${estimate.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(header),
+        body: JSON.stringify({
+          header,
+          items: items.filter((it) => String(it.description).trim() || Number(it.material_unit_cost) || Number(it.labour_hours_per_unit)),
+        }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         const details = json.details ? Object.values(json.details as Record<string, string>).join(' ') : '';
         throw new Error([json.error ?? 'Could not save', details].filter(Boolean).join(': '));
-      }
-      // Locked with the proposal, so they can't have changed. The header above is all this save has.
-      if (!withClient) {
-        const lines = items.filter((it) => String(it.description).trim() || Number(it.material_unit_cost) || Number(it.labour_hours_per_unit));
-        const res2 = await fetch(`/api/estimates/${estimate.id}/items`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ items: lines }),
-        });
-        const json2 = await res2.json().catch(() => ({}));
-        if (!res2.ok) throw new Error(json2.error ?? 'Could not save the lines');
       }
       setDirty(false);
       setNotice('Saved.');
@@ -259,7 +250,11 @@ export default function EstimateEditor({
     setError('');
     setNotice('');
     try {
-      const res = await fetch(`/api/estimates/${estimate.id}/convert`, { method: 'POST' });
+      const res = await fetch(`/api/estimates/${estimate.id}/convert`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ terms: header.terms }),
+      });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? 'Could not create the proposal');
       router.push(`/proposals/${json.data.id}`);
@@ -359,15 +354,12 @@ export default function EstimateEditor({
         <Panel>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {field('title', 'Project')}
-            {field('client_name', 'Client name')}
-            {field('client_address', 'Client / site address')}
+            {supportedFields.includes('client_name') && field('client_name', 'Client name')}
+            {supportedFields.includes('client_address') && field('client_address', 'Client / site address')}
             {field('labour_rate', 'Labour rate ($/hr)', 'number', withClient)}
             {field('markup_percentage', 'Markup %', 'number', withClient)}
             {field('tax_percentage', 'Tax %', 'number', withClient)}
-            <div>
-              <Label htmlFor="status">Status</Label>
-              <Select id="status" options={statuses} value={header.status} disabled={!canWrite} onChange={(e) => editHeader('status', e.target.value)} />
-            </div>
+            <div className="flex items-end pb-2 text-sm text-slate-400">Status: {header.status}</div>
           </div>
           {canWrite && !withClient && (
             <div className="grid sm:grid-cols-2 gap-4 mt-4">
@@ -605,10 +597,10 @@ export default function EstimateEditor({
                 <Label htmlFor="scope">Scope of work</Label>
                 <Textarea id="scope" rows={5} value={header.scope} disabled={!canWrite} onChange={(e) => editHeader('scope', e.target.value)} />
               </div>
-              <div>
+              {supportedFields.includes('terms') && <div>
                 <Label htmlFor="terms">Terms (blank uses your company terms)</Label>
                 <Textarea id="terms" rows={4} value={header.terms} disabled={!canWrite} onChange={(e) => editHeader('terms', e.target.value)} />
-              </div>
+              </div>}
             </div>
           </Panel>
           <Panel>

@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getPageContext } from '@/lib/context';
-import { estimateTotals, lineSellPrice } from '@/lib/estimate-math';
 import { formatMoney } from '@/lib/format';
 import { getModule } from '@/lib/modules';
 import { Letterhead, loadLetterhead } from '@/lib/print';
@@ -25,15 +24,22 @@ export default async function PrintEstimate(props: { params: Promise<{ id: strin
   const { ctx } = result;
   if (!hasRank(ctx.role, getModule('estimates')!.read)) notFound();
 
-  const [{ data: est }, { data: items }, company] = await Promise.all([
-    ctx.supabase.from('estimates').select('*').eq('id', params.id).maybeSingle(),
-    ctx.supabase.from('estimate_items').select('*').eq('estimate_id', params.id).order('sort'),
+  const [{ data: est, error: estimateError }, { data: items, error: itemsError }, { data: totals, error: totalsError }, company] = await Promise.all([
+    ctx.supabase.from('estimate_headers').select('*').eq('id', params.id).maybeSingle(),
+    ctx.supabase
+      .from('estimate_lines')
+      .select('id, description, quantity, unit, total, is_optional, position')
+      .eq('estimate_id', params.id)
+      .order('position'),
+    ctx.supabase.rpc('estimate_totals', { p_estimate: params.id }),
     loadLetterhead(ctx),
   ]);
+  if (estimateError || itemsError || totalsError) throw new Error('Could not load this estimate.');
   if (!est) notFound();
 
-  const lines = items ?? [];
-  const t = estimateTotals(lines, est.labour_rate, est.markup_percentage, est.tax_percentage);
+  const lines = (items ?? []).filter((line) => !line.is_optional);
+  const t = Array.isArray(totals) ? totals[0] : totals;
+  if (!t) throw new Error('Could not calculate this estimate.');
   const issued = new Date(est.updated_at ?? est.created_at);
 
   return (
@@ -47,7 +53,7 @@ export default async function PrintEstimate(props: { params: Promise<{ id: strin
         <section className="grid grid-cols-2 gap-6 py-5">
           <div>
             <p className="text-xs font-bold uppercase text-black">Prepared for</p>
-            <p className="text-black font-semibold">{est.client_name || '—'}</p>
+            <p className="text-black font-semibold">            {est.client_name || '—'}</p>
             {est.client_address && <p>{est.client_address}</p>}
           </div>
           <div>
@@ -74,12 +80,12 @@ export default async function PrintEstimate(props: { params: Promise<{ id: strin
               </tr>
             </thead>
             <tbody>
-              {lines.map((it, i) => (
+              {lines.map((it) => (
                 <tr key={it.id} className="border-b border-gray-300 break-inside-avoid">
                   <td className="py-2">{it.description}</td>
                   <td className="py-2 text-right">{Number(it.quantity)}</td>
                   <td className="py-2 pl-3">{it.unit}</td>
-                  <td className="py-2 text-right">{formatMoney(lineSellPrice(t, i, est.labour_rate))}</td>
+                  <td className="py-2 text-right">{formatMoney(it.total)}</td>
                 </tr>
               ))}
             </tbody>
@@ -89,10 +95,10 @@ export default async function PrintEstimate(props: { params: Promise<{ id: strin
         <dl className="ml-auto w-64 space-y-1 break-inside-avoid">
           <div className="flex justify-between">
             <dt>Subtotal</dt>
-            <dd>{formatMoney(t.beforeTax)}</dd>
+            <dd>{formatMoney(t.subtotal)}</dd>
           </div>
           <div className="flex justify-between">
-            <dt>Tax ({Number(est.tax_percentage) || 0}%)</dt>
+            <dt>Tax ({(Number(est.tax_pct) || 0) + (Number(est.tax2_pct) || 0)}%)</dt>
             <dd>{formatMoney(t.tax)}</dd>
           </div>
           <div className="flex justify-between text-black font-bold text-base border-t border-black pt-1">

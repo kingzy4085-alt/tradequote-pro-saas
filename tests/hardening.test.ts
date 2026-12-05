@@ -37,6 +37,8 @@ grant select, insert, delete on storage.objects to authenticated;
 const MIGRATIONS = 'supabase/migrations';
 const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort();
 const HARDENING = `${MIGRATIONS}/20261104000050_hardening.sql`;
+const DROP_BROAD_ESTIMATES_POLICY = `${MIGRATIONS}/20261203220000_drop_broad_estimates_policy.sql`;
+const SAVE_CANONICAL_ESTIMATE = `${MIGRATIONS}/20261203221000_save_canonical_estimate.sql`;
 
 const users = {
   owner: { id: '00000000-0000-4000-8000-00000000000a', email: 'owner@alpha.ca' },
@@ -143,6 +145,83 @@ describe('migrations', () => {
     const [{ qual }] = await asSystem<{ qual: string }>(`select qual from pg_policies where tablename = 'rfis' and policyname = 'rfis_delete'`);
     expect(qual).toContain('company_can_write');
     expect(qual).toContain('user_rank');
+  });
+
+  it('removes only the broad estimate policy and keeps the tenant-scoped policies', async () => {
+    await db.exec(`create policy estimates_all_auth on public.estimates for all to authenticated using (true) with check (true)`);
+    const migration = readFileSync(DROP_BROAD_ESTIMATES_POLICY, 'utf8');
+    await db.exec(migration);
+    await db.exec(migration);
+    const policies = await asSystem<{ policyname: string; qual: string | null; with_check: string | null }>(
+      `select policyname, qual, with_check from pg_policies where schemaname = 'public' and tablename = 'estimates' order by policyname`,
+    );
+    expect(policies.map((policy) => policy.policyname)).not.toContain('estimates_all_auth');
+    expect(policies.map((policy) => policy.policyname)).toEqual(['estimates_delete', 'estimates_insert', 'estimates_select', 'estimates_update']);
+    expect(policies.find((policy) => policy.policyname === 'estimates_select')?.qual).toContain('user_company_id');
+    expect(policies.find((policy) => policy.policyname === 'estimates_insert')?.with_check).toContain('company_can_write');
+  });
+
+  it('saves canonical estimate headers and lines atomically', async () => {
+    await db.exec(`
+      create table public.estimate_headers (
+        id uuid primary key,
+        company_id uuid not null,
+        status text not null,
+        title text not null,
+        scope text,
+        tax_pct numeric
+      );
+      create table public.estimate_lines (
+        company_id uuid not null,
+        estimate_id uuid not null,
+        position integer not null,
+        item_type text not null,
+        description text not null,
+        unit text not null,
+        quantity numeric not null check (quantity >= 0),
+        unit_cost numeric not null,
+        markup numeric not null,
+        total numeric not null,
+        group_label text,
+        is_optional boolean not null,
+        material_id uuid
+      );
+    `);
+    await db.exec(readFileSync(SAVE_CANONICAL_ESTIMATE, 'utf8'));
+    const id = '00000000-0000-4000-8000-0000000000c1';
+    await asSystem(`insert into public.estimate_headers (id, company_id, status, title, tax_pct) values ($1, $2, 'draft', 'Before', 5)`, [id, companyA]);
+    const lines = [{
+      position: 1,
+      item_type: 'material',
+      description: 'MCC',
+      unit: 'ea',
+      quantity: 1,
+      unit_cost: 100,
+      markup: 10,
+      total: 110,
+      group_label: null,
+      is_optional: false,
+      material_id: null,
+    }];
+    await asSystem('select public.save_estimate($1, $2::jsonb, $3::jsonb)', [id, JSON.stringify({ title: 'After', scope: 'Replace feeder', tax_pct: 5 }), JSON.stringify(lines)]);
+    const [saved] = await asSystem<{ title: string; scope: string; lines: number }>(
+      `select h.title, h.scope, (select count(*)::int from public.estimate_lines l where l.estimate_id = h.id) as lines from public.estimate_headers h where h.id = $1`,
+      [id],
+    );
+    expect(saved).toEqual({ title: 'After', scope: 'Replace feeder', lines: 1 });
+
+    await expect(
+      asSystem('select public.save_estimate($1, $2::jsonb, $3::jsonb)', [
+        id,
+        JSON.stringify({ title: 'Must roll back' }),
+        JSON.stringify([{ ...lines[0], quantity: -1 }]),
+      ]),
+    ).rejects.toThrow();
+    const [unchanged] = await asSystem<{ title: string; lines: number }>(
+      `select h.title, (select count(*)::int from public.estimate_lines l where l.estimate_id = h.id) as lines from public.estimate_headers h where h.id = $1`,
+      [id],
+    );
+    expect(unchanged).toEqual({ title: 'After', lines: 1 });
   });
 
   it('keeps existing Stripe events finished and only then starts leaving them open', async () => {

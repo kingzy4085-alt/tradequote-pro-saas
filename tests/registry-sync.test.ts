@@ -139,3 +139,22 @@ describe('running the sync more than once', () => {
     await expect(t.asSystem(`insert into public.rfis (company_id, title, status, project_id) values ('${COMPANY}', 'Q', 'Open', '99999999-9999-4999-8999-999999999999')`)).rejects.toThrow(/could not be found/);
   });
 });
+
+describe('legacy vendor WCB compatibility', () => {
+  it('preserves the original status without treating it as a clearance-expiry date', async () => {
+    const t = await bootDb(users, { include: (file) => file === BASELINE_FILE });
+    const company = await t.createCompany('owner', 'Legacy vendor company');
+    await t.asSystem(`alter table public.vendors add column "wcbStatus" text`);
+    await t.asSystem(
+      `insert into public.vendors (company_id, title, status, "wcbStatus") values ($1, 'Legacy sub', 'Approved', 'Compliant')`,
+      [company]
+    );
+
+    await t.pg.exec(readMigration('20261124191810_reconcile_production_vendors.sql'));
+
+    const [vendor] = await t.asSystem<{ wcbStatus: string; wcb_clearance_expiry: string | null }>(
+      `select "wcbStatus", wcb_clearance_expiry::text from public.vendors where title = 'Legacy sub'`
+    );
+    expect(vendor).toEqual({ wcbStatus: 'Compliant', wcb_clearance_expiry: null });
+  });
+});

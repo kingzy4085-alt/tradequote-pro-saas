@@ -144,7 +144,7 @@ describe('calendar page', () => {
 
   it('lists the selected week for phones with 48px targets', () => {
     const html = render('month');
-    const phone = html.slice(html.indexOf('lg:hidden'), html.indexOf('hidden lg:block'));
+    const phone = html.slice(html.indexOf('sm:hidden'), html.indexOf('hidden sm:block'));
     expect(phone).toContain('Week of Nov 8 to Nov 14, 2026');
     expect(phone).toContain('Wed, Nov 11 · Today');
     expect(phone).toContain('Nothing scheduled.');

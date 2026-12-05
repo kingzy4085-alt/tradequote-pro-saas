@@ -1,18 +1,9 @@
-// What we sell: one plan, matching the single STRIPE_PRICE_ID that checkout uses. The pricing page
-// and the billing page both read from here, so they can't disagree. The Stripe Price itself is
-// set in the Stripe dashboard, and the figure below has to match it: this only sets what we show.
+// The single ScopeIron launch plan. Checkout independently verifies the configured Stripe Price.
 
-export const PLAN_NAME = 'TradeQuote PRO';
+export const PLAN_NAME = 'ScopeIron';
 
-/** The owner's decision, still pending. Change it here, and create a Stripe Price to match. */
 export const PLAN_PRICE_MONTHLY_CAD = 299;
-
-/**
- * Honoured by a Stripe coupon (40% off, duration forever, 25 redemptions) with a promotion code,
- * which checkout already accepts. The owner has to create that coupon. Set enabled to false to
- * take every mention of the offer off the pricing page.
- */
-export const FOUNDING_OFFER: { enabled: boolean; percentOff: number; spots: number } = { enabled: true, percentOff: 40, spots: 25 };
+export const PLAN_PRICE_CONFIRMED = true;
 
 export const PLAN_FEATURES = [
   'Estimates and proposals from one record, printed with your letterhead',
@@ -28,11 +19,11 @@ export const PLAN_FEATURES = [
   'Desktop, Android and iPhone install',
 ] as const;
 
-/** "$299", for the page's own wording around it. */
-export const planPriceLabel = () => `$${PLAN_PRICE_MONTHLY_CAD.toLocaleString('en-CA')}`;
+export const planPriceLabel = () => `$${PLAN_PRICE_MONTHLY_CAD.toLocaleString('en-CA')} CAD / month`;
 
-/** The founding price, to the cent, if the discount leaves any. */
-export function foundingPriceLabel(): string {
-  const price = Math.round(PLAN_PRICE_MONTHLY_CAD * (100 - FOUNDING_OFFER.percentOff)) / 100;
-  return `$${price.toLocaleString('en-CA', { minimumFractionDigits: Number.isInteger(price) ? 0 : 2, maximumFractionDigits: 2 })}`;
+export function stripeCheckoutSettingsPresent(): boolean {
+  return /^price_[A-Za-z0-9]+$/.test(process.env.STRIPE_PRICE_ID ?? '') &&
+    Boolean(process.env.STRIPE_SECRET_KEY) &&
+    process.env.STRIPE_AUTOMATIC_TAX === 'true' &&
+    Boolean(process.env.NEXT_PUBLIC_SITE_URL);
 }

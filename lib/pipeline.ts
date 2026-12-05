@@ -1,6 +1,7 @@
 // The quote pipeline board: estimates and proposals as cards in columns by stage.
 // The rules for what can be dragged where live here so they can be tested.
 import { getModule } from './modules';
+import { estimateStatusLabel } from './estimate-workflow';
 
 export type PipelineKind = 'estimates' | 'proposals';
 
@@ -77,17 +78,29 @@ export function winRate(cards: readonly PipelineCard[]): number | null {
 }
 
 export function toCard(kind: PipelineKind, row: Record<string, unknown>): PipelineCard {
-  const amount = row.total_amount === null || row.total_amount === undefined ? null : Number(row.total_amount);
+  const rawAmount = kind === 'proposals' && row.total_amount === undefined ? row.total : row.total_amount;
+  const amount = rawAmount === null || rawAmount === undefined ? null : Number(rawAmount);
   const date = kind === 'estimates' ? row.bid_due : row.valid_until;
+  const rawStatus = String(row.status ?? '');
+  const status =
+    kind === 'estimates'
+      ? estimateStatusLabel(rawStatus)
+      : rawStatus.toLowerCase() === 'pending'
+        ? 'Sent'
+        : rawStatus.toLowerCase() === 'accepted'
+          ? 'Accepted'
+          : rawStatus.toLowerCase() === 'declined'
+            ? 'Declined'
+            : rawStatus;
   return {
     id: String(row.id),
     kind,
     title: String(row.title ?? ''),
-    client: typeof row.client_name === 'string' && row.client_name ? row.client_name : null,
+    client: typeof row.client_name === 'string' && row.client_name ? row.client_name : typeof row.customer_name === 'string' && row.customer_name ? row.customer_name : null,
     amount: amount !== null && Number.isFinite(amount) ? amount : null,
-    status: String(row.status ?? ''),
+    status,
     date: typeof date === 'string' && date ? date : null,
-    updated_at: String(row.updated_at ?? ''),
+    updated_at: String(row.updated_at ?? row.created_at ?? ''),
     ...('notes' in row ? { notes: typeof row.notes === 'string' ? row.notes : null } : {}),
     ...('client_id' in row ? { client_id: typeof row.client_id === 'string' ? row.client_id : null } : {}),
   };

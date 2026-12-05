@@ -1,6 +1,6 @@
 # Outreach playbook: first 10 paying customers in 30 days
 
-Goal: 10 companies paying after their trial, by Day 30. Price: {$299} CAD a month (**confirm before publishing**); founding 40% off for the first {25} if enabled.
+Goal: 10 companies paying after their trial, by Day 30 (illustrative target, not a forecast). ScopeIron has one plan at $299 CAD per month. Verify the actual Stripe Price and tax configuration before checkout or publishing. Outreach remains disabled and requires explicit approval.
 
 **Honest framing.** Ten paying customers in 30 days is a stretch target, not a forecast. All numbers below marked "assumption" are planning guesses. Replace them with your real rates after week 2.
 
@@ -82,7 +82,7 @@ Time budget: about 2.5 hours a day. Counts are targets, not guarantees.
 
 | Step | Automate? | Concrete tool choice |
 |---|---|---|
-| Lead capture (calculator opt-in, founding list, demo requests) | Yes | The app's existing lead form writes to the `leads` table and emails `OPERATOR_EMAIL` (README). Add a consent checkbox and a source field |
+| Lead capture (calculator opt-in, demo requests) | Yes | The app's existing lead form writes to the `leads` table and emails `OPERATOR_EMAIL` (README). Add a consent checkbox and a source field |
 | Welcome and nurture emails (sequence a) | Yes | Resend (already in the stack) or a mailing tool such as MailerLite or Mailchimp; the tool must hold the unsubscribe list. Verify pricing yourself |
 | Trial emails (sequence b) | Already automated | `/api/cron/trial-emails` (days 0, 2, 5, 10, 13); update copy in `lib/trial-emails.ts` |
 | Follow-up reminders | Yes | A CRM task: HubSpot free CRM or Google Sheets plus Google Calendar reminders. Create a task "follow up" 4 days after each send, 9 days, 16 days |
@@ -130,7 +130,7 @@ Track weekly in a sheet:
 | 1 to 3 | Launch listings, press release, calendar posts, video. Set up the opt-in and CRM |
 | 4 to 10 | First 100 hand-researched contacts, supply house visits, one association conversation |
 | 11 to 20 | Demos; first trials; personal check-ins at day 5 and day 10 of each trial |
-| 21 to 30 | Convert: day-13 email, a personal call, the founding offer. Ask happy trials for a short quote **in writing, with permission to publish**, and for a Capterra or G2 review |
+| 21 to 30 | Follow up only with recorded consent and human approval; no discounts or alternate plans. Ask happy trials for a short quote **in writing, with permission to publish**, and for a Capterra or G2 review |
 
 ## 9. Compliance box
 

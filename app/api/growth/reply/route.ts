@@ -1,20 +1,64 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { requireApi } from '@/lib/api';
-import { buildWorkspaceActivationPlan, dispatchGrowthWebhookSecure, routeLeadReplyAndPipeline, type StripeActivationInput } from '@/lib/growth/engine';
-import { recordIdempotentGrowthEvent } from '@/lib/growth/ledger';
+import { z } from 'zod';
+import { readJson, requireApi } from '@/lib/api';
+import { buildWorkspaceActivationPlan, dispatchGrowthWebhookSecure, routeLeadReplyAndPipeline } from '@/lib/growth/engine';
+import { recordGrowthOutreachReviewEvent } from '@/lib/growth/ledger';
+import { createSupabaseAdminClient } from '@/lib/supabase/server';
+
+const ReplyInput = z.object({
+  idempotencyKey: z.string().trim().min(1).max(300).optional(),
+  leadId: z.string().trim().min(1).max(200),
+  email: z.string().trim().email().max(320),
+  replyText: z.string().trim().min(1).max(5000),
+  activation: z.object({
+    eventType: z.enum(['checkout.session.completed', 'customer.subscription.created', 'customer.subscription.updated', 'invoice.paid']),
+    customerEmail: z.string().trim().email().max(320),
+    companyName: z.string().trim().min(1).max(200),
+    trialDays: z.number().finite().min(0).max(365).optional(),
+    trade: z.enum(['electrical', 'mechanical', 'hvac', 'plumbing', 'civil', 'general']).optional(),
+  }).optional(),
+}).strict();
+
 export async function POST(req: NextRequest) {
   const ctx = await requireApi({ minRank: 3, write: true });
   if (ctx instanceof Response) return ctx;
   try {
-    const body = (await req.json()) as { idempotencyKey?: string; leadId?: string; email?: string; replyText?: string; companyName?: string; activation?: StripeActivationInput; webhookUrl?: string };
-    const email = String(body.email ?? '').trim(); const replyText = String(body.replyText ?? '').trim();
-    if (!email || !replyText) return NextResponse.json({ ok: false, error: 'email and replyText are required' }, { status: 400 });
-    const routing = routeLeadReplyAndPipeline({ leadId: body.leadId, email, replyText });
-    const activationPlan = routing.nextStage === 'trial_started' || body.activation ? buildWorkspaceActivationPlan(body.activation ?? { eventType: 'checkout.session.completed', customerEmail: email, companyName: body.companyName ?? 'Trial Contractor' }) : null;
-    const ledgerState = recordIdempotentGrowthEvent({ key: body.idempotencyKey || `reply:${email.toLowerCase()}:${routing.sentiment}:${replyText.slice(0, 32)}`, eventType: 'growth.reply_routed', email, stage: activationPlan?.nextStage ?? routing.nextStage });
-    const webhook = ledgerState.duplicate ? { dispatched: false, status: null, targetUrlConfigured: Boolean((body.webhookUrl || process.env.N8N_GROWTH_WEBHOOK_URL || '').trim()), event: 'deduplicated_noop' } : await dispatchGrowthWebhookSecure({ event: 'growth.reply_routed', webhookUrl: body.webhookUrl, payload: { routing, activationPlan } });
-    return NextResponse.json({ ok: true, routing, activationPlan, ledger: ledgerState, webhook }, { status: 200 });
+    const parsedBody = ReplyInput.safeParse(await readJson(req));
+    if (!parsedBody.success) return NextResponse.json({ ok: false, error: 'A valid email, replyText and source leadId are required.' }, { status: 400 });
+    const body = parsedBody.data;
+    const { email, replyText, leadId } = body;
+    const routing = routeLeadReplyAndPipeline({ leadId, email, replyText });
+    if (routing.sentiment === 'unsubscribe') {
+      const { error } = await createSupabaseAdminClient()
+        .from('email_unsubscribes')
+        .upsert({ email: routing.email, scope: 'marketing' }, { onConflict: 'email,scope', ignoreDuplicates: true });
+      if (error) {
+        console.error('Could not persist the marketing suppression request', error);
+        return NextResponse.json({ ok: false, error: 'Could not save the suppression request.' }, { status: 503 });
+      }
+    }
+    const activationPlan = body.activation ? buildWorkspaceActivationPlan(body.activation) : null;
+    let tracking: { duplicate: boolean; id: string };
+    try {
+      tracking = await recordGrowthOutreachReviewEvent(ctx.supabase, {
+        idempotencyKey: body.idempotencyKey || `reply:${leadId}:${email.toLowerCase()}:${routing.sentiment}`,
+        eventType: 'growth.reply_routed',
+        email,
+        source: 'reply',
+        sourceReference: leadId,
+        stage: activationPlan?.nextStage ?? routing.nextStage,
+        status: routing.sentiment === 'unsubscribe' ? 'suppressed' : 'pending_review',
+      });
+    } catch (err) {
+      console.error('Could not persist reply tracking', err);
+      return NextResponse.json({ ok: false, error: 'Could not record reply review state.' }, { status: 503 });
+    }
+    const webhook = await dispatchGrowthWebhookSecure({ event: 'growth.reply_routed', payload: { routing, activationPlan } });
+    return NextResponse.json({ ok: true, routing, activationPlan, tracking, webhook }, { status: 200 });
   } catch (err) {
-    return NextResponse.json({ ok: false, error: err instanceof Error ? err.message : 'Invalid payload' }, { status: 400 });
+    if (err instanceof SyntaxError) return NextResponse.json({ ok: false, error: 'The request body is not valid JSON.' }, { status: 400 });
+    if (err instanceof RangeError) return NextResponse.json({ ok: false, error: 'The request body is too large.' }, { status: 413 });
+    console.error('Growth reply request failed', err);
+    return NextResponse.json({ ok: false, error: 'The reply pipeline is temporarily unavailable.' }, { status: 503 });
   }
 }

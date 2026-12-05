@@ -6,6 +6,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSupabase } from './helpers/fake-supabase';
+import { CALCULATORS } from '@/lib/calc/registry';
 
 const mocks = vi.hoisted(() => ({ admin: null as unknown, server: null as unknown, ctx: null as unknown, send: null as unknown }));
 
@@ -17,6 +18,8 @@ import { GET as trialCron } from '@/app/api/cron/trial-emails/route';
 import { POST as leads } from '@/app/api/leads/route';
 import { POST as onboarding } from '@/app/api/onboarding/route';
 import { DELETE as teamDelete, PATCH as teamPatch, POST as teamInvite } from '@/app/api/team/route';
+import { POST as assistant } from '@/app/api/assistant/route';
+import { POST as signout } from '@/app/(auth)/auth/signout/route';
 import ModulePage from '@/components/module-page';
 import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
@@ -100,6 +103,51 @@ describe('auth callback', () => {
     expect(await target(response)).toBe('https://app.test/estimates');
     expect(verifyOtp).toHaveBeenCalledWith({ token_hash: 'abc', type: 'email' });
     expect(exchangeCodeForSession).not.toHaveBeenCalled();
+  });
+
+  describe('same-origin sign out', () => {
+    it('rejects missing and cross-origin Origin headers without signing out', async () => {
+      const signOut = vi.fn(async () => ({ error: null }));
+      mocks.server = { auth: { signOut } };
+      const missing = await signout(new Request('https://app.test/auth/signout', { method: 'POST' }));
+      const crossOrigin = await signout(new Request('https://app.test/auth/signout', { method: 'POST', headers: { origin: 'https://evil.test' } }));
+      expect(missing.status).toBe(403);
+      expect(crossOrigin.status).toBe(403);
+      expect(signOut).not.toHaveBeenCalled();
+    });
+
+    it('signs out only when the Origin exactly matches the request origin', async () => {
+      const signOut = vi.fn(async () => ({ error: null }));
+      mocks.server = { auth: { signOut } };
+      const response = await signout(new Request('https://app.test/auth/signout', { method: 'POST', headers: { origin: 'https://app.test' } }));
+      expect(response.status).toBe(303);
+      expect(response.headers.get('location')).toBe('https://app.test/login');
+      expect(signOut).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('per-user assistant rate limit', () => {
+    const request = () => new Request('https://app.test/api/assistant', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ messages: [{ role: 'user', content: 'How do I start a quote?' }] }),
+    });
+
+    it('stops before using the AI provider when the user limit is exhausted', async () => {
+      signedIn({}, 'owner', COMPANY, { rpc: (name, args) => {
+        expect(name).toBe('consume_user_rate_limit');
+        expect(args.p_bucket).toBe('ai');
+        return { data: false, error: null };
+      } });
+      const response = await assistant(request());
+      expect(response.status).toBe(429);
+    });
+
+    it('fails closed if the user-limit RPC cannot be checked', async () => {
+      signedIn({}, 'owner', COMPANY, { rpc: () => ({ data: null, error: { message: 'database unavailable' } }) });
+      const response = await assistant(request());
+      expect(response.status).toBe(503);
+    });
   });
 
   it('still supports the PKCE code', async () => {
@@ -287,10 +335,12 @@ describe('robots and sitemap', () => {
     const r = robots();
     expect(r.sitemap).toBe('https://app.example.ca/sitemap.xml');
     expect(r.rules).toMatchObject({ disallow: '/' });
-    // The public marketing site is listed too: the landing page, the demo and every free calculator
+    // Include all configured public marketing, calculator and comparison pages.
     const urls = sitemap().map((s) => s.url);
-    for (const path of ['', '/demo', '/tools', '/pricing', '/about', '/legal/terms', '/legal/privacy']) expect(urls).toContain(`https://app.example.ca${path}`);
-    for (const u of urls) expect(u).toMatch(/^https:\/\/app\.example\.ca(\/(demo|tools|pricing|about|legal\/(terms|privacy))(\/[a-z0-9-]+)?)?$/);
+    const compareSlugs = (JSON.parse(readFileSync('data/seo-pages.json', 'utf8')) as { slug: string }[]).map((page) => page.slug);
+    const paths = ['', '/demo', '/tools', '/pricing', '/about', '/legal/terms', '/legal/privacy', ...CALCULATORS.map((c) => `/tools/${c.id}`), ...compareSlugs.map((slug) => `/compare/${slug}`)];
+    expect(new Set(urls)).toEqual(new Set(paths.map((path) => `https://app.example.ca${path}`)));
+    for (const u of urls) expect(u).toMatch(/^https:\/\/app\.example\.ca(\/(demo|tools|pricing|about|legal\/(terms|privacy)|compare)(\/[a-z0-9-]+)?)?$/);
   });
 });
 
@@ -510,37 +560,14 @@ describe('rate limited public endpoints', () => {
   const lead = { name: 'Ann', company: 'Co', email: 'ann@co.ca' };
   const postLead = (body: unknown = lead, headers: Record<string, string> = { 'x-forwarded-for': '203.0.113.9, 10.0.0.1' }) => leads(new Request('https://app.test/api/leads', { method: 'POST', headers, body: JSON.stringify(body) }));
 
-  it('saves a lead while under the limit', async () => {
-    const calls: string[] = [];
-    const admin = fakeSupabase({ leads: [] }, { rpc: (_n, a) => (calls.push(a.p_key as string), { data: true, error: null }) });
-    mocks.admin = admin;
-    expect((await postLead()).status).toBe(200);
-    expect(admin.tables.leads.length).toBe(1);
-    expect(calls[0]).toMatch(/^leads:ip:[0-9a-f]{32}$/);
-    expect(calls[1]).toMatch(/^leads:email:[0-9a-f]{32}$/);
-    expect(calls.join()).not.toContain('203.0.113.9');
-    expect(calls.join()).not.toContain('ann@co.ca');
-  });
-
-  it('refuses a lead over the limit without saving it', async () => {
-    const admin = fakeSupabase({ leads: [] }, { rpc: () => ({ data: false, error: null }) });
-    mocks.admin = admin;
-    expect((await postLead()).status).toBe(429);
-    expect(admin.tables.leads).toEqual([]);
-  });
-
-  it('still saves a lead if the limiter itself fails', async () => {
-    const admin = fakeSupabase({ leads: [] }, { rpc: () => ({ data: null, error: { message: 'function missing' } }) });
-    mocks.admin = admin;
-    expect((await postLead()).status).toBe(200);
-    expect(admin.tables.leads.length).toBe(1);
-  });
-
-  it('honeypot submissions cost no database work', async () => {
-    const admin = fakeSupabase({ leads: [] }, { rpc: () => { throw new Error('should not be called'); } });
-    mocks.admin = admin;
-    expect((await postLead({ ...lead, website: 'http://spam' })).status).toBe(200);
-    expect(admin.tables.leads).toEqual([]);
+  it('keeps public lead capture and its notification email disabled until consent/privacy are verified', async () => {
+    const send = vi.fn(async () => ({ ok: true }));
+    mocks.send = send;
+    mocks.admin = null;
+    expect((await postLead()).status).toBe(503);
+    expect((await postLead({ ...lead, marketingConsent: true })).status).toBe(503);
+    expect(mocks.admin).toBeNull();
+    expect(send).not.toHaveBeenCalled();
   });
 
   it('limits onboarding', async () => {

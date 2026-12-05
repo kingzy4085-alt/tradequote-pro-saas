@@ -108,6 +108,9 @@ export function fakeSupabase(tables: Record<string, Row[]>, options: FakeOptions
         values = v;
         return builder;
       },
+      onConflict(_columns: string, _options?: { ignoreDuplicates?: boolean }) {
+        return builder;
+      },
       eq(c: string, v: unknown) {
         filters.push(['eq', c, v]);
         return builder;

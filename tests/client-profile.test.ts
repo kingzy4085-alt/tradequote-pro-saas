@@ -128,4 +128,14 @@ describe('the page', () => {
   it('notes save through the existing crm route', () => {
     expect(readFileSync('app/(app)/crm/[id]/client-notes.tsx', 'utf8')).toContain('`/api/modules/crm/${clientId}`, \'PUT\', { notes }');
   });
+
+  it('/crm lists clients while /pipeline remains the quote pipeline', () => {
+    const clients = readFileSync('app/(app)/crm/page.tsx', 'utf8');
+    const pipeline = readFileSync('app/(app)/pipeline/page.tsx', 'utf8');
+    expect(clients).toContain("getModule('crm')");
+    expect(clients).toContain('<ModulePage');
+    expect(clients).not.toContain('../pipeline/page');
+    expect(pipeline).toContain('PipelineBoard');
+    expect(pipeline).toContain('Quote Pipeline');
+  });
 });

@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getPageContext } from '@/lib/context';
-import { estimateTotals, lineSellPrice } from '@/lib/estimate-math';
 import { formatMoney, formatValue } from '@/lib/format';
 import { getModule } from '@/lib/modules';
 import { Letterhead, loadLetterhead } from '@/lib/print';
@@ -23,22 +22,39 @@ export default async function PrintProposal(props: { params: Promise<{ id: strin
   const { ctx } = result;
   if (!hasRank(ctx.role, getModule('proposals')!.read)) notFound();
 
-  const [{ data: p, error: readError }, company] = await Promise.all([ctx.supabase.from('proposals').select('*').eq('id', params.id).maybeSingle(), loadLetterhead(ctx)]);
-  if (readError) throw new Error('Could not load this proposal.');
-  if (!p) notFound();
+  const [{ data: canonical, error: canonicalError }, { data: legacy, error: legacyError }, company] = await Promise.all([
+    ctx.supabase.from('proposal_headers').select('*').eq('id', params.id).maybeSingle(),
+    ctx.supabase.from('proposals').select('*').eq('id', params.id).maybeSingle(),
+    loadLetterhead(ctx),
+  ]);
+  if (canonicalError || legacyError) throw new Error('Could not load this proposal.');
+  if (!canonical && !legacy) notFound();
 
-  const [estimate, estimateLines] = p.estimate_id
-    ? await Promise.all([
-        ctx.supabase.from('estimates').select('client_address, labour_rate, markup_percentage, tax_percentage').eq('id', p.estimate_id).maybeSingle(),
-        ctx.supabase.from('estimate_items').select('id, description, quantity, unit, material_unit_cost, labour_hours_per_unit').eq('estimate_id', p.estimate_id).order('sort'),
-      ])
-    : [null, null];
-  // A failed read must not print a client document with its lines missing and the wrong tax wording
-  if (estimate?.error || estimateLines?.error || (p.estimate_id && !estimate?.data)) throw new Error('Could not load this proposal.');
+  const isCanonical = !!canonical;
+  const p = canonical
+    ? {
+        ...canonical,
+        status: String(canonical.status).toLowerCase() === 'accepted' ? 'Accepted' : String(canonical.status),
+        client_name: canonical.client_name ?? '',
+        scope_of_work: canonical.scope,
+        total_amount: canonical.total,
+      }
+    : legacy!;
+  const canonicalLines = canonical
+    ? await ctx.supabase
+        .from('proposal_lines')
+        .select('id, description, quantity, unit, total, is_optional, selected, position')
+        .eq('proposal_id', params.id)
+        .order('position')
+    : null;
+  if (canonicalLines?.error) throw new Error('Could not load this proposal.');
 
-  const est = estimate?.data ?? null;
-  const lines = estimateLines?.data ?? [];
-  const t = est ? estimateTotals(lines, est.labour_rate, est.markup_percentage, est.tax_percentage) : null;
+  if (!isCanonical && p.estimate_id) throw new Error('Could not load this proposal.');
+
+  const lines = isCanonical ? (canonicalLines?.data ?? []).filter((line) => !line.is_optional || line.selected) : [];
+  const t = isCanonical
+    ? { beforeTax: Number(canonical?.subtotal ?? 0), tax: Number(canonical?.tax ?? 0), total: Number(canonical?.total ?? 0) }
+    : null;
   const terms = p.terms || company.default_terms;
 
   // The client's acceptance, if they signed from the shared link. A failed read leaves the blank
@@ -68,7 +84,7 @@ export default async function PrintProposal(props: { params: Promise<{ id: strin
           <div>
             <p className={heading}>Prepared for</p>
             <p className="text-black font-semibold">{p.client_name || '—'}</p>
-            {est?.client_address && <p>{est.client_address}</p>}
+            {canonical?.client_address && <p>{canonical.client_address}</p>}
           </div>
           <div>
             <p className={heading}>Project</p>
@@ -94,12 +110,12 @@ export default async function PrintProposal(props: { params: Promise<{ id: strin
               </tr>
             </thead>
             <tbody>
-              {lines.map((it, i) => (
+              {lines.map((it) => (
                 <tr key={it.id} className="border-b border-gray-300 break-inside-avoid">
                   <td className="py-2">{it.description}</td>
                   <td className="py-2 text-right">{Number(it.quantity)}</td>
                   <td className="py-2 pl-3">{it.unit}</td>
-                  <td className="py-2 text-right">{formatMoney(lineSellPrice(t, i, est?.labour_rate))}</td>
+                  <td className="py-2 text-right">{formatMoney(it.total)}</td>
                 </tr>
               ))}
             </tbody>
@@ -113,7 +129,7 @@ export default async function PrintProposal(props: { params: Promise<{ id: strin
               <dd>{formatMoney(t.beforeTax)}</dd>
             </div>
             <div className="flex justify-between">
-              <dt>Tax ({Number(est?.tax_percentage) || 0}%)</dt>
+              <dt>Tax ({isCanonical ? (Number(canonical?.tax_pct) || 0) + (Number(canonical?.tax2_pct) || 0) : 0}%)</dt>
               <dd>{formatMoney(t.tax)}</dd>
             </div>
             <div className="flex justify-between text-black font-bold text-base border-t border-black pt-1">

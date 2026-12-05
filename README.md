@@ -1,4 +1,4 @@
-# TradeQuote PRO
+# ScopeIron Pro
 
 Operations software for Canadian industrial and electrical contractors: estimating, proposals, project controls, field logs, safety, finance and resources in one app, plus an AI assistant for Canadian code and construction questions. Runs in the browser and installs on Windows, Android and iPhone.
 
@@ -28,20 +28,22 @@ Where things stand, how each part was checked and what is parked: [ROADMAP.md](R
 - RFIs, submittals, drawings, documents, site vault, commissioning, cable testing, quality control, non-conformance, deficiencies, warranty and tasks.
 - Payables, purchase orders, vendors, sub compliance, employees, hiring, equipment, rentals, fleet, maintenance and warehouse. These are record lists with search, status filters and links to a project.
 - Print pages with your letterhead for estimates, proposals, change orders, invoices and safety records.
-- AI Assistant with cited sources.
+- Client proposal portal with shared links, printed proposal view, notice delivery, revoke and accept/decline.
+- AI Assistant with cited sources, draft estimate generation, voice capture and scope extraction.
+- Material price book, assemblies, CSV import/export and tenant-scoped file attachments.
 - 14-day trial, then one Stripe subscription. A lapsed company can sign in and read everything but can't change anything except the signed-in person's own profile.
-- Public pricing and about pages, a lead form, trial onboarding emails with unsubscribe links.
+- Public pricing and about pages, disabled lead capture pending consent/privacy configuration, trial onboarding emails with signed unsubscribe links.
 
-**Not built, so don't sell these:** client portal, AI estimating and proposal writing, plan tiers and seat limits, material catalog and assemblies, general file attachments, CSV import, audit log. See [ROADMAP.md](ROADMAP.md).
+**Not built, so don't sell these:** AI proposal writing, subscription tiers or seat limits, and a general audit log. See [ROADMAP.md](ROADMAP.md).
 
 ## How it's built
 
-- **Next.js 14** (App Router) with **Supabase** (Postgres, Auth, Storage) and **Stripe** subscriptions.
+- **Next.js 15** (App Router) with **Supabase** (Postgres, Auth, Storage) and **Stripe** subscriptions.
 - **One module registry:** [`lib/modules.ts`](lib/modules.ts) defines every module: fields, statuses and which roles can read, write and delete. The API, the shared module page and the generated migrations all follow it.
-- **Security in the database.** Every table has row level security: a user only ever reaches rows of their own company, within their role's rights, and only while the trial or subscription is active. Money rules and locks live in triggers and database functions, not only in the screens. The API runs every query *as the signed-in user*. The service-role key is used only for Stripe webhooks, billing customers, invite emails, the public lead form, email unsubscribe links and the scheduled jobs.
+- **Security in the database.** Every tenant table has row level security: a user only ever reaches rows of their own company, within their role's rights, and only while the trial or subscription is active. Money rules and locks live in triggers and database functions, not only in the screens. The API runs tenant queries *as the signed-in user*. The service-role key is restricted to server-side billing, invites, unsubscribe handling and scheduled jobs.
 - **Roles:** Owner, Admin, Project Manager, Foreman, Electrician. Electricians only see their own timecards. Foremen and up see crew time and approve it. Project managers and up see job costs as totals. Receivables and holdback are for admins and owners.
-- **One plan.** Checkout sells a single `STRIPE_PRICE_ID`. The price on the pricing and billing pages is one constant, `PLAN_PRICE_MONTHLY_CAD` in [`lib/plan.ts`](lib/plan.ts), and it has to match that Stripe Price.
-- **AI Assistant** ([`app/api/assistant`](app/api/assistant/route.ts)) uses Claude with web search for current code editions and a tool that searches the company's own records under the same security rules. Fair-use cap per company per day (40 on trial, 400 on a subscription).
+- **One plan.** ScopeIron has one launch subscription at exactly **$299 CAD per month**. Checkout accepts only the configured `STRIPE_PRICE_ID` when its active Stripe Price exactly matches `PLAN_PRICE_MONTHLY_CAD` in [`lib/plan.ts`](lib/plan.ts). Checkout remains closed while the ID, server key, tax setting, site URL, or matching Stripe Price is missing or mismatched.
+- **AI Assistant** ([`app/api/assistant`](app/api/assistant/route.ts)) uses Groq and tools that search the company's own records under the same security rules. Fair-use cap per company per day (40 on trial, 400 on a subscription).
 
 ## Set up
 
@@ -97,11 +99,11 @@ This is a manual setting in the Supabase Dashboard (Auth → Email Templates →
 
 ### 2. Stripe
 
-Create a Product with a recurring monthly **CAD** Price at the figure in `lib/plan.ts` and copy its `price_...` id. Add a webhook endpoint at `https://YOUR-DOMAIN/api/stripe/webhook` for `checkout.session.completed` and `customer.subscription.created/updated/deleted`. Turn on the customer portal. Turn on Stripe Tax if you want GST/HST/PST calculated, then set `STRIPE_AUTOMATIC_TAX=true`.
+Create one Product with a recurring monthly **CAD $299** Price and set its actual Stripe Price ID as `STRIPE_PRICE_ID`. Do not create launch tiers, discounts, or additional subscription Prices. Checkout verifies currency, exact amount ($299 CAD), active status, and monthly interval before creating a customer or session. Configure Stripe Tax and verify applicable-tax handling before setting `STRIPE_AUTOMATIC_TAX=true`; checkout stays closed without that setting. Add a webhook endpoint at `https://YOUR-DOMAIN/api/stripe/webhook` for `checkout.session.completed` and `customer.subscription.created/updated/deleted`. Turn on the customer portal.
 
-### 3. Claude API
+### 3. AI providers
 
-Create a key at console.anthropic.com and set `ANTHROPIC_API_KEY`. Without it the assistant says it isn't configured and everything else works.
+The AI Assistant chat uses Groq: set `GROQ_API_KEY` (and optionally `GROQ_MODEL`). AI estimate generation uses Anthropic: set `ANTHROPIC_API_KEY` (and optionally `ANTHROPIC_MODEL`). These are separate features and both keys are required for the full AI surface.
 
 ### 3a. Gemini
 
@@ -211,7 +213,7 @@ It reads settings from the environment, then `.env.local`. `E2E_APP_URL` and `E2
 
 ## Known security advisories
 
-`npm audit` still reports advisories, on Next 14.2.35 (the latest 14.x) and on the test tools. On 2026-11-06 it counted 7 packages: 3 critical, 1 high and 3 moderate.
+The last recorded audit snapshot (2026-11-06) listed advisories for Next 14.2.35 and test tools: 7 packages (3 critical, 1 high and 3 moderate). The installed Next version has since changed; run `npm audit` for current advisory status before release.
 
 - **`next` (critical, production):** npm offers a fix only as a major upgrade to 16. The list includes remote code execution on Windows-hosted servers and through the image optimizer, cache poisoning, middleware bypasses and denial of service. Run `npm audit` for the current list. What limits the exposure today: `next.config.js` turns the image optimizer off and middleware closes its endpoint, the desktop launcher listens only on `127.0.0.1`, pages and API routes re-check the session, and row level security applies to every query. That limits the risk but doesn't remove it. Deciding on the upgrade is on the owner list below.
 - **`vitest` 2 and its `vite`, `esbuild`, `tinypool` chain (critical, development only):** these aren't in the deployed app, but they run on developer machines and in CI.
@@ -222,7 +224,7 @@ Edit `lib/modules.ts`, run `npm run db:generate`, then `npm test`. The generator
 
 ## Install as an app
 
-- **Windows:** create `.env.local`, then run `install-desktop-shortcut.ps1` once. The "TradeQuote PRO" shortcut starts the server on this computer only (`127.0.0.1:3001`) and opens the app window. Add `http://localhost:3001/auth/callback` to Supabase's redirect URLs. Scheduled jobs don't run from the desktop app. They run on the deployed host, and the desktop app has to share that host's Supabase project to get its alerts.
+- **Windows:** create `.env.local`, then run `install-desktop-shortcut.ps1` once. The "ScopeIron Pro" shortcut starts the server on this computer only (`127.0.0.1:3001`) and opens the app window. Add `http://localhost:3001/auth/callback` to Supabase's redirect URLs. Scheduled jobs don't run from the desktop app. They run on the deployed host, and the desktop app has to share that host's Supabase project to get its alerts.
 - **Android / iPhone:** once deployed on HTTPS, open the site and choose *Install app* (Chrome) or *Share → Add to Home Screen* (Safari).
 
 ## Before you sell it
@@ -254,8 +256,7 @@ These need you, not code. Decisions still open are also in [ROADMAP.md](ROADMAP.
 
 **Pricing and first checks**
 
-- Decide the price: set `PLAN_PRICE_MONTHLY_CAD` in `lib/plan.ts` (today's figure isn't final) and create the matching Stripe Price.
-- The founding offer on the pricing page needs a Stripe coupon (40% off, duration forever, 25 redemptions) with a promotion code, which you email to people on the list in the `leads` table. Nothing emails them or you automatically except the new-lead notice to `OPERATOR_EMAIL`. If you won't run the offer, set `FOUNDING_OFFER.enabled` to `false` in `lib/plan.ts`.
+- Configure exactly one recurring monthly CAD $299 Stripe Price and put its actual ID in `STRIPE_PRICE_ID`. Verify the live price and tax configuration before enabling checkout.
 - Run one real test on the deployed site: sign up, pay with Stripe, get an invite and a digest email, see the daily cron fire, open it on a phone. None of this has been tried against the real services yet.
 
 ## Cleanup for the owner

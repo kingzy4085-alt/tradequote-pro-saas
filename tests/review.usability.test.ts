@@ -420,9 +420,9 @@ describe('what the copy promises', () => {
       createElement(EstimateEditor, {
         estimate: { id: 'e1', title: 'First bid', status: 'Draft', labour_rate: 0, markup_percentage: 15, tax_percentage: 5 },
         initialItems: [{ description: 'Pull cable', quantity: 10, unit: 'ea', material_unit_cost: 0, labour_hours_per_unit: 8 }],
-        statuses: ['Draft'],
         proposal: null,
         canWrite: true,
+        supportedFields: [],
       })
     );
     expect(html).toContain('80.00');

@@ -15,6 +15,7 @@ import { IMMEDIATE_MODULES, notifyImmediateAlerts } from '@/lib/automation';
 type Params = { params: Promise<{ module: string; id?: string }> };
 
 function resolve(slug: string): ModuleDef | Response {
+  if (slug === 'estimates') return jsonError(410, 'Estimates use the canonical estimate workflow');
   return getModule(slug) ?? jsonError(404, 'Unknown module');
 }
 

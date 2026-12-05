@@ -1,6 +1,6 @@
 # FAQ
 
-Paste into the website, listings and replies. Prices are **confirm before publishing**. Items marked `{OWNER}` need a decision or a check before use.
+Paste into the website, listings and replies only after verifying the Stripe Price and required tax settings. Items marked `{OWNER}` need a decision or a check before use.
 
 ## The product
 
@@ -11,7 +11,7 @@ Canadian electrical and industrial contractors first, plus general trades. It su
 Residential service shops that need dispatch boards, call booking and route planning; general contractors who need owner and architect collaboration on drawings; anyone who needs live accounting sync today or a full construction ERP; estimators who need on-screen takeoff from PDFs. We'd rather say so than waste your time.
 
 **What does it cost?**
-One plan: {$299} CAD per month for the whole company, after a 14-day free trial {**confirm before publishing**}. {If the founding offer is enabled: the first 25 companies get 40% off for as long as they stay subscribed, about {$179.40} a month.}
+One plan: $299 CAD per month. Checkout remains unavailable until the configured Stripe Price is verified to charge that amount monthly and required tax settings are confirmed.
 
 **Is there a free trial? Do I need a card?**
 14 days, full access. {Confirm: no card on file at signup, per the pricing page.}

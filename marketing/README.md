@@ -4,8 +4,8 @@ Written 2026-11-18 for the week the regional cost engine, trade calculators, fre
 
 ## Before you publish anything
 
-1. **Price.** `lib/plan.ts` says $299 CAD per month, a placeholder. Every price in this kit is marked "confirm before publishing". The founding offer (40% off for as long as they stay, first 25 companies, about $179.40 a month) is on only if `FOUNDING_OFFER.enabled` is true and the Stripe coupon exists. If you turn it off, delete the offer lines (search this folder for "founding").
-2. **Claims.** Only claim what the product does today. The old sales files in `sales/` and parts of `README.md` list features as "not built" or show three plan tiers ($99/$299/$699). Those are out of date for this launch and for `lib/plan.ts` (one plan). This kit follows the launch brief and `lib/plan.ts`.
+1. **Price.** The single launch plan is $299 CAD per month. Do not advertise a founding offer, discount, annual option, extra-seat price, or alternate subscription tier. Publish only after the configured Stripe Price is verified to charge $299 CAD monthly and required tax settings are confirmed.
+2. **Claims.** Only claim what the product does today. `lib/plan.ts` is the source for the one-plan launch price; sales collateral must match it. Do not describe unverified seat limits, add-ons or alternate plans.
 3. **Proof.** There are no testimonials, customer counts, ratings, awards or savings numbers in this kit. Where proof would go it says `[PROOF NEEDED: ...]`. Leave it blank until a real customer gives written permission.
 4. **Legal.** Privacy Policy and Terms are drafts (README). The data-location answer is a placeholder. Get a Canadian lawyer to look at the email sequences and claims. This kit is not legal advice.
 5. **Placeholders** used throughout: `{site_url}`, `{owner_name}`, `{owner_title}`, `{business_name}`, `{mailing_address}`, `{support_email}`, `{unsubscribe_link}`, `{first_name}`, `{company}`, `{trial_link}`, `{city}`.

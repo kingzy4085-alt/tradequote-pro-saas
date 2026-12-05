@@ -104,5 +104,7 @@ describe('quote pipeline', () => {
       id: 'a', kind: 'estimates', title: 'Shutdown', client: null, amount: null, status: 'Draft', date: '2026-12-01', updated_at: 'x',
     });
     expect(toCard('proposals', { id: 'b', title: 'P', status: 'Sent', client_name: 'Cargill', total_amount: '1250.50', valid_until: null, updated_at: 'y' })).toMatchObject({ amount: 1250.5, client: 'Cargill', date: null });
+    expect(toCard('estimates', { id: 'c', title: 'Draft bid', status: 'draft', created_at: '2026-12-01', total_amount: '500' })).toMatchObject({ status: 'Draft', amount: 500 });
+    expect(toCard('proposals', { id: 'd', title: 'Converted bid', status: 'pending', created_at: '2026-12-01', total: '600' })).toMatchObject({ status: 'Sent', amount: 600 });
   });
 });

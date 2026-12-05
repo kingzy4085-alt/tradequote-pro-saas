@@ -35,9 +35,9 @@ Two things sit next to the loop: **safety records** (LOTO, tailgates) and **aler
 | Job cost | Budget and actual typed in by hand | Budget vs actual labour and material calculated for you, committed POs, margin; At Risk at 85% of budget, Over Budget at 100% |
 | Safety | Daily logs with photos, client signature on screen, locked once signed, print to PDF; LOTO, tailgate, safety log and inspection records | LOTO signed in order (locked out, then verified zero energy, then released), checklists, photos, locks on final sign-off, print; same for tailgates and safety inspections |
 | Alerts | Command Center lists sub liability insurance, vendor insurance, employee tickets and warranties expiring in 30 days | Daily alerts and a morning email digest, filtered by role: overdue invoices, WCB clearances and insurance expiring, LOTO permits open more than 7 days, timecards waiting more than 3 days, and more; immediate alerts for serious safety incidents |
-| Other | AI assistant (Canadian code and construction questions, cites edition and section; 40 questions a day on trial, 400 on a subscription); installs on Windows, Android, iPhone; 14-day trial with no card; read-only after a lapse, nothing deleted; 5 trial emails | Plan tiers and seat caps at checkout, CSV import (clients, vendors, employees, catalog) and export, setup checklist, "Load sample data", referral links, real founding-spots counter, free calculators |
+| Other | AI assistant (Canadian code and construction questions, cites edition and section); installs on Windows, Android, iPhone; 14-day trial with no card; read-only after a lapse, nothing deleted; 5 trial emails | CSV import (clients, vendors, employees, catalog) and export, setup checklist, "Load sample data", referral links, free calculators |
 
-Plans gate features (from the pricing page): **Field** has estimates, proposals, daily logs, timecards, safety and tailgate logs, punch list. **Crew** adds job costing, change orders, RFIs, submittals, LOTO, progress billing, crew schedule and tool crib. **Contractor** adds sub compliance (WCB and insurance), warranty, commissioning, cable testing, plus priority support and guided onboarding. The trial unlocks everything.
+ScopeIron has one launch subscription plan at $299 CAD per month. Do not describe feature tiers, seat caps, annual discounts, founding offers or add-on prices.
 
 ---
 
@@ -49,7 +49,7 @@ Plans gate features (from the pricing page): **Field** has estimates, proposals,
 |---|---|---|
 | Trade | Electrical contractors doing industrial, shutdown/turnaround, plant maintenance, commercial or instrumentation work | The product is built around their records: LOTO, tailgates, cable testing, commissioning, WCB clearances |
 | Where | SK, AB, MB, BC | Outbound focus. CAD pricing, Canadian tax and WCB built in |
-| Size | 5 to 60 people who'd log in (office plus field) | Matches the 5 / 20 / 60 user caps. Below 5 is fine on Field, but most of the value comes with a crew |
+| Size | Small-to-mid-size shops doing project work | Target-market fit only; do not imply an unverified subscription seat limit |
 | Office | Owner plus 0–3 office people (estimator, office manager, bookkeeper) | They feel the re-typing and chasing paperwork most, and the owner both buys and uses it |
 | Work type | Bid and contract work with progress billing, change orders and holdback | That's the money loop. Service-call-only shops get less from it |
 | Today's tools | Spreadsheets, Word, paper timecards and logs, QuickBooks or Sage for the books | The biggest jump in value; nothing heavy to migrate |
@@ -59,7 +59,7 @@ Plans gate features (from the pricing page): **Field** has estimates, proposals,
 
 - Statistics Canada counts electrical contractors as part of **"building equipment contractors"** (NAICS 2382), which also includes plumbing, HVAC and other building trades. The electrical-only split (23821) isn't published at the provincial level. So the numbers below are an **upper bound**, not electrical contractors alone.
 - 2025 employer establishments in NAICS 2382: AB 4,530; BC 5,916; MB 1,040; SK 1,062, which is **12,548 across the four provinces**. Of those, the ones with **5–99 employees**: AB 1,786; BC 2,256; MB 532; SK 486, which is **5,060**. (Source: ISED Canadian Industry Statistics, 2382.)
-- For a sense of their money: small electrical contractors in Canada (NAICS 23821, $30k–$5M revenue, 2024) average **$613,500 in revenue and $72,900 in net profit**, about 11.9%. (Source: ISED Canadian Industry Statistics, 23821 financial performance.) A $299/month Crew plan is $3,588 a year.
+- For a sense of their money: small electrical contractors in Canada (NAICS 23821, $30k–$5M revenue, 2024) average **$613,500 in revenue and $72,900 in net profit**, about 11.9%. (Source: ISED Canadian Industry Statistics, 23821 financial performance.) The $299 monthly plan is $3,588 a year before any applicable tax.
 
 ### Signals worth looking for (from public info only)
 
@@ -76,7 +76,7 @@ Plans gate features (from the pricing page): **Field** has estimates, proposals,
 | Crews work mostly out of cell coverage | The app needs a data connection. With no signal it shows an offline notice | "It needs a connection today, so it won't fit crews that are mostly off-grid." |
 | Needs payroll, a general ledger or automatic QuickBooks/Sage sync from day one | None of those exist today | Don't promise an integration. Timecard export is [LAUNCHING]. |
 | A GC or owner mandates their own platform for everything the crew does | They won't run two systems | Leave it, unless they still bid, bill and cost jobs themselves. |
-| More than 60 users needing custom integrations | Enterprise only, priced from $1,500/month | Only take it on if you choose to |
+| Needs an unsupported integration or an unverified number of seats | No alternate enterprise plan or custom price is published | Confirm product fit; do not promise a limit or custom terms |
 | Outside Canada | CAD, Canadian tax and WCB focus | Not now |
 | Unsubscribed, on the do-not-contact list, or their site says "no solicitation" | CASL and our own rules | Never contact |
 
@@ -185,26 +185,26 @@ How each answer is built: acknowledge first, answer with their own goal plus one
 |---|---|---|---|
 | "We use Procore / another big platform" | **Competitive.** Switching is a hassle. Often a GC's platform they have to use on certain jobs | "Fair enough. Procore is strong, especially for general contractors. What do you wish it did better for your electrical work? Some trade shops keep the GC's system for that job and run their own bids, timecards, change orders and holdback billing in TradeQuote PRO at a flat CAD price. Procore quotes a yearly fee based on construction volume; ours is on the pricing page. Is your own estimating and billing in Procore today, or in spreadsheets?" Proof: Procore pricing page (checked 7 Nov 2026) | Knock Procore, or claim it lacks something you haven't checked |
 | "Too busy right now" | **Timing.** Setting up looks like another job on the list | "That's exactly why we offer to set it up for you. Send your client list and one recent bid. We'll set up your company, import the list and rebuild that bid so you can check our total against yours. It takes you about 10 minutes. Want us to start?" (See section 5) | Ask for a "quick call" |
-| "How much?" | **Price.** Usually a real buying question | "Flat monthly prices in CAD by crew size: Field $99 (up to 5 users), Crew $299 (up to 20), Contractor $699 (up to 60). Annual billing gets you 2 months free. The first 25 companies to subscribe get 40% off for as long as they stay. Full details: {pricing_link}. How many people would use it, office and field?" | Discount before they've tried it |
+| "How much?" | **Price.** Usually a real buying question | "ScopeIron has one plan at $299 CAD per month. Full details: {pricing_link}. Would you like to see whether it fits your workflow?" | Invent a discount, seat cap or alternate plan |
 | "Can I see it?" | **Interest.** Wants proof before spending time | "Here's a 3-minute video of one job going from bid to invoice to job cost: {video_link}. If you'd rather see your own work in it, send one recent bid and we'll rebuild it and record a short walkthrough. Free trial, no card: {trial_link}" | Send a 20-minute deck |
 | "Remove me" | **Stop** | Unsubscribe right away, add them to do-not-contact permanently, and send no reply | Reply, argue, or "just confirm" |
-| "We use Jobber / Tradify / another field-service app" | **Competitive.** Often a residential-service shop that bought it for scheduling and quoting | "Good tool for what it's built for. How do you handle three things in it today: holdback on a progress draw, priced change orders the client signs, and LOTO permits? If those are covered, you may not need us. If they live in spreadsheets, that's where we fit." Fact: their pricing pages list prices in USD, by user or by tier. Jobber's Core plan starts at US$49/month for 1 user on no commitment; Tradify runs US$47–61 per user per month (checked 7 Nov 2026). Ours is a flat CAD price by crew size | Say what their product can't do. Ask instead |
+| "We use Jobber / Tradify / another field-service app" | **Competitive.** Often a residential-service shop that bought it for scheduling and quoting | "Good tool for what it's built for. How do you handle three things in it today: holdback on a progress draw, priced change orders the client signs, and LOTO permits? If those are covered, you may not need us. If they live in spreadsheets, that's where we fit." Fact: their pricing pages list prices in USD, by user or by tier. Jobber's Core plan starts at US$49/month for 1 user on no commitment; Tradify runs US$47–61 per user per month (checked 7 Nov 2026). ScopeIron has one published price: $299 CAD monthly | Say what their product can't do. Ask instead |
 | "We already have QuickBooks / Sage" | **Overlap worry.** "Is this another accounting system?" | "Keep it. TradeQuote PRO isn't accounting. It covers the job side: estimate, proposal, timecards, change orders, invoice, job cost. Your bookkeeper keeps the books where they are. There's no automatic sync today. What's the most painful hand-off between the job and the books right now?" | Promise an integration. CSV export is [LAUNCHING], so mention it only once it's live |
-| "Too expensive" / "$299 is a lot" | **Value not proven yet**, or a **negotiating move** (they're comparing to QuickBooks Online Plus at $110 CAD/month regular price, checked 7 Nov 2026) | "Fair question. The quick test: Crew costs $299 a month, so at about $40 an hour of office time it pays for itself if it saves 7.5 hours a month. With the founding discount it's 4.5 hours. Here's a one-page worksheet to plug in your own numbers: {one_pager_link}. If you're 5 people or fewer, Field is $99. Which eats the most office hours now: bids, timecards or billing?" ($40/hour is an assumption, rounded from Job Bank's construction estimator median wages: AB $40.87, SK $38.54. Wages only, before burden) | Drop the price, or claim savings you can't back up |
+| "Too expensive" / "$299 is a lot" | **Value not proven yet**, or a **negotiating move** (they're comparing to QuickBooks Online Plus at $110 CAD/month regular price, checked 7 Nov 2026) | "Fair question. At about $40 an hour of office time, the plan costs about 7.5 hours a month. Here's a one-page worksheet to plug in your own numbers: {one_pager_link}. Which eats the most office hours now: bids, timecards or billing?" ($40/hour is an assumption, rounded from Job Bank's construction estimator median wages: AB $40.87, SK $38.54. Wages only, before burden) | Drop the price, or claim savings you can't back up |
 | "Spreadsheets work fine" | **Status quo.** It works because one person carries it in their head | "Spreadsheets are free, no argument there. Two questions: what happens to the bid sheet and the timecards when your estimator or office manager is on holidays? And your last change order, did it get billed? If both answers are fine, keep the spreadsheet. If not, try one job in the trial and compare." | Tell them their way is wrong |
 | "My guys won't use it" | **Adoption risk** | "That's the right worry. The field screens have big buttons that work with gloves and in sunlight. Electricians only see their own timecards and can't get into estimates or finance. For the trial, pick one foreman on one job and see if the daily log beats paper. Who's your most phone-friendly foreman?" | Promise everyone will use it |
 | "Send me some info" | **Brush-off**, or they need something to forward | "Here's a one-page sheet and the 3-minute video: {one_pager_link} · {video_link}. One question so I don't waste your time: is your work mostly industrial/commercial, or residential service?" | Send everything we have |
 | "I need to talk to my partner / office manager" | **Someone else decides** | "Makes sense. The 3-minute video and one-pager are easy to forward. Better still, invite them into your trial as an Admin from Settings, then Team, and they can look at billing themselves. What will they want to see first?" | Go around them |
 | "Is our data safe? Where is it stored?" | **Trust** | "Each company's records are walled off in the database itself, so one company can never reach another's rows. Roles limit who sees what: electricians see only their own timecards. If a subscription lapses, records go read-only; nothing is deleted. On where data is stored: {OWNER: confirm the database region and finish the privacy policy before answering. Today's draft says data may be stored or processed outside Canada, including the United States.}" | Claim Canadian hosting, certifications, a pen test or "bank-level security". None of those are in place (README "Before you sell it") |
-| "You're new. What if you disappear?" | **Trust / risk** | "Fair. It's month to month, and you cancel any time from the Billing page. If your subscription ends, you can still sign in and read everything. The founding offer is 40% off for life in exchange for honest feedback, so early customers shape what gets built. What would you need to see to feel safe trying it?" Export of your records is [LAUNCHING]; add it once it's live | Make up customer counts, logos or "trusted by" lines |
+| "You're new. What if you disappear?" | **Trust / risk** | "Fair. It's month to month, and you cancel any time from the Billing page. If your subscription ends, you can still sign in and read everything. What would you need to see to feel safe trying it?" Export of your records is [LAUNCHING]; add it once it's live | Make up customer counts, logos or "trusted by" lines |
 | "Does it work with no signal?" | **Fit** | "Honest answer: it needs a data connection. With no signal it shows an offline notice, and you enter things once you're back in coverage. How much of your work is out of coverage?" | Say it works offline. Disqualify if crews are mostly off-grid |
 | "Can it pull supplier pricing?" | **Fit** | "Not live pricing yet. Most distributors in Western Canada only share pricing per account, so the usual route is to ask your rep for a price-file export. A material catalog that imports that file is coming; I'll let you know when it's live. How do you price material on bids now?" | Name a distributor integration or give a date |
 | "Does it do payroll?" | **Fit** | "No. Approved timecards will export for whoever runs your payroll; that's being finished now. Who does your payroll today?" | Promise payroll |
 | "Will the AI give my guys wrong code answers?" | **Risk** | "Treat it like asking a sharp journeyman: useful, but check it. It answers Canadian code and construction questions and cites the edition and section so you can look it up in your code book. It summarizes; it doesn't reproduce the code text. What kind of questions come up on your sites?" | Call it a code-compliance check |
-| "We're too small" | **Fit** | "Field is $99 a month for up to 5 users. If you're mostly solo service calls, a simpler app may suit you better, and that's fine. Do you bid jobs with progress billing or change orders?" | Push a solo service shop onto Crew |
-| "We're bigger than 60 users" | **Fit** | "Enterprise starts at $1,500 a month. Before we go there: what systems would it have to connect to? There are no ERP integrations today." | Promise custom work you haven't scoped |
-| "Can you do better on price?" | **Negotiating move**, not an objection | "The founding price, 40% off for as long as you stay, is the best we offer, and it's the same for all 25 founding companies. Annual billing adds 2 months free. What I can do is the setup for you, so it costs you less time." | Stack discounts. It breaks the founding promise |
-| "Maybe after busy season / in the spring" | **Timing** | "Makes sense. The trial clock only starts when you sign up, so sign up when you're ready: {trial_link}. Founding spots are capped at 25 and I can't hold one. Want me to check back in {month they name}?" | Follow up without their OK. If they say yes, note the date and the reply as the reason |
+| "We're too small" | **Fit** | "ScopeIron has one plan at $299 CAD per month. If it isn't the right fit for your work, a simpler app may suit you better, and that's fine. What do you use for estimates and billing today?" | Invent a smaller plan |
+| "We have a large team" | **Fit** | "ScopeIron has one published subscription plan at $299 CAD per month. I can't promise seat limits or custom enterprise terms; let's confirm product fit before you decide." | Promise a seat cap or custom price |
+| "Can you do better on price?" | **Negotiating move**, not an objection | "The published plan is $299 CAD per month. I can't offer an unapproved discount or alternate tier." | Offer discounts or custom terms |
+| "Maybe after busy season / in the spring" | **Timing** | "Makes sense. The trial clock only starts when you sign up, so sign up when you're ready: {trial_link}. Want me to check back in {month they name}?" | Follow up without their OK. If they say yes, note the date and the reply as the reason |
 
 ---
 
@@ -216,7 +216,7 @@ This is the answer to "too busy" and the strongest trial booster we have. It's a
 
 > Send us your client list and one recent bid. Within 2 business days we'll set up your company, import your clients, rebuild that bid as an estimate so you can check our total against yours, and send you a short recording of your own data in the app. It takes you about 10 minutes.
 
-**Owner decision first:** the pricing page lists *Guided onboarding $499* and *Data import $750*, and includes guided onboarding in Contractor. Decide whether this lighter setup is **free during the trial**. That's the recommendation, and it's what the cold-email reply already implies. The paid items then cover bigger jobs: vendor and employee lists, price files, historical jobs. Also decide on a row cap for the free client import. **ASSUMPTION:** 500 rows. **ASSUMPTION:** about 60–90 minutes of your time per setup, so 5 a week costs 5–7.5 hours. Check your real time after the first five.
+**Owner decision first:** the launch offer is one $299 CAD monthly subscription. No onboarding or data-import add-on price is advertised. Do not promise setup or data-handling services until scope and safeguards are explicitly approved. **ASSUMPTION:** about 60–90 minutes of staff time per setup, so 5 a week costs 5–7.5 hours. Check actual time before making a service offer.
 
 **What we do**
 
@@ -226,7 +226,7 @@ This is the answer to "too busy" and the strongest trial booster we have. It's a
 | 2. They send | Them | Company name, province, address, contact; default labour rate, markup %, sales tax %, holdback %, overtime multiplier, proposal terms; the client list (export from QuickBooks, Excel, Outlook, anything); one recent bid |
 | 3. Receive safely | Us | Ask for a share link they control, not a plain email attachment, where possible. Keep the file only until the import is done and delete our copy within 7 days. **Before offering this, finish the privacy policy** so it covers us handling their client list (README "Before you sell it") |
 | 4. Clean the list | Us | Fit it to the client import columns: **Client, Contact, Email, Phone, Site / Facility, Status** (Lead, Active Client or Inactive). Remove duplicates and fix obvious typos. Don't add or guess data |
-| 5. Import | Them (preferred) or us | Preferred: send back the cleaned CSV and they click Import (CSV import is [LAUNCHING]). Until then, or if they'd rather, they invite us as Admin from Settings, then Team, we enter or import the list, and they remove us afterwards. That uses a seat while we're in, which matters on Field's 5 |
+| 5. Import | Them (preferred) or us | Preferred: send back the cleaned CSV and they click Import (CSV import is [LAUNCHING]). Until then, or if they'd rather, they invite us as Admin from Settings, then Team, we enter or import the list, and they remove us afterwards. Do not promise a seat limit or offer unapproved data-handling services |
 | 6. Company settings | Us | Fill in Settings, then Company: profile, job defaults and proposal terms from step 2 |
 | 7. Rebuild their bid | Us | Enter their recent bid as an estimate. Send them our total next to theirs, and explain any difference (usually markup applied differently, or a missed line) |
 | 8. Recording | Us | A 3–5 minute screen recording of *their* company: their clients, their estimate, where the foreman logs in. Ends with "invite your foreman" |
@@ -267,7 +267,7 @@ Personal emails from you go only to people who signed up, carry the CASL footer 
 | 3 | — | — | Crew member invited? | Not invited: "Invite one foreman. Electricians only see their own timecards and can't reach estimates or finance." |
 | 5 | "Get your crew logging from the truck" | — | First daily log or timecard from a phone | — |
 | 7 | — | Midpoint check-in, written for their status (below) | Count checklist steps | See the three versions below |
-| 10 | "What's expiring in the next 30 days?" | Active: plan recommendation by user count (≤5 Field, ≤20 Crew, ≤60 Contractor) plus founding spots left (show only the real number from the database [LAUNCHING]) | — | Stalled: offer to rebuild another bid. Dark: no extra email |
+| 10 | "What's expiring in the next 30 days?" | Active: point to the one published $299 CAD monthly plan; make no seat-limit or discount promises | — | Stalled: offer to rebuild another bid. Dark: no extra email |
 | 12 | — | Active or stalled: "Two days left." Send their ROI worksheet filled in with what they told you, and remind them nothing is deleted at the end | — | — |
 | 13 | "Your trial ends tomorrow" | Nothing. Don't pile on | — | — |
 | 14 | Trial ends; account goes read-only | Nothing | Subscribed? | — |
@@ -279,12 +279,12 @@ Personal emails from you go only to people who signed up, carry the CASL footer 
 
 - **Active (3+ steps):** "You've built {n} estimates and your crew has logged {n} days. What's the one thing still in the way?" Answer it using section 4.
 - **Stalled (1–2 steps):** "Looks like you got started. Want me to rebuild your last bid and load your client list so you can see it with your own work?"
-- **Dark (0 steps):** "No pressure. If the timing's wrong, the trial link works whenever you're ready. Founding spots are capped at 25." Then nothing until day 16.
+- **Dark (0 steps):** "No pressure. If the timing's wrong, the trial link works whenever you're ready." Then nothing until day 16.
 
 **After they pay**
 
 - Day 0 paid: thank-you note and their referral link [LAUNCHING]. The person they refer gets a 30-day trial. They get one month's credit after that company's first paid invoice.
-- Day 30 paid: ask for the honest feedback the founding offer asks for. If they say something good, ask in writing whether you can quote them, word for word, with their name and company. Use only real words with written permission. Never write a quote for them.
+- Day 30 paid: ask for honest feedback. If they say something good, ask in writing whether you can quote them, word for word, with their name and company. Use only real words with written permission. Never write a quote for them.
 
 **Trial extensions:** decide a policy, for example one 7-day extension, on request, for active trials that lost a week to a busy job. There's no button for it in the spec yet (owner decision).
 
@@ -292,9 +292,9 @@ Personal emails from you go only to people who signed up, carry the CASL footer 
 
 ---
 
-## 7. Planning math: how many contacts for 25 founding customers?
+## 7. Planning math: an illustrative customer target
 
-Every rate below is an **ASSUMPTION made up for the example, not a benchmark**. Replace each one with your own numbers after the first 300 contacts and the first 20 trials.
+Every rate below is an **ASSUMPTION made up for the example, not a benchmark**. Replace each one with your own numbers after real, approved activity. Outreach remains disabled until explicitly approved.
 
 ```
 trials needed   = customers wanted ÷ trial-to-paid rate
@@ -305,27 +305,27 @@ MRR             = customers × average monthly price
 
 | Input | Example (ASSUMPTION) | Yours |
 |---|---|---|
-| Customers wanted | 25 (the founding cap) | |
+| Customers wanted | 25 (illustrative target only) | |
 | Trial-to-paid rate | 20% | |
 | Contact-to-trial rate | 2% | |
 | New contacts per day | 30 (the starting cap in `cold-email-sequence.md`) | |
-| Average monthly price | $179.40 (everyone on Crew at the founding price) | |
+| Average monthly price | $299 (one launch plan, before any applicable tax) | |
 
-Example: 25 ÷ 0.20 = **125 trials**. 125 ÷ 0.02 = **6,250 contacts**. 6,250 ÷ 30 = **about 208 sending days**. MRR = 25 × $179.40 = **$4,485/month**.
+Example: 25 ÷ 0.20 = **125 trials**. 125 ÷ 0.02 = **6,250 contacts**. 6,250 ÷ 30 = **about 208 sending days**. At the plan price, 25 paying companies would be **$7,475/month**, before any applicable tax; this is arithmetic, not a forecast or approval to send outreach.
 
-The point of the example: at 30 a day, cold email alone is slow. The faster levers are the ones that bring people to us: the setup offer (makes each trial count), referrals [LAUNCHING], the free calculators and trade-by-province pages [LAUNCHING], same-day replies to pricing-page leads, and showing up where contractors already are (distributor counter days, provincial electrical contractor association events; check their rules first).
+The point of the example: this is arithmetic only, not authorization to send outreach. Do not turn on sending from this playbook.
 
 ---
 
 ## 8. Decisions and fixes needed before using this
 
 1. **Setup offer:** free during the trial or not, plus the row cap (section 5). It currently conflicts with the $499 / $750 list prices.
-2. **Founding plus annual:** does the 40% founding discount apply on top of annual billing? It's not stated anywhere. Answer it before someone asks.
+2. **Stripe and tax:** verify the actual Stripe Price charges $299 CAD monthly and verify required automatic tax settings before checkout is enabled.
 3. **Data location and privacy policy:** confirm the database region and finish `app/legal/` with a Canadian lawyer before answering data questions or handling anyone's client list.
 4. **Trial email day 10** says the Command Center lists WCB clearances. Today it lists sub liability insurance, vendor insurance, employee tickets and warranties. WCB clearance alerts are [LAUNCHING]. Make sure that ships before relying on that email.
 5. **Demo recording:** schedule it for after the money-loop features ship, and run the pre-flight check in section 3.
 6. **Trial extension policy** and a way to do it (section 6).
-7. **Taxes on our prices:** confirm whether prices are before GST/PST and say so on the pricing page.
+7. **Taxes on our prices:** confirm the Stripe tax configuration before checkout is enabled; do not state a tax treatment until it is verified.
 
 ---
 

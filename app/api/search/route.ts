@@ -19,10 +19,10 @@ export async function GET(request: Request) {
   const results = await Promise.all(
     targets.map(async (target): Promise<SearchGroup | null> => {
       const { data, error } = await ctx.supabase
-        .from(target.mod.table)
+        .from(target.mod.slug === 'estimates' ? 'estimate_headers' : target.mod.table)
         .select(['id', 'status', ...target.columns].join(', '))
         .or(searchFilter(target.columns, q))
-        .order('updated_at', { ascending: false })
+        .order(target.mod.slug === 'estimates' ? 'created_at' : 'updated_at', { ascending: false })
         .limit(SEARCH_PER_MODULE);
       if (error) {
         // One module failing shouldn't blank the rest of the results

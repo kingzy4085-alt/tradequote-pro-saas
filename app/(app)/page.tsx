@@ -7,7 +7,7 @@ import { getPageContext, type AppContext } from '@/lib/context';
 import { alertCountsByModule, attentionOrder, checkIsStale, dashboardAccess, hoursLabel, isOverdueAlert, plural, summariseJobs, type DashboardFigures } from '@/lib/dashboard';
 import { FOLLOW_UP_DAYS, WIN_RATE_DAYS, daysAgo, type WinRate } from '@/lib/followups';
 import { formatMoney, formatValue } from '@/lib/format';
-import { PIPELINE_STAGES, type PipelineKind } from '@/lib/pipeline';
+import type { PipelineKind } from '@/lib/pipeline';
 import { listViewFilter } from '@/lib/list-views';
 import { MODULE_GROUPS, MODULES, getModule } from '@/lib/modules';
 import { provinceTimeZone } from '@/lib/provinces';
@@ -43,7 +43,9 @@ const statusLink = (slug: string, statuses: string[]) => `/${slug}?${new URLSear
 
 async function countOpen(ctx: AppContext, m: Metric): Promise<number | null> {
   const mod = getModule(m.slug)!;
-  const { count, error } = await ctx.supabase.from(mod.table).select('id', { count: 'exact', head: true }).in('status', m.statuses);
+  const table = m.slug === 'estimates' ? 'estimate_headers' : mod.table;
+  const statuses = m.slug === 'estimates' ? ['draft', 'sent'] : m.statuses;
+  const { count, error } = await ctx.supabase.from(table).select('id', { count: 'exact', head: true }).in('status', statuses);
   return error ? null : count ?? 0;
 }
 
@@ -51,6 +53,7 @@ async function countOpen(ctx: AppContext, m: Metric): Promise<number | null> {
 async function countOverdue(ctx: AppContext, slug: string, today: string): Promise<number | null> {
   const mod = getModule(slug)!;
   if (!hasRank(ctx.role, mod.read)) return null;
+  if (slug === 'estimates') return null;
   const { count, error } = await ctx.supabase.from(mod.table).select('id', { count: 'exact', head: true }).or(listViewFilter(slug, 'overdue', today)!);
   return error ? null : count ?? 0;
 }
@@ -73,37 +76,32 @@ async function loadJobs(ctx: AppContext): Promise<JobCost[] | null> {
   return loadRollup(ctx.supabase).catch(() => null);
 }
 
-const QUOTE_KINDS: PipelineKind[] = ['estimates', 'proposals'];
 const QUOTE_ROWS = 500;
-const stageStatus = (stage: string, kind: PipelineKind) => PIPELINE_STAGES.find((s) => s.key === stage)!.accepts[kind]!;
 
 /** Production compatibility: legacy quote tables use created_at as the available age signal. */
 async function loadQuoteStats(ctx: AppContext, today: string): Promise<{ win: WinRate; followUps: number } | null> {
-  if (!QUOTE_KINDS.every((kind) => hasRank(ctx.role, getModule(kind)!.read))) return null;
+  const kinds: PipelineKind[] = ['proposals'];
+  if (!kinds.every((kind) => hasRank(ctx.role, getModule(kind)!.read))) return null;
 
   const since = daysAgo(today, WIN_RATE_DAYS);
   const followUpBefore = daysAgo(today, FOLLOW_UP_DAYS - 1);
 
   const results = await Promise.all(
-    QUOTE_KINDS.flatMap((kind) => {
-      const table = getModule(kind)!.table;
+    kinds.flatMap(() => [
+      ctx.supabase
+        .from('proposal_headers')
+        .select('id, status, created_at')
+        .in('status', ['accepted', 'declined'])
+        .gt('created_at', since)
+        .limit(QUOTE_ROWS),
 
-      return [
-        ctx.supabase
-          .from(table)
-          .select('id, status, created_at')
-          .in('status', [stageStatus('won', kind), stageStatus('lost', kind)])
-          .gt('created_at', since)
-          .limit(QUOTE_ROWS),
-
-        ctx.supabase
-          .from(table)
-          .select('id, status, created_at')
-          .eq('status', stageStatus('sent', kind))
-          .lt('created_at', followUpBefore)
-          .limit(QUOTE_ROWS),
-      ];
-    })
+      ctx.supabase
+        .from('proposal_headers')
+        .select('id, status, created_at')
+        .eq('status', 'pending')
+        .lt('created_at', followUpBefore)
+        .limit(QUOTE_ROWS),
+    ])
   );
 
   if (results.some((r) => r.error)) return null;
@@ -111,12 +109,9 @@ async function loadQuoteStats(ctx: AppContext, today: string): Promise<{ win: Wi
   const rows = (i: number) =>
     (results[i].data ?? []) as unknown as Record<string, unknown>[];
 
-  const decided = [
-    ...rows(0).map((r) => ({ kind: 'estimates' as const, status: String(r.status ?? '') })),
-    ...rows(2).map((r) => ({ kind: 'proposals' as const, status: String(r.status ?? '') })),
-  ];
+  const decided = rows(0).map((r) => ({ kind: 'proposals' as const, status: String(r.status ?? '').toLowerCase() === 'accepted' ? 'Accepted' : 'Declined' }));
 
-  const won = decided.filter((card) => card.status === stageStatus('won', card.kind)).length;
+  const won = decided.filter((card) => card.status === 'Accepted').length;
 
   return {
     win: {
@@ -124,7 +119,7 @@ async function loadQuoteStats(ctx: AppContext, today: string): Promise<{ win: Wi
       decided: decided.length,
       rate: decided.length ? Math.round((won / decided.length) * 100) : null,
     },
-    followUps: rows(1).length + rows(3).length,
+    followUps: rows(1).length,
   };
 }
 

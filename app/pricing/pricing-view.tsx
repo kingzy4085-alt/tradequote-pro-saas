@@ -1,9 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
 import { SupportEmailLink } from '@/components/support-contact';
-import { FOUNDING_OFFER, PLAN_FEATURES, PLAN_NAME, foundingPriceLabel, planPriceLabel } from '@/lib/plan';
+import { PLAN_FEATURES, PLAN_NAME, planPriceLabel } from '@/lib/plan';
 
 const PAINS = [
   {
@@ -37,9 +36,6 @@ const FAQ = [
   ['Is it built for Canada?', 'Yes. Prices are in CAD, and WCB tracking, LOTO permits and tailgate meetings are built in.'],
   ['Does it work on phones and tablets?', 'Yes. Install it from Chrome or Safari and it opens full-screen like any other app.'],
   ['How many people can use it?', 'The price is for your company, not per person. Invite your crew from Settings and give each person a role.'],
-  ...(FOUNDING_OFFER.enabled
-    ? [['What does the founding offer include?', `The first ${FOUNDING_OFFER.spots} companies get ${FOUNDING_OFFER.percentOff}% off for as long as they stay subscribed, in exchange for honest feedback. We email you a code to enter at checkout.`]]
-    : []),
   ['When do I pay?', 'Every account starts with a 14-day free trial — no credit card. Subscribe from Billing when you are ready; if you don’t, your records stay readable.'],
   ['Is there an AI assistant?', 'Yes. Ask it Canadian code and construction questions; it searches current sources and cites them. It can also look things up in your own company’s records.'],
 ];
@@ -52,30 +48,6 @@ function Cell({ v }: { v: string }) {
 
 /** `supportEmail` comes from the server (env.supportEmail()); without one the page ends at the questions. */
 export default function PricingView({ supportEmail }: { supportEmail?: string }) {
-  // `website` is a honeypot: hidden from people, filled in by bots
-  const [form, setForm] = useState({ name: '', company: '', email: '', phone: '', website: '' });
-  const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
-  const [error, setError] = useState('');
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setState('sending');
-    try {
-      const res = await fetch('/api/leads', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || 'Something went wrong');
-      setState('done');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
-      setState('error');
-    }
-  }
-
-  const input = 'w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500';
   const section = 'max-w-7xl mx-auto px-4 sm:px-8';
 
   return (
@@ -93,11 +65,6 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
       {/* Hero */}
       <section className={`${section} pt-16 pb-20 grid lg:grid-cols-2 gap-12 items-center`}>
         <div>
-          {FOUNDING_OFFER.enabled && (
-            <span className="inline-block bg-amber-500/10 text-amber-400 border border-amber-500/20 px-3 py-1 rounded-full text-xs font-semibold mb-6">
-              Founding offer · {FOUNDING_OFFER.percentOff}% off while you stay subscribed · {FOUNDING_OFFER.spots} spots
-            </span>
-          )}
           <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-[1.05]">
             The job-site app built for <span className="text-amber-400">electrical & shutdown</span> contractors.
           </h1>
@@ -106,7 +73,6 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
           </p>
           <div className="flex flex-wrap gap-3 mt-8">
             <Link href="/signup" className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-6 py-3.5 rounded-xl transition-colors">Start my 14-day free trial</Link>
-            {FOUNDING_OFFER.enabled && <a href="#join" className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-6 py-3.5 rounded-xl border border-slate-700 transition-colors">Reserve a founding spot</a>}
             <a href="#compare" className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-6 py-3.5 rounded-xl border border-slate-700 transition-colors">Compare to the big names</a>
           </div>
           <p className="text-sm text-slate-500 mt-4">No credit card. CAD pricing. Works on Windows, Android and iPhone.</p>
@@ -195,42 +161,13 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
         <div className="mt-10 max-w-3xl bg-slate-900 rounded-2xl p-6 sm:p-8 shadow-xl border border-amber-500">
           <h3 className="text-xl font-bold text-white">{PLAN_NAME}</h3>
           <p className="text-5xl font-extrabold text-white mt-4">{planPriceLabel()}</p>
-          <p className="text-xs text-slate-400 mt-1">CAD / month, plus applicable tax</p>
+          <p className="text-xs text-slate-400 mt-1">One company subscription. Applicable tax is calculated at checkout.</p>
           <ul className="mt-6 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm text-slate-300">
             {PLAN_FEATURES.map((f) => <li key={f}><span className="text-amber-400">✓</span> {f}</li>)}
           </ul>
           <Link href="/signup" className="mt-8 block text-center font-semibold py-3 rounded-xl transition-colors bg-amber-500 hover:bg-amber-600 text-slate-950">Start my 14-day free trial</Link>
         </div>
       </section>
-
-      {/* Join */}
-      {FOUNDING_OFFER.enabled && (
-        <section id="join" className="border-y border-slate-800 bg-slate-900/60">
-          <div className="max-w-3xl mx-auto px-4 sm:px-8 py-20">
-            <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">Founding {FOUNDING_OFFER.spots}</p>
-            <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mt-2">{FOUNDING_OFFER.percentOff}% off, for as long as you stay subscribed.</h2>
-            <p className="text-slate-400 mt-2">That&apos;s {foundingPriceLabel()} a month instead of {planPriceLabel()}. No payment now. Join the list and we&apos;ll email you a code to enter at checkout.</p>
-            {state === 'done' ? (
-              <p className="mt-8 bg-slate-900 border border-emerald-500/50 rounded-2xl p-6 text-emerald-400 font-semibold">You&apos;re on the list! We&apos;ll be in touch.</p>
-            ) : (
-              <form onSubmit={submit} className="mt-8 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl grid sm:grid-cols-2 gap-4">
-                <input required className={input} placeholder="Your name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-                <input required className={input} placeholder="Company" value={form.company} onChange={(e) => setForm({ ...form, company: e.target.value })} />
-                <input required type="email" className={input} placeholder="Email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-                <input className={input} placeholder="Phone (optional)" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} />
-                <input tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" name="website" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
-                <p className="sm:col-span-2 text-xs text-slate-500">
-                  We only use these details to contact you about Scope Iron Pro. See our <Link href="/legal/privacy" className="underline">Privacy Policy</Link>.
-                </p>
-                {state === 'error' && <p className="sm:col-span-2 text-sm text-red-400">Couldn&apos;t save: {error}</p>}
-                <button disabled={state === 'sending'} className="sm:col-span-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold py-3.5 rounded-xl">
-                  {state === 'sending' ? 'Saving…' : 'Reserve my founding spot'}
-                </button>
-              </form>
-            )}
-          </div>
-        </section>
-      )}
 
       {/* FAQ */}
       <section className="max-w-3xl mx-auto px-4 sm:px-8 py-20">

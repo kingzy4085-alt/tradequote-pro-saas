@@ -76,7 +76,7 @@ Written 2026-11-18 at the end of a cloud build session (branch `claude/keen-bell
    - `TradeQuote-Pro-Secure` (ca-central-1): only the first 7 migrations.
 4. **Fix Vercel production.** Every build fails on `NEXT_PUBLIC_SUPABASE_ANON_KEY` (missing) and `NEXT_PUBLIC_SUPABASE_URL` (not a valid https address). Remove the system variables that were uploaded as settings (`VERCEL`, `VERCEL_ENV`, `VERCEL_TARGET_ENV`, `VERCEL_OIDC_TOKEN`, `TURBO_*`, `NX_DAEMON`). Production is also behind Vercel login (SSO): add a custom domain or open production to the public.
 5. **Configure the AI assistant.** Production has an `ANTHROPIC_API_KEY` variable; confirm it is a valid key. Optionally set `ANTHROPIC_MODEL` (default `claude-opus-5-5`). Add the key to Preview too if you test there. Then ask one question in the assistant and run one "Draft with AI" to confirm.
-6. Price (`lib/plan.ts` $299 placeholder), the Stripe Price and founding coupon, finished Privacy/Terms, a support email.
+6. Verify that the configured Stripe Price is active at $299 CAD per month and that required tax settings are configured. There is no founding coupon or alternate subscription plan. Legal review is deferred; do not invent business identity or address details.
 
 **Code (an AI session can do these)**
 1. **Final build check**: `npx next build` on the combined tree, then fix anything it finds.
@@ -92,7 +92,7 @@ Written 2026-11-18 at the end of a cloud build session (branch `claude/keen-bell
 11. Still open from the old handoff:
     - extend `scripts/e2e-local.mjs` to the new features
     - Next.js upgrade (security advisories; `_next/image` is blocked in middleware)
-    - plan tiers (owner decision)
+    - verify the actual $299 CAD monthly Stripe Price and required tax configuration before enabling checkout
     - client deposits (they need Stripe Connect; the old stub was removed)
 12. Outreach: Gmail drafts only with your approval (CASL). No messages have been sent.
 

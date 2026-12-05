@@ -3,7 +3,7 @@
 // run for the server only, so the tests call them as the service role, the way lib/portal-server.ts does.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { PortalDecision, hashPortalToken, isPortalToken, newPortalToken, portalUrl, shareStatus, type ShareRow } from '@/lib/portal';
-import { bootDb, type TestDb } from './helpers/db';
+import { bootDb, readMigration, type TestDb } from './helpers/db';
 
 const SIG = 'data:image/png;base64,iVBORw0KGgo=';
 
@@ -310,5 +310,89 @@ describe('the portal in the database', () => {
     await t.as('ownerA', `update public.proposals set status = 'Draft' where id = $1`, [id]);
     expect((await t.as('ownerA', 'delete from public.proposals where id = $1 returning id', [id])).length).toBe(1);
     expect(await view(hash)).toBeNull();
+  });
+
+  it('shares, prints and accepts a canonical UUID proposal while retaining legacy portal behavior', async () => {
+    await t.pg.exec(`
+      create table public.proposal_headers (
+        id uuid primary key default gen_random_uuid(),
+        company_id uuid not null,
+        customer_id uuid,
+        title text not null,
+        client_name text,
+        client_address text,
+        scope text,
+        terms text,
+        status text not null default 'pending',
+        subtotal numeric not null,
+        tax numeric not null,
+        total numeric not null,
+        tax_pct numeric not null default 0,
+        tax2_pct numeric not null default 0,
+        valid_until date,
+        created_at timestamptz not null default now()
+      );
+      create table public.proposal_lines (
+        id uuid primary key default gen_random_uuid(),
+        company_id uuid not null,
+        proposal_id uuid not null references public.proposal_headers(id) on delete cascade,
+        position integer not null,
+        description text not null,
+        unit text not null,
+        quantity numeric not null,
+        unit_cost numeric not null,
+        markup numeric not null,
+        total numeric not null,
+        is_optional boolean not null default false,
+        selected boolean not null default false
+      );
+      alter table public.proposal_headers enable row level security;
+      alter table public.proposal_lines enable row level security;
+      create policy proposal_headers_tenant on public.proposal_headers for all to authenticated
+        using (company_id = public.user_company_id()) with check (company_id = public.user_company_id());
+      create policy proposal_lines_tenant on public.proposal_lines for all to authenticated
+        using (company_id = public.user_company_id()) with check (company_id = public.user_company_id());
+    `);
+    await t.pg.exec(readMigration('20261203222000_canonical_proposal_portal.sql'));
+    await t.pg.exec(readMigration('20261203222000_canonical_proposal_portal.sql'));
+
+    const [{ id }] = await t.as<{ id: string }>(
+      'ownerA',
+      `insert into public.proposal_headers(company_id, title, client_name, client_address, scope, terms, status, subtotal, tax, total, tax_pct, valid_until)
+       values ($1, 'MCC replacement', 'Cargill', '1 Plant Rd', 'Replace the MCC', 'Net 30', 'pending', 1000, 50, 1050, 5, current_date + 10)
+       returning id`,
+      [alpha]
+    );
+    await t.as('ownerA', `
+      insert into public.proposal_lines(company_id, proposal_id, position, description, unit, quantity, unit_cost, markup, total)
+      values (public.user_company_id(), $1, 0, 'New panel', 'ea', 1, 800, 25, 1000)
+    `, [id]);
+    await t.as('ownerA', `
+      insert into public.proposal_lines(company_id, proposal_id, position, description, unit, quantity, unit_cost, markup, total, is_optional)
+      values (public.user_company_id(), $1, 1, 'Optional spare', 'ea', 1, 100, 25, 125, true)
+    `, [id]);
+
+    const hash = hashPortalToken(newPortalToken());
+    await t.as('ownerA', 'select public.create_proposal_header_share($1, $2)', [id, hash]);
+    const opened = await view(hash);
+    expect(opened).toMatchObject({
+      state: 'open',
+      proposal: { title: 'MCC replacement', client_name: 'Cargill', client_address: '1 Plant Rd', total_amount: 1050 },
+      lines: [{ description: 'New panel', quantity: 1, unit: 'ea', amount: 1000 }],
+      totals: { subtotal: 1000, tax_percentage: 5, tax: 50, total: 1050 },
+    });
+    expect(JSON.stringify(opened)).not.toMatch(/unit_cost|markup|800|INTERNAL/);
+    expect(await t.fails('ownerB', 'select public.create_proposal_header_share($1, $2)', [id, hashPortalToken(newPortalToken())])).toMatch(/Proposal not found/);
+    expect(await t.as('ownerB', 'select id from public.proposal_shares where proposal_header_id = $1', [id])).toEqual([]);
+
+    await accept(hash);
+    const [{ status }] = await t.asSystem<{ status: string }>('select status from public.proposal_headers where id = $1', [id]);
+    expect(status).toBe('accepted');
+    expect(await view(hash)).toMatchObject({ state: 'accepted', signer_name: 'Dana Smith' });
+    const [{ n: notice }] = await t.asService<{ n: Record<string, unknown> }>('select public.portal_notice($1) as n', [hash]);
+    expect(notice).toMatchObject({ proposal_id: id, title: 'MCC replacement', decision: 'accepted', signer_name: 'Dana Smith' });
+
+    const legacy = await shared();
+    expect(await view(legacy.hash)).toMatchObject({ state: 'open', proposal: { title: `Proposal ${n}` } });
   });
 });

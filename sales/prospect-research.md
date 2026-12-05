@@ -36,14 +36,14 @@ All of these are cold-list leads. Nobody has asked to hear from us, so ranking i
 | 11 | Synergy Electric | SK | Industrial design, install and maintenance for mining, manufacturing and municipal clients. Has COR and offices in three western cities. | inquiries@ (contact page) |
 | 12 | COBO Electric | MB | Industrial service for food plants and breweries. Thermal imaging and arc flash work goes with the safety logs. | info@ (hidden by spam protection on the site, but published) |
 | 13 | Dobbyn Electrical Services | AB | Industrial and commercial, utility and street lighting since 1974. They're hiring and have ISNetworld. | info@ inbox |
-| 14 | Bridge City Electric | SK | Commercial and industrial since 1964, with up to 80 people. That's the Contractor plan or bigger. | info@ inbox |
+| 14 | Bridge City Electric | SK | Commercial and industrial since 1964, with up to 80 people. Confirm product fit; do not infer a subscription seat limit. | info@ inbox |
 | 15 | Summit Electric | BC | Industrial work in mining, forestry and pulp and paper, including commissioning. It sits lower on the list because Sabre bought it in 2022, and the parent company may already set the software. | Kamloops admin inbox |
 
 Sources: each company's homepage, as listed in the `source_urls` column of `prospect-research.csv`.
 
 **Next in line, if any of the 15 drop out:** Pentec Energy, Team Power Solutions and Alliance Energy. Alliance has 100+ staff and Team Power is ISO 9001, so both may already run bigger systems. Flyer Electric and Clean Energy Electrical are next after that (contact form only), then Western Electrical (phone only; its estimators are Accubid-trained, so pitch the field side, not estimating).
 
-**Medium fit (do these after the first 30 high-fit sends):** Regal, Tarnes, Battle River, JESCO, Strugnell, Camco, G&K, Powertec, Sparxx, All-Brite, Amtech, Croft, Diverse Systems, High-Arc, Iles, Jet, Kadco, Klein's, L7, Lite-Way, Saunders, Shaw's. Most of these are smaller mixed shops, a natural fit for the Field plan. Croft's site says its crews already quote on site with a program, so lead with the field side (daily logs, timecards, change orders), not quoting.
+**Medium fit (do these only after outreach is explicitly enabled and approved):** Regal, Tarnes, Battle River, JESCO, Strugnell, Camco, G&K, Powertec, Sparxx, All-Brite, Amtech, Croft, Diverse Systems, High-Arc, Iles, Jet, Kadco, Klein's, L7, Lite-Way, Saunders, Shaw's. Most are smaller mixed shops, and fit depends on their workflows rather than an unverified seat limit. Croft's site says its crews already quote on site with a program, so lead with the field side (daily logs, timecards, change orders), not quoting.
 
 ## Fix these in your list before sending
 
@@ -83,7 +83,7 @@ One wording check in the existing sequence: Email 1 opens with "Most electrical 
 
 ## Before you send
 
-1. **Only promise what exists.** Live in the app today, per the module list and pricing page: estimates, proposals, daily logs, timecards, tailgate meetings, safety logs, LOTO permits, punch list, change orders, RFIs, submittals, job costing, progress billing, crew schedule, tool crib, sub compliance (WCB and insurance), warranty, commissioning, cable testing, and the AI assistant. **Launching (being built now; say "coming soon" if you mention them):** one connected flow from estimate to proposal to job to invoice with holdback, alerts, the client portal, free calculators (voltage drop, markup vs margin, holdback, labour burden), referral credits and the live founding-spots counter. Live supplier pricing is shown as "coming soon" on the pricing page.
+1. **Only promise what exists.** Live in the app today, per the module list and pricing page: estimates, proposals, daily logs, timecards, tailgate meetings, safety logs, LOTO permits, punch list, change orders, RFIs, submittals, job costing, progress billing, crew schedule, tool crib, sub compliance (WCB and insurance), warranty, commissioning, cable testing, and the AI assistant. **Launching (being built now; say "coming soon" if you mention them):** one connected flow from estimate to proposal to job to invoice with holdback, alerts, the client portal and free calculators (voltage drop, markup vs margin, holdback, labour burden). Live supplier pricing is shown as "coming soon" on the pricing page.
 2. **Finish the "Before you sell it" items in the README.** That means Privacy Policy and Terms reviewed by a lawyer, business entity, Stripe verification, GST/HST registration and production hosting. The trial link has to work.
 3. **CASL.** You can rely on implied consent from a published address only if three things hold: the company published the address itself, there's no "no unsolicited email" statement with it, and the message relates to the recipient's business role. The sender has to be able to prove all three. ([Bennett Jones summary of the CRTC decision](https://www.bennettjones.com/Insights/Blogs/2016/11/CRTC-Assesses-Conspicuous-Publication-Basis-of-Implied-Consent-in-CASL-Enforcement-Decision), [BLG on the Federal Court of Appeal ruling](https://www.blg.com/insights/2020/07/federal-court-of-appeal-rules-casl-constitutionally-valid-and-provides-interpretive-guidance).) For this list, that means:
    - Use addresses from the company's own site, not ones copied from an association directory. Publication by a third party may not count.
@@ -94,18 +94,10 @@ One wording check in the existing sequence: Email 1 opens with "Most electrical 
 
 ## What the first 15 could be worth (assumptions, not a forecast)
 
-There is no reply or conversion data for this product yet, so this only shows how to work out the value of a win. Prices are from `app/pricing/pricing-view.tsx`, read 7 November 2026, in CAD before tax.
+There is no reply or conversion data for this product yet, so this only shows how to work out the value of a win. The launch has one subscription plan at $299 CAD per month; this is not a forecast.
 
-| Plan | List price | Founding price (40% off) |
-|---|---|---|
-| Field (up to 5 users) | $99/month | $59.40/month |
-| Crew (up to 20 users) | $299/month | $179.40/month |
-| Contractor (up to 60 users) | $699/month | $419.40/month |
-
-- **Formula:** monthly revenue = number of companies × plan price × 0.6 (the founding discount).
-- **Example (assumption):** if 2 of the 15 subscribe on Crew, that's 2 × $299 × 0.6 = **$358.80 a month**.
-- **Example (assumption):** if 1 subscribes on Contractor and 2 on Crew, that's (699 + 2 × 299) × 0.6 = **$778.20 a month**.
-- Annual billing on the pricing page is 10 × the monthly price.
+- **Formula:** monthly revenue = number of subscribing companies × $299.
+- **Example (assumption):** if 2 of the 15 subscribe, that's 2 × $299 = **$598 a month**.
 
 ## Where to find more Western Canadian electrical contractors
 

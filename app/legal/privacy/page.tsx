@@ -1,39 +1,29 @@
-export const metadata = { title: 'Privacy Policy · Scope Iron Pro' };
+import { env } from '@/lib/env';
 
-// TEMPLATE — have a Canadian lawyer review and complete the bracketed details before launch.
+export const metadata = { title: 'Privacy information · ScopeIron Pro' };
+
 export default function PrivacyPage() {
+  const supportEmail = env.supportEmail();
+
   return (
     <>
-      <h1>Privacy Policy</h1>
-      <p className="text-amber-300 text-sm">Draft template. Replace the bracketed details and have it reviewed by counsel before accepting customers.</p>
-      <p>Last updated: [date]</p>
-      <p>
-        [Legal company name] (&quot;we&quot;) operates Scope Iron Pro. This policy explains how we collect, use and protect personal information in line with the Personal
-        Information Protection and Electronic Documents Act (PIPEDA) and applicable provincial privacy laws.
+      <h1>Privacy information</h1>
+      <p className="text-amber-300 text-sm">
+        Preliminary notice, not a completed privacy policy. The service operator&apos;s legal identity, data-processing locations and customer terms still need confirmation and review before customer data is accepted.
       </p>
-      <h2>What we collect</h2>
-      <ul>
-        <li>Account details: name, work email, company name, province and role.</li>
-        <li>Records your company enters: estimates, proposals, timecards, safety logs, employee and subcontractor details, and similar operational data.</li>
-        <li>Billing details, handled by our payment processor (Stripe). We never store full card numbers.</li>
-        <li>Questions sent to the AI Assistant, which are processed by our AI provider (Anthropic) to generate answers.</li>
-        <li>Technical data such as sign-in times and error logs, used to keep the service secure and working.</li>
-      </ul>
-      <h2>How we use it</h2>
-      <p>To provide and secure the service, bill your subscription, answer support requests and meet legal obligations. We do not sell personal information.</p>
-      <h2>Who we share it with</h2>
       <p>
-        Service providers who process data on our behalf: [hosting provider], Supabase (database and authentication), Stripe (payments) and Anthropic (AI Assistant). Some
-        providers may store or process data outside Canada, including in the United States. [List data locations.]
+        The application handles account details and information entered by a company, including estimates, proposals, project and employee records, timecards, safety records, uploaded files and company logos.
       </p>
-      <h2>Your company&apos;s data</h2>
-      <p>Each company&apos;s records are isolated from every other company. Your company&apos;s owner and admins control who on your team can see which records.</p>
-      <h2>Retention</h2>
+      <h2>Service providers</h2>
       <p>
-        We keep your company&apos;s records while your account is active. Cancelling does not delete them: they stay, read-only, until you ask us to delete them, unless the law requires us to keep them longer. You can request
-        deletion at any time.
+        The application uses Supabase for authentication, database and file storage; Stripe for subscription billing; Anthropic for estimate drafting; Google Gemini for voice and scope extraction; and Groq for the AI Assistant. The repository does not establish where each provider processes or stores data. Confirm provider terms and locations before launch.
       </p>
-      <p>Some housekeeping records are removed automatically on a schedule:</p>
+      <h2>Access and use</h2>
+      <p>
+        Company records are protected by company-scoped access controls and role permissions. The application uses submitted information to provide its features, including AI processing when a user invokes an AI feature. Do not treat this preliminary notice as a complete description of all processing or as a substitute for reviewed customer terms.
+      </p>
+      <h2>Retention configured in the application</h2>
+      <p>The following automated cleanup periods are defined in the application:</p>
       <ul>
         <li>Invitations nobody accepted: 30 days after they expire.</li>
         <li>Payment event records from Stripe: 90 days.</li>
@@ -42,10 +32,12 @@ export default function PrivacyPage() {
         <li>Daily AI Assistant usage counts and automation run logs: 13 months.</li>
         <li>Automation event logs: 24 months.</li>
       </ul>
-      <h2>Your rights</h2>
-      <p>You can ask to access or correct your personal information, or withdraw consent, by contacting our Privacy Officer at [privacy email]. You may also contact the Office of the Privacy Commissioner of Canada.</p>
       <h2>Contact</h2>
-      <p>Privacy Officer, [legal company name], [address], [privacy email].</p>
+      {supportEmail ? (
+        <p>For support, contact <a className="underline text-amber-300" href={`mailto:${supportEmail}`}>{supportEmail}</a>. The service operator must confirm and publish a privacy contact and legal business details before launch.</p>
+      ) : (
+        <p>A support and privacy contact has not been configured. The service operator must publish a verified contact and legal business details before launch.</p>
+      )}
     </>
   );
 }

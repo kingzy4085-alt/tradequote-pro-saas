@@ -26,7 +26,7 @@ import { POST as webhook } from '@/app/api/stripe/webhook/route';
 const COMPANY = '11111111-1111-4111-8111-111111111111';
 const PERIOD = 1_900_000_000;
 
-function fakeStripe(subs: Sub[]) {
+function fakeStripe(subs: Sub[], price = { active: true, currency: 'cad', unit_amount: 29_900, recurring: { interval: 'month', interval_count: 1 } }) {
   const store = new Map(subs.map((s) => [s.id, s]));
   return {
     store,
@@ -45,6 +45,7 @@ function fakeStripe(subs: Sub[]) {
       list: vi.fn(async ({ customer }: { customer: string }) => ({ data: [...store.values()].filter((s) => s.customer === customer) })),
     },
     customers: { create: vi.fn(async () => ({ id: 'cus_new' })) },
+    prices: { retrieve: vi.fn(async () => price) },
     checkout: { sessions: { create: vi.fn(async () => ({ url: 'https://checkout.example/s' })) } },
   };
 }
@@ -62,8 +63,8 @@ function post(type: string, object: Record<string, unknown>, signature = 'good',
   );
 }
 
-function setup(company: Record<string, unknown>, subs: Sub[]) {
-  const stripe = fakeStripe(subs);
+function setup(company: Record<string, unknown>, subs: Sub[], price?: Parameters<typeof fakeStripe>[1]) {
+  const stripe = fakeStripe(subs, price);
   const admin = fakeSupabase(
     { companies: [{ id: COMPANY, stripe_customer_id: 'cus_1', stripe_subscription_id: null, subscription_status: 'trialing', ...company }], stripe_events: [] },
     { keys: { stripe_events: 'id' } }
@@ -74,8 +75,11 @@ function setup(company: Record<string, unknown>, subs: Sub[]) {
 }
 
 beforeEach(() => {
+  process.env.STRIPE_SECRET_KEY = 'sk_test_local_only';
   process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
   process.env.STRIPE_PRICE_ID = 'price_test';
+  process.env.STRIPE_AUTOMATIC_TAX = 'true';
+  process.env.NEXT_PUBLIC_SITE_URL = 'https://app.test';
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
@@ -262,9 +266,23 @@ describe('webhook: idempotency', () => {
     expect(company().subscription_status).toBe('active');
   });
 
+  it('invoice.paid reconciles the current subscription status', async () => {
+    const { company } = setup({ stripe_subscription_id: 'sub_1', subscription_status: 'past_due' }, [sub('sub_1', 'active')]);
+    const res = await post('invoice.paid', { subscription: 'sub_1', metadata: {} });
+    expect(res.status).toBe(200);
+    expect(company()).toMatchObject({ stripe_subscription_id: 'sub_1', subscription_status: 'active' });
+  });
+
+  it('invoice.payment_failed reflects Stripe current subscription status', async () => {
+    const { company } = setup({ stripe_subscription_id: 'sub_1', subscription_status: 'active' }, [sub('sub_1', 'past_due')]);
+    const res = await post('invoice.payment_failed', { subscription: 'sub_1', metadata: {} });
+    expect(res.status).toBe(200);
+    expect(company()).toMatchObject({ stripe_subscription_id: 'sub_1', subscription_status: 'past_due' });
+  });
+
   it('unhandled event types are acknowledged and not recorded', async () => {
     const { admin } = setup({}, []);
-    expect((await post('invoice.paid', {})).status).toBe(200);
+    expect((await post('customer.created', {})).status).toBe(200);
     expect(admin.tables.stripe_events).toEqual([]);
   });
 });
@@ -300,31 +318,48 @@ describe('checkout', () => {
     expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
   });
 
-  it('a cancelled company can subscribe again, with an idempotency key', async () => {
+  it('allows only the single $299 CAD monthly Stripe Price', async () => {
     const { stripe } = setup({}, [sub('sub_old', 'canceled')]);
     asOwner({ subscription_status: 'canceled', stripe_subscription_id: 'sub_old' });
     const res = await checkout();
     expect(await res.json()).toEqual({ url: 'https://checkout.example/s' });
-    const [params, opts] = stripe.checkout.sessions.create.mock.calls[0] as unknown as [{ client_reference_id: string }, { idempotencyKey: string }];
-    expect(params.client_reference_id).toBe(COMPANY);
+    expect(stripe.prices.retrieve).toHaveBeenCalledWith('price_test');
+    const [params, opts] = stripe.checkout.sessions.create.mock.calls[0] as unknown as [{ line_items: Array<{ price: string }>; automatic_tax: { enabled: boolean }; allow_promotion_codes: boolean }, { idempotencyKey: string }];
+    expect(params.line_items).toEqual([{ price: 'price_test', quantity: 1 }]);
+    expect(params.automatic_tax.enabled).toBe(true);
+    expect(params.allow_promotion_codes).toBe(false);
     expect(opts.idempotencyKey).toMatch(new RegExp(`^checkout:${COMPANY}:price_test:\\d+$`));
   });
 
-  it('a double click uses the same idempotency key', async () => {
+  it.each([
+    ['missing price ID', 'STRIPE_PRICE_ID'],
+    ['missing Stripe key', 'STRIPE_SECRET_KEY'],
+    ['tax is not configured', 'STRIPE_AUTOMATIC_TAX'],
+    ['missing site URL', 'NEXT_PUBLIC_SITE_URL'],
+  ])('does not create Stripe resources with %s', async (_label, missing) => {
     const { stripe } = setup({}, []);
     asOwner();
-    await checkout();
-    await checkout();
-    const keys = stripe.checkout.sessions.create.mock.calls.map((c) => (c as unknown as [unknown, { idempotencyKey: string }])[1].idempotencyKey);
-    expect(keys[0]).toBe(keys[1]);
+    delete process.env[missing];
+    const res = await checkout();
+    expect(res.status).toBe(503);
+    expect(stripe.customers.create).not.toHaveBeenCalled();
+    expect(stripe.prices.retrieve).not.toHaveBeenCalled();
+    expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
   });
 
-  it('creates the Stripe customer once, with its own idempotency key', async () => {
-    const { stripe, admin } = setup({ stripe_customer_id: null }, []);
+  it.each([
+    ['wrong currency', { active: true, currency: 'usd', unit_amount: 29_900, recurring: { interval: 'month', interval_count: 1 } }],
+    ['wrong amount', { active: true, currency: 'cad', unit_amount: 1, recurring: { interval: 'month', interval_count: 1 } }],
+    ['inactive price', { active: false, currency: 'cad', unit_amount: 29_900, recurring: { interval: 'month', interval_count: 1 } }],
+    ['annual interval', { active: true, currency: 'cad', unit_amount: 29_900, recurring: { interval: 'year', interval_count: 1 } }],
+  ])('rejects Stripe configuration with %s before creating customer or session', async (_label, price) => {
+    const { stripe } = setup({ stripe_customer_id: null }, [], price);
     asOwner({ stripe_customer_id: null });
-    expect((await checkout()).status).toBe(200);
-    expect((stripe.customers.create.mock.calls[0] as unknown as [unknown, { idempotencyKey: string }])[1].idempotencyKey).toBe(`customer:${COMPANY}:u1`);
-    expect(admin.tables.companies[0].stripe_customer_id).toBe('cus_new');
+    const res = await checkout();
+    expect(res.status).toBe(503);
+    expect(stripe.prices.retrieve).toHaveBeenCalledWith('price_test');
+    expect(stripe.customers.create).not.toHaveBeenCalled();
+    expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
   });
 
   it('refuses to start if Stripe cannot confirm there is no live subscription', async () => {

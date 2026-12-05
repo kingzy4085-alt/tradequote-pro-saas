@@ -7,7 +7,7 @@ import { hasRank, type Role } from './roles';
 /** Modules the search box looks in, most useful first, with the columns besides the title that are matched. */
 const SEARCHED: [slug: string, columns: string[]][] = [
   ['crm', ['contact_person', 'email', 'phone', 'project_site']],
-  ['estimates', ['client_name', 'client_address']],
+  ['estimates', []],
   ['proposals', ['client_name']],
   ['projects', ['client_name', 'site']],
   ['invoices', ['invoice_number', 'client_name']],

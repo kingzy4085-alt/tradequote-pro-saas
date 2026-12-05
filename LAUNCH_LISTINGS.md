@@ -7,7 +7,7 @@ Nobody but you can publish these: each one needs your own account and a live sit
 Do these once. No store or directory will accept the app without them.
 
 1. **A live site on your own domain.** The app is not deployed yet (see `STATUS.md`, "What is left: only the owner can do").
-2. **A decided price, with Stripe live.** Listings ask for it, and `$299 CAD` in `lib/plan.ts` is still a placeholder.
+2. **A decided price, with Stripe live.** The launch plan is `$299 CAD per month`; publish only after the configured Stripe Price is verified to charge that amount monthly and required tax settings are confirmed.
 3. **Finished Privacy Policy and Terms.** Every platform links to them, and today both are drafts.
 4. **A support email address** that someone reads.
 5. **Six to eight screenshots and a square logo.** Take the screenshots from the live site: Command Center, an estimate, the quote pipeline, a proposal as the client sees it, a daily log on a phone, job costing. Icons are in `public/`.

@@ -26,7 +26,7 @@ const KEYS = ['title', 'status', 'client_name', 'total_amount', 'valid_until', '
 type Fields = Record<(typeof KEYS)[number], string>;
 const toFields = (p: Proposal): Fields => Object.fromEntries(KEYS.map((k) => [k, p[k] === null || p[k] === undefined ? '' : String(p[k])])) as Fields;
 
-export default function ProposalEditor({ initial, madeProject, statuses, canWrite, canCreateProject }: { initial: Proposal; madeProject: boolean; statuses: string[]; canWrite: boolean; canCreateProject: boolean }) {
+export default function ProposalEditor({ initial, madeProject, statuses, canWrite, canCreateProject, canonical = false }: { initial: Proposal; madeProject: boolean; statuses: string[]; canWrite: boolean; canCreateProject: boolean; canonical?: boolean }) {
   const router = useRouter();
   const [saved, setSaved] = useState(initial);
   const [fields, setFields] = useState(() => toFields(initial));
@@ -57,7 +57,11 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
     setNotice('');
     try {
       const { total_amount, ...rest } = fields;
-      const data = await apiCall<Proposal>(`/api/modules/proposals/${saved.id}`, 'PUT', fromEstimate ? rest : { ...rest, total_amount });
+      const data = await apiCall<Proposal>(
+        canonical ? `/api/proposals/${saved.id}` : `/api/modules/proposals/${saved.id}`,
+        'PUT',
+        canonical ? { title: fields.title, scope_of_work: fields.scope_of_work, terms: fields.terms } : fromEstimate ? rest : { ...rest, total_amount },
+      );
       setSaved(data);
       setFields(toFields(data));
       setDirty(false);
@@ -144,7 +148,7 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
           <Alert tone="info">Sending to the client is up to you: print this proposal and send it. When they accept, set the status to Accepted to {saved.project_id ? 'apply it to its project' : 'create the project'}.</Alert>
         )}
 
-        <ShareWithClient proposalId={saved.id} status={saved.status} canWrite={canWrite} />
+        {!canonical && <ShareWithClient proposalId={saved.id} status={saved.status} canWrite={canWrite} />}
 
         <Panel>
           <div className="grid sm:grid-cols-2 gap-4">
@@ -154,11 +158,11 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
             </div>
             <div>
               <Label htmlFor="p-client">Client</Label>
-              <Input id="p-client" value={fields.client_name} maxLength={300} disabled={!canWrite} onChange={(e) => edit('client_name', e.target.value)} />
+              <Input id="p-client" value={fields.client_name} maxLength={300} disabled={!canWrite || canonical} onChange={(e) => edit('client_name', e.target.value)} />
             </div>
             <div>
               <Label htmlFor="p-status">Status</Label>
-              {madeProject ? (
+              {madeProject || canonical ? (
                 <p className="py-3">
                   <Badge>{saved.status}</Badge>
                 </p>
@@ -187,7 +191,7 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
             </div>
             <div>
               <Label htmlFor="p-valid">Prices valid until</Label>
-              <Input id="p-valid" type="date" value={fields.valid_until} disabled={!canWrite} onChange={(e) => edit('valid_until', e.target.value)} />
+              <Input id="p-valid" type="date" value={fields.valid_until} disabled={!canWrite || canonical} onChange={(e) => edit('valid_until', e.target.value)} />
             </div>
             <div className="sm:col-span-2">
               <Label htmlFor="p-scope">Scope of work</Label>
@@ -197,10 +201,10 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
               <Label htmlFor="p-terms">Terms (blank uses your company terms)</Label>
               <Textarea id="p-terms" rows={4} value={fields.terms} disabled={!canWrite} onChange={(e) => edit('terms', e.target.value)} />
             </div>
-            <div className="sm:col-span-2">
+            {!canonical && <div className="sm:col-span-2">
               <Label htmlFor="p-notes">Internal notes (not printed)</Label>
               <Textarea id="p-notes" rows={2} value={fields.notes} disabled={!canWrite} onChange={(e) => edit('notes', e.target.value)} />
-            </div>
+            </div>}
           </div>
         </Panel>
       </div>

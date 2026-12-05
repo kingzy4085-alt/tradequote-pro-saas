@@ -31,13 +31,13 @@ Don't want these emails? {unsubscribe_link}
 
 ---
 
-## (a) Lead nurture: free tools and founding offer (express consent)
+## (a) Lead nurture: free tools and product updates (express consent)
 
 **Who gets it:** people who used a form on `/tools`, `/pricing#join` or `/demo` and **ticked the consent box**. No tick, no email.
 
 **Form wording (checkbox unticked by default):**
 
-> Yes, email me about TradeQuote PRO: tips for estimating and job control, product news and the founding offer, from {business_name}, {mailing_address}. I can unsubscribe at any time.
+> Yes, email me about TradeQuote PRO: tips for estimating and job control and product news, from {business_name}, {mailing_address}. I can unsubscribe at any time.
 
 **Timing:** day 0, 2, 5, 9, 14. Plain text. Same sender block.
 
@@ -78,15 +78,13 @@ Don't want these emails? {unsubscribe_link}
 > {owner_name}
 > {sender block}
 
-### a4. Day 9. Subject: `Founding spots: 40% off for life` (32)
-
-Only if `FOUNDING_OFFER.enabled`. If not, send "What happens after you win the job" with change orders, holdback invoices and job costing.
+### a4. Day 9. Subject: `What happens after you win the job` (35)
 
 > Hi {first_name},
 >
-> We're keeping {25} founding spots: {40}% off for as long as you stay subscribed, in exchange for honest feedback. That's about {$179.40} a month instead of {$299} (**confirm before publishing**).
+> ScopeIron has one subscription plan at $299 CAD per month. Verify the configured Stripe Price matches before publishing or enabling checkout.
 >
-> Start with the 14-day trial, no card: {trial_link}. If you want the founding price, reply and I'll send the code for checkout.
+> Start with the 14-day trial, no card: {trial_link}.
 >
 > {owner_name}
 > {sender block}
@@ -163,7 +161,7 @@ The app's emails have an unsubscribe link and a footer with the business address
 >
 > {company}'s free trial ends tomorrow. Nothing is deleted. After that you can still sign in and read everything, but editing stops until you subscribe.
 >
-> Subscribing takes a minute on the Billing page: {$299} CAD a month for the whole company (**confirm before publishing**), cancel any time. If you joined the founding list, enter your code at checkout.
+> Subscribing takes a minute on the Billing page: $299 CAD per month. Checkout stays unavailable until the configured Stripe Price and required tax settings are verified. You can cancel any time.
 >
 > If something got in the way, reply to this email and tell me. I'll read it.
 >
@@ -267,7 +265,7 @@ Subject: `Free estimating tools for members` (33)
 >
 > Two ideas, either or both:
 > 1. A short talk or live demo for your members (20 minutes, no pitch deck).
-> 2. A member offer: the 14-day trial, plus {the founding price, if you want to offer it to members} (**confirm before publishing**).
+> 2. A member offer: the 14-day trial and the single $299 CAD monthly plan. Verify the configured Stripe Price and required tax settings before publishing.
 >
 > I'd also welcome your feedback on what members need. Is there a member-services contact I should speak with?
 >

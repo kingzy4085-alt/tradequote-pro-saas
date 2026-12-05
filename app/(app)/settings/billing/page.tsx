@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { Alert, PageHeader, Panel } from '@/components/ui';
 import { getPageContext } from '@/lib/context';
 import { companyHasLiveSubscription, withBillingIds } from '@/lib/billing';
-import { PLAN_FEATURES, PLAN_NAME, planPriceLabel } from '@/lib/plan';
+import { PLAN_FEATURES, PLAN_NAME, PLAN_PRICE_CONFIRMED, planPriceLabel, stripeCheckoutSettingsPresent } from '@/lib/plan';
 import { hasRank } from '@/lib/roles';
 import BillingActions from './billing-actions';
 
@@ -53,7 +53,7 @@ export default async function BillingPage(props: { searchParams: Promise<{ check
         <p className="text-2xl font-bold text-white mt-1">{STATUS_TEXT[c.subscription_status] ?? c.subscription_status}</p>
         {detail && <p className="text-sm text-slate-400 mt-1">{detail}</p>}
         <p className="text-lg font-semibold text-white mt-6">
-          {planPriceLabel()} <span className="text-sm font-normal text-slate-400">CAD / month, plus applicable tax</span>
+          {planPriceLabel()}
         </p>
         <ul className="mt-4 space-y-2 text-sm text-slate-300">
           {PLAN_FEATURES.map((f) => (
@@ -61,7 +61,10 @@ export default async function BillingPage(props: { searchParams: Promise<{ check
           ))}
         </ul>
         <div className="mt-6">
-          <BillingActions canSubscribe={!companyHasLiveSubscription(c)} hasCustomer={!!c.stripe_customer_id} />
+          {!stripeCheckoutSettingsPresent() && !companyHasLiveSubscription(c) && (
+            <Alert tone="info">Checkout is unavailable until the verified $299 CAD monthly Stripe Price and tax configuration are in place.</Alert>
+          )}
+          <BillingActions canSubscribe={PLAN_PRICE_CONFIRMED && stripeCheckoutSettingsPresent() && !companyHasLiveSubscription(c)} hasCustomer={!!c.stripe_customer_id} />
         </div>
       </Panel>
     </>

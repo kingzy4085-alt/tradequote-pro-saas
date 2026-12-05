@@ -78,7 +78,7 @@ Pick one next step and put a date on it:
 - Invite one foreman to try the daily log.
 - A check-in at trial day 5.
 
-If they want to buy now: price is {$299} CAD per month for the whole company, with {the founding offer if enabled and spots remain}. Don't discount beyond the founding offer.
+If they want to buy now: the single plan is $299 CAD per month. Do not promise a discount or custom terms. Checkout stays unavailable until the configured Stripe Price and required tax settings are verified.
 
 ## 19 to 20: Close
 

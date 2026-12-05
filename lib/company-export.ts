@@ -42,6 +42,7 @@ const OTHER_SOURCES: ExportSource[] = [
   { table: 'automation_company_state', columns: '*', order: ['company_id'] },
   { table: 'ai_usage', columns: '*', order: ['day'] },
   { table: 'material_price_book', columns: '*', order: ['id'] },
+  { table: 'growth_outreach_events', columns: '*', order: ['id'] },
 ];
 
 /**
