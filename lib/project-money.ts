@@ -47,10 +47,11 @@ export async function withRestrictedMoney<T extends { id: string }>(slug: string
 }
 
 /** The company's labour rate and default markup, for project managers and up. Everyone else's profile comes back without them. */
-export async function withCompanyRates<T extends object>(supabase: RpcClient, role: Role, profile: T): Promise<{ profile: T; ratesError?: string }> {
+export async function withCompanyRates<T extends object>(supabase: RpcClient, role: Role, profile: T): Promise<{ profile: T } | { error: { code?: string; message: string } }> {
   if (!hasRank(role, PROJECT_MONEY_RANK)) return { profile };
   const { data, error } = await supabase.rpc("company_rates", {});
-  if (error) return { profile, ratesError: error?.message ?? "Rates unavailable" };
+  if (error) return { error };
   return { profile: data && typeof data === "object" ? { ...profile, ...data } : profile };
 }
+
 
