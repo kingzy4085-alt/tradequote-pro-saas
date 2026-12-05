@@ -16,7 +16,6 @@ export default async function CompanyPage() {
   const { ctx } = result;
   const [{ data }, letterhead] = await Promise.all([ctx.supabase.from('companies').select(COMPANY_PROFILE_COLUMNS).eq('id', ctx.company.id).maybeSingle(), loadLetterhead(ctx)]);
   const full = await withCompanyRates(ctx.supabase, ctx.role, data ?? { name: ctx.company.name, province: ctx.company.province });
-  if ('error' in full) throw new Error('Could not load the company profile.');
   const canEdit = hasRank(ctx.role, 4);
 
   return (
@@ -31,3 +30,4 @@ export default async function CompanyPage() {
     </>
   );
 }
+
