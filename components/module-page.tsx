@@ -304,7 +304,12 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
 
   const firstLoadFailed = !loading && !loaded && !!loadError;
   const hasMore = loaded && rows.length < count;
-  const today = deviceToday();
+  const [today, setToday] = useState<string>('');
+  const [mounted, setMounted] = useState<boolean>(false);
+  useEffect(() => {
+    setMounted(true);
+    setToday(deviceToday());
+  }, []);
   const showActions = canWrite || canDelete || takesFiles;
 
   return (
@@ -464,7 +469,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                 rows.map((row) => {
                   const href = detailHref(slug, row.id);
                   // From the row's own date, so it's right even if last night's automation run was missed
-                  const late = overdueWord(slug, row, today);
+                  const late = mounted && today ? overdueWord(slug, row, today) : null;
                   // A receivable from an invoice follows it, and the database refuses any edit or delete here
                   const followsInvoice = slug === 'receivables' && !!row.invoice_id;
                   const files = filesHref(slug, row.id);
@@ -488,7 +493,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                       <Badge>{row.status}</Badge>
                       {late && late !== row.status && <span className="block sm:inline-block mt-1 sm:mt-0 sm:ml-2 text-xs font-semibold text-red-400 whitespace-nowrap">{late}</span>}
                     </td>
-                    <td className="p-4 text-slate-400">{new Date(row.created_at).toLocaleDateString('en-CA')}</td>
+                    <td className="p-4 text-slate-400">{mounted ? new Date(row.created_at).toLocaleDateString('en-CA') : new Date(row.created_at).toISOString().slice(0, 10)}</td>
                     {showActions && (
                       <td className="p-4 text-right whitespace-nowrap space-x-2">
                         {files && (
