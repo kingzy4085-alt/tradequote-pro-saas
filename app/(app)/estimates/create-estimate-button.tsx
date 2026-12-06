@@ -47,7 +47,7 @@ export default function CreateEstimateButton() {
         return;
       }
       if (!response.ok) throw new Error(json.error ?? 'Could not create the estimate.');
-      router.push(/estimates/);
+      router.push(`/estimates/${json.data.id}`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not create the estimate.');
       setBusy(false);
