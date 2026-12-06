@@ -48,8 +48,9 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
     setNotice('');
   };
 
-  // Built from an estimate: the price is that estimate's, and the database keeps it that way
   const fromEstimate = !!saved.estimate_id;
+  const canonicalStatuses = statuses.filter((s) => ['Sent', 'Accepted', 'Declined'].includes(s));
+  const statusOptions = canonical ? (canonicalStatuses.length ? canonicalStatuses : ['Sent', 'Accepted', 'Declined']) : statuses;
 
   async function save() {
     setBusy('save');
@@ -60,7 +61,9 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
       const data = await apiCall<Proposal>(
         canonical ? `/api/proposals/${saved.id}` : `/api/modules/proposals/${saved.id}`,
         'PUT',
-        canonical ? { title: fields.title, scope_of_work: fields.scope_of_work, terms: fields.terms } : fromEstimate ? rest : { ...rest, total_amount },
+        canonical
+          ? { title: fields.title, scope_of_work: fields.scope_of_work, terms: fields.terms, status: fields.status }
+          : fromEstimate ? rest : { ...rest, total_amount },
       );
       setSaved(data);
       setFields(toFields(data));
@@ -148,7 +151,7 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
           <Alert tone="info">Sending to the client is up to you: print this proposal and send it. When they accept, set the status to Accepted to {saved.project_id ? 'apply it to its project' : 'create the project'}.</Alert>
         )}
 
-        {!canonical && <ShareWithClient proposalId={saved.id} status={saved.status} canWrite={canWrite} />}
+        <ShareWithClient proposalId={saved.id} status={saved.status} canWrite={canWrite} />
 
         <Panel>
           <div className="grid sm:grid-cols-2 gap-4">
@@ -162,12 +165,12 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
             </div>
             <div>
               <Label htmlFor="p-status">Status</Label>
-              {madeProject || canonical ? (
+              {madeProject ? (
                 <p className="py-3">
                   <Badge>{saved.status}</Badge>
                 </p>
               ) : (
-                <Select id="p-status" options={statuses} value={fields.status} disabled={!canWrite} onChange={(e) => edit('status', e.target.value)} />
+                <Select id="p-status" options={statusOptions} value={fields.status} disabled={!canWrite} onChange={(e) => edit('status', e.target.value)} />
               )}
             </div>
             <div>
