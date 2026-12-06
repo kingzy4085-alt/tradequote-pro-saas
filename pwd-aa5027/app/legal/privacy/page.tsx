@@ -16,14 +16,14 @@ export default function PrivacyPage() {
         <li>Account details: name, work email, company name, province and role.</li>
         <li>Records your company enters: estimates, proposals, timecards, safety logs, employee and subcontractor details, and similar operational data.</li>
         <li>Billing details, handled by our payment processor (Stripe). We never store full card numbers.</li>
-        <li>Questions sent to the AI Assistant, which are processed by our AI provider (Anthropic) to generate answers.</li>
+        <li>Questions sent to the AI Assistant, which are processed by our AI provider (xai_grok) to generate answers.</li>
         <li>Technical data such as sign-in times and error logs, used to keep the service secure and working.</li>
       </ul>
       <h2>How we use it</h2>
       <p>To provide and secure the service, bill your subscription, answer support requests and meet legal obligations. We do not sell personal information.</p>
       <h2>Who we share it with</h2>
       <p>
-        Service providers who process data on our behalf: [hosting provider], Supabase (database and authentication), Stripe (payments) and Anthropic (AI Assistant). Some
+        Service providers who process data on our behalf: [hosting provider], Supabase (database and authentication), Stripe (payments) and xai_grok (AI Assistant). Some
         providers may store or process data outside Canada, including in the United States. [List data locations.]
       </p>
       <h2>Your company&apos;s data</h2>
