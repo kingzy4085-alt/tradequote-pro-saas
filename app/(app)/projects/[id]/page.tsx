@@ -122,7 +122,7 @@ export default async function ProjectPage(
             {/* What the job is worth is for the people who see its costs, not the whole crew */}
             {seesCost && (
               <>
-                <Detail label="Contract">{formatMoney(project.contract_value ?? 0)}</Detail>
+                <Detail label="Contract (incl. tax)">{formatMoney(project.contract_value ?? 0)}</Detail>
                 <Detail label="Approved changes">{formatMoney(project.approved_changes ?? 0)}</Detail>
                 <Detail label="Revised contract">
                   <span className="font-bold">{formatMoney(project.revised_contract ?? 0)}</span>
