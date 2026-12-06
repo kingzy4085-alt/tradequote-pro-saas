@@ -62,7 +62,7 @@ export default async function EstimatesPage() {
                   {String(estimate.status)} · {formatValue('date', String(estimate.created_at).slice(0, 10))}
                 </span>
               </span>
-              <span className="font-semibold text-slate-200">{estimate.total === null ? '—' : formatMoney(estimate.total)}</span>
+              <span className="font-semibold text-slate-200">{estimate.total === null ? 'â€”' : formatMoney(estimate.total)}</span>
             </Link>
           ))}
         </div>

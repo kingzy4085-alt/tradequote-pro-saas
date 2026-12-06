@@ -1,0 +1,142 @@
+=== SCOPEIRON AUDIT (2026-12-05 22:58:54) ===
+
+--- 1. CUSTOMER_ID / CUSTOMERS / CRM REFERENCES ---
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\crm\[id]\client-notes.tsx:20: const row = await apiCall<{ notes: string | null }>(`/api/modules/crm/${clientId}`, 'PUT', { notes });
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\crm\[id]\page.tsx:92: const { data: found, error } = await ctx.supabase.from('crm').select('id, title, status, notes, contact_person, email, phone, project_site').eq('id', params.id).maybeSingle();
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\crm\[id]\page.tsx:119: <PageHeader title={client.title} subtitle={[client.contact_person, client.project_site].filter(Boolean).join(' · ') || undefined} back={{ href: '/crm', label: 'Back to Clients' }} />
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\help\page.tsx:11: { title: 'Add your client', href: '/crm', link: 'Clients', text: 'Add the company, contact and job site.' },
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\invoices\[id]\page.tsx:26: ctx.supabase.from('crm').select('id, title').order('title'),
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\settings\billing\page.tsx:67: <BillingActions canSubscribe={PLAN_PRICE_CONFIRMED && stripeCheckoutSettingsPresent() && !companyHasLiveSubscription(c)} hasCustomer={!!c.stripe_customer_id} />
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\layout.tsx:14: { href: '/crm', label: 'Clients', slug: 'crm' },
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\account\close\route.ts:54: if (stripe && (billing.stripe_customer_id || billing.stripe_subscription_id)) {
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\billing\checkout\route.ts:34: let customerId = company.stripe_customer_id;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\billing\checkout\route.ts:35: if (customerId && await findLiveSubscription(stripe, customerId)) {
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\billing\checkout\route.ts:52: if (!customerId) {
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\billing\checkout\route.ts:62: customerId = customer.id;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\billing\checkout\route.ts:63: const { error } = await createSupabaseAdminClient().from('companies').update({ stripe_customer_id: customerId }).eq('id', ctx.company.id);
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\billing\checkout\route.ts:73: customer: customerId,
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\billing\portal\route.ts:14: if (!company.stripe_customer_id) return jsonError(400, 'Subscribe first to manage billing');
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\billing\portal\route.ts:17: customer: company.stripe_customer_id,
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\stripe\webhook\route.ts:19: stripe_customer_id: string | null;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\stripe\webhook\route.ts:24: const COMPANY_COLUMNS = 'id, name, email, stripe_customer_id, stripe_subscription_id, subscription_status, trial_ends_at';
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\stripe\webhook\route.ts:59: async function findCompany(admin: SupabaseClient, customerId: string, companyIds: (string | null | undefined)[]): Promise<CompanyBilling | null> {
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\stripe\webhook\route.ts:60: const byCustomer = await admin.from('companies').select(COMPANY_COLUMNS).eq('stripe_customer_id', customerId).maybeSingle();
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\stripe\webhook\route.ts:71: if (company.stripe_customer_id && company.stripe_customer_id !== customerId) {
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\stripe\webhook\route.ts:72: console.warn(`Company ${company.id} bills through another customer; ignoring ${customerId}`);
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\stripe\webhook\route.ts:84: async function subscriptionToApply(stripe: Stripe, company: CompanyBilling, incoming: Stripe.Subscription, customerId: string): Promise<Stripe.Subscription | null> {
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\stripe\webhook\route.ts:96: if (subscriptionEnded(incoming.status)) return (await findLiveSubscription(stripe, customerId, incoming.id)) ?? incoming;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\stripe\webhook\route.ts:145: const customerId = idOf(incoming.customer)!;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\stripe\webhook\route.ts:146: const company = await findCompany(admin, customerId, [incoming.metadata?.company_id, companyId]);
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\stripe\webhook\route.ts:148: console.warn(`Stripe event ${event.id}: no company for customer ${customerId}`);
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\stripe\webhook\route.ts:150: const apply = await subscriptionToApply(stripe, company, incoming, customerId);
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\stripe\webhook\route.ts:156: .update({ ...subscriptionUpdate(apply), stripe_customer_id: customerId })
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\components\module-page.tsx:19: client: { one: 'client', many: 'clients', href: '/crm', nameKey: 'client_name' },
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing.ts:12: export type BilledCompany = Company & { stripe_customer_id: string | null; stripe_subscription_id: string | null };
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing.ts:19: if (ctx.company.stripe_customer_id !== undefined) return { stripe_subscription_id: null, ...ctx.company, stripe_customer_id: ctx.company.stripe_customer_id };
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing.ts:25: return { ...ctx.company, stripe_customer_id: null, stripe_subscription_id: null, ...(data && typeof data === 'object' ? data : {}) };
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing.ts:81: export async function findLiveSubscription(client: Stripe, customerId: string, exceptId?: string): Promise<Stripe.Subscription | null> {
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing.ts:82: const { data } = await client.subscriptions.list({ customer: customerId, status: 'all', limit: 100 });
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\client-profile.ts:1: // The logic behind a client's profile page (/crm/[id]), kept apart from the page so the role gates
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\company-closure.ts:16: stripe_customer_id: string | null;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\company-closure.ts:39: if (company.stripe_customer_id) {
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\company-closure.ts:44: page = await stripe.subscriptions.list({ customer: company.stripe_customer_id, status: 'all', limit: 100, ...(startingAfter ? { starting_after: startingAfter } : {}) });
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\company-closure.ts:63: const ours = !company.stripe_customer_id || (sub && customerOf(sub) === company.stripe_customer_id);
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\company-export.ts:58: companies: ['default_markup', 'default_labour_rate', 'stripe_customer_id', 'stripe_subscription_id'],
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\context.ts:15: stripe_customer_id?: string | null;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\detail-pages.ts:4: crm: '/crm',
+
+--- 2. ESTIMATE / PROPOSAL / PROJECT RPC CALLS ---
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\estimates\[id]\convert\route.ts:30: const { data, error } = await ctx.supabase.rpc('create_proposal_from_estimate', {
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\proposals\[id]\convert\route.ts:17: const { data, error } = await ctx.supabase.rpc('create_project_from_proposal', { p_proposal: params.id });
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\portal-server.ts:57: const { error } = await admin.rpc('portal_decide', {
+
+--- 3. CONTRACT VALUE / SUBTOTAL / TOTAL / TAX DISPLAY ---
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\change-orders\[id]\change-order-editor.tsx:24: tax_pct: number | string | null;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\change-orders\[id]\change-order-editor.tsx:36: const FIELD_KEYS = ['title', 'project_id', 'reason', 'scope', 'material_cost', 'labour_hours', 'labour_rate', 'markup_pct', 'tax_pct', 'days_impact', 'notes'] as const;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\change-orders\[id]\change-order-editor.tsx:239: {canSeeMoney && number('tax_pct', 'Tax %')}
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\estimates\[id]\estimate-editor.tsx:382: <p className="text-xs uppercase tracking-wider text-slate-400">Subtotal (pre-markup)</p>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\estimates\[id]\estimate-editor.tsx:383: <p className="mt-1 text-base font-semibold text-slate-200">{formatMoney(t.subtotal)}</p>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\estimates\[id]\estimate-editor.tsx:390: <p className="text-xs uppercase tracking-wider text-slate-400">Total (incl. tax)</p>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\estimates\[id]\estimate-editor.tsx:635: ['Subtotal', formatMoney(t.subtotal)],
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\estimates\[id]\page.tsx:41: tax_percentage: estimate.tax_pct ?? 0,
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\invoices\[id]\invoice-editor.tsx:24: tax_pct: number | string | null;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\invoices\[id]\invoice-editor.tsx:35: const KEYS = ['title', 'project_id', 'client_id', 'client_name', 'client_address', 'issue_date', 'due_date', 'tax_pct', 'holdback_pct', 'holdback_release_date', 'notes'] as const;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\invoices\[id]\invoice-editor.tsx:89: const contract = options.project?.contract_value;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\invoices\[id]\invoice-editor.tsx:92: const preview = invoiceTotals(priced, fields.tax_pct, fields.holdback_pct);
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\invoices\[id]\invoice-editor.tsx:97: fields.tax_pct !== stored.tax_pct ||
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\invoices\[id]\invoice-editor.tsx:102: : { subtotal: Number(invoice.amount) || 0, tax: Number(invoice.gst) || 0, holdback: Number(invoice.holdback_amount) || 0, total: Number(invoice.total) || 0 };
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\invoices\[id]\invoice-editor.tsx:278: {text('tax_pct', 'Tax %', 'number')}
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\invoices\[id]\invoice-editor.tsx:365: <button key={c.id} type="button" className={pickButton} onClick={() => setLineList([...lines, { type: 'change_order', description: '', amount: Number(c.price) || 0, tax_pct: c.tax_pct ?? undefined, change_order_id: c.id }])}>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\invoices\[id]\invoice-editor.tsx:407: <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatMoney(totals.subtotal)}</dd></div>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\invoices\[id]\invoice-editor.tsx:408: <div className="flex justify-between"><dt>{invoiceTaxLabel(priced, fields.tax_pct)}</dt><dd>{formatMoney(totals.tax)}</dd></div>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\invoices\[id]\options.ts:5: project: { id: string; title: string; contract_value: number | string | null; revised_contract: number | string | null } | null;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\invoices\[id]\options.ts:13: change_orders: { id: string; co_number: string | null; title: string; price?: number | string | null; tax_pct: number | string | null }[];
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\invoices\[id]\options.ts:28: ctx.supabase.from('change_orders').select('id, co_number, title, tax_pct').eq('project_id', projectId).eq('status', 'Approved').is('invoice_id', null).eq('billed_in_old_app', false).order('created_at'),
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\(app)\projects\[id]\page.tsx:125: <Detail label="Contract">{formatMoney(project.contract_value ?? 0)}</Detail>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\api\estimates\[id]\route.ts:67: tax_pct: parsed.data.header.tax_percentage,
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\demo\demo-client.tsx:259: <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3"><dt className="text-xs text-slate-400">Sales tax</dt><dd className="mt-1 text-lg font-bold text-white">{quote.taxPct}%</dd></div>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\demo\demo-client.tsx:295: <dt className="text-slate-400">Tax {quote.taxPct}%</dt><dd className="text-right tabular-nums text-slate-200">{money(t.tax)}</dd>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\demo\demo-client.tsx:388: const change = first ? estimateTotals([{ ...first, quantity: 1 }], quote.labourRate, quote.markupPct, quote.taxPct).total : 0;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\demo\demo-client.tsx:398: lines: ['Draw 1 at 40% of the contract', `Holdback held back: ${money(hold)} (10%, sample)`, `Due with tax: ${money((draw - hold) * (1 + quote.taxPct / 100))}`],
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\demo\demo-client.tsx:402: lines: [`Budget starts at ${money(t.subtotal)} of cost`, 'Approved timecards and costs land against it', 'Margin shown while the job runs'],
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\portal\[token]\page.tsx:133: <dt>Subtotal</dt>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\portal\[token]\page.tsx:134: <dd>{formatMoney(totals.subtotal)}</dd>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\print\change-order\[id]\page.tsx:83: <dt>Tax ({Number(co.tax_pct) || 0}%)</dt>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\print\estimate\[id]\page.tsx:97: <dt>Subtotal</dt>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\print\estimate\[id]\page.tsx:98: <dd>{formatMoney(t.subtotal)}</dd>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\print\estimate\[id]\page.tsx:101: <dt>Tax ({(Number(est.tax_pct) || 0) + (Number(est.tax2_pct) || 0)}%)</dt>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\print\invoice\[id]\page.tsx:82: <dt>Subtotal</dt>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\print\invoice\[id]\page.tsx:86: <dt>{invoiceTaxLabel(lines, invoice.tax_pct)}</dt>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\print\proposal\[id]\page.tsx:56: ? { beforeTax: Number(canonical?.subtotal ?? 0), tax: Number(canonical?.tax ?? 0), total: Number(canonical?.total ?? 0) }
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\print\proposal\[id]\page.tsx:128: <dt>Subtotal</dt>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\print\proposal\[id]\page.tsx:132: <dt>Tax ({isCanonical ? (Number(canonical?.tax_pct) || 0) + (Number(canonical?.tax2_pct) || 0) : 0}%)</dt>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\app\tools\[id]\tool-workbench.tsx:73: <dt className="font-semibold text-white">Your cost, before markup and tax</dt><dd className="text-right text-lg font-bold tabular-nums text-amber-400">{money(totals.subtotal)}</dd>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\components\marketing\product-visuals.tsx:25: <span className="text-slate-200">{r.name} <span className="text-xs text-slate-500">tax {q.taxPct}%</span></span>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\components\marketing\quote-builder.tsx:140: <dt className="text-slate-400">Tax {quote.taxPct}% ({quote.province})</dt>
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\components\marketing\quote-math.ts:62: taxPct: number;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\components\marketing\quote-math.ts:98: taxPct: tax.total,
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\components\ScopeIronCommandCenter.tsx:320: Revised contract: {money(snapshot.progressBilling.revisedContractValue)}
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\jobcosting\engine.ts:32: revisedContractValue: number;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\jobcosting\engine.ts:42: quotedContractValue: number;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\jobcosting\engine.ts:76: const quotedContractValue = Number(
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\jobcosting\engine.ts:79: const revisedContractValue = Number(
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\jobcosting\engine.ts:80: (quotedContractValue + input.approvedChangeOrderValue).toFixed(2)
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\jobcosting\engine.ts:104: (revisedContractValue * (pctComplete / 100)).toFixed(2)
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\jobcosting\engine.ts:114: (revisedContractValue - effectiveActualCost).toFixed(2)
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\jobcosting\engine.ts:117: revisedContractValue > 0
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\jobcosting\engine.ts:118: ? Number(((projectedMarginDollars / revisedContractValue) * 100).toFixed(1))
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\jobcosting\engine.ts:190: revisedContractValue,
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\jobcosting\engine.ts:200: quotedContractValue,
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing-math.ts:33: tax_pct: unknown;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing-math.ts:42: const tax = cents((price * n(co.tax_pct)) / 100);
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing-math.ts:55: export function invoiceTotals(lines: { amount?: unknown; tax_pct?: unknown }[], taxPct: unknown, holdbackPct: unknown) {
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing-math.ts:56: const subtotal = cents(lines.reduce<number>((sum, line) => sum + cents(line.amount), 0));
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing-math.ts:60: const rate = line.tax_pct === undefined || line.tax_pct === null ? n(taxPct) : n(line.tax_pct);
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing-math.ts:64: const holdback = cents((subtotal * n(holdbackPct)) / 100);
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing-math.ts:65: return { subtotal, tax, holdback, total: cents(subtotal + tax - holdback) };
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing-math.ts:69: export function percentAmount(contractValue: unknown, percent: unknown) {
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing-math.ts:70: return cents((n(contractValue) * percentPlaces(percent)) / 100);
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing-math.ts:80: export function pricePercentLines<T extends { type: string; percent?: unknown; amount?: unknown }>(lines: T[], contractValue: unknown, billedDollars: unknown, billedLines: number, billedPercent?: unknown): T[] {
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing-math.ts:81: const priced = lines.map((l) => (l.type === 'percent' ? { ...l, amount: percentAmount(contractValue, l.percent) } : l));
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing-math.ts:85: const excess = cents(n(billedDollars) + percentLines.reduce((sum, l) => sum + n(l.amount), 0) - n(contractValue));
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing-math.ts:144: tax_pct?: number | string;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing-math.ts:150: export function invoiceTaxLabel(lines: { tax_pct?: unknown }[], taxPct: unknown): string {
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing-math.ts:151: const rate = n(taxPct);
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\billing-math.ts:152: return lines.some((l) => l.tax_pct !== undefined && l.tax_pct !== null && n(l.tax_pct) !== rate) ? 'Tax' : `Tax (${rate}%)`;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\estimate-math.ts:35: * Markup applies to material + labour; tax applies to the marked-up subtotal.
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\estimate-math.ts:38: export function estimateTotals(items: EstimateLine[], labourRate: unknown, markupPct: unknown, taxPct: unknown) {
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\estimate-math.ts:46: const subtotal = cents(material + labour);
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\estimate-math.ts:47: const markup = cents((subtotal * n(markupPct)) / 100);
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\estimate-math.ts:48: const beforeTax = cents(subtotal + markup);
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\estimate-math.ts:49: const tax = cents((beforeTax * n(taxPct)) / 100);
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\estimate-math.ts:51: return { lines, sell, material, labourHours, labour, subtotal, markup, beforeTax, tax, total: cents(beforeTax + tax) };
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\estimate-math.ts:56: * add up to the printed subtotal (beforeTax). The rate is already in `totals`; the third argument is ignored.
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\exports.ts:12: export const INVOICE_EXPORT_HEADER = ['Invoice Number', 'Client', 'Issue Date', 'Due Date', 'Subtotal', 'Tax', 'Holdback', 'Total', 'Paid', 'Balance', 'Status'] as const;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\job-cost.ts:25: contract_value: Money;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\modules.ts:326: field('contract_value', 'Contract Value', 'money', { restricted: true }),
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\modules.ts:366: field('tax_pct', 'Tax %', 'number', { min: 0 }),
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\modules.ts:536: field('tax_pct', 'Tax %', 'number', { min: 0 }),
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\modules.ts:539: field('amount', 'Subtotal', 'money', { computed: true }),
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\portal.ts:34: /** The estimate's totals as the client sees them. `subtotal` is the price before tax. */
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\portal.ts:36: subtotal: number;
+C:\tradequote-pro-saas\release-timecards-wcb-20261125\lib\project-money.ts:10: contract_value: number | string | null;

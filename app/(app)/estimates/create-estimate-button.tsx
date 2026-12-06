@@ -4,16 +4,18 @@ import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Select } from '@/components/ui';
 
-type ClientOption = { id: string; name?: string | null; title?: string | null };
+type ClientOption = { id: string; name?: string | null; title?: string | null; address?: string | null };
 
 export default function CreateEstimateButton() {
   const router = useRouter();
+  const [mounted, setMounted] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [clients, setClients] = useState<ClientOption[]>([]);
   const [customerId, setCustomerId] = useState('');
 
   useEffect(() => {
+    setMounted(true);
     let active = true;
     fetch('/api/modules/customers', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
@@ -63,17 +65,19 @@ export default function CreateEstimateButton() {
     }
   }
 
+  const hasClients = mounted && selectOptions.length > 0;
+
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       <Select
         aria-label="Client for new estimate"
-        value={customerId}
+        value={mounted ? customerId : ''}
         onChange={(e) => setCustomerId(e.target.value)}
-        disabled={busy || selectOptions.length === 0}
-        placeholder={selectOptions.length > 0 ? selectOptions.length > 0 ? 'Select client (optional)' : 'No clients yet' : "No clients yet"}
-        options={selectOptions}
+        disabled={busy || !hasClients}
+        placeholder={hasClients ? 'Select client (optional)' : 'No clients yet'}
+        options={mounted ? selectOptions : []}
       />
-      <Button onClick={create} disabled={busy}>{busy ? 'Creating...' : '+ New Estimate'}</Button>
+      <Button onClick={create} disabled={busy}>{busy ? 'Creating' + '…' : '+ New Estimate'}</Button>
       {error && <span role="alert" className="w-full text-right text-sm text-red-300">{error}</span>}
     </div>
   );
