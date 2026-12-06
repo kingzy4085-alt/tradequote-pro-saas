@@ -1,4 +1,3 @@
-import type Anthropic from '@anthropic-ai/sdk';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { MODULES, getModule } from '@/lib/modules';
@@ -47,27 +46,6 @@ const RecordSearchInput = z.object({
   limit: z.number().int().min(1).max(25).optional(),
 });
 
-export function recordSearchTool(role: Role): Anthropic.Beta.BetaTool {
-  const readable = MODULES.filter((m) => hasRank(role, m.read));
-  return {
-    name: 'search_company_records',
-    description:
-      "Search the user's company records in TradeQuote PRO. Returns the most recent matching records with their fields. Only modules the user's role can read are available. Modules: " +
-      readable.map((m) => `${m.slug} (${m.label}; statuses: ${m.statuses.join(', ')})`).join('; '),
-    input_schema: {
-      type: 'object',
-      properties: {
-        module: { type: 'string', enum: readable.map((m) => m.slug), description: 'Which module to search' },
-        query: { type: 'string', description: 'Text to match in the record name/title. Omit to list recent records.' },
-        status: { type: 'string', description: 'Only records with this exact status' },
-        limit: { type: 'integer', minimum: 1, maximum: 25, description: 'How many records to return (default 10)' },
-      },
-      required: ['module'],
-      additionalProperties: false,
-    },
-  };
-}
-
 /** Runs the record search as the signed-in user, so row level security still applies. */
 export async function runRecordSearch(supabase: SupabaseClient, role: Role, rawInput: unknown): Promise<{ content: string; isError: boolean }> {
   const parsed = RecordSearchInput.safeParse(rawInput);
@@ -94,13 +72,3 @@ export interface Source {
 }
 
 /** Collects the web pages Claude cited in its answer, de-duplicated. */
-export function collectSources(content: Anthropic.Beta.BetaContentBlock[], into: Map<string, Source>) {
-  for (const block of content) {
-    if (block.type !== 'text' || !block.citations) continue;
-    for (const c of block.citations) {
-      if (c.type === 'web_search_result_location' && c.url && !into.has(c.url)) {
-        into.set(c.url, { url: c.url, title: c.title || new URL(c.url).hostname });
-      }
-    }
-  }
-}
