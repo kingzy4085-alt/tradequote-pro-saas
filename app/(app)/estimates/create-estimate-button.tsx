@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, Select } from '@/components/ui';
 
@@ -28,6 +28,15 @@ export default function CreateEstimateButton() {
     };
   }, []);
 
+  const selectOptions = useMemo(
+    () =>
+      clients.map((c) => ({
+        value: c.id,
+        label: (c.name ?? c.title ?? '').trim() || c.id,
+      })),
+    [clients]
+  );
+
   async function create() {
     setBusy(true);
     setError('');
@@ -47,7 +56,7 @@ export default function CreateEstimateButton() {
         return;
       }
       if (!response.ok) throw new Error(json.error ?? 'Could not create the estimate.');
-      router.push(`/estimates/${json.data.id}`);
+      router.push(/estimates/);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Could not create the estimate.');
       setBusy(false);
@@ -60,18 +69,10 @@ export default function CreateEstimateButton() {
         aria-label="Client for new estimate"
         value={customerId}
         onChange={(e) => setCustomerId(e.target.value)}
-        disabled={busy || clients.length === 0}
-      >
-        <option value="">{clients.length > 0 ? "Select client (optional)" : "No clients yet"}</option>
-        {clients.map((c) => {
-          const label = (c.name ?? c.title ?? '').trim() || c.id;
-          return (
-            <option key={c.id} value={c.id}>
-              {label}
-            </option>
-          );
-        })}
-      </Select>
+        disabled={busy || selectOptions.length === 0}
+        placeholder={selectOptions.length > 0 ? selectOptions.length > 0 ? 'Select client (optional)' : 'No clients yet' : "No clients yet"}
+        options={selectOptions}
+      />
       <Button onClick={create} disabled={busy}>{busy ? 'Creating...' : '+ New Estimate'}</Button>
       {error && <span role="alert" className="w-full text-right text-sm text-red-300">{error}</span>}
     </div>
