@@ -23,15 +23,32 @@ function buildAssistantStreamPayload(params: {
   allowTools: boolean;
   forceTextOnly?: boolean;
 }): Anthropic.Beta.MessageCreateParams {
+  const sanitizedMessages: Anthropic.Beta.BetaMessageParam[] = params.forceTextOnly
+    ? params.messages
+        .map((msg) => {
+          if (!Array.isArray(msg.content)) return msg;
+          const filtered = msg.content.filter((block) => {
+            if (!block || typeof block !== 'object') return true;
+            const t = (block as { type?: string }).type;
+            return t !== 'tool_use' && t !== 'tool_result' && t !== 'server_tool_use' && t !== 'web_search_tool_result';
+          });
+          return { ...msg, content: filtered.length > 0 ? filtered : ' ' } as Anthropic.Beta.BetaMessageParam;
+        })
+        .filter((msg) => {
+          if (typeof msg.content === 'string') return msg.content.trim().length > 0;
+          return Array.isArray(msg.content) && msg.content.length > 0;
+        })
+    : params.messages;
+
   const effectiveMessages: Anthropic.Beta.BetaMessageParam[] = params.forceTextOnly
     ? [
-        ...params.messages,
+        ...sanitizedMessages,
         {
           role: 'user',
           content: 'Respond directly in plain text without calling any tools.',
         },
       ]
-    : params.messages;
+    : sanitizedMessages;
 
   const payload: Anthropic.Beta.MessageCreateParams = {
     model: env.anthropicModel(),
@@ -45,6 +62,8 @@ function buildAssistantStreamPayload(params: {
 
   if (params.allowTools && params.tools.length > 0) {
     payload.tools = params.tools;
+  } else {
+    (payload as unknown as Record<string, unknown>).tool_choice = { type: 'none' };
   }
 
   return payload;
