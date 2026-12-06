@@ -1,10 +1,18 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Input, Label, PageHeader, Panel, Select, Textarea } from '@/components/ui';
 import { estimateTotals, type EstimateLine } from '@/lib/estimate-math';
 import { formatMoney } from '@/lib/format';
+import {
+  TRADES,
+  TRADE_CATALOG,
+  calcAmpsFromPower,
+  calcVoltageDropPct,
+  toEstimateLineFromCatalog,
+  type TradeCategory,
+} from '@/lib/trade-catalog';
 
 const BLANK: EstimateLine = { description: '', quantity: 1, unit: 'ea', material_unit_cost: 0, labour_hours_per_unit: 0 };
 const HEADER_KEYS = ['title', 'status', 'client_name', 'client_address', 'labour_rate', 'markup_percentage', 'tax_percentage', 'scope', 'terms'] as const;
@@ -33,6 +41,17 @@ export default function EstimateEditor({
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
+  // Trade catalog & calculators state
+  const [selectedTrade, setSelectedTrade] = useState<TradeCategory>('All');
+  const [catalogSearch, setCatalogSearch] = useState('');
+  const [vdVoltage, setVdVoltage] = useState('600');
+  const [vdAmps, setVdAmps] = useState('45');
+  const [vdLengthM, setVdLengthM] = useState('65');
+  const [vdOhmsPerKm, setVdOhmsPerKm] = useState('0.51');
+  const [vdThreePhase, setVdThreePhase] = useState(true);
+  const [pwrWatts, setPwrWatts] = useState('15000');
+  const [pwrPf, setPwrPf] = useState('0.85');
+
   // Warn before leaving with unsaved changes
   useEffect(() => {
     if (!dirty) return;
@@ -51,6 +70,35 @@ export default function EstimateEditor({
     setDirty(true);
   };
   const setItem = (i: number, k: keyof EstimateLine, v: string) => editItems(items.map((it, j) => (j === i ? { ...it, [k]: v } : it)));
+
+  const appendLine = (line: EstimateLine) => {
+    const hasOnlyBlank = items.length === 1 && !items[0].description.trim() && Number(items[0].material_unit_cost) === 0 && Number(items[0].labour_hours_per_unit) === 0;
+    editItems(hasOnlyBlank ? [line] : [...items, line]);
+  };
+
+  const filteredCatalog = useMemo(() => {
+    const q = catalogSearch.trim().toLowerCase();
+    return TRADE_CATALOG.filter((entry) => {
+      const tradeOk = selectedTrade === 'All' || entry.trade === selectedTrade;
+      const searchOk = !q || entry.description.toLowerCase().includes(q) || entry.trade.toLowerCase().includes(q) || entry.category.toLowerCase().includes(q);
+      return tradeOk && searchOk;
+    });
+  }, [selectedTrade, catalogSearch]);
+
+  const vdResult = calcVoltageDropPct({
+    voltage: Number(vdVoltage) || 0,
+    currentAmps: Number(vdAmps) || 0,
+    oneWayLengthMeters: Number(vdLengthM) || 0,
+    ohmsPerKm: Number(vdOhmsPerKm) || 0,
+    threePhase: vdThreePhase,
+  });
+
+  const ampResult = calcAmpsFromPower({
+    powerWatts: Number(pwrWatts) || 0,
+    voltage: Number(vdVoltage) || 0,
+    powerFactor: Number(pwrPf) || 0.85,
+    threePhase: vdThreePhase,
+  });
 
   async function save() {
     setSaving(true);
@@ -136,6 +184,147 @@ export default function EstimateEditor({
               <Label htmlFor="status">Status</Label>
               <Select id="status" options={statuses} value={header.status} disabled={!canWrite} onChange={(e) => editHeader('status', e.target.value)} />
             </div>
+          </div>
+        </Panel>
+
+        <Panel>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 className="text-base font-semibold text-white">Trade Calculators</h2>
+              <p className="text-xs text-slate-400">Voltage drop, full-load current, and quick line-item insertion.</p>
+            </div>
+            <label className="flex items-center gap-2 text-xs text-slate-300">
+              <input type="checkbox" checked={vdThreePhase} onChange={(e) => setVdThreePhase(e.target.checked)} />
+              3-Phase (unchecked = 1-Phase)
+            </label>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 text-sm">
+            <div>
+              <Label htmlFor="vd-v">Voltage (V)</Label>
+              <Input id="vd-v" type="number" step="any" value={vdVoltage} onChange={(e) => setVdVoltage(e.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor="vd-i">Current (A)</Label>
+              <Input id="vd-i" type="number" step="any" value={vdAmps} onChange={(e) => setVdAmps(e.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor="vd-l">Run Length (m)</Label>
+              <Input id="vd-l" type="number" step="any" value={vdLengthM} onChange={(e) => setVdLengthM(e.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor="vd-r">Res (Ω/km)</Label>
+              <Input id="vd-r" type="number" step="any" value={vdOhmsPerKm} onChange={(e) => setVdOhmsPerKm(e.target.value)} />
+            </div>
+            <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex flex-col justify-between">
+              <div>
+                <div className="text-xs text-slate-400">Voltage Drop</div>
+                <div className="text-base font-bold text-amber-400">{vdResult.voltsDrop.toFixed(2)} V ({vdResult.percentDrop.toFixed(2)}%)</div>
+              </div>
+              {canWrite && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    appendLine({
+                      description: `Feeder run (${vdLengthM}m @ ${vdVoltage}V, ${vdThreePhase ? '3Ph' : '1Ph'}, VD ${vdResult.percentDrop.toFixed(2)}%)`,
+                      quantity: Number(vdLengthM) || 1,
+                      unit: 'm',
+                      material_unit_cost: 0,
+                      labour_hours_per_unit: 0.1,
+                    })
+                  }
+                  className="mt-2 text-xs font-semibold text-amber-300 hover:text-amber-200 text-left"
+                >
+                  + Add run to estimate
+                </button>
+              )}
+            </div>
+          </div>
+          <div className="grid sm:grid-cols-3 gap-3 text-sm mt-4 pt-4 border-t border-slate-800/80">
+            <div>
+              <Label htmlFor="pwr-w">Load Power (W)</Label>
+              <Input id="pwr-w" type="number" step="any" value={pwrWatts} onChange={(e) => setPwrWatts(e.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor="pwr-pf">Power Factor</Label>
+              <Input id="pwr-pf" type="number" step="0.01" min="0.1" max="1" value={pwrPf} onChange={(e) => setPwrPf(e.target.value)} />
+            </div>
+            <div className="bg-slate-950/70 border border-slate-800 rounded-xl p-3 flex items-center justify-between">
+              <div>
+                <div className="text-xs text-slate-400">Calculated Current</div>
+                <div className="text-base font-bold text-emerald-400">{ampResult.amps.toFixed(2)} A</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setVdAmps(String(ampResult.amps))}
+                className="text-xs font-semibold text-slate-200 hover:text-white bg-slate-800 px-2.5 py-1.5 rounded-lg"
+              >
+                Use in VD
+              </button>
+            </div>
+          </div>
+        </Panel>
+
+        <Panel>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 className="text-base font-semibold text-white">Trade Materials & Assemblies</h2>
+              <p className="text-xs text-slate-400">Filter by trade or search items to insert straight into your estimate.</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {TRADES.map((tr) => (
+                <button
+                  key={tr}
+                  type="button"
+                  onClick={() => setSelectedTrade(tr)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border ${
+                    selectedTrade === tr ? 'bg-amber-500 text-slate-950 border-amber-400' : 'bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800'
+                  }`}
+                >
+                  {tr}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="mb-4 max-w-md">
+            <Input placeholder="Search conduit, cable, PEX, duct, assembly..." value={catalogSearch} onChange={(e) => setCatalogSearch(e.target.value)} />
+          </div>
+          <div className="overflow-x-auto max-h-72 overflow-y-auto border border-slate-800 rounded-xl">
+            <table className="w-full text-left text-xs min-w-[680px]">
+              <thead>
+                <tr className="border-b border-slate-800 bg-slate-950/70 text-slate-400 uppercase tracking-wider">
+                  <th className="p-2.5">Trade</th>
+                  <th className="p-2.5">Type</th>
+                  <th className="p-2.5">Item / Assembly</th>
+                  <th className="p-2.5">Unit</th>
+                  <th className="p-2.5 text-right">Mat $/unit</th>
+                  <th className="p-2.5 text-right">Hrs/unit</th>
+                  <th className="p-2.5 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/80">
+                {filteredCatalog.map((row) => (
+                  <tr key={row.id} className="hover:bg-slate-900/60">
+                    <td className="p-2.5 text-slate-300">{row.trade}</td>
+                    <td className="p-2.5 text-slate-400">{row.category}</td>
+                    <td className="p-2.5 text-white font-medium">{row.description}</td>
+                    <td className="p-2.5 text-slate-300">{row.unit}</td>
+                    <td className="p-2.5 text-right text-slate-300">{formatMoney(row.material_unit_cost)}</td>
+                    <td className="p-2.5 text-right text-slate-300">{row.labour_hours_per_unit.toFixed(2)}</td>
+                    <td className="p-2.5 text-right">
+                      {canWrite && (
+                        <button
+                          type="button"
+                          onClick={() => appendLine(toEstimateLineFromCatalog(row, 1))}
+                          className="text-amber-400 hover:text-amber-300 font-semibold"
+                        >
+                          + Insert
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </Panel>
 

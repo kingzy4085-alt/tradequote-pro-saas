@@ -9,6 +9,47 @@ export const maxDuration = 300;
 
 const MAX_TURNS = 6;
 
+function isToolChoiceMismatch(err: unknown): boolean {
+  const anyErr = err as { message?: string; error?: { message?: string }; code?: string };
+  const msg = String(anyErr?.message ?? anyErr?.error?.message ?? '');
+  const code = String(anyErr?.code ?? '');
+  return msg.toLowerCase().includes('tool choice is none, but model called a tool') || code === 'tool_use_failed';
+}
+
+function buildAssistantStreamPayload(params: {
+  system: Anthropic.Beta.BetaTextBlockParam[];
+  messages: Anthropic.Beta.BetaMessageParam[];
+  tools: Anthropic.Beta.BetaToolUnion[];
+  allowTools: boolean;
+  forceTextOnly?: boolean;
+}): Anthropic.Beta.MessageCreateParams {
+  const effectiveMessages: Anthropic.Beta.BetaMessageParam[] = params.forceTextOnly
+    ? [
+        ...params.messages,
+        {
+          role: 'user',
+          content: 'Respond directly in plain text without calling any tools.',
+        },
+      ]
+    : params.messages;
+
+  const payload: Anthropic.Beta.MessageCreateParams = {
+    model: env.anthropicModel(),
+    max_tokens: 16000,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    output_config: { effort: params.forceTextOnly ? 'low' : 'medium' },
+    system: params.system,
+    messages: effectiveMessages,
+  };
+
+  if (params.allowTools && params.tools.length > 0) {
+    payload.tools = params.tools;
+  }
+
+  return payload;
+}
+
 // Streams newline-delimited JSON events to the chat page:
 // {type:"text",text} {type:"status",text} {type:"sources",items} {type:"error",text} {type:"done"}
 export async function POST(request: Request) {
@@ -55,31 +96,35 @@ export async function POST(request: Request) {
     async start(controller) {
       const send = (event: object) => controller.enqueue(encoder.encode(JSON.stringify(event) + '\n'));
       const sources = new Map<string, Source>();
+
+      async function runStreamTurn(allowTools: boolean, forceTextOnly = false) {
+        const stream = client.beta.messages.stream(
+          buildAssistantStreamPayload({ system, messages, tools, allowTools, forceTextOnly }),
+          { signal: request.signal }
+        );
+
+        for await (const event of stream) {
+          if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+            send({ type: 'text', text: event.delta.text });
+          } else if (event.type === 'content_block_start') {
+            if (event.content_block.type === 'server_tool_use') send({ type: 'status', text: 'Searching the web…' });
+            if (event.content_block.type === 'tool_use') send({ type: 'status', text: 'Checking your company records…' });
+          }
+        }
+        return await stream.finalMessage();
+      }
+
       try {
         for (let turn = 0; turn < MAX_TURNS; turn++) {
-          const stream = client.beta.messages.stream(
-            {
-              model: env.anthropicModel(),
-              max_tokens: 16000,
-              betas: ['server-side-fallback-2026-07-01'],
-              fallbacks: 'default',
-              output_config: { effort: 'medium' },
-              system,
-              tools,
-              messages,
-            },
-            { signal: request.signal }
-          );
-
-          for await (const event of stream) {
-            if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
-              send({ type: 'text', text: event.delta.text });
-            } else if (event.type === 'content_block_start') {
-              if (event.content_block.type === 'server_tool_use') send({ type: 'status', text: 'Searching the web…' });
-              if (event.content_block.type === 'tool_use') send({ type: 'status', text: 'Checking your company records…' });
-            }
+          let message: Anthropic.Beta.BetaMessage;
+          try {
+            message = await runStreamTurn(true, false);
+          } catch (turnErr) {
+            if (!isToolChoiceMismatch(turnErr)) throw turnErr;
+            send({ type: 'status', text: 'Retrying without tools…' });
+            message = await runStreamTurn(false, true);
           }
-          const message = await stream.finalMessage();
+
           collectSources(message.content, sources);
 
           if (message.stop_reason === 'refusal') {

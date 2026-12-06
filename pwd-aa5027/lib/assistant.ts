@@ -65,7 +65,6 @@ export function recordSearchTool(role: Role): Anthropic.Beta.BetaTool {
       required: ['module'],
       additionalProperties: false,
     },
-    eager_input_streaming: true,
   };
 }
 
