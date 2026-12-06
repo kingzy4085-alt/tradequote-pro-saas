@@ -8,7 +8,7 @@ alter table if exists public.proposal_headers add column if not exists client_ad
 alter table if exists public.proposal_headers add column if not exists total numeric(14,2);
 
 create or replace function public.create_proposal_from_estimate(p_estimate uuid, p_terms text default null, p_valid_days integer default 30)
-returns uuid language plpgsql security invoker set search_path = '' as 
+returns uuid language plpgsql security invoker set search_path = '' as $$
 declare
   v_hdr public.estimate_headers%rowtype;
   v_prop_id uuid;
@@ -45,10 +45,9 @@ begin
     end if;
   end if;
   return public.create_proposal_from_estimate(p_estimate);
-end ;
-
+end $$;
 create or replace function public.create_project_from_proposal(p_proposal uuid)
-returns uuid language plpgsql security invoker set search_path = '' as 
+returns uuid language plpgsql security invoker set search_path = '' as $$
 declare
   v_ph public.proposal_headers%rowtype;
   v_eh public.estimate_headers%rowtype;
@@ -95,4 +94,9 @@ begin
     end if;
   end if;
   return public.create_project_from_proposal(p_proposal);
-end ;
+end $$;
+
+
+
+
+
