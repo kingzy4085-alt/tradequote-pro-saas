@@ -16,6 +16,32 @@ function isToolChoiceMismatch(err: unknown): boolean {
   return msg.toLowerCase().includes('tool choice is none, but model called a tool') || code === 'tool_use_failed';
 }
 
+function sanitizeMessagesForTextOnly(messages: Anthropic.Beta.BetaMessageParam[]): Anthropic.Beta.BetaMessageParam[] {
+  const cleaned: Anthropic.Beta.BetaMessageParam[] = [];
+  for (const msg of messages) {
+    if (typeof msg.content === 'string') {
+      if (msg.content.trim().length > 0) cleaned.push({ role: msg.role, content: msg.content });
+      continue;
+    }
+    if (Array.isArray(msg.content)) {
+      const textBlocks = msg.content.filter((b) => {
+        if (!b || typeof b !== 'object') return false;
+        const t = (b as { type?: string }).type;
+        return t === 'text';
+      });
+      if (textBlocks.length > 0) {
+        cleaned.push({ role: msg.role, content: textBlocks as Anthropic.Beta.BetaMessageParam['content'] });
+      }
+    }
+  }
+  if (cleaned.length === 0 || cleaned[cleaned.length - 1].role !== 'user') {
+    cleaned.push({ role: 'user', content: 'Respond directly in plain text without calling any tools.' });
+  } else {
+    cleaned.push({ role: 'user', content: 'Respond directly in plain text without calling any tools.' });
+  }
+  return cleaned;
+}
+
 function buildAssistantStreamPayload(params: {
   system: Anthropic.Beta.BetaTextBlockParam[];
   messages: Anthropic.Beta.BetaMessageParam[];
@@ -23,38 +49,13 @@ function buildAssistantStreamPayload(params: {
   allowTools: boolean;
   forceTextOnly?: boolean;
 }): Anthropic.Beta.MessageCreateParams {
-  const sanitizedMessages: Anthropic.Beta.BetaMessageParam[] = params.forceTextOnly
-    ? params.messages
-        .map((msg) => {
-          if (!Array.isArray(msg.content)) return msg;
-          const filtered = msg.content.filter((block) => {
-            if (!block || typeof block !== 'object') return true;
-            const t = (block as { type?: string }).type;
-            return t !== 'tool_use' && t !== 'tool_result' && t !== 'server_tool_use' && t !== 'web_search_tool_result';
-          });
-          return { ...msg, content: filtered.length > 0 ? filtered : ' ' } as Anthropic.Beta.BetaMessageParam;
-        })
-        .filter((msg) => {
-          if (typeof msg.content === 'string') return msg.content.trim().length > 0;
-          return Array.isArray(msg.content) && msg.content.length > 0;
-        })
-    : params.messages;
-
   const effectiveMessages: Anthropic.Beta.BetaMessageParam[] = params.forceTextOnly
-    ? [
-        ...sanitizedMessages,
-        {
-          role: 'user',
-          content: 'Respond directly in plain text without calling any tools.',
-        },
-      ]
-    : sanitizedMessages;
+    ? sanitizeMessagesForTextOnly(params.messages)
+    : params.messages;
 
   const payload: Anthropic.Beta.MessageCreateParams = {
     model: env.anthropicModel(),
     max_tokens: 16000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
     output_config: { effort: params.forceTextOnly ? 'low' : 'medium' },
     system: params.system,
     messages: effectiveMessages,
@@ -62,13 +63,10 @@ function buildAssistantStreamPayload(params: {
 
   if (params.allowTools && params.tools.length > 0) {
     payload.tools = params.tools;
-  } else {
-    (payload as unknown as Record<string, unknown>).tool_choice = { type: 'none' };
   }
 
   return payload;
 }
-
 // Streams newline-delimited JSON events to the chat page:
 // {type:"text",text} {type:"status",text} {type:"sources",items} {type:"error",text} {type:"done"}
 export async function POST(request: Request) {
