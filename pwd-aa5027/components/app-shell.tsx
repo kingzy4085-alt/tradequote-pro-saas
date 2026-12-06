@@ -57,7 +57,7 @@ export default function AppShell({ groups, companyName, userLabel, canWrite, tri
       {/* Mobile top bar */}
       <header className="print:hidden lg:hidden sticky top-0 z-40 flex items-center justify-between bg-slate-950/95 backdrop-blur border-b border-slate-800 px-4 py-3">
         <Link href="/" className="font-extrabold tracking-tight text-white">
-          TradeQuote <span className="text-amber-500">PRO</span>
+          Quote Iron<span className="text-amber-500">Pro</span>
         </Link>
         <button
           type="button"
@@ -80,7 +80,7 @@ export default function AppShell({ groups, companyName, userLabel, canWrite, tri
       <aside className="hidden print:!hidden lg:flex lg:flex-col w-64 shrink-0 h-screen sticky top-0 border-r border-slate-800 bg-slate-950">
         <div className="px-6 py-5 border-b border-slate-800">
           <Link href="/" className="text-lg font-extrabold tracking-tight text-white">
-            TradeQuote <span className="text-amber-500">PRO</span>
+            Quote Iron<span className="text-amber-500">Pro</span>
           </Link>
           <p className="text-xs text-slate-400 mt-1 truncate" title={companyName}>
             {companyName}

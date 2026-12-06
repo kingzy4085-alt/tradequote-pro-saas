@@ -18,7 +18,7 @@ export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {
-    return new NextResponse('TradeQuote PRO is not configured: set the Supabase variables from .env.example.', { status: 500 });
+    return new NextResponse('Quote IronPro is not configured: set the Supabase variables from .env.example.', { status: 500 });
   }
 
   const supabase = createServerClient(url, key, {
