@@ -44,7 +44,7 @@ export default async function BillingPage({ searchParams }: { searchParams: { ch
           <Alert tone="info">Checkout was cancelled. Nothing was charged.</Alert>
         </div>
       )}
-      <Panel title="TradeQuote PRO">
+      <Panel title="Quote IronPro">
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Status</p>
         <p className="text-2xl font-bold text-white mt-1">{STATUS_TEXT[c.subscription_status] ?? c.subscription_status}</p>
         {detail && <p className="text-sm text-slate-400 mt-1">{detail}</p>}

@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 export function generateMetadata({ params }: { params: { module: string } }) {
   const mod = getModule(params.module);
-  return { title: mod ? `${mod.label} · TradeQuote PRO` : 'TradeQuote PRO' };
+  return { title: mod ? `${mod.label} · Quote IronPro` : 'Quote IronPro' };
 }
 
 export default async function ModuleRoute({ params }: { params: { module: string } }) {

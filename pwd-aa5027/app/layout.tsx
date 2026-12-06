@@ -9,12 +9,12 @@ const InterSans = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "TradeQuote PRO",
+  title: "Quote IronPro",
   description: "Industrial Shutdown & Electrical Contracting Operations Hub",
-  applicationName: "TradeQuote PRO",
+  applicationName: "Quote IronPro",
   appleWebApp: {
     capable: true,
-    title: "TradeQuote",
+    title: "Quote IronPro",
     statusBarStyle: "black-translucent",
   },
 };

@@ -37,7 +37,7 @@ const COMPARE = [
 ];
 
 const FAQ = [
-  ['Why not just use Procore or another big platform?', 'They are excellent for large general contractors — and priced and built for them. TradeQuote PRO is focused on electrical and industrial trade contractors, with a flat monthly price and the field logs your crews actually fill out.'],
+  ['Why not just use Procore or another big platform?', 'They are excellent for large general contractors — and priced and built for them. Quote IronPro is focused on electrical and industrial trade contractors, with a flat monthly price and the field logs your crews actually fill out.'],
   ['Is it built for Canada?', 'Yes. Prices are in CAD, and WCB tracking, LOTO permits and tailgate meetings are built in.'],
   ['Does it work on phones and tablets?', 'Yes. Install it from Chrome or Safari and it opens full-screen like any other app.'],
   ['What does the founding offer include?', 'The first 25 companies lock in 40% off their plan for as long as they stay subscribed, in exchange for honest feedback.'],
@@ -83,7 +83,7 @@ export default function PricingView() {
     <main className="min-h-screen bg-slate-950 text-slate-100">
       <header className={`${section} py-5 flex items-center justify-between`}>
         <Link href="/pricing" className="text-lg font-extrabold tracking-tight text-white">
-          TradeQuote <span className="text-amber-500">PRO</span>
+          Quote IronPro <span className="text-amber-500">PRO</span>
         </Link>
         <nav className="flex items-center gap-4 text-sm font-semibold">
           <Link href="/about" className="text-slate-300 hover:text-white hidden sm:inline">About</Link>
@@ -147,7 +147,7 @@ export default function PricingView() {
               <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{p.role}</p>
               <p className="text-slate-300 italic mt-4">{p.pain}</p>
               <div className="border-t border-slate-800 mt-6 pt-4">
-                <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">With TradeQuote PRO</p>
+                <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">With Quote IronPro</p>
                 <p className="text-white mt-2">{p.fix}</p>
               </div>
             </div>
@@ -160,13 +160,13 @@ export default function PricingView() {
         <div className={`${section} py-20`}>
           <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">Why switch</p>
           <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mt-2">Built for your trade — not adapted to it.</h2>
-          <p className="text-slate-400 mt-3 max-w-2xl">The big construction platforms are built for general contractors and priced on construction volume. Spreadsheets are free until they cost you a bid. TradeQuote PRO sits in between.</p>
+          <p className="text-slate-400 mt-3 max-w-2xl">The big construction platforms are built for general contractors and priced on construction volume. Spreadsheets are free until they cost you a bid. Quote IronPro sits in between.</p>
           <div className="mt-10 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-800 bg-slate-950/50 text-slate-400 text-xs uppercase tracking-wider">
                   <th className="p-4"></th>
-                  <th className="p-4 text-amber-400">TradeQuote PRO</th>
+                  <th className="p-4 text-amber-400">Quote IronPro</th>
                   <th className="p-4">Enterprise suites</th>
                   <th className="p-4">Spreadsheets & paper</th>
                 </tr>
@@ -239,7 +239,7 @@ export default function PricingView() {
                 {['Field', 'Crew', 'Contractor', 'Enterprise'].map((t) => <option key={t}>{t}</option>)}
               </select>
               <p className="sm:col-span-2 text-xs text-slate-500">
-                We only use these details to contact you about TradeQuote PRO. See our <Link href="/legal/privacy" className="underline">Privacy Policy</Link>.
+                We only use these details to contact you about Quote IronPro. See our <Link href="/legal/privacy" className="underline">Privacy Policy</Link>.
               </p>
               {state === 'error' && <p className="sm:col-span-2 text-sm text-red-400">Couldn&apos;t save: {error}</p>}
               <button disabled={state === 'sending'} className="sm:col-span-2 bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold py-3.5 rounded-xl">

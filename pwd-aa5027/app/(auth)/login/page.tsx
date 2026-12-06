@@ -35,7 +35,7 @@ function LoginForm() {
       subtitle="Welcome back to the Command Center."
       footer={
         <>
-          New to TradeQuote PRO?{' '}
+          New to Quote IronPro?{' '}
           <Link href="/signup" className="text-amber-400 hover:underline">
             Start a free 14-day trial
           </Link>

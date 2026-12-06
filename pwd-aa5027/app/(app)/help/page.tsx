@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { PageHeader, Panel } from '@/components/ui';
 
-export const metadata = { title: 'How to Use · TradeQuote PRO' };
+export const metadata = { title: 'How to Use · Quote IronPro' };
 
 const STEPS = [
   { title: 'Set up your company', href: '/settings/company', link: 'Company Profile', text: 'Add your phone, address, default markup, sales tax, labour rate and proposal terms. Every new estimate starts with them.' },
@@ -24,7 +24,7 @@ const TIPS = [
 export default function HelpPage() {
   return (
     <>
-      <PageHeader title="How to Use TradeQuote PRO" subtitle="From first call to final bill." back={{ href: '/', label: 'Back to Command Center' }} />
+      <PageHeader title="How to Use Quote IronPro" subtitle="From first call to final bill." back={{ href: '/', label: 'Back to Command Center' }} />
       <ol className="space-y-4 max-w-4xl">
         {STEPS.map((s, i) => (
           <li key={s.title} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex gap-4">

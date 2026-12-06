@@ -6,7 +6,7 @@ import { hasRank } from '@/lib/roles';
 import CompanyForm, { type Profile } from './company-form';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Company · TradeQuote PRO' };
+export const metadata = { title: 'Company · Quote IronPro' };
 
 export default async function CompanyPage() {
   const result = await getContext();

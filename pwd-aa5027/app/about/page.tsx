@@ -10,18 +10,18 @@ const AREAS = [
   ['Close-out', 'Commissioning, cable testing, warranty, defect liability, sub compliance'],
 ];
 
-export const metadata = { title: 'About · TradeQuote PRO' };
+export const metadata = { title: 'About · Quote IronPro' };
 
 export default function AboutPage() {
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100 p-4 sm:p-8">
       <div className="max-w-4xl mx-auto">
-        <Link href="/pricing" className="text-xs font-semibold text-amber-500 hover:underline uppercase tracking-wider">← TradeQuote PRO</Link>
-        <h1 className="text-3xl font-bold tracking-tight text-white mt-1">About TradeQuote PRO</h1>
+        <Link href="/pricing" className="text-xs font-semibold text-amber-500 hover:underline uppercase tracking-wider">← Quote IronPro</Link>
+        <h1 className="text-3xl font-bold tracking-tight text-white mt-1">About Quote IronPro</h1>
         <p className="text-slate-400 mt-1">Industrial Shutdown & Electrical Contracting Operations Hub</p>
 
         <div className="mt-8 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl text-slate-300 space-y-4">
-          <p>TradeQuote PRO is one app for running an electrical or industrial contracting business — from the first client call to the final bill.</p>
+          <p>Quote IronPro is one app for running an electrical or industrial contracting business — from the first client call to the final bill.</p>
           <p>It is built for Canadian contractors: estimators who are tired of re-typing spreadsheets, office staff chasing paperwork, and field crews who need big buttons that work with gloves on and in sunlight.</p>
         </div>
 

@@ -6,7 +6,7 @@ import { uuidSchema } from '@/lib/validation';
 import DailyLogEditor, { type DailyLog } from './daily-log-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Daily Log · TradeQuote PRO' };
+export const metadata = { title: 'Daily Log · Quote IronPro' };
 
 export default async function DailyLogPage({ params }: { params: { id: string } }) {
   if (!uuidSchema.safeParse(params.id).success) notFound();
