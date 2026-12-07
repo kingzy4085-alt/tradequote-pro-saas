@@ -1144,7 +1144,7 @@ describe('the cron routes', () => {
   it('runs every company in batches, past a failing one, and skips locked ones', async () => {
     quiet();
     vi.stubEnv('CRON_SECRET', 'cron-secret');
-    vi.stubEnv('RESEND_API_KEY', '');
+    vi.stubEnv('BREVO_API_KEY', '');
     const called: string[] = [];
     const companies = Array.from({ length: 450 }, (_, i) => company(i));
     companies[3] = company(3, { subscription_status: 'canceled' });
@@ -1235,10 +1235,10 @@ describe('the cron routes', () => {
     expect(names).toEqual(['automation_housekeeping']);
   });
 
-  it('a missing RESEND_API_KEY skips the digest, logs and does not crash', async () => {
+  it('a missing BREVO_API_KEY skips the digest, logs and does not crash', async () => {
     quiet();
     vi.stubEnv('CRON_SECRET', 'cron-secret');
-    vi.stubEnv('RESEND_API_KEY', '');
+    vi.stubEnv('BREVO_API_KEY', '');
     mocks.admin = fakeSupabase({ companies: [company(1)], automation_runs: [] });
     const res = await digestRoute(req('digest'));
     expect(res.status).toBe(200);

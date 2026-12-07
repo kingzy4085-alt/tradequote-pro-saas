@@ -27,7 +27,7 @@ export const TRIAL_STEPS: TrialStep[] = [
   },
   {
     id: 'estimating',
-    day: 2,
+    day: 1,
     subject: 'Bid once, print the proposal from the same record',
     body: [
       'Hi {name},',
@@ -38,7 +38,7 @@ export const TRIAL_STEPS: TrialStep[] = [
   },
   {
     id: 'field',
-    day: 5,
+    day: 3,
     subject: 'Get your crew logging from the truck',
     body: [
       'Hi {name},',
@@ -49,7 +49,7 @@ export const TRIAL_STEPS: TrialStep[] = [
   },
   {
     id: 'compliance',
-    day: 10,
+    day: 5,
     subject: "What's about to expire?",
     body: [
       'Hi {name},',
@@ -60,7 +60,7 @@ export const TRIAL_STEPS: TrialStep[] = [
   },
   {
     id: 'ending',
-    day: 13,
+    day: 6,
     subject: 'Your trial ends tomorrow',
     body: [
       'Hi {name},',
@@ -145,3 +145,4 @@ You're getting this because ${escapeHtml(company)} started a TradeQuote PRO tria
 
   return { subject: step.subject, text, html };
 }
+

@@ -83,14 +83,8 @@ const requestCache = ((React as unknown as { cache?: <T extends (...args: never[
 export const getContext = requestCache(resolveContext);
 
 /** For server components: a failed lookup goes to the nearest error boundary, not to login or onboarding. */
-export async function getPageContext(): Promise<Exclude<ContextResult, { status: "error" }>> {
-  try {
-    const result = await getContext();
-    if (result.status === "error") return { status: "signed-out" };
-    return result;
-  } catch (err) {
-    console.error("getPageContext failed", err);
-    return { status: "signed-out" };
-  }
+export async function getPageContext(): Promise<Exclude<ContextResult, { status: 'error' }>> {
+  const result = await getContext();
+  if (result.status === 'error') throw new Error('Could not load your account. Try again in a moment.');
+  return result;
 }
-

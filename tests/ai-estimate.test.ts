@@ -2,22 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSupabase } from './helpers/fake-supabase';
 
-const mocks = vi.hoisted(() => ({ server: null as unknown, stream: null as unknown }));
+const mocks = vi.hoisted(() => ({ server: null as unknown, fetch: null as unknown as ReturnType<typeof vi.fn> }));
 
 vi.mock('@/lib/supabase/server', () => ({ createSupabaseAdminClient: () => null, createSupabaseServerClient: () => mocks.server }));
-vi.mock('@anthropic-ai/sdk', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@anthropic-ai/sdk')>();
-  class FakeAnthropic {
-    beta = { messages: { stream: (...args: unknown[]) => (mocks.stream as (...a: unknown[]) => unknown)(...args) } };
-  }
-  // Keep the real error classes so instanceof checks in the code under test work
-  for (const [key, value] of Object.entries(actual)) {
-    if (key !== 'default' && /Error$/.test(key)) Object.defineProperty(FakeAnthropic, key, { value });
-  }
-  return { ...actual, default: FakeAnthropic };
-});
 
-import Anthropic from '@anthropic-ai/sdk';
 import { POST } from '@/app/api/ai/estimate/route';
 import { DraftSchema, MAX_FILE_BYTES, MAX_SCOPE_CHARS, priceDraft } from '@/lib/ai-estimate';
 import { CATALOG, getRegion, priceTakeoff } from '@/lib/costbook';
@@ -74,16 +62,17 @@ const goodDraft = () => ({
     { code: 'MADE-UP-CODE', description: 'Odd item', quantity: 2, unit: 'ea' },
   ],
 });
-const reply = (body: unknown, stop_reason = 'end_turn') => ({ finalMessage: async () => ({ stop_reason, content: [{ type: 'text', text: typeof body === 'string' ? body : JSON.stringify(body) }] }) });
+const reply = (body: unknown, finishReason = 'STOP') => new Response(JSON.stringify({ candidates: [{ finishReason, content: { parts: [{ text: typeof body === 'string' ? body : JSON.stringify(body) }] } }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
-  vi.stubEnv('ANTHROPIC_API_KEY', 'test-key');
-  mocks.stream = vi.fn(() => reply(goodDraft()));
+  vi.stubEnv('GEMINI_API_KEY', 'test-key');
+  mocks.fetch = vi.fn(async () => reply(goodDraft()));
+  vi.stubGlobal('fetch', mocks.fetch);
 });
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
-const called = () => (mocks.stream as ReturnType<typeof vi.fn>).mock.calls.length;
+const called = () => mocks.fetch.mock.calls.length;
 
 describe('who may draft', () => {
   it('needs a signed-in user', async () => {
@@ -166,19 +155,17 @@ describe('what may be uploaded', () => {
   it('rejects a file whose contents do not match its type', async () => rejects({ files: [file(Buffer.from('not a pdf at all'), 'a.pdf', 'application/pdf')] }));
   it('rejects an oversized request before reading it', async () => rejects({ scope: 'x' }, { 'content-length': String(100 * 1024 * 1024) }, 413));
 
-  it('sends PDFs and images to Claude as document and image blocks', async () => {
+  it('sends PDFs and images to Gemini as inline_data parts', async () => {
     signedIn();
     const res = await post({ scope: 'Panel upgrade', files: [file(PDF, 'plan.pdf', 'application/pdf'), file(PNG, 'panel.png', 'image/png')] });
     expect(res.status).toBe(200);
-    const [params] = (mocks.stream as ReturnType<typeof vi.fn>).mock.calls[0];
-    const content = params.messages[0].content;
-    expect(content[0]).toMatchObject({ type: 'document', source: { type: 'base64', media_type: 'application/pdf' } });
-    expect(content[1]).toMatchObject({ type: 'image', source: { type: 'base64', media_type: 'image/png' } });
-    expect(content[2]).toMatchObject({ type: 'text' });
-    expect(content[2].text).toContain('Panel upgrade');
-    expect(params).toMatchObject({ betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', output_config: { effort: 'medium', format: { type: 'json_schema' } } });
-    expect(params.model).toBe('claude-opus-5-5');
-    expect(params.system[0].cache_control).toEqual({ type: 'ephemeral' });
+    const [, init] = mocks.fetch.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(init.body as string);
+    const parts = body.contents[0].parts;
+    expect(parts[0]).toMatchObject({ inline_data: { mime_type: 'application/pdf' } });
+    expect(parts[1]).toMatchObject({ inline_data: { mime_type: 'image/png' } });
+    expect(parts[2]).toMatchObject({ text: expect.stringContaining('Panel upgrade') });
+    expect(body.generationConfig).toMatchObject({ responseMimeType: 'application/json' });
   });
 });
 
@@ -249,7 +236,7 @@ describe('the draft', () => {
     ['an unknown labour class', { ...goodDraft(), lines: [{ description: 'x', quantity: 1, unit: 'ea', labour_class: 'wizard' }] }],
   ])('rejects %s from the model with a short message', async (_n, bad) => {
     signedIn();
-    mocks.stream = vi.fn(() => reply(bad));
+    mocks.fetch.mockImplementationOnce(async () => reply(bad));
     const res = await post();
     expect(res.status).toBe(502);
     expect((await res.json()).error).toMatch(/could not use/);
@@ -257,25 +244,24 @@ describe('the draft', () => {
 
   it('reports a refusal and a cut-off answer plainly', async () => {
     signedIn();
-    mocks.stream = vi.fn(() => reply('', 'refusal'));
+    mocks.fetch.mockImplementationOnce(async () => reply('', 'SAFETY'));
     expect((await post()).status).toBe(422);
-    mocks.stream = vi.fn(() => reply(goodDraft(), 'max_tokens'));
+    mocks.fetch.mockImplementationOnce(async () => reply(goodDraft(), 'MAX_TOKENS'));
     expect((await (await post()).json()).error).toContain('too big');
   });
 });
 
 describe('errors never leak internals', () => {
-  const SECRET = 'sk-ant-SECRET at /srv/app/lib/ai-estimate.ts';
-  const headers = new Headers();
+  const SECRET = 'AIza-SECRET at /srv/app/lib/ai-estimate.ts';
   it.each([
-    ['a generic failure', () => new Error(SECRET), 500],
-    ['a rate limit', () => new Anthropic.RateLimitError(429, { error: { message: SECRET } }, SECRET, headers), 503],
-    ['bad credentials', () => new Anthropic.AuthenticationError(401, { error: { message: SECRET } }, SECRET, headers), 503],
-    ['a server error', () => new Anthropic.InternalServerError(500, { error: { message: SECRET } }, SECRET, headers), 503],
-    ['a bad request', () => new Anthropic.BadRequestError(400, { error: { message: SECRET } }, SECRET, headers), 422],
+    ['a generic failure', () => Promise.reject(new Error(SECRET)), 500],
+    ['a rate limit', () => Promise.resolve(new Response(SECRET, { status: 429 })), 503],
+    ['bad credentials', () => Promise.resolve(new Response(SECRET, { status: 401 })), 503],
+    ['a server error', () => Promise.resolve(new Response(SECRET, { status: 500 })), 503],
+    ['a bad request', () => Promise.resolve(new Response(SECRET, { status: 400 })), 422],
   ])('maps %s to a short message', async (_n, make, status) => {
     signedIn();
-    mocks.stream = vi.fn(() => ({ finalMessage: async () => Promise.reject(make()) }));
+    mocks.fetch.mockImplementationOnce(make);
     const res = await post();
     expect(res.status).toBe(status);
     const text = await res.text();
@@ -286,7 +272,7 @@ describe('errors never leak internals', () => {
 
   it('is not configured without an API key', async () => {
     signedIn();
-    vi.stubEnv('ANTHROPIC_API_KEY', '');
+    vi.stubEnv('GEMINI_API_KEY', '');
     expect((await post()).status).toBe(503);
   });
 });

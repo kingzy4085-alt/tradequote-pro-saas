@@ -635,7 +635,7 @@ describe('trial email job', () => {
 
   beforeEach(() => {
     vi.stubEnv('CRON_SECRET', 'cron-secret');
-    vi.stubEnv('RESEND_API_KEY', 're_test');
+    vi.stubEnv('BREVO_API_KEY', 're_test');
     vi.stubEnv('EMAIL_FROM', 'hello@example.ca');
     vi.stubEnv('BUSINESS_NAME', 'TradeQuote PRO Inc.');
     vi.stubEnv('BUSINESS_MAILING_ADDRESS', 'PO Box 1');
@@ -677,7 +677,7 @@ describe('trial email job', () => {
   });
 
   it('skips the job rather than crashing when email is not configured', async () => {
-    vi.stubEnv('RESEND_API_KEY', '');
+    vi.stubEnv('BREVO_API_KEY', '');
     mocks.admin = fakeSupabase({ companies: [COMPANY_ROW(1)] });
     const res = await run();
     expect(res.status).toBe(200);

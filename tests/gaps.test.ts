@@ -365,13 +365,13 @@ describe('around the database', () => {
     const post = (body: unknown = { ...lead, company: 'Co' }) => leads(new Request('https://app.test/api/leads', { method: 'POST', headers: { 'x-forwarded-for': '203.0.113.9' }, body: JSON.stringify(body) }));
     const configured = () => {
       vi.stubEnv('OPERATOR_EMAIL', OPERATOR);
-      vi.stubEnv('RESEND_API_KEY', 'test-key');
+      vi.stubEnv('BREVO_API_KEY', 'test-key');
       vi.stubEnv('EMAIL_FROM', 'TradeQuote <hello@tradequote.ca>');
     };
     it.each([
-      ['configured mail', { OPERATOR_EMAIL: OPERATOR, EMAIL_REPLY_TO: '', RESEND_API_KEY: 'test-key', EMAIL_FROM: 'TradeQuote <hello@tradequote.ca>' }],
-      ['missing operator address', { OPERATOR_EMAIL: '', EMAIL_REPLY_TO: '', RESEND_API_KEY: 'test-key', EMAIL_FROM: 'a@b.ca' }],
-      ['missing mail key', { OPERATOR_EMAIL: OPERATOR, RESEND_API_KEY: '', EMAIL_FROM: 'a@b.ca' }],
+      ['configured mail', { OPERATOR_EMAIL: OPERATOR, EMAIL_REPLY_TO: '', BREVO_API_KEY: 'test-key', EMAIL_FROM: 'TradeQuote <hello@tradequote.ca>' }],
+      ['missing operator address', { OPERATOR_EMAIL: '', EMAIL_REPLY_TO: '', BREVO_API_KEY: 'test-key', EMAIL_FROM: 'a@b.ca' }],
+      ['missing mail key', { OPERATOR_EMAIL: OPERATOR, BREVO_API_KEY: '', EMAIL_FROM: 'a@b.ca' }],
     ])('keeps public lead capture disabled with %s until release facts are confirmed', async (_name, vars) => {
       for (const [k, v] of Object.entries(vars)) vi.stubEnv(k, v);
       const admin = fakeSupabase({ leads: [] }, { rpc: () => ({ data: true, error: null }) });

@@ -26,11 +26,16 @@ export const env = {
   stripeSecretKey: () => required('STRIPE_SECRET_KEY'),
   stripeWebhookSecret: () => required('STRIPE_WEBHOOK_SECRET'),
   stripePriceId: () => required('STRIPE_PRICE_ID'),
-  anthropicModel: () => process.env.ANTHROPIC_MODEL || 'claude-opus-5-5',
+  geminiApiKey: () => required('GEMINI_API_KEY'),
+  /** Model for the assistant and AI estimates. Confirm the exact ID in Google AI Studio. */
+  geminiModel: () => process.env.AI_MODEL || 'gemini-4-hydrogen',
+  /** Optional backup when Gemini's free tier is busy. */
   groqApiKey: () => required('GROQ_API_KEY'),
   groqModel: () => process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
   cronSecret: () => required('CRON_SECRET'),
+  /** Brevo transactional email key. (Name kept so existing callers need no change.) */
   resendApiKey: () => required('BREVO_API_KEY'),
+  brevoApiKey: () => required('BREVO_API_KEY'),
   emailFrom: () => required('EMAIL_FROM'),
   emailReplyTo: () => process.env.EMAIL_REPLY_TO || undefined,
   businessName: () => required('BUSINESS_NAME'),
@@ -45,5 +50,6 @@ export const env = {
    */
   supportEmail: () => emailAddress(process.env.SUPPORT_EMAIL) ?? emailAddress(process.env.EMAIL_REPLY_TO),
 };
+
 
 

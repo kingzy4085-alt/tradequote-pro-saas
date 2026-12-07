@@ -614,7 +614,7 @@ describe('button words', () => {
 describe('.env.example', () => {
   it('lists every setting the scheduled jobs and emails read', () => {
     const example = readFileSync('.env.example', 'utf8');
-    for (const name of ['CRON_SECRET', 'UNSUBSCRIBE_SECRET', 'RESEND_API_KEY', 'EMAIL_FROM', 'EMAIL_REPLY_TO', 'BUSINESS_NAME', 'BUSINESS_MAILING_ADDRESS', 'OPERATOR_EMAIL']) expect(example, name).toContain(`${name}=`);
+    for (const name of ['CRON_SECRET', 'UNSUBSCRIBE_SECRET', 'BREVO_API_KEY', 'EMAIL_FROM', 'EMAIL_REPLY_TO', 'BUSINESS_NAME', 'BUSINESS_MAILING_ADDRESS', 'OPERATOR_EMAIL']) expect(example, name).toContain(`${name}=`);
   });
 });
 

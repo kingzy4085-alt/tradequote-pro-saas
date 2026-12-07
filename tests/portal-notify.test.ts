@@ -57,7 +57,7 @@ describe('sending it', () => {
     vi.restoreAllMocks();
   });
 
-  const SETTINGS = { RESEND_API_KEY: 're_test_key', EMAIL_FROM: 'TradeQuote <no-reply@example.ca>', BUSINESS_NAME: 'TradeQuote', BUSINESS_MAILING_ADDRESS: '1 Main St, Regina SK', UNSUBSCRIBE_SECRET: 'u'.repeat(40), NEXT_PUBLIC_SITE_URL: 'https://app.example.ca' };
+  const SETTINGS = { BREVO_API_KEY: 're_test_key', EMAIL_FROM: 'TradeQuote <no-reply@example.ca>', BUSINESS_NAME: 'TradeQuote', BUSINESS_MAILING_ADDRESS: '1 Main St, Regina SK', UNSUBSCRIBE_SECRET: 'u'.repeat(40), NEXT_PUBLIC_SITE_URL: 'https://app.example.ca' };
   const configure = (over: Record<string, string> = {}) => {
     for (const [key, value] of Object.entries({ ...SETTINGS, ...over })) vi.stubEnv(key, value);
   };
@@ -66,7 +66,7 @@ describe('sending it', () => {
     const fetchMock = vi.fn();
     vi.stubGlobal('fetch', fetchMock);
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    configure({ RESEND_API_KEY: '' });
+    configure({ BREVO_API_KEY: '' });
     expect(await notifyContractorOfAnswer(notice())).toBe('skipped');
     configure();
     expect(await notifyContractorOfAnswer(notice({ to: null }))).toBe('skipped');

@@ -17,7 +17,7 @@ const GOOD = {
   GEMINI_API_KEY: 'gemini-value',
   CRON_SECRET: 'c'.repeat(32),
   UNSUBSCRIBE_SECRET: 'u'.repeat(32),
-  RESEND_API_KEY: 'resend-value',
+  BREVO_API_KEY: 'resend-value',
   EMAIL_FROM: 'TradeQuote PRO <hello@tradequote.example>',
   BUSINESS_NAME: 'Acme Ltd.',
   BUSINESS_MAILING_ADDRESS: 'PO Box 1, Regina SK',
@@ -33,7 +33,7 @@ describe('check-env', () => {
     const { problems } = checkProductionEnv({});
     expect(problems).toContain('STRIPE_SECRET_KEY is not set');
     expect(problems).toContain('CRON_SECRET is not set');
-    expect(problems).toHaveLength(15);
+    expect(problems).toHaveLength(13);
   });
 
   it.each([
@@ -102,7 +102,7 @@ describe('check-env', () => {
       } as unknown as NodeJS.ProcessEnv,
     });
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain('RESEND_API_KEY is not set');
+    expect(result.stderr).toContain('BREVO_API_KEY is not set');
     expect(result.stderr).toContain('STRIPE_SECRET_KEY must start with');
     expect(result.stdout + result.stderr).not.toContain('DO_NOT_PRINT');
   });
@@ -114,7 +114,7 @@ describe('check-env', () => {
         m[2],
       ]),
     );
-    expect(checkProductionEnv(example).problems).toHaveLength(15);
+    expect(checkProductionEnv(example).problems).toHaveLength(13);
   });
 });
 

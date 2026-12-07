@@ -41,8 +41,6 @@ const REQUIRED: Array<{ name: string; rule?: Rule }> = [
   { name: 'STRIPE_SECRET_KEY', rule: startsWith('sk_live_', 'rk_live_') },
   { name: 'STRIPE_WEBHOOK_SECRET', rule: startsWith('whsec_') },
   { name: 'STRIPE_PRICE_ID', rule: startsWith('price_') },
-  { name: 'GROQ_API_KEY' },
-  { name: 'ANTHROPIC_API_KEY' },
   { name: 'GEMINI_API_KEY' },
   { name: 'CRON_SECRET', rule: atLeast(32) },
   { name: 'BREVO_API_KEY' },
@@ -90,6 +88,9 @@ export function checkProductionEnv(env: Env): { problems: string[]; warnings: st
     warnings.push('UNSUBSCRIBE_SECRET is the same as CRON_SECRET');
   }
 
+  if (!env.GROQ_API_KEY) {
+    warnings.push('GROQ_API_KEY is not set, so the assistant has no backup when Gemini is busy');
+  }
   if (!env.OPERATOR_EMAIL && !env.EMAIL_REPLY_TO) {
     warnings.push('OPERATOR_EMAIL is not set, so nobody is emailed when the daily automation fails');
   }
@@ -123,3 +124,4 @@ export function run(env: Env, args: string[]): number {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   process.exitCode = run(process.env, process.argv.slice(2));
 }
+
