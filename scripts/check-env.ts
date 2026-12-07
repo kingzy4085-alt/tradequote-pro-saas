@@ -45,7 +45,7 @@ const REQUIRED: Array<{ name: string; rule?: Rule }> = [
   { name: 'ANTHROPIC_API_KEY' },
   { name: 'GEMINI_API_KEY' },
   { name: 'CRON_SECRET', rule: atLeast(32) },
-  { name: 'RESEND_API_KEY' },
+  { name: 'BREVO_API_KEY' },
   { name: 'EMAIL_FROM' },
   { name: 'BUSINESS_NAME' },
   { name: 'BUSINESS_MAILING_ADDRESS' },

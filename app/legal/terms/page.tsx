@@ -10,7 +10,7 @@ export default function TermsPage() {
       <p>These terms are an agreement between your company and [legal company name] for the use of Scope Iron Pro.</p>
       <h2>Subscription and trial</h2>
       <p>
-        New companies get a 14-day free trial. After that, the subscription is billed monthly in Canadian dollars until cancelled. You can cancel at any time from the Billing
+        New companies get a 7-day free trial. After that, the subscription is billed monthly in Canadian dollars until cancelled. You can cancel at any time from the Billing
         page; access continues to the end of the paid period. Prices exclude applicable taxes.
       </p>
       <h2>Your data</h2>

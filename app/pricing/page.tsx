@@ -3,7 +3,7 @@ import { env } from '@/lib/env';
 import PricingView from './pricing-view';
 
 export const metadata = pageMeta({
-  title: 'Pricing: one monthly CAD plan and a 14-day free trial',
+  title: 'Pricing: one monthly CAD plan and a 7-day free trial',
   description: 'One company subscription billed monthly in CAD, with estimating, timecards, invoicing, safety sign-offs and job costing for Canadian electrical and industrial contractors.',
   path: '/pricing',
 });

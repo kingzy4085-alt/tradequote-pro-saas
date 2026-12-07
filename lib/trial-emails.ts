@@ -1,4 +1,4 @@
-// The onboarding emails a company owner gets during the 14-day free trial, and
+// The onboarding emails a company owner gets during the 7-day free trial, and
 // the pure logic for which one is due. Sent once a day by /api/cron/trial-emails.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
@@ -19,7 +19,7 @@ export const TRIAL_STEPS: TrialStep[] = [
     subject: 'Your TradeQuote PRO trial is on',
     body: [
       'Hi {name},',
-      '{company} has 14 days of full access, with no card on file. Three things take about ten minutes and show you most of what the app does:',
+      '{company} has 7 days of full access, with no card on file. Three things take about ten minutes and show you most of what the app does:',
       '1. Add one client in Clients.\n2. Build an estimate for a job you bid recently, and compare the total with the one you sent.\n3. Invite your foreman from Settings → Team so they can try the daily log on their phone.',
       'Install it on your phone too: open the app in Chrome (Android) or Safari (iPhone) and choose Install app or Add to Home Screen.',
     ],

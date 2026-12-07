@@ -36,7 +36,7 @@ const FAQ = [
   ['Is it built for Canada?', 'Yes. Prices are in CAD, and WCB tracking, LOTO permits and tailgate meetings are built in.'],
   ['Does it work on phones and tablets?', 'Yes. Install it from Chrome or Safari and it opens full-screen like any other app.'],
   ['How many people can use it?', 'The price is for your company, not per person. Invite your crew from Settings and give each person a role.'],
-  ['When do I pay?', 'Every account starts with a 14-day free trial — no credit card. Subscribe from Billing when you are ready; if you don’t, your records stay readable.'],
+  ['When do I pay?', 'Every account starts with a 7-day free trial — no credit card. Subscribe from Billing when you are ready; if you don’t, your records stay readable.'],
   ['Is there an AI assistant?', 'Yes. Ask it Canadian code and construction questions; it searches current sources and cites them. It can also look things up in your own company’s records.'],
 ];
 
@@ -72,7 +72,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
             Bid faster, run cleaner jobs and get paid sooner — estimates, proposals, timecards, change orders, invoices, job costing and LOTO and safety sign-offs in one app that works as hard in the field as it does in the office.
           </p>
           <div className="flex flex-wrap gap-3 mt-8">
-            <Link href="/signup" className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-6 py-3.5 rounded-xl transition-colors">Start my 14-day free trial</Link>
+            <Link href="/signup" className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-6 py-3.5 rounded-xl transition-colors">Start my 7-day free trial</Link>
             <a href="#compare" className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-6 py-3.5 rounded-xl border border-slate-700 transition-colors">Compare to the big names</a>
           </div>
           <p className="text-sm text-slate-500 mt-4">No credit card. CAD pricing. Works on Windows, Android and iPhone.</p>
@@ -157,7 +157,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
       <section id="pricing" className={`${section} py-20`}>
         <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">Pricing</p>
         <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mt-2">One plan. Every module. Your whole crew.</h2>
-        <p className="text-slate-400 mt-2">A flat monthly price in Canadian dollars. Start with 14 days free, no credit card.</p>
+        <p className="text-slate-400 mt-2">A flat monthly price in Canadian dollars. Start with 7 days free, no credit card.</p>
         <div className="mt-10 max-w-3xl bg-slate-900 rounded-2xl p-6 sm:p-8 shadow-xl border border-amber-500">
           <h3 className="text-xl font-bold text-white">{PLAN_NAME}</h3>
           <p className="text-5xl font-extrabold text-white mt-4">{planPriceLabel()}</p>
@@ -165,7 +165,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
           <ul className="mt-6 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm text-slate-300">
             {PLAN_FEATURES.map((f) => <li key={f}><span className="text-amber-400">✓</span> {f}</li>)}
           </ul>
-          <Link href="/signup" className="mt-8 block text-center font-semibold py-3 rounded-xl transition-colors bg-amber-500 hover:bg-amber-600 text-slate-950">Start my 14-day free trial</Link>
+          <Link href="/signup" className="mt-8 block text-center font-semibold py-3 rounded-xl transition-colors bg-amber-500 hover:bg-amber-600 text-slate-950">Start my 7-day free trial</Link>
         </div>
       </section>
 

@@ -341,7 +341,7 @@ export default function DemoClient() {
 
             {step >= CTA && (
               <div className="rounded-2xl border border-amber-500 bg-slate-900 p-6 shadow-2xl sm:p-8" data-step-panel="cta">
-                <p className={`${H} text-4xl text-white sm:text-5xl`}>Start your 14-day free trial.</p>
+                <p className={`${H} text-4xl text-white sm:text-5xl`}>Start your 7-day free trial.</p>
                 <p className="mt-3 text-slate-300">Fourteen days free. No credit card. Prices in CAD.</p>
                 <div className="mt-6 flex flex-col gap-3">
                   <Link href="/signup" className={`${BTN_PRIMARY} text-lg`}>Start free trial <ArrowRight className="h-5 w-5" aria-hidden /></Link>
