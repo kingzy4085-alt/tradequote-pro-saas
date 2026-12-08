@@ -49,7 +49,7 @@ export default async function HomePage() {
             <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-amber-500 font-bold text-slate-950">
               TQ
             </span>
-            <span className="text-base font-semibold tracking-tight text-white">Scope Iron · TradeQuote Pro</span>
+            <span className="text-base font-semibold tracking-tight text-white">ScopeIron PRO</span>
           </div>
           <nav className="flex items-center gap-3 text-sm">
             <Link href="/pricing" className="rounded-lg px-3 py-2 text-slate-300 hover:bg-slate-900 hover:text-white">
