@@ -4,7 +4,7 @@ Paste everything below the line into an AI coding tool (Claude Code, Cursor, Cop
 
 ---
 
-You are finishing **TradeQuote PRO**, a Next.js 14 + Supabase + Stripe SaaS for Canadian industrial and electrical contractors. Work through every task below, in order, without stopping to ask, until all are done or one is truly blocked.
+You are finishing **Scope IronPRO**, a Next.js 14 + Supabase + Stripe SaaS for Canadian industrial and electrical contractors. Work through every task below, in order, without stopping to ask, until all are done or one is truly blocked.
 
 ## Ground rules
 

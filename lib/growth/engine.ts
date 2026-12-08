@@ -139,7 +139,7 @@ export function buildWorkspaceActivationPlan(input: StripeActivationInput): Work
   return {
     idempotencyKey: `${input.eventType}:${ownerEmail}:${slugBase}`, tenantSlug: `${slugBase}-${Buffer.from(ownerEmail || 'org').toString('hex').slice(0, 6)}`,
     companyName, ownerEmail, ...(trade ? { trade } : {}), cleanSlateWorkspace: true,
-    trialEndsAfterDays: isPaid ? 0 : Math.max(0, Number(input.trialDays ?? 14) || 0),
+    trialEndsAfterDays: isPaid ? 0 : Math.max(0, Number(input.trialDays ?? 7) || 0),
     welcomeSequence: [
       { dayOffset: 0, channel: 'email', subject: `${companyName} workspace is live`, bodyTemplate: `Workspace setup is available for ${companyName}.`, requiresHumanApproval: true },
       { dayOffset: 2, channel: 'email', subject: `Review workspace settings`, bodyTemplate: `Review labour rates and progress billing settings in the workspace.`, requiresHumanApproval: true },

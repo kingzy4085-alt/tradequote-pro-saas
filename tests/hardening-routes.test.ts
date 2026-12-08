@@ -637,7 +637,7 @@ describe('trial email job', () => {
     vi.stubEnv('CRON_SECRET', 'cron-secret');
     vi.stubEnv('BREVO_API_KEY', 're_test');
     vi.stubEnv('EMAIL_FROM', 'hello@example.ca');
-    vi.stubEnv('BUSINESS_NAME', 'TradeQuote PRO Inc.');
+    vi.stubEnv('BUSINESS_NAME', 'Scope IronPRO Inc.');
     vi.stubEnv('BUSINESS_MAILING_ADDRESS', 'PO Box 1');
     mocks.send = vi.fn(async () => ({ ok: true }));
   });

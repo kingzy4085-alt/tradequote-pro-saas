@@ -1,4 +1,4 @@
-// The single source of truth for every TradeQuote PRO module: its table, its
+// The single source of truth for every Scope IronPRO module: its table, its
 // fields, its statuses and who may read, write and delete it. The API, the
 // shared module page and the database migration (checked by tests) all follow it.
 

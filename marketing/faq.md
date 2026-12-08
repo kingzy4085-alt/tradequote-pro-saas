@@ -14,7 +14,7 @@ Residential service shops that need dispatch boards, call booking and route plan
 One plan: $299 CAD per month. Checkout remains unavailable until the configured Stripe Price is verified to charge that amount monthly and required tax settings are confirmed.
 
 **Is there a free trial? Do I need a card?**
-14 days, full access. {Confirm: no card on file at signup, per the pricing page.}
+7 days, full access. {Confirm: no card on file at signup, per the pricing page.}
 
 **What happens when the trial ends?**
 Nothing is deleted. You can still sign in and read everything, but editing stops until you subscribe.

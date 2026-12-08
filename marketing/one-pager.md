@@ -1,4 +1,4 @@
-# TradeQuote PRO: one-pager
+# Scope IronPRO: one-pager
 
 > **Internal: delete this box before printing or sending.** Fill the placeholders. Price is **confirm before publishing**. Check each line against the live app. No customer quotes, logos or counts until a real customer gives written permission. Page 2 is the "what it does" list; print double-sided or keep it to one page by dropping the table.
 
@@ -40,7 +40,7 @@
 
 - **Free calculators, no account:** `{site_url}/tools`
 - **Live demo, no signup:** `{site_url}/demo`
-- **14-day free trial.** Then $299 CAD per month. One plan, with no alternate tiers or advertised discounts. Verify the configured Stripe Price and required tax settings before publishing or enabling checkout.
+- **7-day free trial.** Then $299 CAD per month. One plan, with no alternate tiers or advertised discounts. Verify the configured Stripe Price and required tax settings before publishing or enabling checkout.
 
 ### Good to know
 

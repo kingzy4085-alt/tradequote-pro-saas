@@ -4,7 +4,7 @@
 > - Fill in the `{placeholders}` and verify the $299 CAD monthly Stripe Price before publishing.
 > - No customer quotes, logos or counts belong here until real customers give written permission.
 
-# TradeQuote PRO
+# Scope IronPRO
 
 ## Bid it, run it, bill it, and know what you made.
 
@@ -43,7 +43,7 @@
 
 Send us your client list and one recent bid. We set up your company, import your clients, and rebuild that bid so you can check our total against yours. It takes you about 10 minutes.
 
-**Try it free for 14 days. No credit card.** {trial_link}
+**Try it free for 7 days. No credit card.** {trial_link}
 
 {business_name} · {mailing_address} · {contact_email}
 
@@ -93,4 +93,4 @@ Send us your client list and one recent bid. We set up your company, import your
 
 **Think our minutes are too high?** Cut every line in half. The example still saves $395.63 a month, more than the $299 monthly plan.
 
-This worksheet estimates time saved. It doesn't guarantee savings, and it isn't financial advice. Try it on your own jobs for 14 days and see.
+This worksheet estimates time saved. It doesn't guarantee savings, and it isn't financial advice. Try it on your own jobs for 7 days and see.

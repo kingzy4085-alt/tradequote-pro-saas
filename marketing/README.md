@@ -1,4 +1,4 @@
-# TradeQuote PRO launch and outreach kit
+# Scope IronPRO launch and outreach kit
 
 Written 2026-11-18 for the week the regional cost engine, trade calculators, free /tools pages, AI estimator, AI assistant and /demo go live. Content only. Everything here is a draft for the owner to check and send.
 

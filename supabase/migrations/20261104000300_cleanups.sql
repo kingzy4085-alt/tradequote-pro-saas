@@ -8,7 +8,7 @@
 -- It clears only when the update comes from inside a trigger (the foreign key's own action) and
 -- that person is truly gone. Anyone else trying to change or blank the author still can't.
 -- Definer because signed-in users can't read auth.users. updated_at stays as it was: nobody
--- edited the record, and the automation's "no change in 14 days" rules read that column.
+-- edited the record, and the automation's "no change in 7 days" rules read that column.
 create or replace function public.set_updated_at() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin

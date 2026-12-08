@@ -37,7 +37,7 @@ Don't want these emails? {unsubscribe_link}
 
 **Form wording (checkbox unticked by default):**
 
-> Yes, email me about TradeQuote PRO: tips for estimating and job control and product news, from {business_name}, {mailing_address}. I can unsubscribe at any time.
+> Yes, email me about Scope IronPRO: tips for estimating and job control and product news, from {business_name}, {mailing_address}. I can unsubscribe at any time.
 
 **Timing:** day 0, 2, 5, 9, 14. Plain text. Same sender block.
 
@@ -84,7 +84,7 @@ Don't want these emails? {unsubscribe_link}
 >
 > ScopeIron has one subscription plan at $299 CAD per month. Verify the configured Stripe Price matches before publishing or enabling checkout.
 >
-> Start with the 14-day trial, no card: {trial_link}.
+> Start with the 7-day trial, no card: {trial_link}.
 >
 > {owner_name}
 > {sender block}
@@ -104,15 +104,15 @@ Don't want these emails? {unsubscribe_link}
 
 ## (b) Trial conversion (aligned with `lib/trial-emails.ts`)
 
-**Who gets it:** owners who started the 14-day trial. The app already sends five emails on days 0, 2, 5, 10 and 13 with these subjects: "Your TradeQuote PRO trial is on", "Bid once, print the proposal from the same record", "Get your crew logging from the truck", "What's about to expire?", "Your trial ends tomorrow". The versions below keep the same days, the same call-to-action targets and the same order, and add the launch features. **To use them, a developer must change `lib/trial-emails.ts`; I did not touch it.**
+**Who gets it:** owners who started the 7-day trial. The app already sends five emails on days 0, 2, 5, 10 and 13 with these subjects: "Your Scope IronPRO trial is on", "Bid once, print the proposal from the same record", "Get your crew logging from the truck", "What's about to expire?", "Your trial ends tomorrow". The versions below keep the same days, the same call-to-action targets and the same order, and add the launch features. **To use them, a developer must change `lib/trial-emails.ts`; I did not touch it.**
 
 The app's emails have an unsubscribe link and a footer with the business address, as required. Trial emails are likely transactional or sent with implied consent through the signup. Ask your lawyer to confirm; keep the unsubscribe link either way.
 
-### b1. Day 0. Subject: `Your TradeQuote PRO trial is on` (31)
+### b1. Day 0. Subject: `Your Scope IronPRO trial is on` (31)
 
 > Hi {name},
 >
-> {company} has 14 days of full access, with no card on file. Three things take about ten minutes and show you most of what the app does:
+> {company} has 7 days of full access, with no card on file. Three things take about ten minutes and show you most of what the app does:
 >
 > 1. Add one client in Clients.
 > 2. Build an estimate for a job you bid recently. Use a calculator to add a priced line, and compare the total with the one you sent.
@@ -121,7 +121,7 @@ The app's emails have an unsubscribe link and a footer with the business address
 > Want to see it first? The live demo is at {site_url}/demo.
 > Install it on your phone too: Chrome (Android) Install app, Safari (iPhone) Add to Home Screen.
 >
-> CTA: Open TradeQuote PRO
+> CTA: Open Scope IronPRO
 
 ### b2. Day 2. Subject: `Price it, then send it from the same record` (42)
 
@@ -203,9 +203,9 @@ Four short emails, days 0, 4, 9 and 16. Plain text. Stop on any reply or unsubsc
 
 > Hi {first_name},
 >
-> Quick follow-up. Most shops build the estimate in a spreadsheet and retype it into a proposal. In TradeQuote PRO the client gets a link and accepts with an e-signature, no account.
+> Quick follow-up. Most shops build the estimate in a spreadsheet and retype it into a proposal. In Scope IronPRO the client gets a link and accepts with an e-signature, no account.
 >
-> If that's a problem for {company}, the 14-day trial has no card: {trial_link}
+> If that's a problem for {company}, the 7-day trial has no card: {trial_link}
 >
 > {owner_name}
 > {sender block}
@@ -261,11 +261,11 @@ Subject: `Free estimating tools for members` (33)
 
 > Hi {first_name},
 >
-> I'm {owner_name} of {business_name}. We make TradeQuote PRO, estimating and job-control software for Canadian electrical contractors, with a free set of trade calculators at {site_url}/tools.
+> I'm {owner_name} of {business_name}. We make Scope IronPRO, estimating and job-control software for Canadian electrical contractors, with a free set of trade calculators at {site_url}/tools.
 >
 > Two ideas, either or both:
 > 1. A short talk or live demo for your members (20 minutes, no pitch deck).
-> 2. A member offer: the 14-day trial and the single $299 CAD monthly plan. Verify the configured Stripe Price and required tax settings before publishing.
+> 2. A member offer: the 7-day trial and the single $299 CAD monthly plan. Verify the configured Stripe Price and required tax settings before publishing.
 >
 > I'd also welcome your feedback on what members need. Is there a member-services contact I should speak with?
 >

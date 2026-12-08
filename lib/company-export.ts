@@ -61,7 +61,7 @@ export const EXPORT_OMITTED_COLUMNS: Record<string, string[]> = {
 };
 
 const NOTES = [
-  'Every record your company has in TradeQuote PRO, one list per table, as the owner could read it on the day of the export.',
+  'Every record your company has in Scope IronPRO, one list per table, as the owner could read it on the day of the export.',
   'Photos and the company logo are not inside this file. Records list the names of their files.',
   'Some cost and contract columns cannot be read directly by anyone signed in, so they are not in this file. They are listed under omitted_columns.',
 ];

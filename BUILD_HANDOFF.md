@@ -1,4 +1,4 @@
-# TradeQuote PRO: where the build stands and what is left
+# Scope IronPRO: where the build stands and what is left
 
 Written 2026-11-18 at the end of a cloud build session (branch `claude/keen-bell-v8lz3z`). Read this first; paste the prompt at the bottom into the next AI session to carry on.
 
@@ -99,7 +99,7 @@ Written 2026-11-18 at the end of a cloud build session (branch `claude/keen-bell
 ## 5. Prompt for the next session
 
 ```text
-You are continuing TradeQuote PRO (Next.js 14.2 + Supabase + Stripe SaaS for Canadian contractors). Read BUILD_HANDOFF.md, then STATUS.md "Rules the test suite enforces", then AGENTS.md.
+You are continuing Scope IronPRO (Next.js 14.2 + Supabase + Stripe SaaS for Canadian contractors). Read BUILD_HANDOFF.md, then STATUS.md "Rules the test suite enforces", then AGENTS.md.
 
 Owner rules (strict):
 - Never run git add, commit, reset, clean, restore, checkout --, stash or any command that stages, discards or overwrites working-tree changes, unless the owner asks for that exact operation.

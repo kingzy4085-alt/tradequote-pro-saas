@@ -31,7 +31,7 @@ Where things stand, how each part was checked and what is parked: [ROADMAP.md](R
 - Client proposal portal with shared links, printed proposal view, notice delivery, revoke and accept/decline.
 - AI Assistant with cited sources, draft estimate generation, voice capture and scope extraction.
 - Material price book, assemblies, CSV import/export and tenant-scoped file attachments.
-- 14-day trial, then one Stripe subscription. A lapsed company can sign in and read everything but can't change anything except the signed-in person's own profile.
+- 7-day trial, then one Stripe subscription. A lapsed company can sign in and read everything but can't change anything except the signed-in person's own profile.
 - Public pricing and about pages, disabled lead capture pending consent/privacy configuration, trial onboarding emails with signed unsubscribe links.
 
 **Not built, so don't sell these:** AI proposal writing, subscription tiers or seat limits, and a general audit log. See [ROADMAP.md](ROADMAP.md).

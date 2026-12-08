@@ -1,4 +1,4 @@
--- TradeQuote PRO Core Schema
+-- Scope IronPRO Core Schema
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 CREATE TABLE organizations (

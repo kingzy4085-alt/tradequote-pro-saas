@@ -63,17 +63,17 @@ describe('rendered email', () => {
     company: 'Alpha <Electric> & Sons',
     siteUrl: 'https://app.example.ca',
     unsubscribeUrl: 'https://app.example.ca/api/email/unsubscribe?e=x&t=y',
-    sender: { business: 'TradeQuote PRO Inc.', address: 'PO Box 123, Regina SK S4P 0A1' },
+    sender: { business: 'ScopeIron PRO Inc.', address: 'PO Box 123, Regina SK S4P 0A1' },
   });
 
   it('fills in the name and company', () => {
     expect(email.text).toContain('Hi Alex,');
-    expect(email.text).toContain('Alpha <Electric> & Sons has 14 days');
+    expect(email.text).toContain('Alpha <Electric> & Sons has 7 days');
   });
 
   it('includes the business, mailing address and unsubscribe link (CASL)', () => {
     for (const body of [email.text, email.html]) {
-      expect(body).toContain('TradeQuote PRO Inc.');
+      expect(body).toContain('ScopeIron PRO Inc.');
       expect(body).toContain('PO Box 123, Regina SK S4P 0A1');
       expect(body).toContain('/api/email/unsubscribe?e=x');
     }

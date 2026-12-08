@@ -31,7 +31,7 @@ export async function notifyOperatorOfLead(lead: LeadDetails): Promise<void> {
   const details = [`Name: ${lead.name}`, `Company: ${lead.company}`, `Email: ${lead.email}`, ...(lead.phone ? [`Phone: ${lead.phone}`] : [])];
   const send = sendEmail(config, {
     to,
-    subject: `New TradeQuote PRO lead: ${lead.company.replace(/\s+/g, ' ')}`,
+    subject: `New Scope IronPRO lead: ${lead.company.replace(/\s+/g, ' ')}`,
     text: ['Someone joined the list on the pricing page.', ...details].join('\n'),
     html: `<p>Someone joined the list on the pricing page.</p><p>${details.map(escapeHtml).join('<br>')}</p>`,
   })

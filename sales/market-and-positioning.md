@@ -1,4 +1,4 @@
-# TradeQuote PRO: market, competitors and positioning (Western Canada)
+# Scope IronPRO: market, competitors and positioning (Western Canada)
 
 Checked on **2026-11-07**. Every price below was read on that date from the link beside it. Prices change, so re-check before you quote one to a prospect.
 
@@ -29,9 +29,9 @@ US-dollar prices are converted at the Bank of Canada rate of **1.4113 CAD per US
 ### Positioning statement
 
 > **For** electrical and industrial contractors in Western Canada with about 5 to 60 people, who bid and run shutdowns, plant maintenance and commercial electrical jobs,
-> **TradeQuote PRO is** the one app that carries a job from estimate to final invoice, with the Canadian paperwork built in: LOTO permits, tailgate meetings, sub WCB clearance, lien holdback and GST/PST, billed flat in Canadian dollars.
+> **Scope IronPRO is** the one app that carries a job from estimate to final invoice, with the Canadian paperwork built in: LOTO permits, tailgate meetings, sub WCB clearance, lien holdback and GST/PST, billed flat in Canadian dollars.
 > **Unlike** Procore, which is built and priced for general contractors, or Jobber and ServiceTitan, which are built for service calls,
-> **TradeQuote PRO is** built around how an industrial electrical crew actually works and gets paid.
+> **Scope IronPRO is** built around how an industrial electrical crew actually works and gets paid.
 
 "Estimate to final invoice" and "holdback on invoices" are **Launching**. Until they ship, say:
 
@@ -39,7 +39,7 @@ US-dollar prices are converted at the Bank of Canada rate of **1.4113 CAD per US
 
 ### The 20-second version for a contractor
 
-"It's an app for electrical and shutdown contractors. You build the bid, send the proposal, run the crew's daily logs, tailgates and LOTO, and bill the draw with holdback, all on the same job. One flat price in Canadian dollars. Try it free for 14 days, no credit card."
+"It's an app for electrical and shutdown contractors. You build the bid, send the proposal, run the crew's daily logs, tailgates and LOTO, and bill the draw with holdback, all on the same job. One flat price in Canadian dollars. Try it free for 7 days, no credit card."
 
 (Billing the draw with holdback is Launching. Until it ships, end at "LOTO".)
 
@@ -74,7 +74,7 @@ Sources: `lib/modules.ts` (44 modules), `app/pricing/pricing-view.tsx`, the READ
 | Compliance | Sub compliance and vendors with WCB clearance and insurance expiry dates; 30-day expiry list on the dashboard | Daily alert digest by email |
 | Money | Progress billing and invoice records (holdback % and GST as plain fields) | Invoices with lines, numbering, holdback withheld and released, tax; draw → invoice → receivable; priced change orders with client signature; job costing from timecards, payables and POs |
 | AI assistant | Canadian code and construction answers with cited sources; searches your own records | Drafts proposal scope, exclusions and terms; cost prediction from your own closed jobs |
-| Data | Install on Windows, Android, iPhone; 14-day trial; roles from owner to electrician | CSV import (clients, vendors, employees, catalog) and CSV export; audit log; file attachments |
+| Data | Install on Windows, Android, iPhone; 7-day trial; roles from owner to electrician | CSV import (clients, vendors, employees, catalog) and CSV export; audit log; file attachments |
 | Free tools | None | Public calculators: voltage drop, markup vs margin, holdback amount, labour burden, Ohm's law |
 
 **Not in the build spec at all:** accounting sync (QuickBooks, Sage, Jonas), online card payments from clients, on-screen takeoff, call booking and dispatch, Accubid or ConEst import. Offline use of the installed app has not been tested; check it before you promise it to a remote site.
@@ -140,13 +140,13 @@ Each card: who they are, price, where they're strong (be honest), where they fal
 - **Ask:**
   - "When a sub's WCB clearance lapses, how do you find out?"
   - "If a client disputes extra work from three months ago, how long does it take to find the signed daily log?"
-- **"We use Excel."** → "Keep Excel for what it's good at. Run one job in TradeQuote PRO, the estimate, daily logs and tailgates, and compare the paperwork at the end."
+- **"We use Excel."** → "Keep Excel for what it's good at. Run one job in Scope IronPRO, the estimate, daily logs and tailgates, and compare the paperwork at the end."
 
 ### 6.2 Jobber
 
 - **Who:** Edmonton-based ([Edmonton Global][jobber-edm]). Built for small home-service businesses: landscapers, cleaners, plumbers, HVAC, electricians.
 - **Price (list, USD, 2026-11-07):** Core $49/mo, 1 user. Connect 5 users $199/mo ($149 billed yearly). Grow 5 users $299 [$422 CAD], 15 users $499 [$704 CAD]. Plus 15 users $699 [$987 CAD]. Extra users $29 [$41 CAD]. 16+ users: contact sales. "All prices in USD", including on the Canadian page ([pricing][jobber], [en-ca][jobber-ca]).
-- **Strong at:** Clean quotes and invoices, online payments, scheduling, QuickBooks Online sync (Connect and up), job costing (Grow and up), progress invoicing, a full 14-day trial. Big brand, Canadian company, good mobile app. For service work they're hard to beat.
+- **Strong at:** Clean quotes and invoices, online payments, scheduling, QuickBooks Online sync (Connect and up), job costing (Grow and up), progress invoicing, a full 7-day trial. Big brand, Canadian company, good mobile app. For service work they're hard to beat.
 - **Falls short for us:** Built around service visits, not shutdowns and project work. Their pricing page lists no LOTO permits, tailgate or FLHA sign-offs, sub WCB tracking, holdback, RFIs or submittals. Billed in USD. Published tiers stop at 15 users.
 - **We win when:** A 10 to 60 person shop doing industrial or commercial projects with change orders, holdback draws, LOTO and tailgates. Or a Jobber shop that has grown past 15 users.
 - **Walk away when:** Most of their work is residential service calls, and they need online booking, card payments at the door, route planning or marketing tools. Jobber is better at that.
@@ -327,7 +327,7 @@ Be upfront about these. Losing a deal honestly beats a refund and a bad review.
 3. **Not a service dispatch tool.** No call booking, route planning, memberships or online card payments from clients.
 4. **Offline use not tested.** Test the installed app with no signal before promising it to a mine site, plant or oil sands job.
 5. **Prompt payment.** AB, SK and MB have proper-invoice rules in force; BC has passed its Act ([Bennett Jones][bennett]). When invoicing ships, make the invoice template prompt-payment ready (for example, AB requires the invoice to say it's a proper invoice). Don't claim it until it's built.
-6. **New vendor risk.** No reviews or customer names yet, and none may be invented. Answer with: month to month, 14-day trial, your data exportable to CSV (Launching). If asked where the data is stored, answer only once hosting is chosen; the README says data location still needs a lawyer.
+6. **New vendor risk.** No reviews or customer names yet, and none may be invented. Answer with: month to month, 7-day trial, your data exportable to CSV (Launching). If asked where the data is stored, answer only once hosting is chosen; the README says data location still needs a lawyer.
 
 ---
 

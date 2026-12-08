@@ -1,4 +1,4 @@
-# Adds a "TradeQuote PRO" shortcut to the Desktop and Start menu.
+# Adds a "Scope IronPRO" shortcut to the Desktop and Start menu.
 # Run once:  powershell -ExecutionPolicy Bypass -File .\install-desktop-shortcut.ps1
 # (scripts/install-desktop-app.ps1 runs this for you.)
 $projectDir = $PSScriptRoot
@@ -21,12 +21,12 @@ $targets = @(
 )
 
 foreach ($folder in $targets) {
-    $link = $shell.CreateShortcut((Join-Path $folder "TradeQuote PRO.lnk"))
+    $link = $shell.CreateShortcut((Join-Path $folder "Scope IronPRO.lnk"))
     $link.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
     $link.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$launcher`""
     $link.WorkingDirectory = $projectDir
     $link.IconLocation = $icon
-    $link.Description = "TradeQuote PRO"
+    $link.Description = "Scope IronPRO"
     $link.Save()
     Write-Host "Created shortcut in $folder"
 }

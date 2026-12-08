@@ -18,7 +18,7 @@ const GOOD = {
   CRON_SECRET: 'c'.repeat(32),
   UNSUBSCRIBE_SECRET: 'u'.repeat(32),
   BREVO_API_KEY: 'resend-value',
-  EMAIL_FROM: 'TradeQuote PRO <hello@tradequote.example>',
+  EMAIL_FROM: 'Scope IronPRO <hello@tradequote.example>',
   BUSINESS_NAME: 'Acme Ltd.',
   BUSINESS_MAILING_ADDRESS: 'PO Box 1, Regina SK',
   OPERATOR_EMAIL: 'ops@tradequote.example',
@@ -45,7 +45,7 @@ describe('check-env', () => {
     ['STRIPE_PRICE_ID', 'value', 'price_'],
     ['CRON_SECRET', 'short', '32'],
     ['STRIPE_PRICE_ID', 'price_...', 'example value'],
-    ['EMAIL_FROM', 'TradeQuote PRO <hello@your-domain.ca>', 'example value'],
+    ['EMAIL_FROM', 'Scope IronPRO <hello@your-domain.ca>', 'example value'],
   ])('refuses %s = %s', (name, value, reason) => {
     const { problems } = checkProductionEnv({ ...GOOD, [name]: value });
     expect(problems).toHaveLength(1);

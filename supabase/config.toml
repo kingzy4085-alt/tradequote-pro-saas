@@ -416,9 +416,9 @@ enabled = true
 # format_options = "{\"keywordCase\":\"upper\",\"indent\":2,\"maxWidth\":180,\"commaStyle\":\"trailing\"}"
 
 
-# TradeQuote PRO local E2E email templates
+# Scope IronPRO local E2E email templates
 [auth.email.template.invite]
-subject = "You have been invited to TradeQuote PRO"
+subject = "You have been invited to Scope IronPRO"
 content_path = "./supabase/templates/invite.html"
 
 [auth.email.template.confirmation]

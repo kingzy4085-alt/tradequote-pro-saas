@@ -70,7 +70,7 @@ Check in every few minutes: "Is this the kind of thing you'd use?"
 
 ## 16 to 19: Next step
 
-> Based on what you told me, I'd try one real job in the trial: {their specific pain}. It's 14 days, no card. Want me to set up your company and rebuild a recent bid, so you can compare our total with yours?
+> Based on what you told me, I'd try one real job in the trial: {their specific pain}. It's 7 days, no card. Want me to set up your company and rebuild a recent bid, so you can compare our total with yours?
 
 Pick one next step and put a date on it:
 

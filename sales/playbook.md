@@ -1,4 +1,4 @@
-# TradeQuote PRO sales playbook (Western Canada)
+# Scope IronPRO sales playbook (Western Canada)
 
 Internal. Last updated 7 Nov 2026. Covers SK, AB, MB and BC first.
 
@@ -14,7 +14,7 @@ Internal. Last updated 7 Nov 2026. Covers SK, AB, MB and BC first.
 
 ## 0. The short version
 
-**Pitch in one breath:** TradeQuote PRO handles the whole job in one place: bid it, run it, bill it, and see what you made. It's built for electrical and industrial contractors in Western Canada. Flat price in CAD, and screens your crew can use with gloves on.
+**Pitch in one breath:** Scope IronPRO handles the whole job in one place: bid it, run it, bill it, and see what you made. It's built for electrical and industrial contractors in Western Canada. Flat price in CAD, and screens your crew can use with gloves on.
 
 **The money loop** is what we sell. Every demo, email and trial nudge points back to it:
 
@@ -35,7 +35,7 @@ Two things sit next to the loop: **safety records** (LOTO, tailgates) and **aler
 | Job cost | Budget and actual typed in by hand | Budget vs actual labour and material calculated for you, committed POs, margin; At Risk at 85% of budget, Over Budget at 100% |
 | Safety | Daily logs with photos, client signature on screen, locked once signed, print to PDF; LOTO, tailgate, safety log and inspection records | LOTO signed in order (locked out, then verified zero energy, then released), checklists, photos, locks on final sign-off, print; same for tailgates and safety inspections |
 | Alerts | Command Center lists sub liability insurance, vendor insurance, employee tickets and warranties expiring in 30 days | Daily alerts and a morning email digest, filtered by role: overdue invoices, WCB clearances and insurance expiring, LOTO permits open more than 7 days, timecards waiting more than 3 days, and more; immediate alerts for serious safety incidents |
-| Other | AI assistant (Canadian code and construction questions, cites edition and section); installs on Windows, Android, iPhone; 14-day trial with no card; read-only after a lapse, nothing deleted; 5 trial emails | CSV import (clients, vendors, employees, catalog) and export, setup checklist, "Load sample data", referral links, free calculators |
+| Other | AI assistant (Canadian code and construction questions, cites edition and section); installs on Windows, Android, iPhone; 7-day trial with no card; read-only after a lapse, nothing deleted; 5 trial emails | CSV import (clients, vendors, employees, catalog) and export, setup checklist, "Load sample data", referral links, free calculators |
 
 ScopeIron has one launch subscription plan at $299 CAD per month. Do not describe feature tiers, seat caps, annual discounts, founding offers or add-on prices.
 
@@ -160,7 +160,7 @@ If a contractor asks to talk or share screens, that's your call to make. Fill th
 | 1:40–2:06 | From the job: new invoice [LAUNCHING] → % complete line, approved change order line, holdback withheld at 10%, tax → invoice #1001 → print on letterhead → mark Sent → shows in Receivables | "Billing day. Create the invoice from the job: percent complete, plus the approved change order. Holdback comes off at the rate you set, tax goes on, and it gets the next invoice number. Print it on your letterhead. Once it's sent, it's in receivables." |
 | 2:06–2:24 | **Job Costing** [LAUNCHING]: budget vs actual labour (from approved timecards) and material (from approved bills), committed POs, margin; status turns At Risk | "Here's what most shops don't see until year-end: job cost. Approved hours and supplier bills roll up against the budget on their own. At eighty-five percent of budget the job flags At Risk, while you can still fix it." |
 | 2:24–2:40 | Phone: **LOTO Permits** → "Conveyor 7 drive (sample)" → lock-out sign-off → try "Released" early and show it's blocked → verified zero energy → released → permit locks → print [LAUNCHING] | "Safety's in here too. A LOTO permit signs off in order: locked out, verified zero energy, released. Nobody skips a step, and the signed permit locks and prints." |
-| 2:40–2:52 | Attention panel and bell [LAUNCHING]: "Sub WCB clearance expires in 14 days", "Invoice 1001 overdue", "LOTO permit open more than 7 days", "Timecards waiting 3+ days". Cut to the morning digest email | "Every morning it checks for you: expiring WCB clearances, overdue invoices, permits left open, timecards waiting. On your screen and in your inbox." |
+| 2:40–2:52 | Attention panel and bell [LAUNCHING]: "Sub WCB clearance expires in 7 days", "Invoice 1001 overdue", "LOTO permit open more than 7 days", "Timecards waiting 3+ days". Cut to the morning digest email | "Every morning it checks for you: expiring WCB clearances, overdue invoices, permits left open, timecards waiting. On your screen and in your inbox." |
 | 2:52–3:00 | Pricing page and trial button | "Free for fourteen days, no card. We'll set up your company for you." |
 
 Total voiceover is about 310 words, roughly 105 words a minute, so there's room to breathe between scenes.
@@ -183,13 +183,13 @@ How each answer is built: acknowledge first, answer with their own goal plus one
 
 | They say | What it usually means | Answer with | Don't |
 |---|---|---|---|
-| "We use Procore / another big platform" | **Competitive.** Switching is a hassle. Often a GC's platform they have to use on certain jobs | "Fair enough. Procore is strong, especially for general contractors. What do you wish it did better for your electrical work? Some trade shops keep the GC's system for that job and run their own bids, timecards, change orders and holdback billing in TradeQuote PRO at a flat CAD price. Procore quotes a yearly fee based on construction volume; ours is on the pricing page. Is your own estimating and billing in Procore today, or in spreadsheets?" Proof: Procore pricing page (checked 7 Nov 2026) | Knock Procore, or claim it lacks something you haven't checked |
+| "We use Procore / another big platform" | **Competitive.** Switching is a hassle. Often a GC's platform they have to use on certain jobs | "Fair enough. Procore is strong, especially for general contractors. What do you wish it did better for your electrical work? Some trade shops keep the GC's system for that job and run their own bids, timecards, change orders and holdback billing in Scope IronPRO at a flat CAD price. Procore quotes a yearly fee based on construction volume; ours is on the pricing page. Is your own estimating and billing in Procore today, or in spreadsheets?" Proof: Procore pricing page (checked 7 Nov 2026) | Knock Procore, or claim it lacks something you haven't checked |
 | "Too busy right now" | **Timing.** Setting up looks like another job on the list | "That's exactly why we offer to set it up for you. Send your client list and one recent bid. We'll set up your company, import the list and rebuild that bid so you can check our total against yours. It takes you about 10 minutes. Want us to start?" (See section 5) | Ask for a "quick call" |
 | "How much?" | **Price.** Usually a real buying question | "ScopeIron has one plan at $299 CAD per month. Full details: {pricing_link}. Would you like to see whether it fits your workflow?" | Invent a discount, seat cap or alternate plan |
 | "Can I see it?" | **Interest.** Wants proof before spending time | "Here's a 3-minute video of one job going from bid to invoice to job cost: {video_link}. If you'd rather see your own work in it, send one recent bid and we'll rebuild it and record a short walkthrough. Free trial, no card: {trial_link}" | Send a 20-minute deck |
 | "Remove me" | **Stop** | Unsubscribe right away, add them to do-not-contact permanently, and send no reply | Reply, argue, or "just confirm" |
 | "We use Jobber / Tradify / another field-service app" | **Competitive.** Often a residential-service shop that bought it for scheduling and quoting | "Good tool for what it's built for. How do you handle three things in it today: holdback on a progress draw, priced change orders the client signs, and LOTO permits? If those are covered, you may not need us. If they live in spreadsheets, that's where we fit." Fact: their pricing pages list prices in USD, by user or by tier. Jobber's Core plan starts at US$49/month for 1 user on no commitment; Tradify runs US$47–61 per user per month (checked 7 Nov 2026). ScopeIron has one published price: $299 CAD monthly | Say what their product can't do. Ask instead |
-| "We already have QuickBooks / Sage" | **Overlap worry.** "Is this another accounting system?" | "Keep it. TradeQuote PRO isn't accounting. It covers the job side: estimate, proposal, timecards, change orders, invoice, job cost. Your bookkeeper keeps the books where they are. There's no automatic sync today. What's the most painful hand-off between the job and the books right now?" | Promise an integration. CSV export is [LAUNCHING], so mention it only once it's live |
+| "We already have QuickBooks / Sage" | **Overlap worry.** "Is this another accounting system?" | "Keep it. Scope IronPRO isn't accounting. It covers the job side: estimate, proposal, timecards, change orders, invoice, job cost. Your bookkeeper keeps the books where they are. There's no automatic sync today. What's the most painful hand-off between the job and the books right now?" | Promise an integration. CSV export is [LAUNCHING], so mention it only once it's live |
 | "Too expensive" / "$299 is a lot" | **Value not proven yet**, or a **negotiating move** (they're comparing to QuickBooks Online Plus at $110 CAD/month regular price, checked 7 Nov 2026) | "Fair question. At about $40 an hour of office time, the plan costs about 7.5 hours a month. Here's a one-page worksheet to plug in your own numbers: {one_pager_link}. Which eats the most office hours now: bids, timecards or billing?" ($40/hour is an assumption, rounded from Job Bank's construction estimator median wages: AB $40.87, SK $38.54. Wages only, before burden) | Drop the price, or claim savings you can't back up |
 | "Spreadsheets work fine" | **Status quo.** It works because one person carries it in their head | "Spreadsheets are free, no argument there. Two questions: what happens to the bid sheet and the timecards when your estimator or office manager is on holidays? And your last change order, did it get billed? If both answers are fine, keep the spreadsheet. If not, try one job in the trial and compare." | Tell them their way is wrong |
 | "My guys won't use it" | **Adoption risk** | "That's the right worry. The field screens have big buttons that work with gloves and in sunlight. Electricians only see their own timecards and can't get into estimates or finance. For the trial, pick one foreman on one job and see if the daily log beats paper. Who's your most phone-friendly foreman?" | Promise everyone will use it |
@@ -244,7 +244,7 @@ This is the answer to "too busy" and the strongest trial booster we have. It's a
 >
 > Within 2 business days I'll have your company set up with your clients in it, plus that bid rebuilt so you can check my total against yours. I'll send a short recording showing where everything is. I only use your list to set up your account, and I delete my copy once it's imported.
 >
-> — {owner_name}, TradeQuote PRO
+> — {owner_name}, Scope IronPRO
 >
 > {business_name} · {mailing_address}
 > Unsubscribe: {unsubscribe_link}
@@ -253,7 +253,7 @@ This is the answer to "too busy" and the strongest trial booster we have. It's a
 
 ## 6. Trial to paid, by trial day
 
-The trial is 14 days with no card. When it ends, the account goes read-only: they can still sign in and read everything, but editing stops. Five emails go out automatically to owners who signed up (days 0, 2, 5, 10, 13, from `lib/trial-emails.ts`). Making those emails react to what the user has or hasn't done is [LAUNCHING].
+The trial is 7 days with no card. When it ends, the account goes read-only: they can still sign in and read everything, but editing stops. Five emails go out automatically to owners who signed up (days 0, 2, 5, 10, 13, from `lib/trial-emails.ts`). Making those emails react to what the user has or hasn't done is [LAUNCHING].
 
 Personal emails from you go only to people who signed up, carry the CASL footer (business name, mailing address, unsubscribe), and stop if they unsubscribe. Nothing goes to a prospect automatically.
 

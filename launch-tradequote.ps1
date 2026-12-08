@@ -1,4 +1,4 @@
-# TradeQuote PRO one-click desktop launcher
+# Scope IronPRO one-click desktop launcher
 # Starts everything the app needs, opens it in its own window, and stops the server when
 # that window is closed. Safe to click twice: a second click just opens another window.
 #
@@ -24,9 +24,9 @@ function Show-Starting {
         $script:notice = New-Object System.Windows.Forms.NotifyIcon
         $icon = Join-Path $projectDir "public\tradequote.ico"
         $script:notice.Icon = if (Test-Path $icon) { New-Object System.Drawing.Icon $icon } else { [System.Drawing.SystemIcons]::Application }
-        $script:notice.Text = "TradeQuote PRO is starting"
+        $script:notice.Text = "Scope IronPRO is starting"
         $script:notice.Visible = $true
-        $script:notice.ShowBalloonTip(15000, "TradeQuote PRO", "Starting up. The first start after a restart can take a minute or two.", "Info")
+        $script:notice.ShowBalloonTip(15000, "Scope IronPRO", "Starting up. The first start after a restart can take a minute or two.", "Info")
     } catch { $script:notice = $null }
 }
 function Hide-Starting {
@@ -40,7 +40,7 @@ function Test-Server {
 function Stop-WithMessage([string]$message) {
     Hide-Starting
     Add-Type -AssemblyName PresentationFramework
-    [System.Windows.MessageBox]::Show($message, "TradeQuote PRO") | Out-Null
+    [System.Windows.MessageBox]::Show($message, "Scope IronPRO") | Out-Null
     exit 1
 }
 
@@ -52,22 +52,22 @@ function Test-Docker {
 # Docker Desktop, then the local Supabase stack, then any database changes this version needs
 function Start-LocalDatabase {
     if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
-        Stop-WithMessage "TradeQuote PRO keeps its data in a local database that needs Docker Desktop, and Docker Desktop isn't installed."
+        Stop-WithMessage "Scope IronPRO keeps its data in a local database that needs Docker Desktop, and Docker Desktop isn't installed."
     }
     if (-not (Test-Docker)) {
         $dockerApp = Join-Path $env:ProgramFiles "Docker\Docker\Docker Desktop.exe"
         if (Test-Path $dockerApp) { Start-Process $dockerApp }
         for ($i = 0; $i -lt 90 -and -not (Test-Docker); $i++) { Start-Sleep -Seconds 2 }
-        if (-not (Test-Docker)) { Stop-WithMessage "Docker Desktop didn't start. Open it, wait until it says it's running, then click TradeQuote PRO again." }
+        if (-not (Test-Docker)) { Stop-WithMessage "Docker Desktop didn't start. Open it, wait until it says it's running, then click Scope IronPRO again." }
     }
     if (-not (Get-Command supabase -ErrorAction SilentlyContinue)) {
-        Stop-WithMessage "TradeQuote PRO needs the Supabase command-line tool to run its local database. Install it with: npm install -g supabase"
+        Stop-WithMessage "Scope IronPRO needs the Supabase command-line tool to run its local database. Install it with: npm install -g supabase"
     }
     & supabase start --workdir $databaseDir *>> $logFile
-    if ($LASTEXITCODE -ne 0) { Stop-WithMessage "TradeQuote PRO's local database didn't start. See $logFile" }
+    if ($LASTEXITCODE -ne 0) { Stop-WithMessage "Scope IronPRO's local database didn't start. See $logFile" }
     # Only ever adds what this version of the app needs and the database doesn't have yet
     & supabase migration up --db-url "postgresql://postgres:postgres@127.0.0.1:54322/postgres" *>> $logFile
-    if ($LASTEXITCODE -ne 0) { Stop-WithMessage "TradeQuote PRO couldn't update its local database. See $logFile" }
+    if ($LASTEXITCODE -ne 0) { Stop-WithMessage "Scope IronPRO couldn't update its local database. See $logFile" }
 }
 
 $server = $null
@@ -82,7 +82,7 @@ if (-not (Test-Server)) {
 
         # Checks the file is there; its contents stay private
         if (-not (Test-Path (Join-Path $projectDir ".env.local"))) {
-            Stop-WithMessage "TradeQuote PRO needs its settings file. Copy .env.example to .env.local in $projectDir and fill it in."
+            Stop-WithMessage "Scope IronPRO needs its settings file. Copy .env.example to .env.local in $projectDir and fill it in."
         }
 
         if (Test-Path (Join-Path $databaseDir "supabase\config.toml")) { Start-LocalDatabase }
@@ -95,7 +95,7 @@ if (-not (Test-Server)) {
         $lockfile = Join-Path $projectDir "package-lock.json"
         if (-not (Test-Path $installed) -or (Get-Item $lockfile).LastWriteTime -gt (Get-Item $installed).LastWriteTime) {
             npm ci --no-audit --no-fund *>> $logFile
-            if ($LASTEXITCODE -ne 0) { Stop-WithMessage "TradeQuote PRO couldn't install its packages. See $logFile" }
+            if ($LASTEXITCODE -ne 0) { Stop-WithMessage "Scope IronPRO couldn't install its packages. See $logFile" }
         }
 
         # Rebuild when there is no build yet, the source is newer than it, or it was
@@ -113,7 +113,7 @@ if (-not (Test-Server)) {
         }
         if ($stale) {
             npm run build *>> $logFile
-            if ($LASTEXITCODE -ne 0) { Stop-WithMessage "TradeQuote PRO couldn't build. See $logFile" }
+            if ($LASTEXITCODE -ne 0) { Stop-WithMessage "Scope IronPRO couldn't build. See $logFile" }
             Set-Content -Path $builtFor -Value $url
         }
 
@@ -122,7 +122,7 @@ if (-not (Test-Server)) {
 
         for ($i = 0; $i -lt 60 -and -not (Test-Server); $i++) { Start-Sleep -Seconds 1 }
         if (-not (Test-Server)) {
-            Stop-WithMessage "TradeQuote PRO didn't start. See $logFile"
+            Stop-WithMessage "Scope IronPRO didn't start. See $logFile"
         }
         Hide-Starting
     }

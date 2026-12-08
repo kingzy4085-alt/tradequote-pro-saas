@@ -13,16 +13,16 @@ Rules for all listings:
 
 | Block | Text | Chars |
 |---|---|---|
-| Name | TradeQuote PRO | 14 |
+| Name | Scope IronPRO | 14 |
 | Tagline (60) | Estimating and job control for Canadian contractors | 51 |
 | Tagline, Product Hunt (60) | Price, sign and run Canadian trade jobs in one app | 50 |
 | Short line (80) | Price jobs, get proposals signed and track costs for Canadian electrical crews. | 79 |
 | LinkedIn tagline (120) | Estimating, signed proposals, job costing and safety records for Canadian electrical and industrial contractors. | 112 |
-| Pricing line | One plan, $299 CAD per month for the whole company (**confirm before publishing**). 14-day free trial. | |
+| Pricing line | One plan, $299 CAD per month for the whole company (**confirm before publishing**). 7-day free trial. | |
 
 **Long description (plain text, no formatting, for stores with a 4,000 limit).** About 1,900 characters:
 
-> TradeQuote PRO is estimating and job-control software for Canadian electrical, industrial and general trade contractors.
+> Scope IronPRO is estimating and job-control software for Canadian electrical, industrial and general trade contractors.
 >
 > Estimate faster. Build estimates from saved assemblies. A regional cost engine supplies reference material prices and provincial labour rates with burden, and your company price book overrides them. About twenty trade calculators work out the number and drop priced lines straight into the estimate: voltage drop, conductor sizing, conduit and box fill, motor circuits, CEC 8-200 dwelling load, EV charger circuits, transformer sizing, lighting layout, concrete, drywall, paint, framing, roofing, flooring, insulation, heat loss and water heater sizing. An AI estimator turns a scope or drawing into draft priced lines that you review before anything goes out. Add a non-productive time allowance for lockout, orientation and permits, plus a provincial permit line.
 >
@@ -38,7 +38,7 @@ Check for yourself: the AI features assist and do not replace an estimator's or 
 
 **Plain-text version for Capterra, GetApp, Software Advice and G2** (their guidelines forbid line breaks, symbols, HTML, calls to action, URLs and superlatives like "best" or "fastest"):
 
-> TradeQuote PRO is estimating and job-control software for Canadian electrical, industrial and general trade contractors. Estimators build estimates from saved assemblies, regional material prices and provincial labour rates, and about twenty trade calculators add priced lines for voltage drop, conductor sizing, conduit fill, motor circuits, dwelling load, concrete, drywall, framing, roofing and more. Clients accept and e-sign proposals from a link without creating an account. After the win, the same record carries change orders with client signature, progress invoices with holdback and GST/HST number, job costing from approved timecards, timecards with payroll export, daily logs with photos, and lockout/tagout permits, tailgate meetings and safety inspections with sign-off. Alerts flag overdue invoices, expiring insurance and WCB clearances. Five user roles control who sees what. The app installs on phones and desktops.
+> Scope IronPRO is estimating and job-control software for Canadian electrical, industrial and general trade contractors. Estimators build estimates from saved assemblies, regional material prices and provincial labour rates, and about twenty trade calculators add priced lines for voltage drop, conductor sizing, conduit fill, motor circuits, dwelling load, concrete, drywall, framing, roofing and more. Clients accept and e-sign proposals from a link without creating an account. After the win, the same record carries change orders with client signature, progress invoices with holdback and GST/HST number, job costing from approved timecards, timecards with payroll export, daily logs with photos, and lockout/tagout permits, tailgate meetings and safety inspections with sign-off. Alerts flag overdue invoices, expiring insurance and WCB clearances. Five user roles control who sees what. The app installs on phones and desktops.
 
 ## 1. Capterra, GetApp, Software Advice (one vendor profile)
 
@@ -48,7 +48,7 @@ Check for yourself: the AI features assist and do not replace an estimator's or 
 - **Eligibility:** must be a packaged B2B product with a public call to action (trial or demo). "Join a waitlist" only does not qualify, so launch the listing after the trial is live.
 - **Category:** Construction Estimating (first), Construction Management, Field Service Management.
 - **Keywords / features to tick:** estimating, proposals/quotes, e-signature, change order management, progress billing, job costing, time tracking, daily reports, safety management, mobile access, client portal, calculators.
-- **Pricing entry:** Subscription, one plan, $299 CAD/month (**confirm before publishing**), free trial 14 days, no free version.
+- **Pricing entry:** Subscription, one plan, $299 CAD/month (**confirm before publishing**), free trial 7 days, no free version.
 - **Account/fees:** profile is free. Paid per-click listings are optional; do not buy them until trials convert.
 - **Software Advice tone:** simpler, ideal user first. Add this sentence to its tab: "Built for owner-operators and small crews who want estimates, signed proposals and job costs in one place."
 
@@ -78,14 +78,14 @@ Check for yourself: the AI features assist and do not replace an estimator's or 
 
 - **Where:** producthunt.com, register under your own name, not the company's (their launch guide).
 - **Fields and limits:** Name up to 40 characters, no tagline or emoji. Tagline up to 60. Description: Product Hunt's pages disagree (one says 260, another 500), so write 260 or fewer. Up to 3 launch tags. Thumbnail square, 240x240 recommended, under 3 MB. Pricing option (free / paid / paid with free trial: pick "paid with free trial"). Optional promo code with offer, code and expiry. Up to 3 shoutouts.
-- **Name:** TradeQuote PRO
+- **Name:** Scope IronPRO
 - **Tagline:** Price, sign and run Canadian trade jobs in one app
-- **Description (253):** Estimating and job control built for Canadian electrical and industrial contractors. Price from regional costs and trade calculators, send proposals clients e-sign, then track change orders, holdback invoices, timecards and job costs. 14-day free trial.
+- **Description (253):** Estimating and job control built for Canadian electrical and industrial contractors. Price from regional costs and trade calculators, send proposals clients e-sign, then track change orders, holdback invoices, timecards and job costs. 7-day free trial.
 - **Tags:** SaaS, Construction, Productivity.
 - **First comment (maker, paste as is, fill brackets):**
 
 > Hi, I'm {owner_name}. {One honest sentence about your trade background, or why you built this. Do not invent one.}
-> I built TradeQuote PRO because estimating, proposals and job paperwork for Canadian trades live in too many places. This week we added a regional cost engine, about 20 trade calculators that drop priced lines into an estimate, and an AI estimator that drafts lines for you to review. The calculators are free to use without an account at {site_url}/tools, and there is a no-signup demo at {site_url}/demo.
+> I built Scope IronPRO because estimating, proposals and job paperwork for Canadian trades live in too many places. This week we added a regional cost engine, about 20 trade calculators that drop priced lines into an estimate, and an AI estimator that drafts lines for you to review. The calculators are free to use without an account at {site_url}/tools, and there is a no-signup demo at {site_url}/demo.
 > Honest limits: it needs a data connection, there is no live accounting sync (CSV export for your bookkeeper), and the AI drafts need a human check. I'd love feedback from anyone who prices jobs for a living.
 
 - **Gallery:** the 8 screenshots plus the 30-second video from `video-script.md`.
@@ -116,7 +116,7 @@ Check for yourself: the AI features assist and do not replace an estimator's or 
 - **Description limit:** 750 characters, no URLs or HTML, no promotions or prices (multiple sources checked 2026-11-18; only about the first 250 show before "More").
 - **Description (459):**
 
-> TradeQuote PRO is estimating and job-control software for Canadian electrical, industrial and general trade contractors. Price jobs from saved assemblies, regional material and labour costs and built-in trade calculators. Send proposals your client can accept and e-sign from a link. Then run the job: change orders, progress invoices with holdback, timecards, job costing, daily logs, lockout/tagout permits and tailgate meetings. Works on phone and desktop.
+> Scope IronPRO is estimating and job-control software for Canadian electrical, industrial and general trade contractors. Price jobs from saved assemblies, regional material and labour costs and built-in trade calculators. Send proposals your client can accept and e-sign from a link. Then run the job: change orders, progress invoices with holdback, timecards, job costing, daily logs, lockout/tagout permits and tailgate meetings. Works on phone and desktop.
 
 - **Address:** Google requires a real, staffed address or a service area. A PO box or virtual office is against Google's guidelines; if you work from home, hide the address and set a service area (Canada). Do not publish a mailing-address placeholder as a storefront.
 - **Services list:** Contractor estimating software; Proposal and e-signature; Job costing; Timecards and payroll export; Safety forms (LOTO, tailgate, inspections).
@@ -130,11 +130,11 @@ Check for yourself: the AI features assist and do not replace an estimator's or 
 - **Tagline (112):** Estimating, signed proposals, job costing and safety records for Canadian electrical and industrial contractors.
 - **About (about 900):**
 
-> TradeQuote PRO is estimating and job-control software built for Canadian electrical, industrial and general trade contractors.
+> Scope IronPRO is estimating and job-control software built for Canadian electrical, industrial and general trade contractors.
 >
 > Price work with saved assemblies, a regional cost engine and about 20 trade calculators. Send proposals clients e-sign from a link. Run the job with change orders, progress invoices and holdback, timecards, job costing, daily logs and safety sign-offs.
 >
-> Free calculators at {site_url}/tools. Live demo, no signup, at {site_url}/demo. 14-day free trial.
+> Free calculators at {site_url}/tools. Live demo, no signup, at {site_url}/demo. 7-day free trial.
 >
 > Questions: {support_email}
 
@@ -160,7 +160,7 @@ Check for yourself: the AI features assist and do not replace an estimator's or 
 - **How:** Bubblewrap or PWABuilder builds an Android app that opens `{site_url}` full screen. Ownership is proven with a Digital Asset Links file at `/.well-known/assetlinks.json` on your domain; if it fails, the app opens as a browser custom tab with browser UI showing (Chrome developer docs).
 - **Account/fees:** Play Console one-time registration fee of US$25 (Google's help page says "one-time registration fee"; the amount was confirmed on a third-party guide dated 2026-10-29, so check the sign-up page). Organization accounts need a free D-U-N-S number from Dun & Bradstreet. Google may apply testing requirements to new personal accounts before production release: **not verified, check Play Console on the day.**
 - **Limits (Google Play, verified via secondary references, September to October 2026):** app name 30, short description 80, full description 4,000, release notes 500 per language. No keyword field: Google reads title and descriptions.
-- **App name (30):** TradeQuote PRO: Estimates (25)
+- **App name (30):** Scope IronPRO: Estimates (25)
 - **Short description (79):** Price jobs, get proposals signed and track costs for Canadian electrical crews.
 - **Full description:** the long description above (under 4,000).
 - **Category:** Business. **Tags:** choose from the console's list (Business, Productivity).
@@ -172,11 +172,11 @@ Check for yourself: the AI features assist and do not replace an estimator's or 
 - **Risk:** Apple's guideline 4.2 (minimum functionality) can reject a thin web wrapper. I searched for the current wording and did not find a source I could cite, so **verify guideline 4.2 before paying for a wrapper**. Reduce risk by adding something native (push notifications for alerts, camera for photos, share sheet), or skip the store and keep "Add to Home Screen" instructions.
 - **Account/fees:** Apple Developer Program is US$99 per membership year (Apple's enrollment page, in local currency where available). Organizations need a legal entity (no DBAs or trade names), a D-U-N-S number, a work email on your domain and a working public website. Individuals use their legal name as seller. A wrapper needs a Mac with Xcode, or a hosted build service.
 - **Limits (Apple, via 2026 references):** name 2 to 30, subtitle 30, keywords 100 (Apple's Help says "bytes" in one place, "characters" in another; stay under 100 bytes), description 4,000, promotional text 170 (editable any time, not used for ranking), What's New 4,000.
-- **Name (14):** TradeQuote PRO
+- **Name (14):** Scope IronPRO
 - **Subtitle (29):** Estimates for Canadian trades
 - **Keywords (99):** estimating,electrical,contractor,quote,invoice,holdback,timecard,LOTO,job costing,calculator,Canada
   Do not repeat words that are already in the name or subtitle, and no spaces after commas.
-- **Promotional text (under 170):** Free trade calculators and a 14-day trial. Price, sign and run Canadian trade jobs from your phone.
+- **Promotional text (under 170):** Free trade calculators and a 7-day trial. Price, sign and run Canadian trade jobs from your phone.
 - **Description:** the long description above.
 - **Category:** Business (primary), Productivity (secondary).
 - **Support URL, marketing URL, privacy URL:** `{site_url}/support` (create it), `{site_url}`, `{site_url}/legal/privacy`.
@@ -186,7 +186,7 @@ Check for yourself: the AI features assist and do not replace an estimator's or 
 
 ## 11. Shopify App Store
 
-Not a fit: it lists apps that extend a Shopify merchant's store, and TradeQuote PRO runs a contractor's own business outside Shopify (this is general knowledge of the program; I did not re-verify its current criteria).
+Not a fit: it lists apps that extend a Shopify merchant's store, and Scope IronPRO runs a contractor's own business outside Shopify (this is general knowledge of the program; I did not re-verify its current criteria).
 
 ## Order and effort
 
