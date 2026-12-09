@@ -4,7 +4,7 @@
 // and stays failing for the fixer. Those tests are marked [BUG] in their names.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BASELINE_FILE, OLD_BASELINE_FIXTURE, bootDb, migrationFiles, readMigration, type TestDb } from './helpers/db';
+import { BASELINE_FILE, OLD_BASELINE_FIXTURE, bootDb, canonicalReplay, migrationFiles, readMigration, type TestDb } from './helpers/db';
 import { listColumns } from '@/lib/crud';
 import { estimateTotals, lineSellPrice } from '@/lib/estimate-math';
 import { hubTabs } from '@/lib/job-cost';
@@ -85,7 +85,7 @@ const invoice = async (project: string, amount: number, status = 'Sent') => {
 };
 
 beforeAll(async () => {
-  t = await bootDb(USERS);
+  t = await bootDb(USERS, { include: canonicalReplay });
   company = await t.createCompany('owner', 'Alpha');
   rivalCompany = await t.createCompany('rival', 'Rival');
   lapsedCompany = await t.createCompany('lapsed', 'Lapsed');
@@ -1004,7 +1004,7 @@ describe('upgrading a database with old rows', () => {
       insert into public.payables (company_id, title, status, amount) values ('${COMPANY}', 'Old nan bill', 'Approved', 'NaN');
       insert into public.purchase_orders (company_id, title, status, amount) values ('${COMPANY}', 'Old nan PO', 'Issued', 'NaN');
     `);
-    for (const f of migrationFiles()) if (f !== BASELINE_FILE && f !== photos) await old.pg.exec(readMigration(f));
+    for (const f of migrationFiles()) if (canonicalReplay(f) && f !== BASELINE_FILE && f !== photos) await old.pg.exec(readMigration(f));
   }, 180_000);
 
   it('a typed budget and actual become the job\'s, and the status comes from the numbers', async () => {

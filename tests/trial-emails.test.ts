@@ -4,7 +4,7 @@ import { TRIAL_STEPS, dueStep, renderTrialEmail, unsubscribeToken, unsubscribeUr
 
 const DAY = 86_400_000;
 const created = new Date('2026-11-01T18:00:00Z');
-const trialEnd = new Date(created.getTime() + 14 * DAY);
+const trialEnd = new Date(created.getTime() + 7 * DAY);
 const at = (days: number) => new Date(created.getTime() + days * DAY + 60_000);
 
 describe('trial email schedule', () => {
@@ -13,23 +13,23 @@ describe('trial email schedule', () => {
   });
 
   it('sends each step on its day, once', () => {
-    expect(dueStep(created, trialEnd, new Set(['welcome']), at(1))).toBeNull();
-    expect(dueStep(created, trialEnd, new Set(['welcome']), at(2))?.id).toBe('estimating');
+    expect(dueStep(created, trialEnd, new Set(['welcome']), at(1))?.id).toBe('estimating');
+    expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating']), at(1))).toBeNull();
     expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating']), at(2))).toBeNull();
-    expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating']), at(5))?.id).toBe('field');
-    expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating', 'field']), at(13))?.id).toBe('ending');
+    expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating']), at(3))?.id).toBe('field');
+    expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating', 'field', 'compliance']), at(6))?.id).toBe('ending');
   });
 
   it('skips missed steps instead of sending a backlog', () => {
-    expect(dueStep(created, trialEnd, new Set(), at(10))?.id).toBe('compliance');
+    expect(dueStep(created, trialEnd, new Set(), at(5))?.id).toBe('compliance');
   });
 
   it('sends nothing after the trial ends', () => {
-    expect(dueStep(created, trialEnd, new Set(), at(14))).toBeNull();
+    expect(dueStep(created, trialEnd, new Set(), at(7))).toBeNull();
     expect(dueStep(created, new Date(created.getTime() + 3 * DAY), new Set(['welcome', 'estimating']), at(5))).toBeNull();
   });
 
-  it('has unique ids, increasing days and the last email before day 14', () => {
+  it('has unique ids, increasing days and the last email before day 7', () => {
     expect(new Set(TRIAL_STEPS.map((s) => s.id)).size).toBe(TRIAL_STEPS.length);
     TRIAL_STEPS.forEach((s, i) => i && expect(s.day).toBeGreaterThan(TRIAL_STEPS[i - 1].day));
     expect(TRIAL_STEPS.at(-1)!.day).toBeLessThan(14);

@@ -33,7 +33,7 @@ export async function GET(request: Request) {
   let sender: { business: string; address: string };
   let secret: string;
   try {
-    config = { apiKey: env.resendApiKey(), from: env.emailFrom(), replyTo: env.emailReplyTo() };
+    config = { apiKey: env.brevoApiKey(), from: env.emailFrom(), replyTo: env.emailReplyTo() };
     sender = { business: env.businessName(), address: env.businessAddress() };
     secret = env.unsubscribeSecret();
   } catch (err) {
@@ -53,7 +53,7 @@ export async function GET(request: Request) {
     let query = admin
       .from('companies')
       .select('id, name, created_at, trial_ends_at, company_users(email, full_name, role), trial_emails(step)')
-      .eq('subscription_status', 'trialing')
+      .in('subscription_status', ['trialing', 'active'])
       .gt('trial_ends_at', nowIso)
       .gt('created_at', since)
       .order('id', { ascending: true })

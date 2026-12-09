@@ -3,7 +3,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSupabase } from './helpers/fake-supabase';
-import { bootDb, migrationFiles, readMigration, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, migrationFiles, readMigration, type TestDb } from './helpers/db';
+
 
 const mocks = vi.hoisted(() => ({ server: null as unknown }));
 vi.mock('@/lib/supabase/server', () => ({ createSupabaseAdminClient: () => null, createSupabaseServerClient: () => mocks.server }));
@@ -99,7 +100,7 @@ describe('the price book in the database', () => {
   let bravo: string;
 
   beforeAll(async () => {
-    t = await bootDb(users);
+    t = await bootDb(users, { include: canonicalReplay });
     alpha = await t.createCompany('ownerA', 'Alpha Electric');
     bravo = await t.createCompany('ownerB', 'Bravo Power');
     await t.join('ownerA', 'pmA', 'project_manager');
@@ -199,7 +200,7 @@ describe('the price book migration', () => {
   });
 
   it('repairs an old table: drops rows with no company, keeps the newest duplicate, and is safe to run twice', async () => {
-    const t2 = await bootDb(users, { include: (f) => f !== MIGRATION });
+    const t2 = await bootDb(users, { include: (f) => canonicalReplay(f) && f !== MIGRATION });
     const alpha = await t2.createCompany('ownerA', 'Alpha Electric');
     const bravo = await t2.createCompany('ownerB', 'Bravo Power');
     // The state production may be in: five sample rows with no company, and a company with duplicates
@@ -232,7 +233,7 @@ describe('the price book migration', () => {
   });
 
   it('keeps the company export working: an owner exports the book with select *', async () => {
-    const t3 = await bootDb(users);
+    const t3 = await bootDb(users, { include: canonicalReplay });
     await t3.createCompany('ownerA', 'Alpha Electric');
     await t3.as('ownerA', UPSERT, ['NMD90-14-2', 2.5, null]);
     const rows = await t3.as<Record<string, unknown>>('ownerA', 'select * from public.material_price_book order by id');

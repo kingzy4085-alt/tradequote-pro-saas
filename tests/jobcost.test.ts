@@ -2,7 +2,7 @@
 // 20261104000200_job_costing.sql, as the database itself enforces them.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { bootDb, readMigration, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, readMigration, type TestDb } from './helpers/db';
 import { estimateTotals, lineSellPrice } from '@/lib/estimate-math';
 import { hubTabs, jobStatus, reconcileAllJobCosts, BudgetSchema, EntrySchema, type JobCost } from '@/lib/job-cost';
 import { DETAIL_PAGES } from '@/lib/detail-pages';
@@ -42,7 +42,7 @@ function card(project: string, regular: number, overtime = 0, date = '2026-11-02
 const decide = (ids: string[], action: string) => t.as('pm', 'select public.decide_timecards($1, $2)', [ids, action]);
 
 beforeAll(async () => {
-  t = await bootDb(users);
+  t = await bootDb(users, { include: canonicalReplay });
   company = await t.createCompany('owner', 'Alpha Electric');
   await t.join('owner', 'admin', 'admin');
   await t.join('owner', 'pm', 'project_manager');

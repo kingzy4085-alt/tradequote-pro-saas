@@ -3,7 +3,7 @@
 // running the sync again changes nothing.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BASELINE_FILE, OLD_BASELINE_FIXTURE, bootDb, migrationFiles, readMigration, type TestDb } from './helpers/db';
+import { BASELINE_FILE, OLD_BASELINE_FIXTURE, bootDb, canonicalReplay, migrationFiles, readMigration, type TestDb } from './helpers/db';
 
 const SYNC_FILE = '20261104000000_registry_sync.sql';
 const JOB_PHOTOS_FILE = '20261101000100_job_photos_storage.sql';
@@ -62,7 +62,7 @@ describe('upgrading a database on the old baseline', () => {
     upgraded = await bootDb(users, { include: (f) => f === BASELINE_FILE || f === JOB_PHOTOS_FILE, baselineSql: oldBaseline });
     await upgraded.pg.exec(OLD_ROWS);
     for (const f of migrationFiles()) {
-      if (f !== BASELINE_FILE && f !== JOB_PHOTOS_FILE) await upgraded.pg.exec(readMigration(f));
+      if (canonicalReplay(f) && f !== BASELINE_FILE && f !== JOB_PHOTOS_FILE) await upgraded.pg.exec(readMigration(f));
     }
     [{ id: projectId }] = await upgraded.asSystem<{ id: string }>(`select id from public.projects where title = 'Canola Shutdown'`);
     [{ id: clientId }] = await upgraded.asSystem<{ id: string }>(`select id from public.crm where title = 'Cargill' and company_id = '${COMPANY}'`);
@@ -104,7 +104,7 @@ describe('upgrading a database on the old baseline', () => {
   });
 
   it('ends up with exactly the schema of a new database', async () => {
-    const fresh = await bootDb(users);
+    const fresh = await bootDb(users, { include: canonicalReplay });
     const [a, b] = [await schemaOf(upgraded), await schemaOf(fresh)];
     for (const key of Object.keys(b)) expect(a[key], key).toEqual(b[key]);
   });

@@ -4,7 +4,7 @@
 // 20261124191810 must create it with the canonical rules, wire it into attachments, and leave a
 // canonical database (which already has the table) exactly as it was.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { bootDb, migrationFiles, readMigration, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, migrationFiles, readMigration, type TestDb } from './helpers/db';
 
 const FIRST = '20261124191810_reconcile_production_vendors.sql';
 const SUB = '20261124233900_reconcile_production_sub_compliance.sql';
@@ -42,7 +42,7 @@ describe('Sub Compliance on Production, where the table is missing', () => {
     // Production's shape: no sub_compliance table at all
     await t.pg.exec('drop table public.sub_compliance cascade');
 
-    for (const f of migrationFiles().filter((m) => m >= FIRST)) await t.pg.exec(readMigration(f));
+    for (const f of migrationFiles().filter((m) => m >= FIRST && canonicalReplay(m))) await t.pg.exec(readMigration(f));
   }, 120_000);
 
   it('creates the table with RLS, the canonical policies and no anon access', async () => {

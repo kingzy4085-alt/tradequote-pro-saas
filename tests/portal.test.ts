@@ -3,7 +3,7 @@
 // run for the server only, so the tests call them as the service role, the way lib/portal-server.ts does.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { PortalDecision, hashPortalToken, isPortalToken, newPortalToken, portalUrl, shareStatus, type ShareRow } from '@/lib/portal';
-import { bootDb, readMigration, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, readMigration, type TestDb } from './helpers/db';
 
 const SIG = 'data:image/png;base64,iVBORw0KGgo=';
 
@@ -87,7 +87,7 @@ describe('the portal in the database', () => {
   const statusOf = async (id: string) => (await t.asSystem<{ status: string }>('select status from public.proposals where id = $1', [id]))[0].status;
 
   beforeAll(async () => {
-    t = await bootDb(users);
+    t = await bootDb(users, { include: canonicalReplay });
     alpha = await t.createCompany('ownerA', 'Alpha Electric');
     await t.createCompany('ownerB', 'Bravo Power');
     await t.join('ownerA', 'foremanA', 'foreman');

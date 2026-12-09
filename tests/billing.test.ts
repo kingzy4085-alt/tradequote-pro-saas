@@ -3,7 +3,8 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSupabase } from './helpers/fake-supabase';
-import { BASELINE_FILE, OLD_BASELINE_FIXTURE, bootDb, migrationFiles, readMigration, type TestDb } from './helpers/db';
+import { BASELINE_FILE, OLD_BASELINE_FIXTURE, bootDb, canonicalReplay, migrationFiles, readMigration, type TestDb } from './helpers/db';
+
 
 const mocks = vi.hoisted(() => ({ server: null as unknown }));
 vi.mock('@/lib/supabase/server', () => ({ createSupabaseAdminClient: () => mocks.server, createSupabaseServerClient: () => mocks.server }));
@@ -216,7 +217,7 @@ describe('in the database', () => {
   const free = (amount: number, description = 'Extra') => ({ type: 'free', description, amount });
 
   beforeAll(async () => {
-    t = await bootDb(users);
+    t = await bootDb(users, { include: canonicalReplay });
     company = await t.createCompany('owner', 'Alpha');
     other = await t.createCompany('other', 'Bravo');
     await t.join('owner', 'admin', 'admin');
@@ -886,7 +887,7 @@ describe('a database with records from before this engine', () => {
     const file = '20261101000100_job_photos_storage.sql';
     t = await bootDb({}, { include: (f) => f === BASELINE_FILE || f === file, baselineSql: readFileSync(OLD_BASELINE_FIXTURE, 'utf8') }) as unknown as TestDb<'owner'>;
     await t.pg.exec(OLD);
-    for (const f of migrationFiles()) if (f !== BASELINE_FILE && f !== file) await t.pg.exec(readMigration(f));
+    for (const f of migrationFiles()) if (canonicalReplay(f) && f !== BASELINE_FILE && f !== file) await t.pg.exec(readMigration(f));
   }, 120_000);
 
   it('numbers old invoices from 1001 in the order they were made, and carries on from there', async () => {

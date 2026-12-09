@@ -7,7 +7,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { fakeSupabase } from './helpers/fake-supabase';
-import { bootDb, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, type TestDb } from './helpers/db';
 
 const mocks = vi.hoisted(() => ({ result: null as unknown }));
 vi.mock('@/lib/context', () => ({ getContext: async () => mocks.result, getPageContext: async () => mocks.result }));
@@ -56,7 +56,7 @@ const SIGNATURE = 'data:image/png;base64,iVBORw0KGgo=';
 let t: TestDb<U>;
 
 beforeAll(async () => {
-  t = await bootDb(USERS);
+  t = await bootDb(USERS, { include: canonicalReplay });
   await t.createCompany('owner', 'First Electric');
   await t.join('owner', 'pm', 'project_manager', 'Pat PM');
   await t.join('owner', 'foreman', 'foreman', 'Frank Foreman');

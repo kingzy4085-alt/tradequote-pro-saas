@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSupabase, type FakeOptions } from './helpers/fake-supabase';
-import { bootDb, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, type TestDb } from './helpers/db';
 import { companyTables, seedCompany } from './helpers/seed-company';
 
 const mocks = vi.hoisted(() => ({ server: null as unknown, page: null as unknown }));
@@ -109,7 +109,7 @@ describe('what the export reads, checked against the database', () => {
   };
 
   beforeAll(async () => {
-    t = await bootDb(users);
+    t = await bootDb(users, { include: canonicalReplay });
     alpha = await t.createCompany('ownerA', 'Alpha Electric');
     bravo = await t.createCompany('ownerB', 'Bravo Power');
     await t.join('ownerA', 'pmA', 'project_manager');

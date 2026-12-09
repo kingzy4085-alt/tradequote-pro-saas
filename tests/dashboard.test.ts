@@ -6,7 +6,7 @@ import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSupabase } from './helpers/fake-supabase';
-import { bootDb, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, type TestDb } from './helpers/db';
 
 const mocks = vi.hoisted(() => ({ result: null as unknown }));
 vi.mock('@/lib/context', () => ({
@@ -63,7 +63,7 @@ describe('the database gates the figures by rank', () => {
   const figures = async (who: U) => (await t.as<{ f: Row }>(who, 'select public.dashboard_figures($1, $2) as f', [TODAY, ZONE]))[0].f;
 
   beforeAll(async () => {
-    t = await bootDb(USERS);
+    t = await bootDb(USERS, { include: canonicalReplay });
     company = await t.createCompany('owner', 'Alpha Electric');
     rivalCompany = await t.createCompany('rival', 'Rival Electric');
     await t.join('owner', 'admin', 'admin');

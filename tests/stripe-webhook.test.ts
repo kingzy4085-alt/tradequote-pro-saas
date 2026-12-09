@@ -324,8 +324,10 @@ describe('checkout', () => {
     const res = await checkout();
     expect(await res.json()).toEqual({ url: 'https://checkout.example/s' });
     expect(stripe.prices.retrieve).toHaveBeenCalledWith('price_test');
-    const [params, opts] = stripe.checkout.sessions.create.mock.calls[0] as unknown as [{ line_items: Array<{ price: string }>; automatic_tax: { enabled: boolean }; allow_promotion_codes: boolean }, { idempotencyKey: string }];
+    const [params, opts] = stripe.checkout.sessions.create.mock.calls[0] as unknown as [{ line_items: Array<{ price: string }>; subscription_data: { metadata: { company_id: string }; trial_period_days?: number }; automatic_tax: { enabled: boolean }; allow_promotion_codes: boolean }, { idempotencyKey: string }];
     expect(params.line_items).toEqual([{ price: 'price_test', quantity: 1 }]);
+    expect(params.subscription_data).toEqual({ metadata: { company_id: COMPANY } });
+    expect(params.subscription_data).not.toHaveProperty('trial_period_days');
     expect(params.automatic_tax.enabled).toBe(true);
     expect(params.allow_promotion_codes).toBe(false);
     expect(opts.idempotencyKey).toMatch(new RegExp(`^checkout:${COMPANY}:price_test:\\d+$`));

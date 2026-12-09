@@ -4,7 +4,8 @@
 // those into the canonical figures /job-costing shows, without a second writer, and must be a
 // no-op on a clean canonical database.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { bootDb, migrationFiles, readMigration, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, migrationFiles, readMigration, type TestDb } from './helpers/db';
+
 
 const PARITY = '20261124235000_production_job_cost_rollup_parity.sql';
 const JOB_COSTING = '20261124210000_reconcile_production_job_costing.sql';
@@ -121,7 +122,7 @@ describe('job cost rollup parity on the legacy Production shape', () => {
     (await t.as<{ r: Job[] }>(who, 'select public.job_cost_rollup($1) as r', [project ?? null]))[0].r;
 
   beforeAll(async () => {
-    t = await bootDb(users, { include: (f) => f !== PARITY && f !== JOB_COSTING });
+    t = await bootDb(users, { include: (f) => canonicalReplay(f) && f !== PARITY && f !== JOB_COSTING });
     companyA = await t.createCompany('owner', 'Alpha Electric');
     companyB = await t.createCompany('other', 'Bravo Electric');
     await t.join('owner', 'pm', 'project_manager');
@@ -257,7 +258,7 @@ describe('job cost rollup parity on the legacy Production shape', () => {
 describe('job cost rollup parity on a clean canonical database', () => {
   it('is a no-op after the full chain', async () => {
     expect(migrationFiles()).toContain(PARITY);
-    const t = await bootDb({ owner: users.owner }, { include: (f) => f !== PARITY });
+    const t = await bootDb({ owner: users.owner }, { include: (f) => canonicalReplay(f) && f !== PARITY });
     const def = `select pg_get_functiondef('public.job_cost_rollup(uuid)'::regprocedure) as d, proacl::text as acl from pg_proc where oid = 'public.job_cost_rollup(uuid)'::regprocedure`;
     const before = await t.asSystem(def);
     await t.pg.exec(readMigration(PARITY));

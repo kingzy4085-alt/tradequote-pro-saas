@@ -7,6 +7,7 @@
 // Company overrides are never touched. Every change is written to price_history.
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { requireCron } from '@/lib/cron';
 
 export const maxDuration = 300;
 const AUTO_APPLY_PCT = 10;
@@ -33,14 +34,19 @@ Packages: ${JSON.stringify(packages)}`;
   if (!res.ok) throw new Error(`Gemini ${res.status}`);
   const data = await res.json();
   const text: string = (data.candidates?.[0]?.content?.parts ?? []).map((p: any) => p.text ?? '').join('');
-  const json = text.slice(text.indexOf('['), text.lastIndexOf(']') + 1);
+  const cleaned = text.replace(/```json\s*|```/gi, '').trim();
+  const start = cleaned.indexOf('[');
+  const end = cleaned.lastIndexOf(']');
+  if (start === -1 || end === -1 || end <= start) {
+    throw new Error('No JSON array found in Gemini response');
+  }
+  const json = cleaned.slice(start, end + 1);
   return JSON.parse(json);
 }
 
 export async function GET(req: Request) {
-  if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) {
-    return NextResponse.json({ error: 'unauthorized' }, { status: 401 });
-  }
+  const denied = requireCron(req);
+  if (denied) return denied;
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, { auth: { persistSession: false } });
   const { data: run } = await db.from('price_refresh_runs').insert({}).select('id').single();
   let proposals = 0, auto = 0, queued = 0;

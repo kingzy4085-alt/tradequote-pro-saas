@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { csvCell, csvResponse, toCsv } from '@/lib/csv';
 import { invoiceExportRows, paymentExportRows } from '@/lib/exports';
 import { parsePayment, paymentTotals } from '@/lib/payments';
-import { bootDb, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, type TestDb } from './helpers/db';
 
 describe('CSV cells', () => {
   it('quotes commas, quotes and line breaks, and doubles inner quotes', () => {
@@ -102,7 +102,7 @@ describe('payments in the database', () => {
   const invoice = async (id: string) => (await t.asSystem<{ status: string; paid_at: string | null; total: string }>('select status, paid_at::text, total from public.invoices where id = $1', [id]))[0];
 
   beforeAll(async () => {
-    t = await bootDb(users);
+    t = await bootDb(users, { include: canonicalReplay });
     alpha = await t.createCompany('ownerA', 'Alpha Electric');
     await t.createCompany('ownerB', 'Bravo Power');
     await t.join('ownerA', 'adminA', 'admin');

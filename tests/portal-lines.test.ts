@@ -8,7 +8,7 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { estimateTotals, lineSellPrice, type EstimateLine } from '@/lib/estimate-math';
 import { formatMoney } from '@/lib/format';
 import { hashPortalToken, newPortalToken, type PortalView } from '@/lib/portal';
-import { bootDb, readMigration, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, readMigration, type TestDb } from './helpers/db';
 
 const mocks = vi.hoisted(() => ({ view: null as PortalView | null }));
 vi.mock('next/headers', () => ({ headers: () => new Headers() }));
@@ -117,7 +117,7 @@ describe('line items on the client portal', () => {
   }
 
   beforeAll(async () => {
-    t = await bootDb(users);
+    t = await bootDb(users, { include: canonicalReplay });
     alpha = await t.createCompany('ownerA', 'Alpha Electric');
     await t.createCompany('ownerB', 'Bravo Power');
     await t.join('ownerA', 'pmA', 'project_manager');

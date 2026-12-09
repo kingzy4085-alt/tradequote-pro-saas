@@ -4,7 +4,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { listColumns, recordColumns } from '@/lib/crud';
 import { MODULES } from '@/lib/modules';
-import { bootDb, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, type TestDb } from './helpers/db';
 
 const SIG = 'data:image/png;base64,AAAA';
 const users = {
@@ -53,7 +53,7 @@ const signedLog = async (project: string, who: U = 'sparky') => {
 };
 
 beforeAll(async () => {
-  t = await bootDb(users);
+  t = await bootDb(users, { include: canonicalReplay });
   company = await t.createCompany('owner', 'Alpha');
   await t.join('owner', 'pm', 'project_manager', 'Pat PM');
   await t.join('owner', 'foreman', 'foreman', 'Frank Foreman');

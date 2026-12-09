@@ -3,7 +3,7 @@
 // itself enforces company isolation, roles and subscription gating.
 import type { PGlite } from '@electric-sql/pglite';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { bootDb, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, type TestDb } from './helpers/db';
 
 const users = {
   ownerA: { id: '00000000-0000-4000-8000-00000000000a', email: 'owner@alpha.ca' },
@@ -20,7 +20,7 @@ let fails: TestDb<U>['fails'];
 let t: TestDb<U>;
 
 beforeAll(async () => {
-  t = await bootDb(users);
+  t = await bootDb(users, { include: canonicalReplay });
   ({ pg: db, as, fails } = t);
 
   await as('ownerA', `select public.create_company('Alpha Electric', 'SK', 'Alex Owner')`);

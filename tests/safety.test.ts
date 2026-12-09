@@ -3,7 +3,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bootDb, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, type TestDb } from './helpers/db';
 import { fakeSupabase } from './helpers/fake-supabase';
 
 const mocks = vi.hoisted(() => ({ server: null as unknown }));
@@ -57,7 +57,7 @@ async function released(): Promise<string> {
 }
 
 beforeAll(async () => {
-  t = await bootDb(USERS);
+  t = await bootDb(USERS, { include: canonicalReplay });
   company = await t.createCompany('owner', 'Alpha Electric');
   await t.join('owner', 'pm', 'project_manager');
   await t.join('owner', 'foreman', 'foreman');

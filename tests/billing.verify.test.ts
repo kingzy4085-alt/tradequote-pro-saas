@@ -4,7 +4,8 @@
 // and stays failing for the fixer. Those tests are marked [BUG] in their names.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { BASELINE_FILE, OLD_BASELINE_FIXTURE, bootDb, migrationFiles, readMigration, type TestDb } from './helpers/db';
+import { BASELINE_FILE, OLD_BASELINE_FIXTURE, bootDb, canonicalReplay, migrationFiles, readMigration, type TestDb } from './helpers/db';
+
 import { InvoiceLinesSchema, changeOrderBudgetCost, changeOrderTotals, invoiceTotals, percentAmount, pricePercentLines, receivableAge } from '@/lib/billing-math';
 import { getModule } from '@/lib/modules';
 import { SignatureImage, SignerName } from '@/lib/signature';
@@ -64,7 +65,7 @@ const counter = async (co: string, kind: string) => Number((await t.asSystem<Row
 const receivableOf = async (invoice: string) => t.asSystem<Row>('select * from public.receivables where invoice_id = $1', [invoice]);
 
 beforeAll(async () => {
-  t = await bootDb(USERS);
+  t = await bootDb(USERS, { include: canonicalReplay });
   company = await t.createCompany('owner', 'Alpha');
   rivalCompany = await t.createCompany('rival', 'Rival');
   lapsedCompany = await t.createCompany('lapsed', 'Lapsed');
@@ -1153,7 +1154,7 @@ describe('a database with records from before this engine', () => {
         ('${COMPANY}', 'Already invoiced by hand', 'Invoiced', 1000),
         ('${COMPANY}', 'Marked by mistake', 'Invoiced', 10);
     `);
-    for (const f of migrationFiles()) if (f !== BASELINE_FILE && f !== photos) await old.pg.exec(readMigration(f));
+    for (const f of migrationFiles()) if (canonicalReplay(f) && f !== BASELINE_FILE && f !== photos) await old.pg.exec(readMigration(f));
   }, 180_000);
 
   it('[BUG] an approved change order that never had a price cannot be billed for nothing', async () => {

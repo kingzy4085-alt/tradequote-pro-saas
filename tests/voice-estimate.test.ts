@@ -2,7 +2,7 @@
 // and Supabase mocked, the auth fix on /api/ai/extract-scope, and the 'ai' rate-limit bucket on real Postgres.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSupabase } from './helpers/fake-supabase';
-import { bootDb, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, type TestDb } from './helpers/db';
 
 const mocks = vi.hoisted(() => ({
   server: null as unknown,
@@ -253,7 +253,7 @@ describe("the 'ai' rate-limit bucket on Postgres", () => {
   const users = { a: { id: '00000000-0000-4000-8000-000000007001', email: 'a@alpha.ca' }, b: { id: '00000000-0000-4000-8000-000000007002', email: 'b@alpha.ca' } };
   let t: TestDb<keyof typeof users>;
   beforeAll(async () => {
-    t = await bootDb(users);
+    t = await bootDb(users, { include: canonicalReplay });
   });
   afterAll(async () => {
     await t?.pg.close();

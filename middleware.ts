@@ -6,6 +6,7 @@ import { isTransientAuthError } from '@/lib/supabase/auth-error';
 const PUBLIC_PATHS = [
   '/login',
   '/signup',
+  '/api/auth/signup',
   '/reset-password',
   '/auth/',
   '/legal/',

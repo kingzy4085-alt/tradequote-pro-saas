@@ -3,7 +3,7 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { bootDb, readMigration, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, readMigration, type TestDb } from './helpers/db';
 import { fakeSupabase } from './helpers/fake-supabase';
 
 const mocks = vi.hoisted(() => ({ server: null as unknown }));
@@ -53,7 +53,7 @@ describe('database rules', () => {
   const setStatus = (who: U, cardId: string, status: string) => t.as(who, 'update public.timecards set status = $1 where id = $2 returning id', [status, cardId]);
 
   beforeAll(async () => {
-    t = await bootDb(USERS);
+    t = await bootDb(USERS, { include: canonicalReplay });
     company = await t.createCompany('owner', 'Alpha Electric');
     await t.join('owner', 'pm', 'project_manager', 'Pat PM');
     await t.join('owner', 'foreman', 'foreman', 'Frank Foreman');

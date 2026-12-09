@@ -4,7 +4,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { AUTOMATION_RULES, alertHref } from '@/lib/alerts';
 import { hashPortalToken, newPortalToken } from '@/lib/portal';
-import { bootDb, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, type TestDb } from './helpers/db';
 
 const SIG = 'data:image/png;base64,iVBORw0KGgo=';
 const users = {
@@ -48,7 +48,7 @@ describe('alert when a client answers a shared proposal', () => {
   }
 
   beforeAll(async () => {
-    t = await bootDb(users);
+    t = await bootDb(users, { include: canonicalReplay });
     alpha = await t.createCompany('ownerA', 'Alpha Electric', 'SK');
     bravo = await t.createCompany('ownerB', 'Bravo Power', 'SK');
     await t.join('ownerA', 'pmA', 'project_manager');

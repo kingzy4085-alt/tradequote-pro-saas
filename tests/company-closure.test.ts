@@ -3,7 +3,7 @@
 // on the account page that runs them in order.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSupabase } from './helpers/fake-supabase';
-import { bootDb, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, type TestDb } from './helpers/db';
 import { rowCounts, seedCompany } from './helpers/seed-company';
 
 const mocks = vi.hoisted(() => ({ server: null as unknown, stripe: null as unknown }));
@@ -36,7 +36,7 @@ describe('close_company in the database', () => {
   let bravoBefore: Record<string, number>;
 
   beforeAll(async () => {
-    t = await bootDb(users);
+    t = await bootDb(users, { include: canonicalReplay });
     alpha = await t.createCompany('ownerA', 'Alpha Electric');
     bravo = await t.createCompany('ownerB', 'Bravo Power');
     lapsed = await t.createCompany('ownerC', 'Lapsed Co');

@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { bootDb, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, type TestDb } from './helpers/db';
 import { fakeSupabase } from './helpers/fake-supabase';
 
 const mocks = vi.hoisted(() => ({ admin: null as unknown }));
@@ -69,7 +69,7 @@ const statusOf = async (table: string, id: string) => (await t.asSystem<{ status
 const openAlert = async (rule: string, record: string) => (await t.asSystem<{ bucket: string; message: string; severity: string; min_rank: number; id: string }>('select * from public.alerts where rule_key = $1 and record_id = $2 and resolved_at is null', [rule, record]))[0];
 
 beforeAll(async () => {
-  t = await bootDb<U>(USERS);
+  t = await bootDb<U>(USERS, { include: canonicalReplay });
   companyA = await t.createCompany('ownerA', 'Alpha Electric');
   companyB = await t.createCompany('ownerB', 'Bravo Electric');
   companyL = await t.createCompany('ownerL', 'Locked Electric');
@@ -1498,6 +1498,7 @@ describe('the service role stays where it belongs', () => {
   it('only known server files import the admin client', () => {
     const importers = [...walk('app'), ...walk('lib'), ...walk('components')].filter((file) => file !== 'lib/supabase/server.ts' && readFileSync(file, 'utf8').includes('createSupabaseAdminClient'));
     const allowed = new Set([
+      'app/api/auth/signup/route.ts',
       'app/api/billing/checkout/route.ts',
       'app/api/cron/automation/route.ts',
       'app/api/cron/digest/route.ts',

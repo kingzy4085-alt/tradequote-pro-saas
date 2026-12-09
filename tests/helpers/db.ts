@@ -44,6 +44,16 @@ grant select, insert, delete on storage.objects to authenticated, service_role;
 `;
 
 export const migrationFiles = (): string[] => readdirSync(MIGRATIONS_DIR).filter((f) => f.endsWith('.sql')).sort();
+
+export const PRODUCTION_SCHEMA_FILES = new Set([
+  '20261205213200_fix_set_proposal_status_search_path.sql',
+  '20261206000100_pipeline_customer_and_contract_incl_tax.sql',
+  '20261206041752_remote_schema_snapshot.sql',
+  '20261208234500_fix_sync_invoice_holdback_type.sql',
+]);
+
+/** Canonical PGlite replay excludes migrations that target the independently evolved Production schema. */
+export const canonicalReplay = (file: string): boolean => !PRODUCTION_SCHEMA_FILES.has(file);
 export const readMigration = (file: string): string => readFileSync(`${MIGRATIONS_DIR}/${file}`, 'utf8');
 
 export interface TestUser {

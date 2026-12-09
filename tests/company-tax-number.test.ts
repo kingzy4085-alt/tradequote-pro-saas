@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { COMPANY_PROFILE_COLUMNS, CompanyProfileSchema } from '@/lib/company';
 import { Letterhead } from '@/lib/print';
-import { bootDb, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, type TestDb } from './helpers/db';
 
 describe('GST/HST number on the profile and the letterhead', () => {
   it('is trimmed, blank clears it, and it has a sensible length limit', () => {
@@ -41,7 +41,7 @@ describe('GST/HST number in the database', () => {
   let alpha: string;
 
   beforeAll(async () => {
-    t = await bootDb(users);
+    t = await bootDb(users, { include: canonicalReplay });
     alpha = await t.createCompany('ownerA', 'Alpha Electric');
     await t.createCompany('ownerB', 'Bravo Power');
     await t.join('ownerA', 'pmA', 'project_manager');

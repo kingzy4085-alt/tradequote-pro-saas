@@ -1,7 +1,7 @@
 // Saved assemblies: the pure rules, and the database's own isolation, role and subscription gates.
 import { beforeAll, describe, expect, it } from 'vitest';
 import { STARTER_ASSEMBLIES, assemblySummary, expandAssembly, filterAssemblies, insertLines, parseAssembly, parseMultiplier, toAssembly } from '@/lib/assemblies';
-import { bootDb, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, type TestDb } from './helpers/db';
 
 const blank = { description: '', quantity: 1, unit: 'ea', material_unit_cost: 0, labour_hours_per_unit: 0 };
 const wire = { description: '#12 wire', quantity: 30, unit: 'm', material_unit_cost: 1.25, labour_hours_per_unit: 0.02 };
@@ -75,7 +75,7 @@ describe('assemblies in the database', () => {
   let id: string;
 
   beforeAll(async () => {
-    t = await bootDb(users);
+    t = await bootDb(users, { include: canonicalReplay });
     alpha = await t.createCompany('ownerA', 'Alpha Electric');
     await t.createCompany('ownerB', 'Bravo Power');
     await t.join('ownerA', 'pmA', 'project_manager');

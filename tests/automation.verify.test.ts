@@ -2,7 +2,7 @@
 // the real migrations. A test here that fails is a reproduced bug, left failing for the fixer.
 import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { BASELINE_FILE, OLD_BASELINE_FIXTURE, bootDb, migrationFiles, readMigration, type TestDb } from './helpers/db';
+import { BASELINE_FILE, OLD_BASELINE_FIXTURE, bootDb, canonicalReplay, migrationFiles, readMigration, type TestDb } from './helpers/db';
 import { fakeSupabase } from './helpers/fake-supabase';
 
 vi.mock('@/lib/supabase/server', () => ({ createSupabaseAdminClient: () => null, createSupabaseServerClient: () => null }));
@@ -74,7 +74,7 @@ async function sentInvoice(who: U, due: string, title = 'Invoice'): Promise<stri
 }
 
 beforeAll(async () => {
-  t = await bootDb<U>(USERS);
+  t = await bootDb<U>(USERS, { include: canonicalReplay });
   // PGlite takes the machine's zone. Supabase runs in UTC, which is what these dates must hold up in.
   await t.pg.exec(`set timezone = 'UTC'`);
   TODAY = (await t.asSystem<{ d: string }>('select current_date::text as d'))[0].d;
@@ -869,7 +869,7 @@ describe('upgrading a database with old rows', () => {
     await seed('infiniteTask', 'tasks', { title: 'Infinite task', status: 'To Do', due_date: 'infinity' });
     await seed('nanStock', 'warehouse_inventory', { title: 'NaN stock', status: 'In Stock', quantity: 'NaN' });
 
-    for (const f of migrationFiles()) if (!before(f)) await up.pg.exec(readMigration(f));
+    for (const f of migrationFiles()) if (!before(f) && canonicalReplay(f)) await up.pg.exec(readMigration(f));
   }, 180_000);
 
   const upRun = async () => (await up.asService<{ r: RunResult }>('select public.run_company_automation($1, $2) as r', [company, TODAY]))[0].r;
@@ -905,7 +905,7 @@ describe('upgrading a database with old rows', () => {
     const count = async () => (await up.asSystem<{ a: number; e: number; u: number; r: number }>(`select (select count(*)::int from public.alerts) a, (select count(*)::int from public.automation_events) e, (select count(*)::int from public.email_unsubscribes) u, (select count(*)::int from public.automation_rules) r`))[0];
     const before = await count();
     // A re-deploy runs this migration and every one after it, in order: later ones add rules this one doesn't list
-    for (const file of migrationFiles().filter((f) => f >= '20261104000210_automation.sql')) await up.pg.exec(readMigration(file));
+    for (const file of migrationFiles().filter((f) => f >= '20261104000210_automation.sql' && canonicalReplay(f))) await up.pg.exec(readMigration(file));
     expect(await count()).toEqual(before);
     expect(await upRun()).toEqual({ skipped: false, flips: 0, raised: 0, changed: 0, resolved: 0 });
   });

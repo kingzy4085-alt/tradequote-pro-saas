@@ -2,7 +2,8 @@
 // job_costing shape to the canonical contract (columns, roles, isolation) without losing
 // legacy data or breaking the legacy view, and must be a no-op on a clean canonical database.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { bootDb, migrationFiles, readMigration, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, migrationFiles, readMigration, type TestDb } from './helpers/db';
+
 
 const JOB_COSTING = '20261124210000_reconcile_production_job_costing.sql';
 
@@ -57,7 +58,7 @@ describe('job costing reconcile on the legacy Production shape', () => {
   let companyB: string;
 
   beforeAll(async () => {
-    t = await bootDb(users, { include: (f) => f !== JOB_COSTING });
+    t = await bootDb(users, { include: (f) => canonicalReplay(f) && f !== JOB_COSTING });
     companyA = await t.createCompany('owner', 'Alpha Electric');
     companyB = await t.createCompany('other', 'Bravo Electric');
     await t.join('owner', 'admin', 'admin');
@@ -156,7 +157,7 @@ describe('job costing reconcile on the legacy Production shape', () => {
 describe('job costing reconcile on a clean canonical database', () => {
   it('is a no-op after the full chain: same columns, policies, grants and data', async () => {
     expect(migrationFiles()).toContain(JOB_COSTING);
-    const t = await bootDb({ owner: users.owner }, { include: (f) => f !== JOB_COSTING });
+    const t = await bootDb({ owner: users.owner }, { include: (f) => canonicalReplay(f) && f !== JOB_COSTING });
     const snapshot = async () => ({
       cols: await t.asSystem(
         `select column_name, data_type, is_nullable, column_default from information_schema.columns

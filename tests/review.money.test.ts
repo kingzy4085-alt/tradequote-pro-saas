@@ -3,7 +3,7 @@
 // and POs > job cost, and every total is checked against the rollup, the dashboard and the sums the
 // printed documents use. Tests named [BUG] are reproduced defects and stay failing for the fixer.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { bootDb, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, type TestDb } from './helpers/db';
 import { changeOrderTotals, invoiceTotals } from '@/lib/billing-math';
 import { summariseJobs } from '@/lib/dashboard';
 import { estimateTotals } from '@/lib/estimate-math';
@@ -59,7 +59,7 @@ const figures = async (who: U) => (await t.as<{ f: Row }>(who, 'select public.da
 const rollup = async (who: U, project?: string) => (await t.as<{ r: JobCost[] }>(who, 'select public.job_cost_rollup($1) as r', [project ?? null]))[0].r;
 
 beforeAll(async () => {
-  t = await bootDb(USERS);
+  t = await bootDb(USERS, { include: canonicalReplay });
   today = (await t.asSystem<{ d: string }>(`select current_date::text as d`))[0].d;
   await t.createCompany('walker', 'Walk');
   await t.createCompany('owner', 'Alpha');

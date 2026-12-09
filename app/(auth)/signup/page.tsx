@@ -11,6 +11,7 @@ export default function SignupPage() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [sent, setSent] = useState(false);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -31,12 +32,30 @@ export default function SignupPage() {
       if (!res.ok) {
         throw new Error(data.error ?? data.message ?? 'Could not create your account.');
       }
+      if (data.needsConfirmation) {
+        setSent(true);
+        setBusy(false);
+        return;
+      }
       router.push(data.redirectTo ?? '/estimates');
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not create your account.');
       setBusy(false);
     }
+  }
+
+  if (sent) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-950 px-6 py-12 text-slate-100">
+        <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-8 shadow-2xl">
+          <h1 className="text-2xl font-bold text-white">Check your email</h1>
+          <p className="mt-3 text-sm text-slate-400">We sent a confirmation link to {email}. Open it to finish creating your account.</p>
+          <button type="button" onClick={() => setSent(false)} className="mt-6 text-sm font-medium text-amber-400 hover:underline">Use a different email address</button>
+          <div className="mt-4"><Link href="/" className="text-sm text-slate-400 hover:text-white">Back to overview</Link></div>
+        </div>
+      </main>
+    );
   }
 
   return (

@@ -2,7 +2,7 @@
 // builder. Tests named "BUG:" reproduce a defect and are left failing for the fixer.
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { bootDb, migrationFiles, OLD_BASELINE_FIXTURE, BASELINE_FILE, readMigration, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, migrationFiles, OLD_BASELINE_FIXTURE, BASELINE_FILE, readMigration, type TestDb } from './helpers/db';
 import { fakeSupabase } from './helpers/fake-supabase';
 import { RecordAction, formatSignedAt, type RecordSignature } from '@/lib/records';
 
@@ -71,7 +71,7 @@ async function released(who: U = 'sparky'): Promise<string> {
 }
 
 beforeAll(async () => {
-  t = await bootDb(USERS);
+  t = await bootDb(USERS, { include: canonicalReplay });
   company = await t.createCompany('owner', 'Alpha Electric');
   await t.join('owner', 'pm', 'project_manager');
   await t.join('owner', 'foreman', 'foreman');
@@ -568,7 +568,7 @@ describe('privileges and upgrades', () => {
       const [{ id: c }] = await old.asSystem<{ id: string }>(`insert into public.companies (name, province) values ('Old', 'SK') returning id`);
       await old.asSystem(`insert into public.loto_permits (company_id, title, status, equipment_isolated, authorized_person) values ($1, 'Old permit', 'Released', 'E', 'P')`, [c]);
       await old.asSystem(`insert into public.tailgate_logs (company_id, title, status, attendees_count) values ($1, 'Old meeting', 'Completed', 12)`, [c]);
-      for (const f of migrationFiles().filter((x) => x !== BASELINE_FILE)) await old.pg.exec(readMigration(f));
+      for (const f of migrationFiles().filter((x) => canonicalReplay(x) && x !== BASELINE_FILE)) await old.pg.exec(readMigration(f));
       const [loto] = await old.asSystem<{ status: string; signatures: unknown[] }>('select status, signatures from public.loto_permits');
       expect(loto.status).toBe('Released');
       expect(loto.signatures).toEqual([]);

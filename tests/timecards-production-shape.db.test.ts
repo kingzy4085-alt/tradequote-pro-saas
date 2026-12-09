@@ -6,12 +6,12 @@
 // job_costing table. The new migration chain (20261124191810 onward) must apply there without
 // error and leave /timecards working end to end, and must leave a canonical database unchanged.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { bootDb, migrationFiles, readMigration, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, migrationFiles, readMigration, type TestDb } from './helpers/db';
 
 const FIRST = '20261124191810_reconcile_production_vendors.sql';
 const REPAIR = '20261125010000_restore_timecard_workers_rpc.sql';
 const RECONCILE = '20261125020000_reconcile_production_timecards.sql';
-const chain = () => migrationFiles().filter((f) => f >= FIRST);
+const chain = () => migrationFiles().filter((f) => f >= FIRST && canonicalReplay(f));
 
 const USERS = {
   owner: { id: '00000000-0000-4000-8000-0000000000c1', email: 'owner@alpha.test' },

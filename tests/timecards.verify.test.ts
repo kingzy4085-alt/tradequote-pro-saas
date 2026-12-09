@@ -3,7 +3,7 @@
 // with no help from the pages or the API routes. A failing test in this file is a reproduced
 // bug and stays failing for the fixer. The tests are marked [BUG] in their names.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { bootDb, migrationFiles, readMigration, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, migrationFiles, readMigration, type TestDb } from './helpers/db';
 import { getModule } from '@/lib/modules';
 import { csvCell, payrollCsv, type Timecard } from '@/lib/timecards';
 import { parseRecord } from '@/lib/validation';
@@ -51,7 +51,7 @@ const exportRange = async (who: U, from: string, to: string, again = false) =>
 const refused = (p: Promise<unknown>) => p.then(() => null, (e: Error) => e.message);
 
 beforeAll(async () => {
-  t = await bootDb(USERS);
+  t = await bootDb(USERS, { include: canonicalReplay });
   company = await t.createCompany('owner', 'Alpha Electric');
   await t.join('owner', 'pm', 'project_manager', 'Pat PM');
   await t.join('owner', 'foreman', 'foreman', 'Frank Foreman');
@@ -612,7 +612,7 @@ describe('upgrading a database that already has cards', () => {
     await up.join('owner', 'elec', 'electrician', 'Sam Sparks');
     await up.asSystem('update public.companies set default_labour_rate = 30, overtime_multiplier = 1.5 where id = $1', [companyId]);
     const [{ id: old }] = await up.asSystem<{ id: string }>(`insert into public.timecards (company_id, created_by, title, status, employee_name, regular_hours, overtime_hours, created_at) values ($1, $2, 'Old', 'Approved', 'Sam Sparks', 8, 2, '2026-01-15') returning id`, [companyId, USERS.elec.id]);
-    for (const f of migrationFiles().filter((m) => !before(m))) await up.pg.exec(readMigration(f));
+    for (const f of migrationFiles().filter((m) => !before(m) && canonicalReplay(m))) await up.pg.exec(readMigration(f));
     const row = (await up.asSystem<Record<string, unknown>>('select * from public.timecards where id = $1', [old]))[0];
     expect(Number(row.labour_cost)).toBe(330);
     expect(Number(row.hourly_cost)).toBe(30);

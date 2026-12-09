@@ -111,11 +111,11 @@ Voice-to-estimate and scope extraction use Google Gemini: set `GEMINI_API_KEY`. 
 
 ### 4. Email
 
-Create a [Resend](https://resend.com) account, verify your sending domain and add an API key. Owners get five trial emails (days 0, 2, 5, 10 and 13). Foremen and up get the daily alert digest. Each email has an unsubscribe link. Unsubscribing from trial emails doesn't stop safety alerts, which have their own scope.
+Create a [Brevo](https://www.brevo.com) account, verify your sending domain and add an API key. Owners get five trial emails (days 0, 2, 5, 10 and 13). Foremen and up get the daily alert digest. Each email has an unsubscribe link. Unsubscribing from trial emails doesn't stop safety alerts, which have their own scope.
 
 | Setting | What it's for |
 | --- | --- |
-| `RESEND_API_KEY` | Sends email. Without it, alerts still show in the app, and emails are skipped and logged |
+| `BREVO_API_KEY` | Sends email. Without it, alerts still show in the app, and emails are skipped and logged |
 | `EMAIL_FROM` | Sender, on your verified domain |
 | `EMAIL_REPLY_TO` | Optional reply address |
 | `BUSINESS_NAME`, `BUSINESS_MAILING_ADDRESS` | Required in commercial email under Canada's anti-spam law. A PO box is fine |
@@ -202,7 +202,7 @@ npm run build && npm run start -- -p 3200
 npm run e2e:local
 ```
 
-It reads settings from the environment, then `.env.local`. `E2E_APP_URL` and `E2E_MAIL_URL` override the defaults (`http://127.0.0.1:3200`, `http://127.0.0.1:54324`). The walk doesn't reach Stripe, Resend or Anthropic.
+It reads settings from the environment, then `.env.local`. `E2E_APP_URL` and `E2E_MAIL_URL` override the defaults (`http://127.0.0.1:3200`, `http://127.0.0.1:54324`). The walk doesn't reach Stripe, Brevo or Anthropic.
 
 ## Continuous integration
 
@@ -240,7 +240,7 @@ These need you, not code. Decisions still open are also in [ROADMAP.md](ROADMAP.
 
 - Vercel project for production, with its cron limits confirmed.
 - A paid Supabase production project with backups (point-in-time recovery), the migrations run, and the redirect URLs, email templates and custom SMTP set.
-- Resend account with a verified sending domain.
+- Brevo account with a verified sending domain.
 - Generate `CRON_SECRET` and a separate `UNSUBSCRIBE_SECRET`, and set `OPERATOR_EMAIL`.
 - Supply `BUSINESS_NAME` and `BUSINESS_MAILING_ADDRESS` for the anti-spam law.
 - An uptime monitor on `/api/health` and `/api/cron/status`.

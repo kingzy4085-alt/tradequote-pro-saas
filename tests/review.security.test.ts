@@ -7,7 +7,7 @@
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { bootDb, OLD_BASELINE_FIXTURE, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, OLD_BASELINE_FIXTURE, type TestDb } from './helpers/db';
 import { fakeSupabase } from './helpers/fake-supabase';
 import { AUTOMATION_RULES } from '@/lib/alerts';
 import { getModule } from '@/lib/modules';
@@ -22,6 +22,7 @@ import { GET as companyGet } from '@/app/api/company/route';
 import { GET as cronAutomation } from '@/app/api/cron/automation/route';
 import { GET as cronDigest } from '@/app/api/cron/digest/route';
 import { GET as cronJobCosts } from '@/app/api/cron/job-costs/route';
+import { GET as cronPriceRefresh } from '@/app/api/cron/price-refresh/route';
 import { GET as cronStatus } from '@/app/api/cron/status/route';
 import { GET as cronTrial } from '@/app/api/cron/trial-emails/route';
 
@@ -65,7 +66,7 @@ const rollup = async (who: U, project: string): Promise<Row> => {
 };
 
 beforeAll(async () => {
-  t = await bootDb(users);
+  t = await bootDb(users, { include: canonicalReplay });
   companyA = await t.createCompany('ownerA', 'Alpha');
   companyB = await t.createCompany('ownerB', 'Bravo');
   await t.join('ownerA', 'pmA', 'project_manager');
@@ -358,7 +359,7 @@ describe('seams that hold: grants and row security', () => {
       functions: await db.asSystem(`select p.oid::regprocedure::text as sig, p.prosecdef, p.proconfig::text, has_function_privilege('anon', p.oid, 'execute') as anon, has_function_privilege('authenticated', p.oid, 'execute') as auth from pg_proc p where p.pronamespace = 'public'::regnamespace order by 1`),
       triggers: await db.asSystem(`select tgrelid::regclass::text as tbl, tgname, tgenabled from pg_trigger where not tgisinternal order by 1, 2`),
     });
-    const upgraded = await bootDb(users, { baselineSql: readFileSync(OLD_BASELINE_FIXTURE, 'utf8') });
+    const upgraded = await bootDb(users, { baselineSql: readFileSync(OLD_BASELINE_FIXTURE, 'utf8'), include: canonicalReplay });
     const [a, b] = [await snapshot(t), await snapshot(upgraded)];
     expect(b.policies).toEqual(a.policies);
     expect(b.columns).toEqual(a.columns);
@@ -380,10 +381,12 @@ describe('seams that hold: routes and the service role', () => {
       .map((f) => f.replace(/\\/g, '/'))
       .sort();
     expect(uses).toEqual([
+      'app/api/auth/signup/route.ts',
       'app/api/billing/checkout/route.ts',
       'app/api/cron/automation/route.ts',
       'app/api/cron/digest/route.ts',
       'app/api/cron/job-costs/route.ts',
+      'app/api/cron/price-refresh/route.ts',
       'app/api/cron/status/route.ts',
       'app/api/cron/trial-emails/route.ts',
       'app/api/email/unsubscribe/route.ts',
@@ -418,7 +421,7 @@ describe('seams that hold: routes and the service role', () => {
   });
 
   it('every route says who may call it', () => {
-    const open = new Set(['app/api/health/route.ts', 'app/api/leads/route.ts', 'app/api/email/unsubscribe/route.ts', 'app/api/stripe/webhook/route.ts', 'app/api/portal/[token]/route.ts']);
+    const open = new Set(['app/api/auth/signup/route.ts', 'app/api/health/route.ts', 'app/api/leads/route.ts', 'app/api/email/unsubscribe/route.ts', 'app/api/stripe/webhook/route.ts', 'app/api/portal/[token]/route.ts']);
     for (const { path, src } of routes) {
       if (open.has(path)) continue;
       expect(/requireApi\(|requireCron\(|auth\.getUser\(|from '@\/lib\/crud'/.test(src), path).toBe(true);
@@ -468,7 +471,7 @@ describe('seams that hold: routes and the service role', () => {
   });
 
   it('every cron route refuses a missing or wrong secret, and refuses when none is set', async () => {
-    const crons = { cronAutomation, cronDigest, cronJobCosts, cronStatus, cronTrial };
+    const crons = { cronAutomation, cronDigest, cronJobCosts, cronPriceRefresh, cronStatus, cronTrial };
     const call = (fn: (r: Request) => Promise<Response>, auth?: string) => fn(new Request('http://x/api/cron', { headers: auth ? { authorization: auth } : {} }));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     for (const [name, fn] of Object.entries(crons)) {

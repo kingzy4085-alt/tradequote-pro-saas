@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ATTACHMENTS_BUCKET, ATTACHMENT_CONTENT_TYPES, ATTACHMENT_EXTENSIONS, ATTACHMENT_MODULES, ATTACHMENT_TYPES, MAX_ATTACHMENTS_PER_RECORD, MAX_ATTACHMENT_BYTES } from '@/lib/attachments';
 import { getModule } from '@/lib/modules';
-import { bootDb, readMigration, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, readMigration, type TestDb } from './helpers/db';
 
 const MIGRATION = '20261113000130_attachments.sql';
 const uid = (n: number) => `00000000-0000-4000-8000-0000000013${String(n).padStart(2, '0')}`;
@@ -56,7 +56,7 @@ const removeRow = async (who: U, id: string) => (await t.as(who, 'delete from pu
 const newRecord = async (who: U, table: string, title: string, status: string) => (await t.as<Row>(who, `insert into public.${table} (title, status) values ($1, $2) returning id`, [title, status]))[0].id as string;
 
 beforeAll(async () => {
-  t = await bootDb(users);
+  t = await bootDb(users, { include: canonicalReplay });
   alpha = await t.createCompany('ownerA', 'Alpha Electric');
   bravo = await t.createCompany('ownerB', 'Bravo Power');
   await t.join('ownerA', 'adminA', 'admin');

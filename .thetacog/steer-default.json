@@ -1,4 +1,5 @@
 {
   "auto": false,
-  "by": "vscode:thetacog.steer.auto"
+  "by": "vscode:thetacog.steer.allPrompts",
+  "all_prompts": false
 }

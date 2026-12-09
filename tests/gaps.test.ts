@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { BASELINE_FILE, OLD_BASELINE_FIXTURE, bootDb, migrationFiles, readMigration, type TestDb } from './helpers/db';
+import { BASELINE_FILE, OLD_BASELINE_FIXTURE, bootDb, canonicalReplay, migrationFiles, readMigration, type TestDb } from './helpers/db';
 import { fakeSupabase } from './helpers/fake-supabase';
 
 const mocks = vi.hoisted(() => ({ admin: null as unknown, server: null as unknown, send: null as unknown, pageContext: null as unknown }));
@@ -40,7 +40,7 @@ describe('on the database', () => {
   let t: TestDb<U>;
 
   beforeAll(async () => {
-    t = await bootDb(users);
+    t = await bootDb(users, { include: canonicalReplay });
     await t.createCompany('owner', 'Alpha Electric');
     await t.join('owner', 'admin', 'admin');
     await t.join('owner', 'pm', 'project_manager');
@@ -223,7 +223,7 @@ describe('a database on the old baseline', () => {
         ('${COMPANY}', 'Always due', 'Sent', 2000, 100, '-infinity'),
         ('${COMPANY}', 'Normal', 'Sent', 3000, 150, current_date - 45);
     `);
-    const files = migrationFiles().filter((f) => f !== BASELINE_FILE && f !== PHOTOS);
+    const files = migrationFiles().filter((f) => canonicalReplay(f) && f !== BASELINE_FILE && f !== PHOTOS);
     for (const f of files.filter((x) => x < BILLING)) await old.pg.exec(readMigration(f));
 
     // The upgrade as it was before the guard, in a transaction that is thrown away
@@ -271,7 +271,7 @@ describe('the baseline functions, upgraded onto the empty search path', () => {
   let up: TestDb<keyof typeof people>;
 
   beforeAll(async () => {
-    up = await bootDb(people, { baselineSql: FIXTURE() });
+    up = await bootDb(people, { baselineSql: FIXTURE(), include: canonicalReplay });
   }, 180_000);
 
   it('still do their jobs, with no lookup through the search path', async () => {

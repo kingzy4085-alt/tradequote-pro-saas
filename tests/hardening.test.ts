@@ -4,6 +4,7 @@
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync, readdirSync } from 'node:fs';
 import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { canonicalReplay } from './helpers/db';
 
 const STUB = `
 create schema auth;
@@ -35,7 +36,7 @@ grant select, insert, delete on storage.objects to authenticated;
 `;
 
 const MIGRATIONS = 'supabase/migrations';
-const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql')).sort();
+const files = readdirSync(MIGRATIONS).filter((f) => f.endsWith('.sql') && canonicalReplay(f)).sort();
 const HARDENING = `${MIGRATIONS}/20261104000050_hardening.sql`;
 const DROP_BROAD_ESTIMATES_POLICY = `${MIGRATIONS}/20261203220000_drop_broad_estimates_policy.sql`;
 const SAVE_CANONICAL_ESTIMATE = `${MIGRATIONS}/20261203221000_save_canonical_estimate.sql`;

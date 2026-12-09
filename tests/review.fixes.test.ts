@@ -1,7 +1,7 @@
 // What the fixes for the adversarial review added beyond the reproductions in tests/review.*.test.ts:
 // the new rank gates, a rejected card reaching only its worker, credits, and mixed tax on one invoice.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { bootDb, type TestDb } from './helpers/db';
+import { bootDb, canonicalReplay, type TestDb } from './helpers/db';
 import { fakeSupabase } from './helpers/fake-supabase';
 import { alertsForMember, type AlertRow } from '@/lib/alerts';
 import { invoiceTaxLabel, invoiceTotals, pricePercentLines } from '@/lib/billing-math';
@@ -41,7 +41,7 @@ const approvedCo = async (p: string, over: Row = {}) => {
 };
 
 beforeAll(async () => {
-  t = await bootDb(USERS);
+  t = await bootDb(USERS, { include: canonicalReplay });
   await t.createCompany('owner', 'Fix Electric');
   await t.createCompany('rival', 'Rival');
   await t.join('owner', 'pm', 'project_manager');
