@@ -218,37 +218,41 @@ export default function EstimateEditor({
     }
   }
 
+  async function persistEstimate() {
+    // Rates first: the server computes the stored total from the saved rates
+    const res = await fetch(`/api/modules/estimates/${estimate.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(header),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const details = json.details ? Object.values(json.details as Record<string, string>).join(' ') : '';
+      throw new Error([json.error ?? 'Could not save', details].filter(Boolean).join(': '));
+    }
+    // Locked with the proposal, so they can't have changed. The header above is all this save has.
+    if (!withClient) {
+      const lines = items.filter((it) => String(it.description).trim() || Number(it.material_unit_cost) || Number(it.labour_hours_per_unit));
+      const res2 = await fetch(`/api/estimates/${estimate.id}/items`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items: lines }),
+      });
+      const json2 = await res2.json().catch(() => ({}));
+      if (!res2.ok) throw new Error(json2.error ?? 'Could not save the lines');
+    }
+    setDirty(false);
+  }
+
   async function save() {
     setSaving(true);
     setError('');
     setNotice('');
     try {
-      // Rates first: the server computes the stored total from the saved rates
-      const res = await fetch(`/api/modules/estimates/${estimate.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(header),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        const details = json.details ? Object.values(json.details as Record<string, string>).join(' ') : '';
-        throw new Error([json.error ?? 'Could not save', details].filter(Boolean).join(': '));
-      }
-      // Locked with the proposal, so they can't have changed. The header above is all this save has.
-      if (!withClient) {
-        const lines = items.filter((it) => String(it.description).trim() || Number(it.material_unit_cost) || Number(it.labour_hours_per_unit));
-        const res2 = await fetch(`/api/estimates/${estimate.id}/items`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ items: lines }),
-        });
-        const json2 = await res2.json().catch(() => ({}));
-        if (!res2.ok) throw new Error(json2.error ?? 'Could not save the lines');
-      }
-      setDirty(false);
+      await persistEstimate();
       setNotice('Saved.');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Network error — check your connection and try again.');
+      setError(err instanceof TypeError ? 'Network error — check your connection and try again.' : err instanceof Error ? err.message : 'Could not save');
     } finally {
       setSaving(false);
     }
@@ -259,6 +263,9 @@ export default function EstimateEditor({
     setError('');
     setNotice('');
     try {
+      if (dirty && canWrite) {
+        await persistEstimate();
+      }
       const res = await fetch(`/api/estimates/${estimate.id}/convert`, { method: 'POST' });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? 'Could not create the proposal');
