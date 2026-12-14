@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { dbError, jsonError, requireApi } from '@/lib/api';
 import { getModule } from '@/lib/modules';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -10,7 +10,7 @@ type Params = { params: Promise<{ id: string }> };
 // The "Create invoice" button on a draw: makes a draft invoice, or returns the one it already has.
 export async function POST(_request: Request, { params }: Params) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: getModule('invoices')!.write, write: true });
   if (ctx instanceof Response) return ctx;
 

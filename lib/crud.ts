@@ -5,7 +5,7 @@ import type { AppContext } from '@/lib/context';
 import { getModule, type ModuleDef } from '@/lib/modules';
 import { dbError, jsonError, readJson, requireApi } from '@/lib/api';
 import { withRestrictedMoney } from '@/lib/project-money';
-import { parseRecord, uuidSchema } from '@/lib/validation';
+import { parseRecord, recordIdSchema, uuidSchema } from '@/lib/validation';
 import { JOB_PHOTOS_BUCKET } from '@/lib/daily-log';
 import { ATTACHMENTS_BUCKET, isAttachmentModule, recordFilePaths, recordNoun } from '@/lib/attachments';
 import { LINK_OPTION_LIMIT, parsePage } from '@/lib/pagination';
@@ -124,7 +124,7 @@ export async function getRecord(_request: Request, { params }: Params) {
   const { module: moduleSlug, id } = await params;
   const mod = resolve(moduleSlug);
   if (mod instanceof Response) return mod;
-  if (!uuidSchema.safeParse(id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: mod.read });
   if (ctx instanceof Response) return ctx;
 
@@ -140,7 +140,7 @@ export async function updateRecord(request: Request, { params }: Params) {
   const { module: moduleSlug, id } = await params;
   const mod = resolve(moduleSlug);
   if (mod instanceof Response) return mod;
-  if (!uuidSchema.safeParse(id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: mod.write, write: true });
   if (ctx instanceof Response) return ctx;
 
@@ -168,7 +168,7 @@ export async function deleteRecord(_request: Request, { params }: Params) {
   const { module: moduleSlug, id } = await params;
   const mod = resolve(moduleSlug);
   if (mod instanceof Response) return mod;
-  if (!uuidSchema.safeParse(id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: mod.remove, write: true });
   if (ctx instanceof Response) return ctx;
 

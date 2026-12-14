@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { dbError, jsonError, requireApi } from '@/lib/api';
 import { ATTACHMENTS_BUCKET, ATTACHMENT_LINK_SECONDS, attachmentModuleDef, withDownloadName } from '@/lib/attachments';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +14,7 @@ const NO_STORE = { 'Cache-Control': 'private, no-store' };
 export async function GET(request: Request, { params }: Params) {
   const resolvedParams = await params;
   const mod = attachmentModuleDef(resolvedParams.module);
-  if (!mod || !uuidSchema.safeParse(resolvedParams.id).success || !uuidSchema.safeParse(resolvedParams.file).success) return jsonError(404, 'Not found');
+  if (!mod || !recordIdSchema.safeParse(resolvedParams.id).success || !recordIdSchema.safeParse(resolvedParams.file).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: mod.read });
   if (ctx instanceof Response) return ctx;
 
@@ -43,7 +43,7 @@ export async function GET(request: Request, { params }: Params) {
 export async function DELETE(_request: Request, { params }: Params) {
   const resolvedParams = await params;
   const mod = attachmentModuleDef(resolvedParams.module);
-  if (!mod || !uuidSchema.safeParse(resolvedParams.id).success || !uuidSchema.safeParse(resolvedParams.file).success) return jsonError(404, 'Not found');
+  if (!mod || !recordIdSchema.safeParse(resolvedParams.id).success || !recordIdSchema.safeParse(resolvedParams.file).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: mod.remove, write: true });
   if (ctx instanceof Response) return ctx;
 

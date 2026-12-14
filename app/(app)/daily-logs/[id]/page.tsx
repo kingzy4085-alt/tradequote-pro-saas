@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { getPageContext } from '@/lib/context';
 import { getModule } from '@/lib/modules';
 import { hasRank } from '@/lib/roles';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 import DailyLogEditor, { type DailyLog } from './daily-log-editor';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +10,7 @@ export const metadata = { title: 'Daily Log · ScopeIron' };
 
 export default async function DailyLogPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) notFound();
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;

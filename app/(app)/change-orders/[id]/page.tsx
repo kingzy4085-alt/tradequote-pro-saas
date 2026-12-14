@@ -4,7 +4,7 @@ import { recordColumns } from '@/lib/crud';
 import { getModule } from '@/lib/modules';
 import { PROJECT_MONEY_RANK, withChangeOrderMoney } from '@/lib/project-money';
 import { hasRank } from '@/lib/roles';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 import ChangeOrderEditor, { type ChangeOrder } from './change-order-editor';
 
 export const dynamic = 'force-dynamic';
@@ -12,7 +12,7 @@ export const metadata = { title: 'Change Order · ScopeIron' };
 
 export default async function ChangeOrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!uuidSchema.safeParse(id).success) notFound();
+  if (!recordIdSchema.safeParse(id).success) notFound();
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;

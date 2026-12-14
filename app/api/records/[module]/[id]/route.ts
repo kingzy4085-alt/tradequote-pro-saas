@@ -3,7 +3,7 @@ import { dbError, jsonError, readJson, requireApi } from '@/lib/api';
 import { IMMEDIATE_MODULES, notifyImmediateAlerts } from '@/lib/automation';
 import { getModule } from '@/lib/modules';
 import { REOPEN_RANK, RecordAction, isRecordPhotoPath, recordConfig, recordPhotoFolder } from '@/lib/records';
-import { parseRecord, uuidSchema } from '@/lib/validation';
+import { parseRecord, recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +16,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ modu
   const resolvedParams = await params;
   const config = recordConfig(resolvedParams.module);
   const mod = getModule(resolvedParams.module);
-  if (!config || !mod || !uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!config || !mod || !recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
 
   let body: unknown;
   try {

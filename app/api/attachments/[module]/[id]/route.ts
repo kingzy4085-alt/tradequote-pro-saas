@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { dbError, jsonError, readJson, requireApi } from '@/lib/api';
 import { ATTACHMENT_COLUMNS, attachmentFolder, attachmentModuleDef, parseAttachmentUpload, recordNoun } from '@/lib/attachments';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +14,7 @@ type Params = { params: Promise<{ module: string; id: string }> };
 export async function GET(_request: Request, { params }: Params) {
   const resolvedParams = await params;
   const mod = attachmentModuleDef(resolvedParams.module);
-  if (!mod || !uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!mod || !recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: mod.read });
   if (ctx instanceof Response) return ctx;
 
@@ -35,7 +35,7 @@ export async function GET(_request: Request, { params }: Params) {
 export async function POST(request: Request, { params }: Params) {
   const resolvedParams = await params;
   const mod = attachmentModuleDef(resolvedParams.module);
-  if (!mod || !uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!mod || !recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: mod.write, write: true });
   if (ctx instanceof Response) return ctx;
 

@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { getPageContext } from '@/lib/context';
 import { ROLE_RANK } from '@/lib/roles';
 import { FOREMAN_RANK, PM_RANK, TIMECARD_COLUMNS, cardsWithPay, hidePay, loadProjects, loadWorkers, type Timecard } from '@/lib/timecards';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 import TimecardEditor from './timecard-editor';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +10,7 @@ export const metadata = { title: 'Timecard · ScopeIron' };
 
 export default async function TimecardPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) notFound();
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;

@@ -7,7 +7,7 @@ import { getModule } from '@/lib/modules';
 import { Letterhead, loadLetterhead } from '@/lib/print';
 import { PROJECT_MONEY_RANK, withChangeOrderMoney } from '@/lib/project-money';
 import { hasRank } from '@/lib/roles';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 import PrintButton from '../../proposal/[id]/print-button';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +16,7 @@ export const metadata = { title: 'Change Order · ScopeIron' };
 // What the client signs: the scope and the price. Cost, labour and markup stay off the page.
 export default async function PrintChangeOrder({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) notFound();
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status === 'signed-out') redirect('/login');
   if (result.status !== 'ok') redirect('/onboarding');

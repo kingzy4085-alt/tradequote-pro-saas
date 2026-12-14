@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { dbError, jsonError, readJson, requireApi } from '@/lib/api';
 import { BudgetSchema, ClosedSchema, firstIssue } from '@/lib/job-cost';
 import { getModule } from '@/lib/modules';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +11,7 @@ type Params = { params: Promise<{ project: string }> };
 // Sets a job's budget, or closes and reopens it. The rest of the job is worked out by the database.
 export async function PATCH(request: Request, { params }: Params) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.project).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(resolvedParams.project).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: getModule('job-costing')!.write, write: true });
   if (ctx instanceof Response) return ctx;
 

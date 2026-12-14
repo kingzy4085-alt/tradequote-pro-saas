@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { getPageContext } from '@/lib/context';
 import { ROLE_RANK } from '@/lib/roles';
 import { FOREMAN_RANK, PM_RANK, addDays, companyDate, loadProjects, loadWeek, loadWorkers, resolveWeek } from '@/lib/timecards';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 import TimecardBoard from './timecard-board';
 
 const ADMIN_RANK = 4;
@@ -20,7 +20,7 @@ export default async function TimecardsPage({ searchParams }: { searchParams: Pr
 
   const today = companyDate(ctx.company.province);
   const week = resolveWeek(resolvedSearchParams.week, today);
-  const project = typeof resolvedSearchParams.project === 'string' && uuidSchema.safeParse(resolvedSearchParams.project).success ? resolvedSearchParams.project : null;
+  const project = typeof resolvedSearchParams.project === 'string' && recordIdSchema.safeParse(resolvedSearchParams.project).success ? resolvedSearchParams.project : null;
 
   const [{ cards, partial }, workers, projects] = await Promise.all([
     loadWeek(ctx.supabase, week, addDays(week, 6), project, rank >= PM_RANK),

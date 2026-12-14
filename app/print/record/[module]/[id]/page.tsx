@@ -9,7 +9,7 @@ import { getModule } from '@/lib/modules';
 import { Letterhead, loadLetterhead } from '@/lib/print';
 import { checklistChoices, formatSignedAt, isLocked, recordConfig, type RecordRow } from '@/lib/records';
 import { hasRank } from '@/lib/roles';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Print Record · ScopeIron' };
@@ -25,7 +25,7 @@ export default async function PrintRecord({ params }: { params: Promise<{ module
   const resolvedParams = await params;
   const config = recordConfig(resolvedParams.module);
   const mod = getModule(resolvedParams.module);
-  if (!config || !mod || !uuidSchema.safeParse(resolvedParams.id).success) notFound();
+  if (!config || !mod || !recordIdSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status === 'signed-out') redirect('/login');
   if (result.status !== 'ok') redirect('/onboarding');

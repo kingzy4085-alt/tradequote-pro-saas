@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { dbError, jsonError, readJson, requireApi } from '@/lib/api';
 import { EstimateLinesSchema, estimateTotals } from '@/lib/estimate-math';
 import { getModule } from '@/lib/modules';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +11,7 @@ type Params = { params: Promise<{ id: string }> };
 
 export async function GET(_request: Request, { params }: Params) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: estimates.read });
   if (ctx instanceof Response) return ctx;
   const { data, error } = await ctx.supabase.from('estimate_items').select('*').eq('estimate_id', resolvedParams.id).order('sort');
@@ -22,7 +22,7 @@ export async function GET(_request: Request, { params }: Params) {
 // Replaces the lines. The database works out the stored total from them and the saved rates
 export async function PUT(request: Request, { params }: Params) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: estimates.write, write: true });
   if (ctx instanceof Response) return ctx;
 

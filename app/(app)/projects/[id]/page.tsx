@@ -9,7 +9,7 @@ import { barPercent, hubTabs, loadRollup, statusTone } from '@/lib/job-cost';
 import { getModule, type ModuleDef } from '@/lib/modules';
 import { withProjectMoney } from '@/lib/project-money';
 import { hasRank } from '@/lib/roles';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 import ProjectActions from './project-actions';
 
 export const dynamic = 'force-dynamic';
@@ -51,7 +51,7 @@ function Bar({ label, value, of, tone }: { label: string; value: unknown; of: un
 export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string | string[] }> }) {
   const resolvedParams = await params;
   const resolvedSearchParams = await searchParams;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) notFound();
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;

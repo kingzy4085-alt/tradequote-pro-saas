@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { dbError, jsonError, readJson, requireApi } from '@/lib/api';
 import { getModule } from '@/lib/modules';
 import { PAYMENT_COLUMNS, loadPaymentState, parsePayment } from '@/lib/payments';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +12,7 @@ type Params = { params: Promise<{ id: string }> };
 // The invoice's payments, oldest first, with its status and total
 export async function GET(_request: Request, { params }: Params) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: invoices.read });
   if (ctx instanceof Response) return ctx;
 
@@ -26,7 +26,7 @@ export async function GET(_request: Request, { params }: Params) {
 // the invoice paid once its payments reach the total, in the same transaction (see guard_invoice_payment).
 export async function POST(request: Request, { params }: Params) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: invoices.write, write: true });
   if (ctx instanceof Response) return ctx;
 

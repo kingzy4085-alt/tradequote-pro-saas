@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { getModule } from '@/lib/modules';
 import { withChangeOrderMoney } from '@/lib/project-money';
 import { SignatureImage, SignerName } from '@/lib/signature';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +23,7 @@ const ActionSchema = z.discriminatedUnion('action', [
 // The database decides whether either is allowed and works out the money: see guard_change_order.
 export async function PUT(request: Request, { params }: Params) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: changeOrders.write, write: true });
   if (ctx instanceof Response) return ctx;
 

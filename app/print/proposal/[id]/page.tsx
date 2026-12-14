@@ -6,7 +6,7 @@ import { formatMoney, formatValue } from '@/lib/format';
 import { getModule } from '@/lib/modules';
 import { Letterhead, loadLetterhead } from '@/lib/print';
 import { hasRank } from '@/lib/roles';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 import PrintButton from './print-button';
 
 export const dynamic = 'force-dynamic';
@@ -16,7 +16,7 @@ const heading = 'text-xs font-bold uppercase text-black mb-1';
 // The document the client signs. One price per line with markup folded in: no cost, labour or markup detail.
 export default async function PrintProposal({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) notFound();
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status === 'signed-out') redirect('/login');
   if (result.status !== 'ok') redirect('/onboarding');

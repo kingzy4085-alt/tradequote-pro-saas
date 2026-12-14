@@ -4,7 +4,7 @@ import { loadRollup, type CostEntry } from '@/lib/job-cost';
 import { getModule } from '@/lib/modules';
 import { companyDate } from '@/lib/timecards';
 import { hasRank } from '@/lib/roles';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 import JobEditor from './job-editor';
 
 export const dynamic = 'force-dynamic';
@@ -12,7 +12,7 @@ export const metadata = { title: 'Job Cost · ScopeIron' };
 
 export default async function JobCostPage({ params }: { params: Promise<{ project: string }> }) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.project).success) notFound();
+  if (!recordIdSchema.safeParse(resolvedParams.project).success) notFound();
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { dbError, jsonError, readJson, requireApi } from '@/lib/api';
 import { DailyLogAction, photoFolder } from '@/lib/daily-log';
 import { getModule } from '@/lib/modules';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +12,7 @@ const dailyLogs = getModule('daily-logs')!;
 // The database enforces the rules too: a signed log is locked, and only a foreman or above can reopen it.
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: dailyLogs.write, write: true });
   if (ctx instanceof Response) return ctx;
 

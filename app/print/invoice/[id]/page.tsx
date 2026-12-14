@@ -6,7 +6,7 @@ import { formatMoney, formatValue } from '@/lib/format';
 import { getModule } from '@/lib/modules';
 import { Letterhead, loadLetterhead } from '@/lib/print';
 import { hasRank } from '@/lib/roles';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 import PrintButton from '../../proposal/[id]/print-button';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +14,7 @@ export const metadata = { title: 'Invoice · ScopeIron' };
 
 export default async function PrintInvoice({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) notFound();
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status === 'signed-out') redirect('/login');
   if (result.status !== 'ok') redirect('/onboarding');

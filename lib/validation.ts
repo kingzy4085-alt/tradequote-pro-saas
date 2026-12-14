@@ -130,3 +130,4 @@ export function parseRecord(module: ModuleDef, input: unknown, mode: 'create' | 
 }
 
 export const uuidSchema = z.string().uuid();
+export const recordIdSchema = z.union([uuidSchema, z.string().regex(/^\d+$/, 'Invalid ID')]);

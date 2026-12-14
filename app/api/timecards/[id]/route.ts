@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { dbError, jsonError, readJson, requireApi } from '@/lib/api';
 import { getModule } from '@/lib/modules';
 import { TIMECARD_COLUMNS } from '@/lib/timecards';
-import { parseRecord, uuidSchema } from '@/lib/validation';
+import { parseRecord, recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +15,7 @@ type Params = { params: Promise<{ id: string }> };
  */
 export async function PUT(request: Request, { params }: Params) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: timecards.write, write: true });
   if (ctx instanceof Response) return ctx;
 

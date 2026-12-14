@@ -7,7 +7,7 @@ import { plural } from '@/lib/dashboard';
 import { detailHref } from '@/lib/detail-pages';
 import { formatMoney, formatValue } from '@/lib/format';
 import { getModule } from '@/lib/modules';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 import ClientActions from './client-actions';
 import ClientNotes from './client-notes';
 
@@ -82,7 +82,7 @@ function Section({ section, rows, showMoney }: { section: ProfileSection; rows: 
 
 export default async function ClientProfilePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!uuidSchema.safeParse(id).success) notFound();
+  if (!recordIdSchema.safeParse(id).success) notFound();
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;

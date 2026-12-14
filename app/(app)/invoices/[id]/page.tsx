@@ -4,7 +4,7 @@ import { getModule } from '@/lib/modules';
 import { PAYMENT_COLUMNS, type InvoicePayment } from '@/lib/payments';
 import { hasRank } from '@/lib/roles';
 import { companyDate } from '@/lib/timecards';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 import InvoiceEditor, { type Invoice } from './invoice-editor';
 import { loadInvoiceOptions } from './options';
 
@@ -13,7 +13,7 @@ export const metadata = { title: 'Invoice · ScopeIron' };
 
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) notFound();
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;

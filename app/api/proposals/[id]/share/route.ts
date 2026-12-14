@@ -3,7 +3,7 @@ import { dbError, jsonError, requireApi } from '@/lib/api';
 import { env } from '@/lib/env';
 import { getModule } from '@/lib/modules';
 import { hashPortalToken, newPortalToken, portalUrl, shareStatus, type ShareRow } from '@/lib/portal';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +15,7 @@ const SHARE_COLUMNS = 'created_at, expires_at, revoked_at, first_viewed_at, deci
 // Where the newest client link for this proposal stands. Never the link itself: only its hash is kept.
 export async function GET(_request: Request, { params }: Params) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: proposals.read });
   if (ctx instanceof Response) return ctx;
   const { data, error } = await ctx.supabase.from('proposal_shares').select(SHARE_COLUMNS).eq('proposal_id', resolvedParams.id).order('created_at', { ascending: false }).limit(1).maybeSingle();
@@ -27,7 +27,7 @@ export async function GET(_request: Request, { params }: Params) {
 // Makes a new link and returns it once. Any earlier link for this proposal stops working.
 export async function POST(_request: Request, { params }: Params) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: proposals.write, write: true });
   if (ctx instanceof Response) return ctx;
 
@@ -40,7 +40,7 @@ export async function POST(_request: Request, { params }: Params) {
 // Turns the link off
 export async function DELETE(_request: Request, { params }: Params) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: proposals.write, write: true });
   if (ctx instanceof Response) return ctx;
   const { error } = await ctx.supabase.rpc('revoke_proposal_share', { p_proposal: resolvedParams.id });

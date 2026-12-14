@@ -3,7 +3,7 @@ import { PageHeader } from '@/components/ui';
 import { ATTACHMENT_COLUMNS, attachmentFolder, attachmentModuleDef, recordNoun, type Attachment } from '@/lib/attachments';
 import { getPageContext } from '@/lib/context';
 import { ROLES, ROLE_LABEL, ROLE_RANK, hasRank } from '@/lib/roles';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 import FilesManager from './files-manager';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +14,7 @@ export const metadata = { title: 'Files · ScopeIron' };
 export default async function FilesPage({ params }: { params: Promise<{ module: string; id: string }> }) {
   const resolvedParams = await params;
   const mod = attachmentModuleDef(resolvedParams.module);
-  if (!mod || !uuidSchema.safeParse(resolvedParams.id).success) notFound();
+  if (!mod || !recordIdSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;

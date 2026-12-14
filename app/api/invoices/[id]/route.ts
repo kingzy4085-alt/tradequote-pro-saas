@@ -3,7 +3,7 @@ import { loadInvoiceOptions } from '@/app/(app)/invoices/[id]/options';
 import { dbError, jsonError, readJson, requireApi } from '@/lib/api';
 import { InvoiceLinesSchema } from '@/lib/billing-math';
 import { getModule } from '@/lib/modules';
-import { parseRecord, uuidSchema } from '@/lib/validation';
+import { parseRecord, recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +13,7 @@ type Params = { params: Promise<{ id: string }> };
 // The invoice and what can go on it. ?project= previews the choices for a project not saved yet.
 export async function GET(request: Request, { params }: Params) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: invoices.read });
   if (ctx instanceof Response) return ctx;
 
@@ -22,7 +22,7 @@ export async function GET(request: Request, { params }: Params) {
   if (!data) return jsonError(404, 'Not found');
 
   const asked = new URL(request.url).searchParams.get('project');
-  if (asked && !uuidSchema.safeParse(asked).success) return jsonError(400, 'Unknown project');
+  if (asked && !recordIdSchema.safeParse(asked).success) return jsonError(400, 'Unknown project');
   try {
     return NextResponse.json({ data, options: await loadInvoiceOptions(ctx, resolvedParams.id, asked ?? data.project_id) });
   } catch (err) {
@@ -36,7 +36,7 @@ export async function GET(request: Request, { params }: Params) {
 // Status moves go through /api/modules/invoices.
 export async function PUT(request: Request, { params }: Params) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: invoices.write, write: true });
   if (ctx instanceof Response) return ctx;
 

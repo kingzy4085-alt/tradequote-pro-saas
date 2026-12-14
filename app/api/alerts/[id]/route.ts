@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { companyToday } from '@/lib/alerts';
 import { dbError, jsonError, readJson, requireApi } from '@/lib/api';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +14,7 @@ const Action = z.discriminatedUnion('action', [
 /** Snoozes or dismisses an alert for the person asking. Everyone else still sees it. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: 1, write: true });
   if (ctx instanceof Response) return ctx;
 

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { dbError, jsonError, requireApi } from '@/lib/api';
 import { getModule } from '@/lib/modules';
 import { loadPaymentState } from '@/lib/payments';
-import { uuidSchema } from '@/lib/validation';
+import { recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,7 +13,7 @@ type Params = { params: Promise<{ id: string }> };
 // longer add up, the database puts it back to Sent in the same transaction (see sync_invoice_payments).
 export async function DELETE(_request: Request, { params }: Params) {
   const resolvedParams = await params;
-  if (!uuidSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
+  if (!recordIdSchema.safeParse(resolvedParams.id).success) return jsonError(404, 'Not found');
   const ctx = await requireApi({ minRank: invoices.remove, write: true });
   if (ctx instanceof Response) return ctx;
 
