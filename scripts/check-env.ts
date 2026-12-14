@@ -44,7 +44,6 @@ const REQUIRED: Array<{ name: string; rule?: Rule }> = [
   { name: 'ANTHROPIC_API_KEY' },
   { name: 'GEMINI_API_KEY' },
   { name: 'CRON_SECRET', rule: atLeast(32) },
-  { name: 'RESEND_API_KEY' },
   { name: 'EMAIL_FROM' },
   { name: 'BUSINESS_NAME' },
   { name: 'BUSINESS_MAILING_ADDRESS' },
@@ -75,6 +74,12 @@ export function checkProductionEnv(env: Env): { problems: string[]; warnings: st
       const broken = rule?.(value);
       if (broken) problems.push(`${name} ${broken}`);
     }
+  }
+
+  const hasResend = Boolean(env.RESEND_API_KEY?.trim() && !isPlaceholder(env.RESEND_API_KEY.trim()));
+  const hasBrevo = Boolean(env.BREVO_API_KEY?.trim() && !isPlaceholder(env.BREVO_API_KEY.trim()));
+  if (!hasResend && !hasBrevo) {
+    problems.push('RESEND_API_KEY or BREVO_API_KEY must be set');
   }
 
   if (env.SUPABASE_SERVICE_ROLE_KEY && env.SUPABASE_SERVICE_ROLE_KEY === env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
@@ -122,3 +127,4 @@ export function run(env: Env, args: string[]): number {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   process.exitCode = run(process.env, process.argv.slice(2));
 }
+
