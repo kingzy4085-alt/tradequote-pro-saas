@@ -16,8 +16,9 @@ const fmt = (d: Date) => d.toLocaleDateString('en-CA', { year: 'numeric', month:
 // A look at how an estimate will read to a client: one price per line, markup folded in, costs hidden.
 // The document a client gets, accepts and signs is the proposal at app/print/proposal, which carries the
 // validity date. So this one has neither a validity date nor a place to sign.
-export default async function PrintEstimate({ params }: { params: { id: string } }) {
-  if (!uuidSchema.safeParse(params.id).success) notFound();
+export default async function PrintEstimate({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  if (!uuidSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status === 'signed-out') redirect('/login');
   if (result.status !== 'ok') redirect('/onboarding');
@@ -25,8 +26,8 @@ export default async function PrintEstimate({ params }: { params: { id: string }
   if (!hasRank(ctx.role, getModule('estimates')!.read)) notFound();
 
   const [{ data: est }, { data: items }, company] = await Promise.all([
-    ctx.supabase.from('estimates').select('*').eq('id', params.id).maybeSingle(),
-    ctx.supabase.from('estimate_items').select('*').eq('estimate_id', params.id).order('sort'),
+    ctx.supabase.from('estimates').select('*').eq('id', resolvedParams.id).maybeSingle(),
+    ctx.supabase.from('estimate_items').select('*').eq('estimate_id', resolvedParams.id).order('sort'),
     loadLetterhead(ctx),
   ]);
   if (!est) notFound();
@@ -108,7 +109,7 @@ export default async function PrintEstimate({ params }: { params: { id: string }
         )}
 
         <div className="mt-10 flex items-center justify-between gap-4 print:hidden">
-          <Link href={`/estimates/${params.id}`} className="underline">Back to the estimate</Link>
+          <Link href={`/estimates/${resolvedParams.id}`} className="underline">Back to the estimate</Link>
           <PrintButton />
         </div>
       </article>

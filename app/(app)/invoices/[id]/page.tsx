@@ -11,8 +11,9 @@ import { loadInvoiceOptions } from './options';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Invoice · ScopeIron' };
 
-export default async function InvoicePage({ params }: { params: { id: string } }) {
-  if (!uuidSchema.safeParse(params.id).success) notFound();
+export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  if (!uuidSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;
@@ -20,10 +21,10 @@ export default async function InvoicePage({ params }: { params: { id: string } }
   if (!hasRank(ctx.role, mod.read)) notFound();
 
   const [{ data: invoice, error }, { data: projects }, { data: clients }, payments] = await Promise.all([
-    ctx.supabase.from(mod.table).select('*').eq('id', params.id).maybeSingle(),
+    ctx.supabase.from(mod.table).select('*').eq('id', resolvedParams.id).maybeSingle(),
     ctx.supabase.from('projects').select('id, title, client_id, client_name').order('title'),
     ctx.supabase.from('crm').select('id, title').order('title'),
-    ctx.supabase.from('invoice_payments').select(PAYMENT_COLUMNS).eq('invoice_id', params.id).order('paid_on').order('created_at').order('id'),
+    ctx.supabase.from('invoice_payments').select(PAYMENT_COLUMNS).eq('invoice_id', resolvedParams.id).order('paid_on').order('created_at').order('id'),
   ]);
   if (error) throw new Error('Could not load this invoice.');
   if (!invoice) notFound();
@@ -33,7 +34,7 @@ export default async function InvoicePage({ params }: { params: { id: string } }
   return (
     <InvoiceEditor
       initial={invoice as Invoice}
-      initialOptions={await loadInvoiceOptions(ctx, params.id, invoice.project_id)}
+      initialOptions={await loadInvoiceOptions(ctx, resolvedParams.id, invoice.project_id)}
       initialPayments={payments.error ? null : ((payments.data ?? []) as InvoicePayment[])}
       today={companyDate(ctx.company.province)}
       projects={projects ?? []}

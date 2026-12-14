@@ -12,15 +12,16 @@ import PrintButton from '../../proposal/[id]/print-button';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Invoice · ScopeIron' };
 
-export default async function PrintInvoice({ params }: { params: { id: string } }) {
-  if (!uuidSchema.safeParse(params.id).success) notFound();
+export default async function PrintInvoice({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  if (!uuidSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status === 'signed-out') redirect('/login');
   if (result.status !== 'ok') redirect('/onboarding');
   const { ctx } = result;
   if (!hasRank(ctx.role, getModule('invoices')!.read)) notFound();
 
-  const [{ data: invoice, error }, company] = await Promise.all([ctx.supabase.from('invoices').select('*').eq('id', params.id).maybeSingle(), loadLetterhead(ctx)]);
+  const [{ data: invoice, error }, company] = await Promise.all([ctx.supabase.from('invoices').select('*').eq('id', resolvedParams.id).maybeSingle(), loadLetterhead(ctx)]);
   if (error) throw new Error('Could not load this invoice.');
   if (!invoice) notFound();
 
@@ -106,7 +107,7 @@ export default async function PrintInvoice({ params }: { params: { id: string } 
         {invoice.notes && <p className="pt-5 whitespace-pre-line break-inside-avoid">{invoice.notes}</p>}
 
         <div className="mt-10 flex items-center justify-between gap-4 print:hidden">
-          <Link href={`/invoices/${params.id}`} className="underline">Back to the invoice</Link>
+          <Link href={`/invoices/${resolvedParams.id}`} className="underline">Back to the invoice</Link>
           <PrintButton />
         </div>
       </article>

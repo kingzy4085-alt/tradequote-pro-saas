@@ -8,10 +8,11 @@ export const metadata: Metadata = { title: 'Reset your password', robots: { inde
 type Params = Record<string, string | string[] | undefined>;
 const one = (value: string | string[] | undefined) => (typeof value === 'string' ? value : '');
 
-export default function ConfirmPage({ searchParams }: { searchParams: Params }) {
-  const tokenHash = one(searchParams.token_hash);
-  const type = one(searchParams.type);
-  const next = safeNext(one(searchParams.next), '');
+export default async function ConfirmPage({ searchParams }: { searchParams: Promise<Params> }) {
+  const resolvedSearchParams = await searchParams;
+  const tokenHash = one(resolvedSearchParams.token_hash);
+  const type = one(resolvedSearchParams.type);
+  const next = safeNext(one(resolvedSearchParams.next), '');
 
   const footer = (
     <Link href="/login" className="text-amber-400 hover:underline">

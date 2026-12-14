@@ -3,6 +3,7 @@ import RecordPage from '@/components/record-page';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Safety Inspection · ScopeIron' };
 
-export default function SafetyInspectionPage({ params }: { params: { id: string } }) {
-  return <RecordPage slug="safety-inspections" id={params.id} />;
+export default async function SafetyInspectionPage({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  return <RecordPage slug="safety-inspections" id={resolvedParams.id} />;
 }

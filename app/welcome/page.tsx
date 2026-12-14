@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight, Bot, Calculator, ClipboardCheck, FileSignature, HardHat, MapPin, Play, TrendingUp } from 'lucide-react';
+import { EstimateSpeedVideo } from '@/components/marketing/EstimateSpeedVideo';
 import QuoteBuilder from '@/components/marketing/quote-builder';
 import { HoldbackLedger, MarginBars, MissedItems, OneRecord, ProposalSigned, RecordList, RegionCompare } from '@/components/marketing/product-visuals';
 import { SiteFooter, SiteShell } from '@/components/marketing/site-footer';
@@ -121,6 +122,8 @@ export default function WelcomePage() {
             </div>
           </div>
         </section>
+
+        <EstimateSpeedVideo />
 
         {/* Trades */}
         <section className="border-b border-slate-800 bg-slate-900/40">

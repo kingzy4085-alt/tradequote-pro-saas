@@ -8,15 +8,16 @@ import DailyLogEditor, { type DailyLog } from './daily-log-editor';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Daily Log · ScopeIron' };
 
-export default async function DailyLogPage({ params }: { params: { id: string } }) {
-  if (!uuidSchema.safeParse(params.id).success) notFound();
+export default async function DailyLogPage({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  if (!uuidSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;
   const mod = getModule('daily-logs')!;
   if (!hasRank(ctx.role, mod.read)) notFound();
 
-  const { data: log } = await ctx.supabase.from(mod.table).select('*').eq('id', params.id).maybeSingle();
+  const { data: log } = await ctx.supabase.from(mod.table).select('*').eq('id', resolvedParams.id).maybeSingle();
   if (!log) notFound();
 
   return (

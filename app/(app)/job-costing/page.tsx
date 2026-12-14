@@ -23,7 +23,8 @@ function StatusPill({ status }: { status: string }) {
 const used = (j: JobCost) => (j.cost_used_pct === null ? 'No budget' : `${Number(j.cost_used_pct)}%`);
 const marginText = (j: JobCost) => `${formatMoney(j.margin)}${j.margin_pct === null ? '' : ` (${Number(j.margin_pct)}%)`}`;
 
-export default async function JobCostingPage({ searchParams }: { searchParams: { status?: string | string[] } }) {
+export default async function JobCostingPage({ searchParams }: { searchParams: Promise<{ status?: string | string[] }> }) {
+  const resolvedSearchParams = await searchParams;
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;
@@ -31,7 +32,7 @@ export default async function JobCostingPage({ searchParams }: { searchParams: {
   if (!hasRank(ctx.role, mod.read)) notFound();
 
   const [all, old] = await Promise.all([loadRollup(ctx.supabase), ctx.supabase.from(mod.table).select('id, title, budget, actual_cost').is('project_id', null).order('created_at')]);
-  const filter = typeof searchParams.status === 'string' && FILTERS.includes(searchParams.status) ? searchParams.status : '';
+  const filter = typeof resolvedSearchParams.status === 'string' && FILTERS.includes(resolvedSearchParams.status) ? resolvedSearchParams.status : '';
   const open = all.filter((j) => j.status !== 'Closed');
   const jobs = all.filter((j) => !filter || j.status === filter).sort((a, b) => (URGENCY[a.status] ?? 9) - (URGENCY[b.status] ?? 9));
   const needLook = open.filter((j) => j.status === 'Over Budget' || j.status === 'At Risk').length;

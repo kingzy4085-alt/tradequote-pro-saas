@@ -6,16 +6,32 @@ import { hasRank } from '@/lib/roles';
 
 export const dynamic = 'force-dynamic';
 
-export function generateMetadata({ params }: { params: { module: string } }) {
-  const mod = getModule(params.module);
+type ModuleSearchParams = {
+  project?: string | string[];
+  new?: string | string[];
+  status?: string | string[];
+  view?: string | string[];
+  q?: string | string[];
+};
+
+export async function generateMetadata({ params }: { params: Promise<{ module: string }> }) {
+  const { module } = await params;
+  const mod = getModule(module);
   return { title: mod ? `${mod.label} · ScopeIron` : 'ScopeIron' };
 }
 
-export default async function ModuleRoute({ params, searchParams }: { params: { module: string }; searchParams: { project?: string | string[]; new?: string | string[]; status?: string | string[]; view?: string | string[]; q?: string | string[] } }) {
-  const alias = MODULE_REDIRECTS[params.module];
+export default async function ModuleRoute({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ module: string }>;
+  searchParams: Promise<ModuleSearchParams>;
+}) {
+  const [{ module }, resolvedSearchParams] = await Promise.all([params, searchParams]);
+  const alias = MODULE_REDIRECTS[module];
   if (alias) redirect(`/${alias}`);
 
-  const mod = getModule(params.module);
+  const mod = getModule(module);
   if (!mod) notFound();
 
   const result = await getPageContext();
@@ -23,5 +39,16 @@ export default async function ModuleRoute({ params, searchParams }: { params: { 
   const { ctx } = result;
   if (!hasRank(ctx.role, mod.read)) notFound();
 
-  return <ModulePage slug={mod.slug} canWrite={ctx.canWrite && hasRank(ctx.role, mod.write)} canDelete={ctx.canWrite && hasRank(ctx.role, mod.remove)} initialProject={typeof searchParams.project === 'string' ? searchParams.project : undefined} initialStatuses={[searchParams.status ?? []].flat()} initialView={typeof searchParams.view === 'string' ? searchParams.view : undefined} initialQuery={typeof searchParams.q === 'string' ? searchParams.q.slice(0, 100) : undefined} startNew={searchParams.new === '1'} />;
+  return (
+    <ModulePage
+      slug={mod.slug}
+      canWrite={ctx.canWrite && hasRank(ctx.role, mod.write)}
+      canDelete={ctx.canWrite && hasRank(ctx.role, mod.remove)}
+      initialProject={typeof resolvedSearchParams.project === 'string' ? resolvedSearchParams.project : undefined}
+      initialStatuses={[resolvedSearchParams.status ?? []].flat()}
+      initialView={typeof resolvedSearchParams.view === 'string' ? resolvedSearchParams.view : undefined}
+      initialQuery={typeof resolvedSearchParams.q === 'string' ? resolvedSearchParams.q.slice(0, 100) : undefined}
+      startNew={resolvedSearchParams.new === '1'}
+    />
+  );
 }

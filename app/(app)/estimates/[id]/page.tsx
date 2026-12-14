@@ -8,8 +8,9 @@ import EstimateEditor from './estimate-editor';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Estimate · ScopeIron' };
 
-export default async function EstimatePage({ params }: { params: { id: string } }) {
-  if (!uuidSchema.safeParse(params.id).success) notFound();
+export default async function EstimatePage({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  if (!uuidSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;
@@ -17,13 +18,13 @@ export default async function EstimatePage({ params }: { params: { id: string } 
   if (!hasRank(ctx.role, mod.read)) notFound();
 
   const [{ data: estimate }, { data: items }, { data: proposal }] = await Promise.all([
-    ctx.supabase.from('estimates').select('*').eq('id', params.id).maybeSingle(),
+    ctx.supabase.from('estimates').select('*').eq('id', resolvedParams.id).maybeSingle(),
     ctx.supabase
       .from('estimate_items')
       .select('description, quantity, unit, material_unit_cost, labour_hours_per_unit')
-      .eq('estimate_id', params.id)
+      .eq('estimate_id', resolvedParams.id)
       .order('sort'),
-    ctx.supabase.from('proposals').select('id, status').eq('estimate_id', params.id).maybeSingle(),
+    ctx.supabase.from('proposals').select('id, status').eq('estimate_id', resolvedParams.id).maybeSingle(),
   ]);
   if (!estimate) notFound();
 

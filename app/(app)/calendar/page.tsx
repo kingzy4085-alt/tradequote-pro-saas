@@ -13,8 +13,8 @@ export const metadata = { title: 'Calendar · ScopeIron' };
 const PER_MODULE = 500;
 
 /**
- * One module's records that touch the range, as the signed-in user: row security decides
- * which rows come back. A crew booking counts if any of its days fall in the range.
+- One module's records that touch the range, as the signed-in user: row security decides
+- which rows come back. A crew booking counts if any of its days fall in the range.
  */
 async function loadModule(ctx: AppContext, mod: ModuleDef, sources: CalendarSource[], from: string, to: string): Promise<{ rows: Record<string, unknown>[]; more: boolean } | null> {
   const columns = [...new Set(['id', 'title', 'status', ...sources.flatMap((source) => (source.end ? [source.start, source.end] : [source.start]))])];
@@ -36,13 +36,18 @@ async function loadModule(ctx: AppContext, mod: ModuleDef, sources: CalendarSour
   return { rows: rows.slice(0, PER_MODULE), more: rows.length > PER_MODULE };
 }
 
-export default async function CalendarPage({ searchParams }: { searchParams: { view?: string | string[]; date?: string | string[] } }) {
+export default async function CalendarPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ view?: string | string[]; date?: string | string[] }>;
+}) {
+  const resolvedSearchParams = await searchParams;
   const result = await getPageContext();
   if (result.status !== 'ok') redirect('/login');
   const { ctx } = result;
 
   const today = companyToday(ctx.company.province);
-  const { view, date } = parseCalendarParams(searchParams, today);
+  const { view, date } = parseCalendarParams(resolvedSearchParams, today);
   // The month grid always contains the selected day's week, which is what phones list.
   const { from, to } = viewRange(view, date);
 

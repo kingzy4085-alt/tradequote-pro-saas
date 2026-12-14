@@ -8,15 +8,16 @@ import TimecardEditor from './timecard-editor';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Timecard · ScopeIron' };
 
-export default async function TimecardPage({ params }: { params: { id: string } }) {
-  if (!uuidSchema.safeParse(params.id).success) notFound();
+export default async function TimecardPage({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  if (!uuidSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;
   const rank = ROLE_RANK[ctx.role];
 
   // Row security decides: an electrician gets nothing back for someone else's card
-  const { data, error } = await ctx.supabase.from('timecards').select(TIMECARD_COLUMNS).eq('id', params.id).maybeSingle();
+  const { data, error } = await ctx.supabase.from('timecards').select(TIMECARD_COLUMNS).eq('id', resolvedParams.id).maybeSingle();
   if (error) throw new Error(`Could not load the timecard: ${error.message}`);
   if (!data) notFound();
   const card = hidePay(data as unknown as Timecard);

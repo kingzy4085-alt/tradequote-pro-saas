@@ -80,15 +80,16 @@ function Section({ section, rows, showMoney }: { section: ProfileSection; rows: 
   );
 }
 
-export default async function ClientProfilePage({ params }: { params: { id: string } }) {
-  if (!uuidSchema.safeParse(params.id).success) notFound();
+export default async function ClientProfilePage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!uuidSchema.safeParse(id).success) notFound();
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;
   const access = profileAccess(ctx.role);
   if (!access) notFound();
 
-  const { data: found, error } = await ctx.supabase.from('crm').select('id, title, status, notes, contact_person, email, phone, project_site').eq('id', params.id).maybeSingle();
+  const { data: found, error } = await ctx.supabase.from('crm').select('id, title, status, notes, contact_person, email, phone, project_site').eq('id', id).maybeSingle();
   if (error) throw new Error('Could not load this client.');
   if (!found) notFound();
   const client = found as unknown as Row;
@@ -99,7 +100,7 @@ export default async function ClientProfilePage({ params }: { params: { id: stri
       const { data, error: listError } = await ctx.supabase
         .from(getModule(section.slug)!.table)
         .select(section.columns)
-        .eq('client_id', params.id)
+        .eq('client_id', id)
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
         .limit(SUM_ROWS);

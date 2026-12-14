@@ -14,15 +14,16 @@ export const dynamic = 'force-dynamic';
 const heading = 'text-xs font-bold uppercase text-black mb-1';
 
 // The document the client signs. One price per line with markup folded in: no cost, labour or markup detail.
-export default async function PrintProposal({ params }: { params: { id: string } }) {
-  if (!uuidSchema.safeParse(params.id).success) notFound();
+export default async function PrintProposal({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  if (!uuidSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status === 'signed-out') redirect('/login');
   if (result.status !== 'ok') redirect('/onboarding');
   const { ctx } = result;
   if (!hasRank(ctx.role, getModule('proposals')!.read)) notFound();
 
-  const [{ data: p, error: readError }, company] = await Promise.all([ctx.supabase.from('proposals').select('*').eq('id', params.id).maybeSingle(), loadLetterhead(ctx)]);
+  const [{ data: p, error: readError }, company] = await Promise.all([ctx.supabase.from('proposals').select('*').eq('id', resolvedParams.id).maybeSingle(), loadLetterhead(ctx)]);
   if (readError) throw new Error('Could not load this proposal.');
   if (!p) notFound();
 
@@ -46,7 +47,7 @@ export default async function PrintProposal({ params }: { params: { id: string }
   let signed: Signed | null = null as Signed | null;
   if (p.status === 'Accepted') {
     try {
-      const { data } = await ctx.supabase.from('proposal_shares').select('signer_name, signature, decided_at').eq('proposal_id', params.id).eq('decision', 'accepted').order('decided_at', { ascending: false }).limit(1).maybeSingle();
+      const { data } = await ctx.supabase.from('proposal_shares').select('signer_name, signature, decided_at').eq('proposal_id', resolvedParams.id).eq('decision', 'accepted').order('decided_at', { ascending: false }).limit(1).maybeSingle();
       signed = (data as Signed | null) ?? null;
     } catch {
       signed = null;
@@ -159,7 +160,7 @@ export default async function PrintProposal({ params }: { params: { id: string }
         </section>
 
         <div className="mt-10 flex items-center justify-between gap-4 print:hidden">
-          <Link href={`/proposals/${params.id}`} className="underline">Back to the proposal</Link>
+          <Link href={`/proposals/${resolvedParams.id}`} className="underline">Back to the proposal</Link>
           <PrintButton />
         </div>
       </article>

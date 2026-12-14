@@ -48,15 +48,17 @@ function Bar({ label, value, of, tone }: { label: string; value: unknown; of: un
   );
 }
 
-export default async function ProjectPage({ params, searchParams }: { params: { id: string }; searchParams: { tab?: string | string[] } }) {
-  if (!uuidSchema.safeParse(params.id).success) notFound();
+export default async function ProjectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string | string[] }> }) {
+  const resolvedParams = await params;
+  const resolvedSearchParams = await searchParams;
+  if (!uuidSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;
   const mod = getModule('projects')!;
   if (!hasRank(ctx.role, mod.read)) notFound();
 
-  const { data: found, error } = await ctx.supabase.from(mod.table).select(recordColumns(mod)).eq('id', params.id).maybeSingle();
+  const { data: found, error } = await ctx.supabase.from(mod.table).select(recordColumns(mod)).eq('id', resolvedParams.id).maybeSingle();
   if (error) throw new Error('Could not load this project.');
   if (!found) notFound();
   const withMoney = await withProjectMoney(ctx.supabase, ctx.role, [found as unknown as ProjectRow]);
@@ -64,19 +66,19 @@ export default async function ProjectPage({ params, searchParams }: { params: { 
   const project = withMoney.rows[0];
 
   const tabs = hubTabs(ctx.role);
-  const active = tabs.find((t) => t.slug === searchParams.tab) ?? tabs[0];
+  const active = tabs.find((t) => t.slug === resolvedSearchParams.tab) ?? tabs[0];
   const activeMod = getModule(active.slug)!;
   const seesCost = hasRank(ctx.role, getModule('job-costing')!.read);
 
   const [jobs, counts, rows] = await Promise.all([
-    seesCost ? loadRollup(ctx.supabase, params.id) : Promise.resolve([]),
+    seesCost ? loadRollup(ctx.supabase, resolvedParams.id) : Promise.resolve([]),
     Promise.all(
       tabs.map(async (t) => {
-        const { count } = await ctx.supabase.from(getModule(t.slug)!.table).select('id', { count: 'exact', head: true }).eq('project_id', params.id);
+        const { count } = await ctx.supabase.from(getModule(t.slug)!.table).select('id', { count: 'exact', head: true }).eq('project_id', resolvedParams.id);
         return [t.slug as string, count] as const;
       })
     ),
-    ctx.supabase.from(activeMod.table).select(listColumns(activeMod)).eq('project_id', params.id).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(TAB_ROWS),
+    ctx.supabase.from(activeMod.table).select(listColumns(activeMod)).eq('project_id', resolvedParams.id).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(TAB_ROWS),
   ]);
   if (rows.error) throw new Error(`Could not load ${activeMod.label.toLowerCase()}.`);
   const records = (rows.data ?? []) as unknown as Row[];

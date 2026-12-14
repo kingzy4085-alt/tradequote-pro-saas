@@ -117,7 +117,7 @@ describe('the page', () => {
 
   it('is never cached, links records by client_id, and never matches on a typed name', () => {
     expect(page).toContain("export const dynamic = 'force-dynamic'");
-    expect(page).toContain(".eq('client_id', params.id)");
+    expect(page).toContain(".eq('client_id', id)");
     expect(page).not.toMatch(/\.(eq|ilike|or)\('client_name'/);
   });
 

@@ -21,17 +21,18 @@ const DOCUMENT_NAMES: Record<string, string> = {
   'safety-inspections': 'Safety Inspection',
 };
 
-export default async function PrintRecord({ params }: { params: { module: string; id: string } }) {
-  const config = recordConfig(params.module);
-  const mod = getModule(params.module);
-  if (!config || !mod || !uuidSchema.safeParse(params.id).success) notFound();
+export default async function PrintRecord({ params }: { params: Promise<{ module: string; id: string }> }) {
+  const resolvedParams = await params;
+  const config = recordConfig(resolvedParams.module);
+  const mod = getModule(resolvedParams.module);
+  if (!config || !mod || !uuidSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status === 'signed-out') redirect('/login');
   if (result.status !== 'ok') redirect('/onboarding');
   const { ctx } = result;
   if (!hasRank(ctx.role, mod.read)) notFound();
 
-  const { data, error } = await ctx.supabase.from(mod.table).select('*').eq('id', params.id).maybeSingle();
+  const { data, error } = await ctx.supabase.from(mod.table).select('*').eq('id', resolvedParams.id).maybeSingle();
   if (error) throw new Error(`Could not load ${mod.label}`);
   if (!data) notFound();
   const record = data as RecordRow;
@@ -165,7 +166,7 @@ export default async function PrintRecord({ params }: { params: { module: string
         )}
 
         <div className="mt-10 flex items-center justify-between gap-4 print:hidden">
-          <Link href={detailHref(mod.slug, params.id) ?? `/${mod.slug}`} className="underline">Back to the record</Link>
+          <Link href={detailHref(mod.slug, resolvedParams.id) ?? `/${mod.slug}`} className="underline">Back to the record</Link>
           <PrintButton />
         </div>
       </div>

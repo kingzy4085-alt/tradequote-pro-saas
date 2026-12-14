@@ -12,17 +12,32 @@ export const metadata = { title: 'Alerts · ScopeIron' };
 const isSeverity = (value: unknown): value is AlertSeverity => ALERT_SEVERITIES.includes(value as AlertSeverity);
 
 /** What the Command Center's Attention panel links to: the same alerts, filtered by severity or module. */
-export default async function AlertsPage({ searchParams }: { searchParams: { severity?: string | string[]; module?: string | string[] } }) {
+export default async function AlertsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ severity?: string | string[]; module?: string | string[] }>;
+}) {
+  const resolvedSearchParams = await searchParams;
   const result = await getPageContext();
   if (result.status !== 'ok') redirect('/login');
 
-  const severity = isSeverity(searchParams.severity) ? searchParams.severity : undefined;
-  const mod = typeof searchParams.module === 'string' && getModule(searchParams.module) ? searchParams.module : undefined;
-  const tab = (active: boolean) => `inline-flex items-center min-h-[40px] border rounded-full px-3 py-1 text-sm font-semibold transition-colors ${active ? 'bg-amber-500 border-amber-500 text-slate-950' : 'border-slate-700 text-slate-300 hover:border-amber-500/50'}`;
+  const severity = isSeverity(resolvedSearchParams.severity) ? resolvedSearchParams.severity : undefined;
+  const mod =
+    typeof resolvedSearchParams.module === 'string' && getModule(resolvedSearchParams.module)
+      ? resolvedSearchParams.module
+      : undefined;
+  const tab = (active: boolean) =>
+    `inline-flex items-center min-h-[40px] border rounded-full px-3 py-1 text-sm font-semibold transition-colors ${
+      active ? 'bg-amber-500 border-amber-500 text-slate-950' : 'border-slate-700 text-slate-300 hover:border-amber-500/50'
+    }`;
 
   return (
     <>
-      <PageHeader title={mod ? `Alerts: ${moduleLabel(mod)}` : 'Alerts'} subtitle="Snoozing or dismissing only changes your own list." back={{ href: '/', label: 'Back to Command Center' }} />
+      <PageHeader
+        title={mod ? `Alerts: ${moduleLabel(mod)}` : 'Alerts'}
+        subtitle="Snoozing or dismissing only changes your own list."
+        back={{ href: '/', label: 'Back to Command Center' }}
+      />
       <nav aria-label="Filter alerts" className="flex flex-wrap gap-2 mb-6">
         <Link href="/alerts" className={tab(!severity && !mod)}>
           All

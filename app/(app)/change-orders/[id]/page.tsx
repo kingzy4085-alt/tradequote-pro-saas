@@ -10,8 +10,9 @@ import ChangeOrderEditor, { type ChangeOrder } from './change-order-editor';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Change Order · ScopeIron' };
 
-export default async function ChangeOrderPage({ params }: { params: { id: string } }) {
-  if (!uuidSchema.safeParse(params.id).success) notFound();
+export default async function ChangeOrderPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!uuidSchema.safeParse(id).success) notFound();
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;
@@ -19,7 +20,7 @@ export default async function ChangeOrderPage({ params }: { params: { id: string
   if (!hasRank(ctx.role, mod.read)) notFound();
 
   const [{ data: found, error }, { data: projects }] = await Promise.all([
-    ctx.supabase.from(mod.table).select(recordColumns(mod)).eq('id', params.id).maybeSingle(),
+    ctx.supabase.from(mod.table).select(recordColumns(mod)).eq('id', id).maybeSingle(),
     ctx.supabase.from('projects').select('id, title').order('title'),
   ]);
   if (error) throw new Error('Could not load this change order.');

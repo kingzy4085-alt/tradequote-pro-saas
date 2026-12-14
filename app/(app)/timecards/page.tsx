@@ -10,7 +10,8 @@ const ADMIN_RANK = 4;
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Timecards · ScopeIron' };
 
-export default async function TimecardsPage({ searchParams }: { searchParams: { week?: string | string[]; project?: string | string[] } }) {
+export default async function TimecardsPage({ searchParams }: { searchParams: Promise<{ week?: string | string[]; project?: string | string[] }> }) {
+  const resolvedSearchParams = await searchParams;
   const result = await getPageContext();
   if (result.status !== 'ok') redirect('/login');
   const { ctx } = result;
@@ -18,8 +19,8 @@ export default async function TimecardsPage({ searchParams }: { searchParams: { 
   if (rank < 1) notFound();
 
   const today = companyDate(ctx.company.province);
-  const week = resolveWeek(searchParams.week, today);
-  const project = typeof searchParams.project === 'string' && uuidSchema.safeParse(searchParams.project).success ? searchParams.project : null;
+  const week = resolveWeek(resolvedSearchParams.week, today);
+  const project = typeof resolvedSearchParams.project === 'string' && uuidSchema.safeParse(resolvedSearchParams.project).success ? resolvedSearchParams.project : null;
 
   const [{ cards, partial }, workers, projects] = await Promise.all([
     loadWeek(ctx.supabase, week, addDays(week, 6), project, rank >= PM_RANK),

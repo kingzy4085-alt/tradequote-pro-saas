@@ -204,13 +204,13 @@ describe('password recovery with the README token_hash template', () => {
     expect(auth.state.verifyCalls).toBe(0);
   });
 
-  it('the confirm page posts the link back without exposing it elsewhere', () => {
-    const html = renderToStaticMarkup(createElement(ConfirmPage, { searchParams: { token_hash: 'pkce_abc', type: 'recovery', next: '/onboarding' } }));
+  it('the confirm page posts the link back without exposing it elsewhere', async () => {
+    const html = renderToStaticMarkup(await ConfirmPage({ searchParams: Promise.resolve({ token_hash: 'pkce_abc', type: 'recovery', next: '/onboarding' }) }));
     expect(html).toContain('method="post"');
     expect(html).toContain('action="/auth/callback"');
     expect(html).toContain('value="pkce_abc"');
     expect(html).toContain('value="/onboarding"');
-    const broken = renderToStaticMarkup(createElement(ConfirmPage, { searchParams: { type: 'recovery' } }));
+    const broken = renderToStaticMarkup(await ConfirmPage({ searchParams: Promise.resolve({ type: 'recovery' }) }));
     expect(broken).not.toContain('<form');
     expect(broken).toContain('/reset-password');
   });

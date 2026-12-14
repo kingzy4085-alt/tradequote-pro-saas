@@ -8,8 +8,9 @@ import DrawEditor, { type Draw } from './draw-editor';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Progress Draw · ScopeIron' };
 
-export default async function DrawPage({ params }: { params: { id: string } }) {
-  if (!uuidSchema.safeParse(params.id).success) notFound();
+export default async function DrawPage({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  if (!uuidSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;
@@ -17,7 +18,7 @@ export default async function DrawPage({ params }: { params: { id: string } }) {
   if (!hasRank(ctx.role, mod.read)) notFound();
 
   const [{ data: draw, error }, { data: projects }] = await Promise.all([
-    ctx.supabase.from(mod.table).select('*').eq('id', params.id).maybeSingle(),
+    ctx.supabase.from(mod.table).select('*').eq('id', resolvedParams.id).maybeSingle(),
     ctx.supabase.from('projects').select('id, title').order('title'),
   ]);
   if (error) throw new Error('Could not load this draw.');

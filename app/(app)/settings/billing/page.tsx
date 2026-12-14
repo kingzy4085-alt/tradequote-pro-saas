@@ -16,7 +16,8 @@ const STATUS_TEXT: Record<string, string> = {
   incomplete: 'Payment incomplete',
 };
 
-export default async function BillingPage({ searchParams }: { searchParams: { checkout?: string } }) {
+export default async function BillingPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
+  const resolvedSearchParams = await searchParams;
   const result = await getPageContext();
   if (result.status !== 'ok') redirect('/login');
   const { ctx } = result;
@@ -37,12 +38,12 @@ export default async function BillingPage({ searchParams }: { searchParams: { ch
   return (
     <>
       <PageHeader title="Billing" subtitle="One plan, every module, your whole crew." back={{ href: '/', label: 'Back to Command Center' }} />
-      {searchParams.checkout === 'success' && (
+      {resolvedSearchParams.checkout === 'success' && (
         <div className="mb-6">
           <Alert tone="success">Thanks — your subscription is being activated. This page updates within a minute.</Alert>
         </div>
       )}
-      {searchParams.checkout === 'cancelled' && (
+      {resolvedSearchParams.checkout === 'cancelled' && (
         <div className="mb-6">
           <Alert tone="info">Checkout was cancelled. Nothing was charged.</Alert>
         </div>

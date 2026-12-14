@@ -14,8 +14,9 @@ export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Change Order · ScopeIron' };
 
 // What the client signs: the scope and the price. Cost, labour and markup stay off the page.
-export default async function PrintChangeOrder({ params }: { params: { id: string } }) {
-  if (!uuidSchema.safeParse(params.id).success) notFound();
+export default async function PrintChangeOrder({ params }: { params: Promise<{ id: string }> }) {
+  const resolvedParams = await params;
+  if (!uuidSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status === 'signed-out') redirect('/login');
   if (result.status !== 'ok') redirect('/onboarding');
@@ -23,7 +24,7 @@ export default async function PrintChangeOrder({ params }: { params: { id: strin
   const mod = getModule('change-orders')!;
   if (!hasRank(ctx.role, mod.read)) notFound();
 
-  const [{ data: found, error }, company] = await Promise.all([ctx.supabase.from(mod.table).select(recordColumns(mod)).eq('id', params.id).maybeSingle(), loadLetterhead(ctx)]);
+  const [{ data: found, error }, company] = await Promise.all([ctx.supabase.from(mod.table).select(recordColumns(mod)).eq('id', resolvedParams.id).maybeSingle(), loadLetterhead(ctx)]);
   if (error) throw new Error('Could not load this change order.');
   if (!found) notFound();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as loose as the select('*') this replaced
@@ -114,7 +115,7 @@ export default async function PrintChangeOrder({ params }: { params: { id: strin
         </section>
 
         <div className="mt-10 flex items-center justify-between gap-4 print:hidden">
-          <Link href={`/change-orders/${params.id}`} className="underline">Back to the change order</Link>
+          <Link href={`/change-orders/${resolvedParams.id}`} className="underline">Back to the change order</Link>
           <PrintButton />
         </div>
       </article>

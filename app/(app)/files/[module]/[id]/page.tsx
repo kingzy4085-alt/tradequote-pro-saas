@@ -11,23 +11,24 @@ export const metadata = { title: 'Files · ScopeIron' };
 
 // The files on one drawing, document or Site Vault item: drop them in, open them, delete them.
 // Who sees what follows the module's own read, write and delete ranks.
-export default async function FilesPage({ params }: { params: { module: string; id: string } }) {
-  const mod = attachmentModuleDef(params.module);
-  if (!mod || !uuidSchema.safeParse(params.id).success) notFound();
+export default async function FilesPage({ params }: { params: Promise<{ module: string; id: string }> }) {
+  const resolvedParams = await params;
+  const mod = attachmentModuleDef(resolvedParams.module);
+  if (!mod || !uuidSchema.safeParse(resolvedParams.id).success) notFound();
   const result = await getPageContext();
   if (result.status !== 'ok') notFound();
   const { ctx } = result;
   if (!hasRank(ctx.role, mod.read)) notFound();
 
   const noun = recordNoun(mod);
-  const { data: record, error } = await ctx.supabase.from(mod.table).select('id, title').eq('id', params.id).maybeSingle();
+  const { data: record, error } = await ctx.supabase.from(mod.table).select('id, title').eq('id', resolvedParams.id).maybeSingle();
   if (error) throw new Error(`Could not load this ${noun}. Try again in a moment.`);
   if (!record) notFound();
   const { data: files, error: filesError } = await ctx.supabase
     .from('record_attachments')
     .select(ATTACHMENT_COLUMNS)
     .eq('module', mod.slug)
-    .eq('record_id', params.id)
+    .eq('record_id', resolvedParams.id)
     .order('created_at', { ascending: false })
     .order('id', { ascending: false });
   if (filesError) throw new Error('Could not load the files. Try again in a moment.');
@@ -45,8 +46,8 @@ export default async function FilesPage({ params }: { params: { module: string; 
       <PageHeader title={(record as { title: string }).title} subtitle={`Files on this ${noun}`} back={{ href: `/${mod.slug}`, label: `Back to ${mod.label}` }} />
       <FilesManager
         module={mod.slug}
-        recordId={params.id}
-        folder={attachmentFolder(ctx.company.id, mod.slug, params.id)}
+        recordId={resolvedParams.id}
+        folder={attachmentFolder(ctx.company.id, mod.slug, resolvedParams.id)}
         initialFiles={(files ?? []) as unknown as Attachment[]}
         canUpload={ctx.canWrite && roleCanAdd}
         canDelete={ctx.canWrite && hasRank(ctx.role, mod.remove)}
