@@ -25,12 +25,14 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const c = await withBillingIds(ctx);
   if (!c) throw new Error('Could not load your billing details. Try again in a moment.');
 
+  const now = new Date();
   const trialEnd = new Date(c.trial_ends_at);
+  const daysLeft = Math.max(1, Math.ceil((trialEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
   const detail =
     c.subscription_status === 'trialing'
-      ? trialEnd > new Date()
-        ? `Your trial ends ${trialEnd.toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' })}.`
-        : 'Your trial has ended. Subscribe to keep editing records.'
+      ? trialEnd > now
+        ? `${daysLeft} ${daysLeft === 1 ? 'day' : 'days'} left in your free trial (ends ${trialEnd.toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' })}). All your estimates, proposals, projects, and logs stay intact when you subscribe.`
+        : 'Your free trial has ended. Subscribe now to keep editing records — all of your existing data is preserved.'
       : c.current_period_end
         ? `Current period ends ${new Date(c.current_period_end).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' })}.`
         : '';

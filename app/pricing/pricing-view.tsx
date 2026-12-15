@@ -196,7 +196,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
           <ul className="mt-6 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm text-slate-300">
             {PLAN_FEATURES.map((f) => <li key={f}><span className="text-amber-400">✓</span> {f}</li>)}
           </ul>
-          <Link href="/signup" className="mt-8 block text-center font-semibold py-3 rounded-xl transition-colors bg-amber-500 hover:bg-amber-600 text-slate-950">Start my 7-day free trial</Link>
+          <Link href="/signup" className="mt-8 block text-center font-semibold py-3 rounded-xl transition-colors bg-amber-500 hover:bg-amber-600 text-slate-950">Start my 7-day free trial</Link><Link href="/settings/billing" className="mt-3 block text-center text-sm font-semibold text-amber-400 hover:text-amber-300">Already have an account? Go to Billing & Checkout →</Link>
           <p className="text-xs text-slate-400 mt-4">
             Founding offer ({FOUNDING_OFFER.spots} spots, {FOUNDING_OFFER.percentOff}% off while subscribed): {foundingPriceLabel()} CAD / month with a promo code to enter at checkout{FOUNDING_OFFER.enabled ? '' : ' when open'}.
           </p>
