@@ -43,7 +43,7 @@ describe('marketing routing', () => {
     expect(res.headers.get('x-middleware-next')).toBe('1');
   });
 
-  it.each(['/', '/welcome', '/demo', '/tools', '/tools/concrete-slab', '/pricing', '/about'])('%s renders with no Supabase settings', async (path) => {
+  it.each(['/', '/welcome', '/demo', '/tools', '/tools/heat-loss', '/pricing', '/about'])('%s renders with no Supabase settings', async (path) => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '');
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', '');
     const res = await middleware(request(path));
@@ -60,7 +60,7 @@ describe('marketing routing', () => {
     expect((await middleware(request('/toolsmith'))).status).toBe(500);
     for (const p of ['/', '/estimates', '/tools-admin', '/demo-data', '/welcome/x']) expect(isMarketingPath(p) && p !== '/welcome').toBe(false);
     expect(isPublicPath('/')).toBe(false);
-    expect(isPublicPath('/tools/concrete-slab')).toBe(true);
+    expect(isPublicPath('/tools/heat-loss')).toBe(true);
   });
 });
 

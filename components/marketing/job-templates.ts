@@ -196,7 +196,6 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
     parts: [
       {
         label: 'Roofing',
-        calc: { id: 'roofing', input: {}, scaleKey: 'area' },
         lines: [
           { code: 'SHINGLE-ARCH', per: 0.036 },
           { code: 'UNDERLAY-SYN', per: 0.001 },

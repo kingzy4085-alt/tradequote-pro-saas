@@ -1,4 +1,3 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { CORE_ITEMS, getItem, getRegion, priceTakeoff, toEstimateLines } from '@/lib/costbook';
 import type { CompanyPrice, LabourClass, PricedLine, TakeoffLine } from '@/lib/costbook';
@@ -138,41 +137,49 @@ export async function readScopeForm(form: FormData): Promise<ScopeInput> {
   return { scope, files };
 }
 
-export function buildUserContent(input: ScopeInput, province: string): Anthropic.Beta.BetaContentBlockParam[] {
-  const blocks: Anthropic.Beta.BetaContentBlockParam[] = input.files.map((f) =>
-    f.type === 'application/pdf'
-      ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: f.data.toString('base64') } }
-      : { type: 'image', source: { type: 'base64', media_type: f.type, data: f.data.toString('base64') } }
-  );
+type GeminiPart = { text: string } | { inline_data: { mime_type: string; data: string } };
+
+export function buildUserContent(input: ScopeInput, province: string): GeminiPart[] {
+  const parts: GeminiPart[] = input.files.map((f) => ({ inline_data: { mime_type: f.type, data: f.data.toString('base64') } }));
   const text = [`Job location: ${province}, Canada.`, input.scope ? `Scope of work:\n${input.scope}` : 'No typed scope: use the attached material.', 'Draft the estimate.'].join('\n\n');
-  blocks.push({ type: 'text', text });
-  return blocks;
+  parts.push({ text });
+  return parts;
 }
 
-// Calling Claude --------------------------------------------------------------------------
+// Calling Gemini --------------------------------------------------------------------------
 
-/** Asks Claude for the draft. Throws on anything that is not a valid draft. */
-export async function generateDraft(client: Anthropic, input: ScopeInput, province: string, signal?: AbortSignal): Promise<EstimateDraft> {
-  const stream = client.beta.messages.stream(
-    {
-      model: env.anthropicModel(),
-      max_tokens: 32000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      output_config: { effort: 'medium', format: { type: 'json_schema', schema: DRAFT_JSON_SCHEMA as unknown as Record<string, unknown> } },
-      system: [{ type: 'text', text: ESTIMATE_SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
-      messages: [{ role: 'user', content: buildUserContent(input, province) }],
-    },
-    { signal }
-  );
-  const message = await stream.finalMessage();
-  if (message.stop_reason === 'refusal') throw new DraftError('declined');
-  if (message.stop_reason === 'max_tokens') throw new DraftError('too_long');
-  const text = message.content.find((b): b is Anthropic.Beta.BetaTextBlock => b.type === 'text')?.text;
+/** An HTTP error from the AI service, with its status so friendlyError can pick a message. */
+export class AiServiceError extends Error {
+  constructor(public status: number, detail: string) {
+    super(`AI service ${status}: ${detail.slice(0, 300)}`);
+  }
+}
+
+const SCHEMA_NOTE = `\n\nReturn ONLY one JSON object, no prose and no code fences, matching this JSON schema exactly:\n${JSON.stringify(DRAFT_JSON_SCHEMA)}`;
+
+/** Asks Gemini for the draft. Throws on anything that is not a valid draft. */
+export async function generateDraft(input: ScopeInput, province: string, signal?: AbortSignal): Promise<EstimateDraft> {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(env.geminiModel())}:generateContent`, {
+    method: 'POST',
+    cache: 'no-store',
+    headers: { 'x-goog-api-key': env.geminiApiKey(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: ESTIMATE_SYSTEM_PROMPT + SCHEMA_NOTE }] },
+      contents: [{ role: 'user', parts: buildUserContent(input, province) }],
+      generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 32000, temperature: 0.2 },
+    }),
+    signal,
+  });
+  if (!res.ok) throw new AiServiceError(res.status, await res.text().catch(() => ''));
+  const data = await res.json();
+  const candidate = data?.candidates?.[0];
+  if (data?.promptFeedback?.blockReason || candidate?.finishReason === 'SAFETY' || candidate?.finishReason === 'PROHIBITED_CONTENT') throw new DraftError('declined');
+  if (candidate?.finishReason === 'MAX_TOKENS') throw new DraftError('too_long');
+  const text: string | undefined = (candidate?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('') || undefined;
   if (!text) throw new DraftError('invalid');
   let json: unknown;
   try {
-    json = JSON.parse(text);
+    json = JSON.parse(text.replace(/^```(?:json)?\s*|\s*```$/g, ''));
   } catch {
     throw new DraftError('invalid');
   }
@@ -197,10 +204,12 @@ export function friendlyError(err: unknown): { status: number; message: string }
     if (err.reason === 'too_long') return { status: 422, message: 'That job is too big to draft in one go. Try one area or trade at a time.' };
     return { status: 502, message: 'The draft came back in a shape we could not use. Try again.' };
   }
-  if (err instanceof Anthropic.RateLimitError) return { status: 503, message: 'The assistant is busy right now. Try again in a minute.' };
-  if (err instanceof Anthropic.AuthenticationError) return { status: 503, message: 'The assistant is not configured correctly. Contact support.' };
-  if (err instanceof Anthropic.BadRequestError) return { status: 422, message: 'The AI service could not read those files. Try smaller or clearer ones.' };
-  if (err instanceof Anthropic.APIError && err.status >= 500) return { status: 503, message: 'The AI service is having trouble. Try again shortly.' };
+  if (err instanceof AiServiceError) {
+    if (err.status === 429) return { status: 503, message: 'The assistant is busy right now. Try again in a minute.' };
+    if (err.status === 401 || err.status === 403) return { status: 503, message: 'The assistant is not configured correctly. Contact support.' };
+    if (err.status === 400) return { status: 422, message: 'The AI service could not read those files. Try smaller or clearer ones.' };
+    if (err.status >= 500) return { status: 503, message: 'The AI service is having trouble. Try again shortly.' };
+  }
   return { status: 500, message: 'Something went wrong while drafting the estimate.' };
 }
 
@@ -260,3 +269,4 @@ export function priceDraft(draft: EstimateDraft, opts: { province: string; compa
   const lines = priceTakeoff(takeoff, { region: getRegion(opts.province).code, companyPrices: opts.companyPrices });
   return { draft, lines, estimateLines: toEstimateLines(lines) };
 }
+

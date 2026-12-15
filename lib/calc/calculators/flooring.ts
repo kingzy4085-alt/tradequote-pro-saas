@@ -24,7 +24,7 @@ const fields: CalcField[] = [
 export const flooring: Calculator = {
   id: 'flooring',
   name: 'Flooring calculator',
-  trade: 'flooring',
+  trade: 'general',
   category: 'Building takeoff',
   summary: 'Flooring quantity with waste for the type and layout, plus underlayment, and thinset and grout for tile.',
   fields,

@@ -12,12 +12,12 @@ const GOOD = {
   STRIPE_SECRET_KEY: 'sk_live_value',
   STRIPE_WEBHOOK_SECRET: 'whsec_value',
   STRIPE_PRICE_ID: 'price_value',
-  ANTHROPIC_API_KEY: 'anthropic-value',
-  GEMINI_API_KEY: 'gemini-value',
+  GROQ_API_KEY: 'groq-value',
+    GEMINI_API_KEY: 'gemini-value',
   CRON_SECRET: 'c'.repeat(32),
   UNSUBSCRIBE_SECRET: 'u'.repeat(32),
-  RESEND_API_KEY: 'resend-value',
-  EMAIL_FROM: 'ScopeIron <hello@tradequote.example>',
+  BREVO_API_KEY: 'resend-value',
+  EMAIL_FROM: 'Scope IronPRO <hello@tradequote.example>',
   BUSINESS_NAME: 'Acme Ltd.',
   BUSINESS_MAILING_ADDRESS: 'PO Box 1, Regina SK',
   OPERATOR_EMAIL: 'ops@tradequote.example',
@@ -32,7 +32,7 @@ describe('check-env', () => {
     const { problems } = checkProductionEnv({});
     expect(problems).toContain('STRIPE_SECRET_KEY is not set');
     expect(problems).toContain('CRON_SECRET is not set');
-    expect(problems).toHaveLength(14);
+    expect(problems).toHaveLength(13);
   });
 
   it.each([
@@ -44,7 +44,7 @@ describe('check-env', () => {
     ['STRIPE_PRICE_ID', 'value', 'price_'],
     ['CRON_SECRET', 'short', '32'],
     ['STRIPE_PRICE_ID', 'price_...', 'example value'],
-    ['EMAIL_FROM', 'ScopeIron <hello@your-domain.ca>', 'example value'],
+    ['EMAIL_FROM', 'Scope IronPRO <hello@your-domain.ca>', 'example value'],
   ])('refuses %s = %s', (name, value, reason) => {
     const { problems } = checkProductionEnv({ ...GOOD, [name]: value });
     expect(problems).toHaveLength(1);
@@ -101,7 +101,7 @@ describe('check-env', () => {
       } as unknown as NodeJS.ProcessEnv,
     });
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain('RESEND_API_KEY is not set');
+    expect(result.stderr).toContain('RESEND_API_KEY or BREVO_API_KEY must be set');
     expect(result.stderr).toContain('STRIPE_SECRET_KEY must start with');
     expect(result.stdout + result.stderr).not.toContain('DO_NOT_PRINT');
   });
@@ -113,7 +113,7 @@ describe('check-env', () => {
         m[2],
       ]),
     );
-    expect(checkProductionEnv(example).problems).toHaveLength(14);
+    expect(checkProductionEnv(example).problems).toHaveLength(13);
   });
 });
 

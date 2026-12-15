@@ -16,7 +16,7 @@ const fields: CalcField[] = [
 export const concreteSlab: Calculator = {
   id: 'concrete-slab',
   name: 'Concrete slab calculator',
-  trade: 'concrete',
+  trade: 'general',
   category: 'Building takeoff',
   summary: 'Cubic metres and yards of ready-mix for a slab, with rebar grid, gravel base, vapour barrier and finishing labour.',
   fields,

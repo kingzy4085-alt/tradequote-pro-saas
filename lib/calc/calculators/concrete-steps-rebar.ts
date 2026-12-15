@@ -16,7 +16,7 @@ const fields: CalcField[] = [
 export const concreteStepsRebar: Calculator = {
   id: 'concrete-steps-rebar',
   name: 'Concrete steps, landing & rebar estimator',
-  trade: 'concrete',
+  trade: 'general',
   category: 'Building takeoff',
   summary: 'Estimates concrete volume (ready-mix m3 or 30 kg bags), 10M rebar, and 3/4 in gravel base for exterior/interior concrete steps and landings.',
   fields,

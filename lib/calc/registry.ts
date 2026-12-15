@@ -3,37 +3,38 @@
 //
 // Order: electrical design, electrical takeoff, building takeoff, then mechanical.
 import type { CalcInput, CalcValue, Calculator } from './types';
-import { atticWallInsulation } from './calculators/attic-wall-insulation';
 import { boxFill } from './calculators/box-fill';
 import { concreteFootingWall } from './calculators/concrete-footing-wall';
 import { concretePiles } from './calculators/concrete-piles';
 import { concreteSlab } from './calculators/concrete-slab';
-import { concreteStepsRebar } from './calculators/concrete-steps-rebar';
 import { conductorSize } from './calculators/conductor-size';
 import { conduitFill } from './calculators/conduit-fill';
 import { drywall } from './calculators/drywall';
-import { drywallFinishing } from './calculators/drywall-finishing';
 import { dwellingLoad } from './calculators/dwelling-load';
 import { evChargerCircuit } from './calculators/ev-charger-circuit';
-import { exteriorTrimPaint } from './calculators/exterior-trim-paint';
-import { floorJoistTakeoff } from './calculators/floor-joist-takeoff';
 import { flooring } from './calculators/flooring';
 import { heatLoss } from './calculators/heat-loss';
-import { hvacAirflowDuct } from './calculators/hvac-airflow-duct';
+import { acReplacement, heatPumpReplacement, miniSplitInstallation, roundDuctTakeoff, registerTakeoff, bathFanInstallation, hrvInstallation, thermostatReplacement, refrigerantLineset } from './calculators/hvac-batch';
+import { siteServicesSetup,wasteBinRental,portableToiletRental,scaffoldRental,scissorLiftRental,boomLiftRental,miniExcavatorRental,interiorAccessPackage,exteriorAccessPackage,demolitionSitePackage } from './calculators/general-batch';
 import { insulation } from './calculators/insulation';
 import { lightingLayout } from './calculators/lighting-layout';
 import { motorCircuit } from './calculators/motor-circuit';
 import { paint } from './calculators/paint';
-import { plumbingPipeTakeoff } from './calculators/plumbing-pipe-takeoff';
 import { residentialWiringTakeoff } from './calculators/residential-wiring-takeoff';
-import { roofFlashingVenting } from './calculators/roof-flashing-venting';
 import { roofing } from './calculators/roofing';
-import { siteHaulEquipment } from './calculators/site-haul-equipment';
-import { tileSubfloorTakeoff } from './calculators/tile-subfloor-takeoff';
 import { transformerSizing } from './calculators/transformer-sizing';
 import { voltageDrop } from './calculators/voltage-drop';
 import { wallFraming } from './calculators/wall-framing';
 import { waterHeaterSizing } from './calculators/water-heater-sizing';
+import { pexWaterSupply } from './calculators/pex-water-supply';
+import { copperWaterSupply } from './calculators/copper-water-supply';
+import { absDwvTakeoff } from './calculators/abs-dwv-takeoff';
+import { toiletReplacement } from './calculators/toilet-replacement';
+import { vanityFaucetReplacement } from './calculators/vanity-faucet-replacement';
+import { kitchenFaucetReplacement } from './calculators/kitchen-faucet-replacement';
+import { sumpPumpInstallation } from './calculators/sump-pump-installation';
+import { backwaterValveInstallation } from './calculators/backwater-valve-installation';
+import { laundryOutdoorRoughIn } from './calculators/laundry-outdoor-rough-in';
 
 export type * from './types';
 export { numberInput } from './common';
@@ -49,27 +50,36 @@ export const CALCULATORS: readonly Calculator[] = [
   evChargerCircuit,
   transformerSizing,
   lightingLayout,
-  concreteSlab,
-  concreteFootingWall,
-  concretePiles,
-  concreteStepsRebar,
-  drywall,
-  drywallFinishing,
-  paint,
-  exteriorTrimPaint,
-  wallFraming,
-  floorJoistTakeoff,
-  roofing,
-  roofFlashingVenting,
-  flooring,
-  tileSubfloorTakeoff,
-  insulation,
-  atticWallInsulation,
   heatLoss,
-  hvacAirflowDuct,
+  acReplacement,
+  heatPumpReplacement,
+  miniSplitInstallation,
+  roundDuctTakeoff,
+  registerTakeoff,
+  bathFanInstallation,
+  hrvInstallation,
+  thermostatReplacement,
+  refrigerantLineset,
   waterHeaterSizing,
-  plumbingPipeTakeoff,
-  siteHaulEquipment,
+  pexWaterSupply,
+  copperWaterSupply,
+  absDwvTakeoff,
+  toiletReplacement,
+  vanityFaucetReplacement,
+  kitchenFaucetReplacement,
+  sumpPumpInstallation,
+  backwaterValveInstallation,
+  laundryOutdoorRoughIn,
+  siteServicesSetup,
+  wasteBinRental,
+  portableToiletRental,
+  scaffoldRental,
+  scissorLiftRental,
+  boomLiftRental,
+  miniExcavatorRental,
+  interiorAccessPackage,
+  exteriorAccessPackage,
+  demolitionSitePackage,
 ];
 
 export function getCalculator(id: string): Calculator | undefined {
@@ -98,3 +108,4 @@ export function inputSchema(calc: Calculator): { type: 'object'; properties: Rec
   }
   return { type: 'object', properties, additionalProperties: false };
 }
+

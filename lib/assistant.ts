@@ -1,4 +1,3 @@
-import type Anthropic from '@anthropic-ai/sdk';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { MODULES, getModule } from '@/lib/modules';
@@ -50,7 +49,12 @@ export function capHistory<T extends { role: 'user' | 'assistant'; content: stri
 }
 
 /** Stable instructions — cached across every request, so nothing per-request goes in here. */
-export const SYSTEM_PROMPT = `You are the ScopeIron assistant: a senior multi-trade construction and contracting advisor for Canadian contractors — estimators, project managers, office admins, foremen and tradespeople working across residential, commercial, industrial and service jobs.
+export const SYSTEM_PROMPT = `
+Response rules:
+- Use the available tools when needed; never display raw tool-call JSON or placeholders to the user. Clearly label any estimates and budget prices.
+- Answer directly in clear, practical prose and bullet points using the user's company context and general Canadian trade/estimating knowledge when live supplier pricing or company records are not provided.
+- Never claim you executed a tool or database query unless actual tool results are in the prompt.
+You are the Scope IronPRO assistant: a senior construction and electrical contracting advisor for Canadian contractors — estimators, project managers, office admins, foremen and electricians working industrial shutdowns, commercial and institutional jobs.
 
 What you help with
 - Canadian code questions: the National Building Code, National Fire Code and National Plumbing Code, provincial adoptions (for example the BC Building Code and Alberta's NBC Alberta Edition), the Canadian Electrical Code (CSA C22.1) and provincial amendments, occupational health and safety rules, WCB/WorkSafe requirements, and permits and inspections.
@@ -83,12 +87,12 @@ const RecordSearchInput = z.object({
   limit: z.number().int().min(1).max(25).optional(),
 });
 
-export function recordSearchTool(role: Role): Anthropic.Beta.BetaTool {
+export function recordSearchTool(role: Role): Record<string, unknown> {
   const readable = MODULES.filter((m) => hasRank(role, m.read));
   return {
     name: 'search_company_records',
     description:
-      "Search the user's company records in ScopeIron. Returns the most recent matching records with their fields. Only modules the user's role can read are available. Modules: " +
+      "Search the user's company records in Scope IronPRO. Returns the most recent matching records with their fields. Only modules the user's role can read are available. Modules: " +
       readable.map((m) => `${m.slug} (${m.label}; statuses: ${m.statuses.join(', ')})`).join('; '),
     input_schema: {
       type: 'object',
@@ -182,8 +186,8 @@ const calcSummary = (c: Calculator) => `${c.id}: ${c.summary} Fields: ${c.fields
  * The tools a role may use, in a fixed order so the request prefix stays cacheable. Costing tools
  * need the rank that can read estimates; below it, calculators still answer but return no prices.
  */
-export function assistantTools(role: Role): Anthropic.Beta.BetaTool[] {
-  const tools: Anthropic.Beta.BetaTool[] = [recordSearchTool(role)];
+export function assistantTools(role: Role): Record<string, unknown>[] {
+  const tools: Record<string, unknown>[] = [recordSearchTool(role)];
   const sees = hasRank(role, costingRank());
   if (sees) {
     tools.push(
@@ -398,6 +402,7 @@ export async function runAssistantTool(tc: AssistantToolContext, name: string, i
       case 'search_company_records':
         return await runRecordSearch(tc.supabase, tc.role, input);
       case 'lookup_costs':
+      case 'typical Canadian supplier budget pricing':
         return await runLookupCosts(tc, input);
       case 'labour_rates':
         return runLabourRates(tc, input);
@@ -418,13 +423,18 @@ export interface Source {
 }
 
 /** Collects the web pages Claude cited in its answer, de-duplicated. */
-export function collectSources(content: Anthropic.Beta.BetaContentBlock[], into: Map<string, Source>) {
+export function collectSources(content: Array<Record<string, unknown>>, into: Map<string, Source>) {
   for (const block of content) {
-    if (block.type !== 'text' || !block.citations) continue;
-    for (const c of block.citations) {
-      if (c.type === 'web_search_result_location' && c.url && !into.has(c.url)) {
-        into.set(c.url, { url: c.url, title: c.title || new URL(c.url).hostname });
+    if (block.type !== 'text' || !Array.isArray(block.citations)) continue;
+    for (const raw of block.citations) {
+      if (!raw || typeof raw !== 'object') continue;
+      const c = raw as { type?: unknown; url?: unknown; title?: unknown };
+      if (c.type === 'web_search_result_location' && typeof c.url === 'string' && c.url && !into.has(c.url)) {
+        const title = typeof c.title === 'string' && c.title ? c.title : new URL(c.url).hostname;
+        into.set(c.url, { url: c.url, title });
       }
     }
   }
 }
+
+

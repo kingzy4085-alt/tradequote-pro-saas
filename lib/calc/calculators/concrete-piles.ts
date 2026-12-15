@@ -14,7 +14,7 @@ const fields: CalcField[] = [
 export const concretePiles: Calculator = {
   id: 'concrete-piles',
   name: 'Concrete pile and pier calculator',
-  trade: 'concrete',
+  trade: 'general',
   category: 'Building takeoff',
   summary: 'Concrete volume for round form-tube piles for decks and footings, as ready-mix cubic metres or 30 kg bags, with the tubes needed.',
   fields,

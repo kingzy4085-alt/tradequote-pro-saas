@@ -365,7 +365,7 @@ describe('around the database', () => {
     const post = (body: unknown = { ...lead, company: 'Co' }) => leads(new Request('https://app.test/api/leads', { method: 'POST', headers: { 'x-forwarded-for': '203.0.113.9' }, body: JSON.stringify(body) }));
     const configured = () => {
       vi.stubEnv('OPERATOR_EMAIL', OPERATOR);
-      vi.stubEnv('RESEND_API_KEY', 'test-key');
+      vi.stubEnv('BREVO_API_KEY', 'test-key');
       vi.stubEnv('EMAIL_FROM', 'ScopeIron <hello@scopeiron.ca>');
     };
     const adminOk = () => {
@@ -401,8 +401,8 @@ describe('around the database', () => {
     });
 
     it.each([
-      ['no operator address', { OPERATOR_EMAIL: '', EMAIL_REPLY_TO: '', RESEND_API_KEY: 'test-key', EMAIL_FROM: 'a@b.ca' }],
-      ['no mail key', { OPERATOR_EMAIL: OPERATOR, RESEND_API_KEY: '', EMAIL_FROM: 'a@b.ca' }],
+      ['no operator address', { OPERATOR_EMAIL: '', EMAIL_REPLY_TO: '', BREVO_API_KEY: 'test-key', EMAIL_FROM: 'a@b.ca' }],
+      ['no mail key', { OPERATOR_EMAIL: OPERATOR, BREVO_API_KEY: '', EMAIL_FROM: 'a@b.ca' }],
     ])('is skipped cleanly with %s, and the signup still saves', async (_name, vars) => {
       for (const [k, v] of Object.entries(vars)) vi.stubEnv(k, v);
       const admin = adminOk();

@@ -1,4 +1,3 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { jsonError, requireApi } from '@/lib/api';
 import { MAX_REQUEST_BYTES, InputError, friendlyError, generateDraft, priceDraft, readScopeForm } from '@/lib/ai-estimate';
 import { loadCompanyPrices } from '@/lib/company-prices';
@@ -14,7 +13,7 @@ export async function POST(request: Request) {
   const ctx = await requireApi({ minRank: getModule('estimates')?.write ?? 3, write: true });
   if (ctx instanceof Response) return ctx;
 
-  if (!process.env.ANTHROPIC_API_KEY) return jsonError(503, 'The AI estimate is not configured yet.');
+  if (!process.env.GEMINI_API_KEY) return jsonError(503, 'The AI estimate is not configured yet.');
 
   // Refuse an honest oversized upload before buffering it
   if (Number(request.headers.get('content-length')) > MAX_REQUEST_BYTES) return jsonError(413, 'That upload is too large. Each file must be 10 MB or smaller.');
@@ -40,7 +39,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const draft = await generateDraft(new Anthropic(), scopeInput, ctx.company.province, request.signal);
+    const draft = await generateDraft(scopeInput, ctx.company.province, request.signal);
     const companyPrices = await loadCompanyPrices(ctx.supabase, ctx.company.id);
     return Response.json(priceDraft(draft, { province: ctx.company.province, companyPrices }), { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
@@ -50,3 +49,4 @@ export async function POST(request: Request) {
     return jsonError(status, message);
   }
 }
+

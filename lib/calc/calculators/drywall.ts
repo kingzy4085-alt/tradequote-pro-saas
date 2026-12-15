@@ -33,7 +33,7 @@ const fields: CalcField[] = [
 export const drywall: Calculator = {
   id: 'drywall',
   name: 'Drywall calculator',
-  trade: 'drywall',
+  trade: 'general',
   category: 'Building takeoff',
   summary: 'Sheets, joint compound, tape, screws and corner bead for walls and ceilings, with openings, layers and level of finish, plus labour.',
   fields,

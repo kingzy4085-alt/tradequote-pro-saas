@@ -17,7 +17,7 @@ const fields: CalcField[] = [
 export const exteriorTrimPaint: Calculator = {
   id: 'exterior-trim-paint',
   name: 'Paint, primer & caulk takeoff estimator',
-  trade: 'painting',
+  trade: 'general',
   category: 'Building takeoff',
   summary: 'Estimates 3.78 L paint and primer cans (exterior acrylic, interior latex, or ceiling paint) plus caulking tubes and application labour.',
   fields,

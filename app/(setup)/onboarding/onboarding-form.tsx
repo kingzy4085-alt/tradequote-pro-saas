@@ -24,16 +24,21 @@ export default function OnboardingForm({ email, invitations }: { email: string; 
     if (!fullName.trim()) return setError('Enter your name.');
     setLoading(true);
     setError('');
-    const res = await fetch('/api/onboarding', {
+    try {
+      const res = await fetch('/api/onboarding', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...body, fullName }),
     });
     const json = await res.json().catch(() => ({}));
-    setLoading(false);
     if (!res.ok) return setError(json.error ?? 'Something went wrong. Try again.');
     router.replace('/');
     router.refresh();
+    } catch {
+      setError('Network error - check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (

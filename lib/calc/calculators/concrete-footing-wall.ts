@@ -17,7 +17,7 @@ const fields: CalcField[] = [
 export const concreteFootingWall: Calculator = {
   id: 'concrete-footing-wall',
   name: 'Footing and foundation wall calculator',
-  trade: 'concrete',
+  trade: 'general',
   category: 'Building takeoff',
   summary: 'Concrete in cubic metres for a strip footing and foundation wall, with rebar and the formwork area.',
   fields,

@@ -1,5 +1,5 @@
 // The assistant's costing tools, run against the real cost engine and calculator registry with
-// Supabase faked. No network: nothing here calls the Anthropic SDK.
+// Supabase faked. No network: nothing here calls the AI provider.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { assistantTools, runAssistantTool, SYSTEM_PROMPT, validateCalcInput, type AssistantToolContext } from '@/lib/assistant';
 import { CALCULATORS, getCalculator, inputSchema, runCalculator } from '@/lib/calc/registry';
