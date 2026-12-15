@@ -141,7 +141,7 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
                   </ButtonLink>
                 )}
                 {canCreateProject && (
-                  <Button onClick={createProject} disabled={!!busy} title={dirty ? 'Save your changes first' : undefined}>
+                  <Button onClick={createProject} disabled={!!busy} title={dirty && canWrite ? 'Saves your changes before creating the project' : undefined}>
                     {busy === 'project' ? 'Working…' : saved.project_id ? 'Apply to project' : 'Create project'}
                   </Button>
                 )}

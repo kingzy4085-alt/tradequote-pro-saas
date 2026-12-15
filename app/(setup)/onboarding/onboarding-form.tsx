@@ -87,7 +87,7 @@ export default function OnboardingForm({ email, invitations }: { email: string; 
           </div>
           <div>
             <Label htmlFor="province">Province / Territory</Label>
-            <Select id="province" value={province} onChange={(e) => setProvince(e.target.value)} options={PROVINCES.map((p) => p.code)} />
+            <Select id="province" value={province} onChange={(e) => setProvince(e.target.value)} options={PROVINCES.map((p) => ({ value: p.code, label: `${p.code} — ${p.name}` }))} />
             <p className="text-xs text-slate-500 mt-1">Sets your local time for dates and reminders. You set your sales tax, labour rate and holdback in Company Profile after this.</p>
           </div>
           <Button type="submit" size="lg" className="w-full" disabled={loading}>
