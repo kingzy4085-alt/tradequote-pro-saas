@@ -19,14 +19,19 @@ function LoginForm() {
     e.preventDefault();
     setLoading(true);
     setError('');
-    const { error } = await getSupabaseBrowserClient().auth.signInWithPassword({ email: email.trim(), password });
-    setLoading(false);
-    if (error) {
-      setError(error.message === 'Email not confirmed' ? 'Confirm your email first — check your inbox for the link.' : 'Email or password is incorrect.');
-      return;
+    try {
+      const { error } = await getSupabaseBrowserClient().auth.signInWithPassword({ email: email.trim(), password });
+      if (error) {
+        setError(error.message === 'Email not confirmed' ? 'Confirm your email first — check your inbox for the link.' : 'Email or password is incorrect.');
+        return;
+      }
+      router.replace(safeNext(params.get('next')));
+      router.refresh();
+    } catch (err) {
+      setError(err instanceof TypeError ? 'Network error — check your connection and try again.' : err instanceof Error ? err.message : 'Could not sign in. Please try again.');
+    } finally {
+      setLoading(false);
     }
-    router.replace(safeNext(params.get('next')));
-    router.refresh();
   }
 
   return (

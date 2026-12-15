@@ -95,7 +95,7 @@ export default function AlertsBell({ canWrite }: { canWrite: boolean }) {
           <div role="dialog" aria-modal="true" aria-label="Alerts" className="absolute inset-y-0 right-0 flex w-full sm:max-w-md flex-col bg-slate-900 sm:border-l border-slate-800 shadow-2xl">
             <div className="flex items-center justify-between gap-3 border-b border-slate-800 px-4 py-3">
               <h2 className="text-lg font-bold text-white">Alerts</h2>
-              <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label="Close alerts" className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500">
+              <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label="Close alerts" className="inline-flex h-10 w-10 min-h-[48px] min-w-[48px] lg:min-h-0 lg:min-w-0 items-center justify-center rounded-lg text-slate-300 hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500">
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>

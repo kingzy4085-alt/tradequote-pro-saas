@@ -28,7 +28,7 @@ export default function CalendarInteractiveView(props: CalendarViewProps) {
           <button
             type="button"
             onClick={() => setSheetOpen(true)}
-            className="rounded-lg border border-amber-500/60 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/25"
+            className="rounded-lg border border-amber-500/60 bg-amber-500/15 min-h-[48px] lg:min-h-0 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/25"
           >
             Pull up schedule
           </button>

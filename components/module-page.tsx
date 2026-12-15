@@ -572,7 +572,7 @@ function LinkInput({ def, type, list, value, error, onChange, onRetry }: { def: 
       {list?.status === 'error' && (
         <p className="text-sm text-slate-400 mt-1">
           The list of {words.many} could not be loaded.{' '}
-          <button type="button" onClick={onRetry} className="text-amber-400 hover:underline">
+          <button type="button" onClick={onRetry} className="inline-flex items-center min-h-[48px] lg:min-h-0 text-amber-400 hover:underline">
             Try again
           </button>
         </p>

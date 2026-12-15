@@ -88,7 +88,7 @@ export default function AppShell({ groups, companyName, userLabel, canWrite, tri
         </Link>
         <div className="flex items-center gap-2">
           <AlertsBell canWrite={canWrite} />
-          <button type="button" onClick={() => setSearchOpen(true)} className="min-h-[48px] rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-200">
+          <button type="button" onClick={() => setSearchOpen(true)} className="min-h-[48px] lg:min-h-0 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-200">
             Search
           </button>
         </div>

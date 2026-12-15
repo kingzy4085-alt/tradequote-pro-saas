@@ -107,7 +107,7 @@ export default function AssistantChat({ province }: { province: string }) {
       }
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
-        setError(err instanceof Error ? err.message : 'The assistant could not answer.');
+        setError(err instanceof TypeError ? 'Network error — check your connection and try again.' : err instanceof Error ? err.message : 'The assistant could not answer.');
       }
     } finally {
       setBusy(false);
@@ -137,7 +137,7 @@ export default function AssistantChat({ province }: { province: string }) {
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Try asking</p>
             <div className="grid gap-3 md:grid-cols-2">
               {suggestions.map((s) => (
-                <button key={s} type="button" onClick={() => ask(s)} className="text-left bg-slate-950 border border-slate-800 hover:border-amber-500/50 hover:bg-amber-500/10 rounded-xl p-4 text-sm text-slate-300 hover:text-amber-400 transition-colors">
+                <button key={s} type="button" onClick={() => ask(s)} className="min-h-[48px] lg:min-h-0 text-left bg-slate-950 border border-slate-800 hover:border-amber-500/50 hover:bg-amber-500/10 rounded-xl p-4 text-sm text-slate-300 hover:text-amber-400 transition-colors">
                   {s}
                 </button>
               ))}

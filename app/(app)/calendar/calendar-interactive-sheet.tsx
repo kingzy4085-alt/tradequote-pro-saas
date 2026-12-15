@@ -50,7 +50,7 @@ export function CalendarInteractiveSheet({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-sm font-semibold text-slate-200 hover:bg-slate-700"
+            className="rounded-lg border border-slate-700 bg-slate-800 min-h-[48px] lg:min-h-0 px-3 py-1.5 text-sm font-semibold text-slate-200 hover:bg-slate-700"
           >
             Pull down
           </button>

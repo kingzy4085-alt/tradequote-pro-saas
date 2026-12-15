@@ -46,7 +46,7 @@ async function call(url: string, method: string, body?: unknown) {
   return json;
 }
 
-const pickButton = 'w-full flex justify-between gap-3 text-left text-sm bg-slate-950 border border-slate-800 hover:border-amber-500 rounded-lg px-3 py-2';
+const pickButton = 'w-full min-h-[48px] lg:min-h-0 flex items-center justify-between gap-3 text-left text-sm bg-slate-950 border border-slate-800 hover:border-amber-500 rounded-lg px-3 py-2';
 
 export default function InvoiceEditor({
   initial,
@@ -122,7 +122,7 @@ export default function InvoiceEditor({
       await fn();
       setNotice(done);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Network error. Check your connection and try again.');
+      setError(err instanceof TypeError ? 'Network error — check your connection and try again.' : err instanceof Error ? err.message : 'Could not complete the invoice action.');
     } finally {
       setBusy('');
     }

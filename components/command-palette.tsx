@@ -134,7 +134,7 @@ export default function CommandPalette({ open, onClose, pages, actions }: { open
             onChange={(e) => setQuery(e.target.value)}
             className="w-full rounded-xl border border-slate-800 bg-slate-950 px-4 py-3 text-base text-white placeholder-slate-500"
           />
-          <button type="button" onClick={onClose} className="shrink-0 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700">
+          <button type="button" onClick={onClose} className="inline-flex items-center min-h-[48px] lg:min-h-0 shrink-0 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2 text-sm font-semibold text-slate-200 hover:bg-slate-700">
             Close
           </button>
         </div>

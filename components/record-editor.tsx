@@ -244,7 +244,7 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
           {projects.status === 'error' && (
             <p className="text-sm text-slate-400 mt-1">
               The list of projects could not be loaded.{' '}
-              <button type="button" onClick={loadProjects} className="text-amber-400 hover:underline">
+              <button type="button" onClick={loadProjects} className="inline-flex items-center min-h-[48px] lg:min-h-0 text-amber-400 hover:underline">
                 Try again
               </button>
             </p>
@@ -384,7 +384,7 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
                     <div className="w-full aspect-[4/3] bg-slate-800 rounded-lg" />
                   )}
                   {editable && (
-                    <button type="button" onClick={() => removePhoto(p)} disabled={!!busy} className="absolute top-1 right-1 bg-black/70 text-white rounded px-3 py-1.5 text-xs" aria-label="Remove photo">
+                    <button type="button" onClick={() => removePhoto(p)} disabled={!!busy} className="absolute top-1 right-1 bg-black/70 text-white rounded px-3 py-1.5 min-h-[48px] lg:min-h-0 inline-flex items-center text-xs" aria-label="Remove photo">
                       Remove
                     </button>
                   )}
@@ -481,7 +481,7 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
         )}
 
         {canDelete && !deleteBlock(record) && (
-          <button type="button" onClick={remove} disabled={!!busy} className="text-sm text-slate-400 hover:text-red-400 py-2">
+          <button type="button" onClick={remove} disabled={!!busy} className="text-sm text-slate-400 hover:text-red-400 py-2 min-h-[48px] lg:min-h-0 inline-flex items-center">
             Delete this {config.noun}
           </button>
         )}

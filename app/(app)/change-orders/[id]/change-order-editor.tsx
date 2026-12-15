@@ -93,7 +93,7 @@ export default function ChangeOrderEditor({
       await fn();
       setNotice(done);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Network error. Check your connection and try again.');
+      setError(err instanceof TypeError ? 'Network error — check your connection and try again.' : err instanceof Error ? err.message : 'Could not complete the change order action.');
     } finally {
       setBusy('');
     }

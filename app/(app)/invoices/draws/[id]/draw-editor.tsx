@@ -72,7 +72,7 @@ export default function DrawEditor({
     try {
       await fn();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Network error. Check your connection and try again.');
+      setError(err instanceof TypeError ? 'Network error — check your connection and try again.' : err instanceof Error ? err.message : 'Could not complete the draw action.');
     } finally {
       setBusy(false);
     }

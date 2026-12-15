@@ -109,7 +109,7 @@ export default function DailyLogEditor({
       await fn();
       setNotice(done);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Network error — check your connection and try again.');
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : 'Network error — check your connection and try again.');
     } finally {
       setBusy('');
     }
@@ -295,7 +295,7 @@ export default function DailyLogEditor({
                     <button
                       type="button"
                       onClick={() => removePhoto(p)}
-                      className="print:hidden absolute top-1 right-1 bg-black/70 text-white rounded px-2 py-0.5 text-xs opacity-0 group-hover:opacity-100 focus:opacity-100"
+                      className="print:hidden absolute top-1 right-1 bg-black/70 text-white rounded px-2 py-0.5 min-h-[48px] min-w-[48px] lg:min-h-0 lg:min-w-0 inline-flex items-center justify-center text-xs opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
                       aria-label="Remove photo"
                     >
                       ✕
@@ -317,7 +317,7 @@ export default function DailyLogEditor({
                 {log.signed_by} · {new Date(log.signed_at!).toLocaleString('en-CA')}
               </p>
               {canReopen && (
-                <button type="button" onClick={reopen} disabled={!!busy} className="print:hidden text-sm text-slate-400 hover:text-amber-400">
+                <button type="button" onClick={reopen} disabled={!!busy} className="print:hidden text-sm text-slate-400 hover:text-amber-400 min-h-[48px] lg:min-h-0 inline-flex items-center">
                   Reopen for changes
                 </button>
               )}
@@ -340,7 +340,7 @@ export default function DailyLogEditor({
         </Panel>
 
         {canDelete && !signed && (
-          <button type="button" onClick={remove} disabled={!!busy} className="print:hidden text-sm text-slate-400 hover:text-red-400">
+          <button type="button" onClick={remove} disabled={!!busy} className="print:hidden text-sm text-slate-400 hover:text-red-400 min-h-[48px] lg:min-h-0 inline-flex items-center">
             Delete log
           </button>
         )}

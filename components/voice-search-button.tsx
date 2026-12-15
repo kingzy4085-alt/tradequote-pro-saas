@@ -96,7 +96,7 @@ export function VoiceSearchButton({
       aria-pressed={listening}
       aria-label={listening ? `Stop voice ${label.toLowerCase()}` : `Voice ${label.toLowerCase()}`}
       title={listening ? 'Stop listening' : 'Speak to search'}
-      className="px-3 py-2 rounded border border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-500 text-sm whitespace-nowrap"
+      className="inline-flex items-center justify-center min-h-[48px] min-w-[48px] lg:min-h-0 lg:min-w-0 px-3 py-2 rounded border border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-500 text-sm whitespace-nowrap"
     >
       {listening ? 'Listening...' : 'Mic'}
     </button>
