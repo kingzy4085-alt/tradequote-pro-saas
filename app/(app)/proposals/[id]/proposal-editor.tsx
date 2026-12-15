@@ -51,16 +51,21 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
   // Built from an estimate: the price is that estimate's, and the database keeps it that way
   const fromEstimate = !!saved.estimate_id;
 
+  async function persistProposal() {
+    const { total_amount, ...rest } = fields;
+    const data = await apiCall<Proposal>(`/api/modules/proposals/${saved.id}`, 'PUT', fromEstimate ? rest : { ...rest, total_amount });
+    setSaved(data);
+    setFields(toFields(data));
+    setDirty(false);
+    return data;
+  }
+
   async function save() {
     setBusy('save');
     setError('');
     setNotice('');
     try {
-      const { total_amount, ...rest } = fields;
-      const data = await apiCall<Proposal>(`/api/modules/proposals/${saved.id}`, 'PUT', fromEstimate ? rest : { ...rest, total_amount });
-      setSaved(data);
-      setFields(toFields(data));
-      setDirty(false);
+      await persistProposal();
       setNotice('Saved.');
       router.refresh();
     } catch (err) {
@@ -75,6 +80,9 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
     setError('');
     setNotice('');
     try {
+      if (dirty && canWrite) {
+        await persistProposal();
+      }
       const data = await apiCall<{ id: string }>(`/api/proposals/${saved.id}/convert`, 'POST');
       router.push(`/projects/${data.id}`);
     } catch (err) {
@@ -133,7 +141,7 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
                   </ButtonLink>
                 )}
                 {canCreateProject && (
-                  <Button onClick={createProject} disabled={!!busy || dirty} title={dirty ? 'Save your changes first' : undefined}>
+                  <Button onClick={createProject} disabled={!!busy} title={dirty ? 'Save your changes first' : undefined}>
                     {busy === 'project' ? 'Working…' : saved.project_id ? 'Apply to project' : 'Create project'}
                   </Button>
                 )}
@@ -141,7 +149,7 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
             </div>
           </Panel>
         ) : (
-          <Alert tone="info">Sending to the client is up to you: print this proposal and send it. When they accept, set the status to Accepted to {saved.project_id ? 'apply it to its project' : 'create the project'}.</Alert>
+          <Alert tone="info">Set status to Sent and save to generate a client portal link below (or print this proposal). Once accepted, set status to Accepted to {saved.project_id ? 'apply it to its project' : 'create the project'}.</Alert>
         )}
 
         <ShareWithClient proposalId={saved.id} status={saved.status} canWrite={canWrite} />
