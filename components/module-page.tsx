@@ -10,6 +10,7 @@ import { detailHref } from '@/lib/detail-pages';
 import { listViewLabel } from '@/lib/list-views';
 import { VoiceSearchButton } from '@/components/voice-search-button';
 import { getModule, pickableStatuses, type FieldDef, type ModuleDef } from '@/lib/modules';
+import { recordIdSchema } from '@/lib/validation';
 import { PAGE_SIZE, mergePages } from '@/lib/pagination';
 
 type LinkType = 'project' | 'client' | 'purchase_order';
@@ -74,7 +75,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
   const [query, setQuery] = useState(initialQuery ?? '');
   const [statusFilter, setStatusFilter] = useState<string[]>(() => (initialStatuses ?? []).filter((s) => mod.statuses.includes(s)));
   const [viewFilter, setViewFilter] = useState(() => (listViewLabel(slug, initialView) ? initialView! : ''));
-  const [projectFilter, setProjectFilter] = useState(() => (projectField && initialProject && UUID.test(initialProject) ? initialProject : ''));
+  const [projectFilter, setProjectFilter] = useState(() => (projectField && initialProject && recordIdSchema.safeParse(initialProject).success ? initialProject : ''));
   const [linkLists, setLinkLists] = useState<LinkLists>({});
 
   const [formOpen, setFormOpen] = useState(false);
