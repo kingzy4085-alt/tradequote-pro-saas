@@ -1,1 +1,0 @@
-sb-bdnyqiojevpgvfdeqpmb-auth-token=<PASTE_COOKIE_VALUE_HERE>
