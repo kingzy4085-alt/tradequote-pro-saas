@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CORE_ITEMS, getItem, getRegion, priceTakeoff, toEstimateLines } from '@/lib/costbook';
-import type { CompanyPrice, LabourClass, PricedLine, TakeoffLine } from '@/lib/costbook';
+import type { CompanyPrice, LabourClass, PricedLine, TakeoffLine, VendorQuote } from '@/lib/costbook';
 import { TRADES } from '@/lib/costbook/types';
 import type { EstimateLine } from '@/lib/estimate-math';
 import { LABOUR_CLASSES } from '@/lib/assistant';
@@ -250,7 +250,7 @@ function reconcileUnit(line: EstimateDraft['lines'][number], expected: string): 
 }
 
 /** Prices the draft's lines for the company's region with its own prices. Unknown codes are dropped, not trusted. */
-export function priceDraft(draft: EstimateDraft, opts: { province: string; companyPrices?: readonly CompanyPrice[] }): DraftResult {
+export function priceDraft(draft: EstimateDraft, opts: { province: string; companyPrices?: readonly CompanyPrice[]; vendorPrices?: readonly VendorQuote[] }): DraftResult {
   const companyByCode = new Map((opts.companyPrices ?? []).map((p) => [p.itemCode, p]));
   const takeoff: TakeoffLine[] = draft.lines.map((l) => {
     const known = l.code ? companyByCode.get(l.code) ?? getItem(l.code) : undefined;
@@ -266,7 +266,7 @@ export function priceDraft(draft: EstimateDraft, opts: { province: string; compa
       note,
     };
   });
-  const lines = priceTakeoff(takeoff, { region: getRegion(opts.province).code, companyPrices: opts.companyPrices });
+  const lines = priceTakeoff(takeoff, { region: getRegion(opts.province).code, companyPrices: opts.companyPrices, vendorPrices: opts.vendorPrices });
   return { draft, lines, estimateLines: toEstimateLines(lines) };
 }
 

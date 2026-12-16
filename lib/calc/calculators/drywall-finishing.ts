@@ -12,7 +12,7 @@ const fields: CalcField[] = [
 export const drywallFinishing: Calculator = {
   id: 'drywall-finishing',
   name: 'Drywall taping, mud & finishing estimator',
-  trade: 'general',
+  trade: 'drywall',
   category: 'Building takeoff',
   summary: 'Estimates joint compound pails, paper tape rolls, metal corner bead, drywall screws, and optional 3-5/8 in steel studs for finishing and partition work.',
   fields,

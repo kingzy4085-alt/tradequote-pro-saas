@@ -33,7 +33,7 @@ const COMPARE = [
 ];
 
 const FAQ = [
-  ['Why not just use Procore or another big platform?', 'They are excellent for large general contractors — and priced and built for them. ScopeIron is built for multi-trade and industrial contractors, with a flat monthly price and fillable field records your crews actually use.'],
+  ['Why not just use Procore or another big platform?', 'They are excellent for large general contractors — and priced and built for them. Scope Iron Pro is built for multi-trade and industrial contractors, with a flat monthly price and fillable field records your crews actually use.'],
   ['Is it built for Canada?', 'Yes. Pricing is in CAD with tax and holdback support, alongside Canadian trade workflows, fillable WCB/compliance and safety documents inside the app, and records built for how crews run in the field and on site.'],
   ['Does it work on phones and tablets?', 'Yes. Field crews can fill out LOTO permits, WCB/compliance forms, timecards, tailgate meetings, and safety checks inside the app using typed text or voice-to-text—and scan photos or documents where supported—from iOS, Android, or desktop browsers with large tap targets and readable layouts on site.'],
   ['How many people can use it?', 'The price is for your company, not per person. Invite your crew from Settings and give each person a role.'],
@@ -80,7 +80,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
     <main className="min-h-screen bg-slate-950 text-slate-100">
       <header className={`${section} py-5 flex items-center justify-between`}>
         <Link href="/pricing" className="text-lg font-extrabold tracking-tight text-white">
-          ScopeIron <span className="text-amber-500">PRO</span>
+          Scope Iron <span className="text-amber-500">Pro</span>
         </Link>
         <nav className="flex items-center gap-4 text-sm font-semibold">
           <Link href="/about" className="text-slate-300 hover:text-white hidden sm:inline">About</Link>
@@ -145,7 +145,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
               <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{p.role}</p>
               <p className="text-slate-300 italic mt-4">{p.pain}</p>
               <div className="border-t border-slate-800 mt-6 pt-4">
-                <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">With ScopeIron</p>
+                <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">With Scope Iron Pro</p>
                 <p className="text-white mt-2">{p.fix}</p>
               </div>
             </div>
@@ -158,13 +158,13 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
         <div className={`${section} py-20`}>
           <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">Why switch</p>
           <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mt-2">Built for your trade — not adapted to it.</h2>
-          <p className="text-slate-400 mt-3 max-w-2xl">The big construction platforms are built for general contractors and priced on construction volume. Spreadsheets are free until they cost you a bid. ScopeIron sits in between.</p>
+          <p className="text-slate-400 mt-3 max-w-2xl">The big construction platforms are built for general contractors and priced on construction volume. Spreadsheets are free until they cost you a bid. Scope Iron Pro sits in between.</p>
           <div className="mt-10 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-800 bg-slate-950/50 text-slate-400 text-xs uppercase tracking-wider">
                   <th className="p-4"></th>
-                  <th className="p-4 text-amber-400">ScopeIron</th>
+                  <th className="p-4 text-amber-400">Scope Iron Pro</th>
                   <th className="p-4">Enterprise suites</th>
                   <th className="p-4">Spreadsheets & paper</th>
                 </tr>
@@ -222,7 +222,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
         <footer className="border-t border-slate-800">
           <p className={`${section} py-8 flex flex-wrap items-center justify-center gap-x-2 text-center text-sm text-slate-400`}>
             {'Questions before you start? Email '}
-            <SupportEmailLink email={supportEmail} subject="ScopeIron question" />
+            <SupportEmailLink email={supportEmail} subject="Scope Iron Pro question" />
           </p>
         </footer>
       )}

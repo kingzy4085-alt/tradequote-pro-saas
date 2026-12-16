@@ -20,7 +20,7 @@ const fields: CalcField[] = [
 export const atticWallInsulation: Calculator = {
   id: 'attic-wall-insulation',
   name: 'Batt, blown attic & rigid XPS insulation estimator',
-  trade: 'general',
+  trade: 'insulation',
   category: 'Building takeoff',
   summary: 'Estimates batt insulation by R-value, R-50 blown attic coverage, 2 in rigid XPS foam sheets, and 6 mil polyethylene vapour barrier.',
   fields,

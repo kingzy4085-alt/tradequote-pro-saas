@@ -40,7 +40,7 @@ function LoginForm() {
       subtitle="Welcome back to the Command Center."
       footer={
         <>
-          New to ScopeIron?{' '}
+          New to Scope Iron Pro?{' '}
           <Link href="/signup" className="text-amber-400 hover:underline">
             Start a free 7-day trial
           </Link>

@@ -26,9 +26,6 @@
     "paths": {
       "@/*": [
         "./*"
-      ],
-      "@/middleware": [
-        "./lib/is-public.ts"
       ]
     }
   },

@@ -16,7 +16,7 @@ const fields: CalcField[] = [
 export const tileSubfloorTakeoff: Calculator = {
   id: 'tile-subfloor-takeoff',
   name: 'Tile, LVP, laminate & hardwood takeoff',
-  trade: 'general',
+  trade: 'flooring',
   category: 'Building takeoff',
   summary: 'Estimates flooring coverage with waste plus underlayment for planks/hardwood or thinset mortar and sanded grout bags for porcelain tile.',
   fields,

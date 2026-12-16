@@ -17,7 +17,7 @@ type ModuleSearchParams = {
 export async function generateMetadata({ params }: { params: Promise<{ module: string }> }) {
   const { module } = await params;
   const mod = getModule(module);
-  return { title: mod ? `${mod.label} · ScopeIron` : 'ScopeIron' };
+  return { title: mod ? `${mod.label} · Scope Iron Pro` : 'Scope Iron Pro' };
 }
 
 export default async function ModuleRoute({

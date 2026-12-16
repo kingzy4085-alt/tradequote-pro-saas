@@ -8,7 +8,7 @@ import { recordIdSchema } from '@/lib/validation';
 import JobEditor from './job-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Job Cost · ScopeIron' };
+export const metadata = { title: 'Job Cost · Scope Iron Pro' };
 
 export default async function JobCostPage({ params }: { params: Promise<{ project: string }> }) {
   const resolvedParams = await params;

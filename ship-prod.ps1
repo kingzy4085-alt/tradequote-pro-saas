@@ -1,12 +1,12 @@
 Write-Host "==========================================" -ForegroundColor Cyan
-Write-Host "  TradeQuote PRO: Production Deployment Prep" -ForegroundColor Cyan
+Write-Host "  Scope Iron Pro: Production Deployment Prep" -ForegroundColor Cyan
 Write-Host "==========================================" -ForegroundColor Cyan
 
 # 1. Generate .env.production template if missing
 $envProdPath = ".env.production"
 if (!(Test-Path $envProdPath)) {
     $envTemplate = @"
-# TradeQuote PRO - Production Environment Variables (Configure in Vercel)
+# Scope Iron Pro - Production Environment Variables (Configure in Vercel)
 NEXT_PUBLIC_SUPABASE_URL=your_live_supabase_url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_live_supabase_anon_key
 SUPABASE_SERVICE_ROLE_KEY=your_live_supabase_service_role_key

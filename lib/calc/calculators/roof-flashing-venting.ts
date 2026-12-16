@@ -14,7 +14,7 @@ const fields: CalcField[] = [
 export const roofFlashingVenting: Calculator = {
   id: 'roof-flashing-venting',
   name: 'Roofing trim, ice shield & vent takeoff',
-  trade: 'general',
+  trade: 'roofing',
   category: 'Building takeoff',
   summary: 'Estimates architectural shingle bundles, synthetic underlayment, ice and water shield, drip edge, starter strip, ridge cap, vents, and coil nails.',
   fields,

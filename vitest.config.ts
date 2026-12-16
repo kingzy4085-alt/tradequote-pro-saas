@@ -14,7 +14,7 @@ export default defineConfig({
   },
   resolve: {
     alias: [
-      { find: '@/middleware', replacement: path.resolve(__dirname, 'proxy.ts') },
+      { find: '@/middleware', replacement: path.resolve(__dirname, 'middleware.ts') },
       { find: '@/lib', replacement: path.resolve(__dirname, 'lib') },
       { find: '@/app', replacement: path.resolve(__dirname, 'app') },
       { find: '@/components', replacement: path.resolve(__dirname, 'components') },

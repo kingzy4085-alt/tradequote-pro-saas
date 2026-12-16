@@ -163,7 +163,7 @@ export function AuthCard({ title, subtitle, children, footer }: { title: string;
     <main className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <p className="text-center text-2xl font-extrabold tracking-tight text-white mb-6">
-          ScopeIron <span className="text-amber-500">PRO</span>
+          Scope Iron <span className="text-amber-500">Pro</span>
         </p>
         <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl">
           <h1 className="text-xl font-bold text-white">{title}</h1>

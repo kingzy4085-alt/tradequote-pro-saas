@@ -21,7 +21,7 @@ const fields: CalcField[] = [
 export const roofing: Calculator = {
   id: 'roofing',
   name: 'Asphalt shingle roofing calculator',
-  trade: 'general',
+  trade: 'roofing',
   category: 'Building takeoff',
   summary: 'Squares, shingle bundles, underlayment, ice and water shield, drip edge, starter, ridge cap, nails and vents for an asphalt shingle roof, with optional tear-off.',
   fields,

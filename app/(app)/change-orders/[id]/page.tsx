@@ -8,7 +8,7 @@ import { recordIdSchema } from '@/lib/validation';
 import ChangeOrderEditor, { type ChangeOrder } from './change-order-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Change Order · ScopeIron' };
+export const metadata = { title: 'Change Order · Scope Iron Pro' };
 
 export default async function ChangeOrderPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

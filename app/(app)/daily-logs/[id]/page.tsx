@@ -6,7 +6,7 @@ import { recordIdSchema } from '@/lib/validation';
 import DailyLogEditor, { type DailyLog } from './daily-log-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Daily Log · ScopeIron' };
+export const metadata = { title: 'Daily Log · Scope Iron Pro' };
 
 export default async function DailyLogPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;

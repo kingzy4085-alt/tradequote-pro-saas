@@ -6,7 +6,7 @@ import { recordIdSchema } from '@/lib/validation';
 import TimecardEditor from './timecard-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Timecard · ScopeIron' };
+export const metadata = { title: 'Timecard · Scope Iron Pro' };
 
 export default async function TimecardPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;

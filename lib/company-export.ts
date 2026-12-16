@@ -60,7 +60,7 @@ export const EXPORT_OMITTED_COLUMNS: Record<string, string[]> = {
 };
 
 const NOTES = [
-  'Every record your company has in ScopeIron, one list per table, as the owner could read it on the day of the export.',
+  'Every record your company has in Scope Iron Pro, one list per table, as the owner could read it on the day of the export.',
   'Photos and the company logo are not inside this file. Records list the names of their files.',
   'Some cost and contract columns cannot be read directly by anyone signed in, so they are not in this file. They are listed under omitted_columns.',
 ];
@@ -152,6 +152,6 @@ export function exportFileName(companyName: string, now: Date = new Date()): str
     .replace(/^-+|-+$/g, '')
     .slice(0, 60)
     .replace(/-+$/g, '');
-  return `ScopeIron-${slug || 'company'}-${now.toISOString().slice(0, 10)}.json`;
+  return `Scope-Iron-Pro-${slug || 'company'}-${now.toISOString().slice(0, 10)}.json`;
 }
 

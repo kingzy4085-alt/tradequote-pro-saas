@@ -7,11 +7,12 @@ import { hasRank, type Role } from '@/lib/roles';
 import { escapeSearch } from '@/lib/crud';
 import { CATALOG, COSTBOOK_AS_OF, billingRate, getItem, getRegion, labourCost, priceItem, priceTakeoff, salesTax, searchCatalog } from '@/lib/costbook';
 import { TRADES } from '@/lib/costbook/types';
-import type { CompanyPrice, LabourClass, ShopType } from '@/lib/costbook';
+import type { LabourClass, ShopType } from '@/lib/costbook';
 import type { Trade } from '@/lib/costbook/types';
 import { CALCULATORS, getCalculator, inputSchema } from '@/lib/calc/registry';
 import type { Calculator } from '@/lib/calc/registry';
 import { loadCompanyPrices } from '@/lib/company-prices';
+import { loadVendorPrices } from '@/lib/vendor-price-store';
 
 export const MAX_HISTORY = 40;
 export const MAX_MESSAGE_CHARS = 8_000;
@@ -54,7 +55,7 @@ Response rules:
 - Use the available tools when needed; never display raw tool-call JSON or placeholders to the user. Clearly label any estimates and budget prices.
 - Answer directly in clear, practical prose and bullet points using the user's company context and general Canadian trade/estimating knowledge when live supplier pricing or company records are not provided.
 - Never claim you executed a tool or database query unless actual tool results are in the prompt.
-You are the Scope IronPRO assistant: a senior construction and electrical contracting advisor for Canadian contractors — estimators, project managers, office admins, foremen and electricians working industrial shutdowns, commercial and institutional jobs.
+You are the Scope Iron Pro assistant: a senior construction and electrical contracting advisor for Canadian contractors — estimators, project managers, office admins, foremen and electricians working industrial shutdowns, commercial and institutional jobs.
 
 What you help with
 - Canadian code questions: the National Building Code, National Fire Code and National Plumbing Code, provincial adoptions (for example the BC Building Code and Alberta's NBC Alberta Edition), the Canadian Electrical Code (CSA C22.1) and provincial amendments, occupational health and safety rules, WCB/WorkSafe requirements, and permits and inspections.
@@ -92,7 +93,7 @@ export function recordSearchTool(role: Role): Record<string, unknown> {
   return {
     name: 'search_company_records',
     description:
-      "Search the user's company records in Scope IronPRO. Returns the most recent matching records with their fields. Only modules the user's role can read are available. Modules: " +
+      "Search the user's company records in Scope Iron Pro. Returns the most recent matching records with their fields. Only modules the user's role can read are available. Modules: " +
       readable.map((m) => `${m.slug} (${m.label}; statuses: ${m.statuses.join(', ')})`).join('; '),
     input_schema: {
       type: 'object',
@@ -289,15 +290,16 @@ async function runLookupCosts(tc: AssistantToolContext, rawInput: unknown): Prom
   if (!parsed.success) return bad('Invalid input: ' + parsed.error.issues.map((i) => i.message).join('; '));
   const { query, trade, limit = 8 } = parsed.data;
   const region = getRegion(tc.province);
-  const companyPrices = await loadCompanyPrices(tc.supabase, tc.companyId);
+  const [companyPrices, vendorPrices] = await Promise.all([loadCompanyPrices(tc.supabase, tc.companyId), loadVendorPrices(region.code)]);
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const hits = searchCatalog(query, { trade, limit });
   const items: Record<string, unknown>[] = [];
   for (const item of hits) {
-    const priced = priceItem(item.code, { region: region.code, companyPrices });
+    const priced = priceItem(item.code, { region: region.code, companyPrices, vendorPrices });
     if (!priced) continue;
     const own = priced.priceSource === 'company';
+    const quote = priced.priceSource === 'vendor' ? vendorPrices.find((p) => p.itemCode === item.code) : undefined;
     items.push({
       code: item.code,
       description: priced.description,
@@ -305,8 +307,8 @@ async function runLookupCosts(tc: AssistantToolContext, rawInput: unknown): Prom
       unitCost: priced.materialUnitCost,
       labourHoursPerUnit: priced.labourHoursPerUnit,
       labourClass: priced.labourClass,
-      source: own ? 'company price book' : item.source,
-      asOf: own ? null : item.asOf,
+      source: own ? 'company price book' : quote ? 'synced supplier price, not a quote' : item.source,
+      asOf: own ? null : (quote?.asOf ?? item.asOf),
       confidence: priced.confidence,
       priceSource: priced.priceSource,
       pack: item.pack ?? null,
@@ -387,8 +389,8 @@ async function runCalculatorTool(tc: AssistantToolContext, rawInput: unknown): P
   };
   if (hasRank(tc.role, costingRank())) {
     const region = getRegion(tc.province);
-    const companyPrices: CompanyPrice[] = await loadCompanyPrices(tc.supabase, tc.companyId);
-    out.takeoff = priceTakeoff(result.takeoff, { region: region.code, companyPrices });
+    const [companyPrices, vendorPrices] = await Promise.all([loadCompanyPrices(tc.supabase, tc.companyId), loadVendorPrices(region.code)]);
+    out.takeoff = priceTakeoff(result.takeoff, { region: region.code, companyPrices, vendorPrices });
     out.salesTax = salesTax(tc.province, { trade: tradeParsed.data ?? 'electrical' });
     out.pricingNote = `Priced for ${region.name}; reference prices are baselines dated ${COSTBOOK_AS_OF} and company prices win. Tax is not included.`;
   }

@@ -1,6 +1,6 @@
 import { env } from '@/lib/env';
 
-export const metadata = { title: 'Privacy information · ScopeIron Pro' };
+export const metadata = { title: 'Privacy information · Scope Iron Pro' };
 
 export default function PrivacyPage() {
   const supportEmail = env.supportEmail();

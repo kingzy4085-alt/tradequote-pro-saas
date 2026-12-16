@@ -65,3 +65,4 @@ sales/*.log
 scripts/*.ps1
 
 outreach-master-prompt.txt
+*.key

@@ -21,12 +21,12 @@ $targets = @(
 )
 
 foreach ($folder in $targets) {
-    $link = $shell.CreateShortcut((Join-Path $folder "ScopeIron.lnk"))
+    $link = $shell.CreateShortcut((Join-Path $folder "Scope Iron Pro.lnk"))
     $link.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
     $link.Arguments = "-NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File `"$launcher`""
     $link.WorkingDirectory = $projectDir
     $link.IconLocation = $icon
-    $link.Description = "ScopeIron"
+    $link.Description = "Scope Iron Pro"
     $link.Save()
     Write-Host "Created shortcut in $folder"
 }

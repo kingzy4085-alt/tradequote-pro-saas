@@ -45,9 +45,9 @@ export async function POST(request: Request) {
       },
       {
         to: clientEmail,
-        subject: `Estimate #${plainEstimate} from ScopeIron`,
-        text: `Hello ${plainName},\n\nYour formal estimate (#${plainEstimate}) for $${plainAmount} is ready for review.\n\nSent via ScopeIron — Ingzys Automation`,
-        html: `<h2>Hello ${safeName},</h2><p>Your formal estimate (#${safeEstimate}) for $${safeAmount} is ready for review.</p><p>Sent via ScopeIron — Ingzys Automation</p>`,
+        subject: `Estimate #${plainEstimate} from Scope Iron Pro`,
+        text: `Hello ${plainName},\n\nYour formal estimate (#${plainEstimate}) for $${plainAmount} is ready for review.\n\nSent via Scope Iron Pro — Ingzys Automation`,
+        html: `<h2>Hello ${safeName},</h2><p>Your formal estimate (#${safeEstimate}) for $${safeAmount} is ready for review.</p><p>Sent via Scope Iron Pro — Ingzys Automation</p>`,
       }
     );
 

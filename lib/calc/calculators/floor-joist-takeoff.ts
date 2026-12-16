@@ -21,7 +21,7 @@ const fields: CalcField[] = [
 export const floorJoistTakeoff: Calculator = {
   id: 'floor-joist-takeoff',
   name: 'Floor joist & subfloor takeoff',
-  trade: 'general',
+  trade: 'carpentry',
   category: 'Building takeoff',
   summary: 'Estimates floor joists, rim/band lumber, 3/4 in T&G plywood subfloor, framing nails, and joist hangers for wood-frame floors.',
   fields,
