@@ -7,7 +7,7 @@ import { getModule, type ModuleDef } from '@/lib/modules';
 import CalendarInteractiveView from './calendar-interactive-view';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Calendar · ScopeIron' };
+export const metadata = { title: 'Calendar · Scope Iron Pro' };
 
 // Most records one module puts on a single view. Past this the page says so.
 const PER_MODULE = 500;

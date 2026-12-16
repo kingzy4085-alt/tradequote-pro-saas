@@ -11,12 +11,12 @@ const InterSans = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "ScopeIron",
+  title: "Scope Iron Pro",
   description: "Multi-Trade Contracting Operations Hub — estimating, proposals, timecards, safety and job costing",
-  applicationName: "ScopeIron",
+  applicationName: "Scope Iron Pro",
   appleWebApp: {
     capable: true,
-    title: "ScopeIron",
+    title: "Scope Iron Pro",
     statusBarStyle: "black-translucent",
   },
 };

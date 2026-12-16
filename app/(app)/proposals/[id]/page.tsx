@@ -6,7 +6,7 @@ import { recordIdSchema } from '@/lib/validation';
 import ProposalEditor, { type Proposal } from './proposal-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Proposal · ScopeIron' };
+export const metadata = { title: 'Proposal · Scope Iron Pro' };
 
 export default async function ProposalPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;

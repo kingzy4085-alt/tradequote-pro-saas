@@ -1,5 +1,5 @@
 Write-Host "==========================================" -ForegroundColor Cyan
-Write-Host "  TradeQuote PRO: Production Readiness Audit" -ForegroundColor Cyan
+Write-Host "  Scope Iron Pro: Production Readiness Audit" -ForegroundColor Cyan
 Write-Host "==========================================" -ForegroundColor Cyan
 
 $nodeVersion = node -v

@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'ScopeIron',
-    short_name: 'ScopeIron',
+    name: 'Scope Iron Pro',
+    short_name: 'Scope Iron Pro',
     description: 'Multi-Trade Contracting Operations Hub — estimating, proposals, timecards, safety and job costing',
     start_url: '/',
     scope: '/',

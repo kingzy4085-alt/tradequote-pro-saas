@@ -79,7 +79,7 @@ export default function ToolWorkbench({ calcId }: { calcId: string }) {
             </div>
             <p className="mt-2 text-xs text-slate-400">
               {supplierLines > 0 && `Recent supplier prices used on ${supplierLines} of ${priced.length} lines. `}
-              Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {getRegion(region).name}. Confirm them with your supplier. In ScopeIron your own saved prices replace these.
+              Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {getRegion(region).name}. Confirm them with your supplier. In Scope Iron Pro your own saved prices replace these.
             </p>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-sm">

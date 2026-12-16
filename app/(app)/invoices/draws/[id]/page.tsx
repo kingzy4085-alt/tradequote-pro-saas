@@ -6,7 +6,7 @@ import { recordIdSchema } from '@/lib/validation';
 import DrawEditor, { type Draw } from './draw-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Progress Draw · ScopeIron' };
+export const metadata = { title: 'Progress Draw · Scope Iron Pro' };
 
 export default async function DrawPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;

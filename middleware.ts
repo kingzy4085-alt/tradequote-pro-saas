@@ -78,7 +78,7 @@ export async function middleware(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {
     if (request.nextUrl.pathname === '/') return landingRewrite(request);
-    return new NextResponse('ScopeIron is not configured: set the Supabase variables from .env.example.', { status: 500 });
+    return new NextResponse('Scope Iron Pro is not configured: set the Supabase variables from .env.example.', { status: 500 });
   }
 
   let response = NextResponse.next({ request });

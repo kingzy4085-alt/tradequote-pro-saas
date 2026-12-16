@@ -83,8 +83,8 @@ export async function runOutreachBatch(admin: Db, { dryRun = false } = {}): Prom
     const link = unsubscribeUrl(siteUrl, email, env.unsubscribeSecret());
     const opener = lead.personalized_line ? escapeHtml(lead.personalized_line) : `Hi ${escapeHtml(lead.contact_name || 'there')},`;
     const body = JSON.stringify({
-      sender: { name: 'Kyle Ingalls · ScopeIron', email: 'outreach@scopeiron.ca' },
-      replyTo: { email: replyTo, name: 'ScopeIron' },
+      sender: { name: 'Kyle Ingalls · Scope Iron Pro', email: 'outreach@scopeiron.ca' },
+      replyTo: { email: replyTo, name: 'Scope Iron Pro' },
       to: [{ email, name: lead.contact_name || lead.company_name || undefined }],
       headers: {
         'List-Unsubscribe': `<mailto:${replyTo}?subject=unsubscribe>, <${link}>`,
@@ -92,7 +92,7 @@ export async function runOutreachBatch(admin: Db, { dryRun = false } = {}): Prom
       },
       subject: `Estimating & job costing built for ${lead.company_name || 'your crew'}`,
       htmlContent: `<p>${opener}</p>
-        <p>I'm a 4th-year apprentice electrician in Saskatchewan and built <strong>ScopeIron</strong> for Canadian trade contractors to price estimates fast, track field timecards, and catch job cost overruns before they eat margin.</p>
+        <p>I'm a 4th-year apprentice electrician in Saskatchewan and built <strong>Scope Iron Pro</strong> for Canadian trade contractors to price estimates fast, track field timecards, and catch job cost overruns before they eat margin.</p>
         <p>You can try it free at <a href="${siteUrl}">${siteUrl.replace(/^https?:\/\//, '')}</a> — happy to hear any feedback from the field.</p>
         <p style="font-size:12px;color:#666;margin-top:24px;">${escapeHtml(env.businessName())} · ${escapeHtml(env.businessAddress())} · <a href="${link}">Unsubscribe</a></p>`,
     });
