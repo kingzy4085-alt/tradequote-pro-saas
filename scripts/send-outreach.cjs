@@ -1,23 +1,64 @@
+const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { Resend } = require('resend');
 
 const dryRun = process.argv.includes('--dry-run');
-const apiKey = process.env.RESEND_API_KEY;
-if (!apiKey && !dryRun) {
-    console.error("ERROR: RESEND_API_KEY is not set in your environment variables!");
-    process.exit(1);
+const brevoKey = (process.env.BREVO_API_KEY || '').trim();
+// Must be the value the live site signs with: its UNSUBSCRIBE_SECRET, or its CRON_SECRET if that isn't set
+const unsubscribeSecret = (process.env.UNSUBSCRIBE_SECRET || '').trim();
+
+if (!dryRun) {
+    const missing = Object.entries({ BREVO_API_KEY: brevoKey, UNSUBSCRIBE_SECRET: unsubscribeSecret }).filter(([, v]) => !v).map(([name]) => name);
+    if (missing.length > 0) {
+        console.error(`ERROR: not set in your environment variables: ${missing.join(', ')}. Nothing was sent.`);
+        process.exit(1);
+    }
 }
 
-const resend = apiKey ? new Resend(apiKey) : null;
-const senderEmail = process.env.EMAIL_FROM || 'outreach@scopeiron.ca';
-const replyToEmail = process.env.EMAIL_REPLY_TO || senderEmail;
+const senderRaw = process.env.EMAIL_FROM || 'Kyle Ingalls <outreach@scopeiron.ca>';
+const replyToEmail = process.env.EMAIL_REPLY_TO || 'hello@scopeiron.ca';
 const unsubscribeMailto = process.env.UNSUBSCRIBE_MAILTO || `mailto:${replyToEmail}?subject=unsubscribe`;
-const unsubscribeUrl = process.env.UNSUBSCRIBE_URL || '';
+const siteUrl = (process.env.OUTREACH_SITE_URL || 'https://scopeiron.ca').replace(/\/$/, '');
+const n8nWebhookUrl = (process.env.N8N_OUTREACH_WEBHOOK_URL || '').trim();
+const n8nSecret = (process.env.N8N_WEBHOOK_SECRET || '').trim();
 const trackerFile =
     process.env.OUTREACH_TRACKER_PATH ||
     path.join(os.homedir(), 'Desktop', 'outreach_tracker.csv');
+const suppressionFile = process.env.SUPPRESSION_PATH || path.join(__dirname, '../data/suppressed_recipients.txt');
+
+function leadsPath() {
+    const i = process.argv.indexOf('--leads');
+    if (i === -1) return path.join(__dirname, '../leads.csv');
+    if (!process.argv[i + 1]) {
+        console.error('ERROR: --leads needs a file path.');
+        process.exit(1);
+    }
+    return path.resolve(process.argv[i + 1]);
+}
+
+// Same link as unsubscribeUrl in lib/trial-emails.ts; tests/outreach.test.ts checks they match
+function unsubscribeLink(email) {
+    const address = email.toLowerCase();
+    const token = crypto.createHmac('sha256', unsubscribeSecret).update(address).digest('base64url');
+    return `${siteUrl}/api/email/unsubscribe?e=${encodeURIComponent(address)}&t=${token}`;
+}
+
+/** Throws unless the site gives a clear yes or no, so an outage never turns into an email to someone who opted out. */
+async function hasOptedOut(link) {
+    const res = await fetch(`${link}&status=1`, { signal: AbortSignal.timeout(15000) });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || typeof data?.optedOut !== 'boolean') throw new Error(`opt-out check failed (HTTP ${res.status})`);
+    return data.optedOut;
+}
+
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+
+function parseSender(from) {
+    const match = String(from).match(/^\s*(.+?)\s*<\s*([^>]+)\s*>\s*$/);
+    if (match) return { name: match[1].replace(/^"|"$/g, '').trim(), email: match[2].trim() };
+    return { email: String(from).trim() };
+}
 
 function parseCsvLine(line) {
     const fields = [];
@@ -86,7 +127,7 @@ function loadSuppressedEmails(suppPath, trackerPath) {
                 const addr = (c[eIdx] || '').trim().toLowerCase();
                 const st = (c[stIdx] || '').trim().toLowerCase();
                 const ds = dsIdx !== -1 ? (c[dsIdx] || '').trim().toLowerCase() : '';
-                if (addr && (st === 'bounced' || st === 'complained' || ds === 'bounced' || ds === 'complained')) sup.add(addr);
+                if (addr && (st === 'bounced' || st === 'complained' || st === 'unsubscribed' || ds === 'bounced' || ds === 'complained')) sup.add(addr);
             }
         }
     }
@@ -100,39 +141,112 @@ function appendTrackerRow(filePath, shopName, email, status = 'Sent') {
     const safeStatus = `"${String(status).replace(/"/g, '""')}"`;
     const csvLine = `${stamp},${safeName},${safeEmail},${safeStatus}\n`;
 
-    fs.mkdirSync(path.dirname(filePath), { recursive: true });
-    if (!fs.existsSync(filePath)) {
-        fs.writeFileSync(filePath, "Timestamp,Name,Email,Status\n", "utf8");
-    }
     fs.appendFileSync(filePath, csvLine, "utf8");
 }
 
-async function runOutreach() {
-    console.log(dryRun ? "=== STARTING OUTREACH ENGINE (DRY RUN) ===" : "=== STARTING AUTOMATED OUTREACH ENGINE ===");
-    console.log(`Tracker path: ${trackerFile}`);
+/** Creates the tracker if needed and throws if it can't be written, e.g. while it is open in Excel. */
+function openTracker(filePath) {
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    const fd = fs.openSync(filePath, 'a+');
+    try {
+        const { size } = fs.fstatSync(fd);
+        if (size === 0) {
+            fs.writeSync(fd, "Timestamp,Name,Email,Status\n");
+        } else {
+            const last = Buffer.alloc(1);
+            fs.readSync(fd, last, 0, 1, size - 1);
+            if (last[0] !== 10) fs.writeSync(fd, "\n");
+        }
+    } finally {
+        fs.closeSync(fd);
+    }
+}
 
-    const csvPath = path.join(__dirname, '../leads.csv');
-    if (!fs.existsSync(csvPath)) {
-        console.error("leads.csv not found!");
+/** Keeps only the leads still to be sent. Swaps the file in one step, and leaves it alone if someone changed it meanwhile. */
+function saveQueue(csvPath, original, header, remaining) {
+    if (fs.readFileSync(csvPath, 'utf8') !== original) {
+        console.warn('leads.csv changed during the run, so it was left as it is. The tracker stops repeat sends.');
         return;
     }
+    const tmp = `${csvPath}.tmp`;
+    fs.writeFileSync(tmp, `${[header, ...remaining].join('\n')}\n`, 'utf8');
+    fs.renameSync(tmp, csvPath);
+}
 
-    const lines = fs.readFileSync(csvPath, 'utf8').split(/\r?\n/).filter(line => line.trim().length > 0);
+async function dispatchEmail({ to, subject, text, html, headers }) {
+    const sender = parseSender(senderRaw);
+    const replyTo = parseSender(replyToEmail);
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: { 'api-key': brevoKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sender, to: [{ email: to }], replyTo, subject, textContent: text, htmlContent: html, headers }),
+        signal: AbortSignal.timeout(15000),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { error: data.message || `Brevo HTTP ${res.status}` };
+    return { data: { id: data.messageId || 'brevo-ok' } };
+}
+
+async function notifyN8nBatch(summary) {
+    if (!n8nWebhookUrl || dryRun) return;
+    const headers = { 'Content-Type': 'application/json' };
+    if (n8nSecret) headers['X-ScopeIron-Webhook-Secret'] = n8nSecret;
+    try {
+        await fetch(n8nWebhookUrl, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify({ event: 'outreach.batch.completed', sent_at: new Date().toISOString(), ...summary }),
+            signal: AbortSignal.timeout(5000),
+        });
+    } catch (err) {
+        console.warn('n8n outreach webhook warning:', err.message);
+    }
+}
+
+async function runOutreach() {
+    console.log(dryRun ? "=== STARTING OUTREACH ENGINE (DRY RUN) ===" : "=== STARTING AUTOMATED OUTREACH ENGINE (BREVO) ===");
+    console.log(`Tracker path: ${trackerFile}`);
+
+    const csvPath = leadsPath();
+    if (!fs.existsSync(csvPath)) {
+        console.error(`${csvPath} not found!`);
+        process.exit(1);
+    }
+
+    const original = fs.readFileSync(csvPath, 'utf8');
+    const lines = original.split(/\r?\n/).filter(line => line.trim().length > 0);
     if (lines.length < 2) {
         console.log("No lead rows found in leads.csv.");
         console.log("=== OUTREACH BATCH COMPLETE ===");
         return;
     }
 
-    const suppressionFile = process.env.SUPPRESSION_PATH || path.join(__dirname, '../data/suppressed_recipients.txt');
+    if (!dryRun) {
+        try {
+            openTracker(trackerFile);
+        } catch (err) {
+            console.error(`ERROR: cannot write to the tracker (${err.message}). Close it if it is open in Excel. Nothing was sent.`);
+            process.exit(1);
+        }
+    }
+
     const suppressed = loadSuppressedEmails(suppressionFile, trackerFile);
     const alreadySent = loadAlreadySentEmails(trackerFile);
-    const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
-    const shopIdx = headers.indexOf('shopname') !== -1 ? headers.indexOf('shopname') : 0;
-    const emailIdx = headers.indexOf('email') !== -1 ? headers.indexOf('email') : 1;
-    const contactIdx = headers.indexOf('contactname');
+    const headersRow = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+    const shopIdx = headersRow.indexOf('shopname') !== -1 ? headersRow.indexOf('shopname') : 0;
+    const emailIdx = headersRow.indexOf('email') !== -1 ? headersRow.indexOf('email') : 1;
+    const contactIdx = headersRow.indexOf('contactname');
+
+    let sentCount = 0;
+    let failedCount = 0;
+    const remaining = [];
+    let stopped = false;
 
     for (const line of lines.slice(1)) {
+        if (stopped) {
+            remaining.push(line);
+            continue;
+        }
         const cols = parseCsvLine(line);
         const shopName = cols[shopIdx] || 'your team';
         const email = (cols[emailIdx] || '').trim();
@@ -157,75 +271,96 @@ async function runOutreach() {
         console.log(`Sending automated pitch to ${shopName} (${email})...`);
 
         try {
-            const unsubscribeParts = [];
-if (unsubscribeUrl) unsubscribeParts.push(`<${unsubscribeUrl}>`);
-if (unsubscribeMailto) unsubscribeParts.push(`<${unsubscribeMailto}>`);
+            const unsubscribeUrl = unsubscribeLink(email);
+            if (await hasOptedOut(unsubscribeUrl)) {
+                console.log(`Skipping unsubscribed recipient: ${email}`);
+                suppressed.add(normEmail);
+                // Best effort: the site is asked again next time anyway
+                try { appendTrackerRow(trackerFile, shopName, email, 'Unsubscribed'); } catch (err) { console.warn('Tracker warning:', err.message); }
+                continue;
+            }
 
-const headers = {};
-if (unsubscribeParts.length > 0) {
-  headers['List-Unsubscribe'] = unsubscribeParts.join(', ');
-  if (unsubscribeUrl) {
-    headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
-  }
-}
+            const mailHeaders = {
+                'List-Unsubscribe': `<${unsubscribeUrl}>, <${unsubscribeMailto}>`,
+                'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+            };
+            const shopHtml = escapeHtml(shopName);
 
-const textBody = [
-  `Hi ${contactName},`,
-  '',
-  `I know you're busy running ${shopName}, so I'll keep this brief.`,
-  '',
-  `As an electrician working in the trades, I got tired of coming off the tools after a long day only to spend hours wrestling with takeoffs, material markups, and job costing in spreadsheets.`,
-  '',
-  `That's why I built ScopeIron (https://scopeiron.ca) — a straightforward estimating and job-costing tool built specifically for trade contractors to price jobs accurately, send clean proposals, and track actual job costs without the admin headache.`,
-  '',
-  `Worth a quick look this week, or are you pretty happy with how you're quoting right now?`,
-  '',
-  `Best,`,
-  `Kyle Ingalls`,
-  `Founder, ScopeIron | Ingzys Automation`,
-  `https://scopeiron.ca`,
-  ``,
-  `---`,
-  `Sent by Kyle Ingalls | Ingzys Automation (ScopeIron) • 965 Grace Street, Moose Jaw, SK S6H 3B9 • https://scopeiron.ca`,
-  `Don't want to hear from me again? Simply reply "unsubscribe" to this email and you'll be removed immediately.`
-].join('\n');
+            const ctaUrl = 'https://scopeiron.ca/welcome?utm_source=outreach&utm_medium=email&utm_campaign=cold_async';
+            const textBody = [
+                `Hi ${contactName},`,
+                '',
+                `I know you're busy running ${shopName}, so I'll keep this brief.`,
+                '',
+                `As an electrician working in the trades, I got tired of coming off the tools after a long day only to spend hours wrestling with takeoffs, material markups, and job costing in spreadsheets.`,
+                '',
+                `That's why I built ScopeIron (${ctaUrl}) — a straightforward estimating and job-costing tool built specifically for trade contractors to price jobs accurately, send clean proposals, and track actual job costs without the admin headache.`,
+                '',
+                `Worth a quick look this week, or are you pretty happy with how you're quoting right now?`,
+                '',
+                `Best,`,
+                `Kyle Ingalls`,
+                `Founder, ScopeIron | Ingzys Automation`,
+                `https://scopeiron.ca`,
+                ``,
+                `---`,
+                `Sent by Kyle Ingalls | Ingzys Automation (ScopeIron) • 965 Grace Street, Moose Jaw, SK S6H 3B9 • https://scopeiron.ca`,
+                `Don't want to hear from me again? Unsubscribe: ${unsubscribeUrl} or just reply "unsubscribe".`
+            ].join('\n');
 
-const { data, error } = await resend.emails.send({
-  from: senderEmail,
-  replyTo: replyToEmail,
-  to: [email],
-  subject: `Quick question about quoting jobs at ${shopName}`,
-  text: textBody,
-  headers,
-  open_tracking: false,
-  click_tracking: false,
-  html: `
-    <p>Hi ${contactName},</p>
-    <p>I know you're busy running ${shopName}, so I'll keep this brief.</p>
-    <p>As an electrician working in the trades, I got tired of coming off the tools after a long day only to spend hours wrestling with takeoffs, material markups, and job costing in spreadsheets.</p>
-    <p>That's why I built <strong>ScopeIron</strong> (<a href="https://scopeiron.ca">scopeiron.ca</a>)—a straightforward estimating and job-costing tool built specifically for trade contractors to price jobs accurately, send clean proposals, and track actual job costs without the admin headache.</p>
-    <p>Worth a quick look this week, or are you pretty happy with how you're quoting right now?</p>
-    <p>Best,<br>Kyle Ingalls<br>Founder, ScopeIron | Ingzys Automation<br><a href="https://scopeiron.ca">https://scopeiron.ca</a></p>
-    <p style="font-size:11px;color:#666;margin-top:24px;border-top:1px solid #eee;padding-top:12px;">Sent by Kyle Ingalls | Ingzys Automation (ScopeIron) &bull; 965 Grace Street, Moose Jaw, SK S6H 3B9 &bull; <a href="https://scopeiron.ca">scopeiron.ca</a><br>Don't want to hear from me again? Simply reply "unsubscribe" to this email and you'll be removed immediately.</p>
-  `
-});
+            const { data, error } = await dispatchEmail({
+                to: email,
+                subject: `Quick question about quoting jobs at ${shopName}`,
+                text: textBody,
+                headers: mailHeaders,
+                html: `
+                    <p>Hi ${escapeHtml(contactName)},</p>
+                    <p>I know you're busy running ${shopHtml}, so I'll keep this brief.</p>
+                    <p>As an electrician working in the trades, I got tired of coming off the tools after a long day only to spend hours wrestling with takeoffs, material markups, and job costing in spreadsheets.</p>
+                    <p>That's why I built <strong>ScopeIron</strong> (<a href="${ctaUrl}">scopeiron.ca</a>)—a straightforward estimating and job-costing tool built specifically for trade contractors to price jobs accurately, send clean proposals, and track actual job costs without the admin headache.</p>
+                    <p>Worth a quick look this week, or are you pretty happy with how you're quoting right now?</p>
+                    <p>Best,<br>Kyle Ingalls<br>Founder, ScopeIron | Ingzys Automation<br><a href="https://scopeiron.ca">https://scopeiron.ca</a></p>
+                    <p style="font-size:11px;color:#666;margin-top:24px;border-top:1px solid #eee;padding-top:12px;">Sent by Kyle Ingalls | Ingzys Automation (ScopeIron) &bull; 965 Grace Street, Moose Jaw, SK S6H 3B9 &bull; <a href="https://scopeiron.ca">scopeiron.ca</a><br>Don't want to hear from me again? <a href="${escapeHtml(unsubscribeUrl)}">Unsubscribe</a> or just reply "unsubscribe".</p>
+                `
+            });
 
             if (error) {
+                failedCount++;
+                remaining.push(line);
                 console.error(`Failed to send to ${email}:`, error);
             } else {
+                sentCount++;
+                alreadySent.add(normEmail);
                 console.log(`Successfully sent! Message ID: ${data.id}`);
-                appendTrackerRow(trackerFile, shopName, email, 'Sent');
-                alreadySent.add(email.toLowerCase());
+                try {
+                    appendTrackerRow(trackerFile, shopName, email, 'Sent');
+                } catch (err) {
+                    stopped = true;
+                    console.error(`ERROR: sent to ${email} but could not record it (${err.message}). Stopping; the rest stay queued.`);
+                    // Both scripts skip suppressed addresses, so this one can't be emailed twice
+                    fs.mkdirSync(path.dirname(suppressionFile), { recursive: true });
+                    fs.appendFileSync(suppressionFile, `\n# sent, but the tracker could not be written\n${normEmail}\n`, 'utf8');
+                }
             }
         } catch (err) {
+            // Once the email is out, the lead must not go back in the queue
+            if (!alreadySent.has(normEmail)) {
+                failedCount++;
+                remaining.push(line);
+            }
             console.error(`Error sending to ${email}:`, err.message);
         }
 
-        await new Promise(resolve => setTimeout(resolve, 2000));
+        if (!stopped) await new Promise(resolve => setTimeout(resolve, 2000));
     }
 
-    console.log("=== OUTREACH BATCH COMPLETE ===");
+    if (!dryRun) saveQueue(csvPath, original, lines[0], remaining);
+    await notifyN8nBatch({ provider: 'brevo', sent: sentCount, failed: failedCount });
+    console.log(`=== OUTREACH BATCH COMPLETE (sent=${sentCount}, failed=${failedCount}, still queued=${dryRun ? lines.length - 1 : remaining.length}) ===`);
+    if (failedCount > 0 || stopped) process.exitCode = 1;
 }
 
-runOutreach();
-
+runOutreach().catch((err) => {
+    console.error('Outreach run failed:', err);
+    process.exitCode = 1;
+});

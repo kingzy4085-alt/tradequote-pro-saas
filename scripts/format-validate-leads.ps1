@@ -1,12 +1,15 @@
+# Builds the send queue from three places, in order: leads already queued, earlier overflow, then new input.
+# Whatever doesn't fit in the batch goes back to overflow, so no valid lead is dropped.
 param(
   [Parameter(Mandatory = $true)]
   [string]$InputCsvPath,
 
-  [string]$OutputCsvPath = "C:\Users\kylei\tradequote-pro-reconcile\leads.csv",
-  [string]$TrackerPath   = "$env:USERPROFILE\Desktop\outreach_tracker.csv",
-  [string]$RejectedPath  = "C:\Users\kylei\tradequote-pro-reconcile\sales\rejected-leads.csv",
-  [int]$MaxBatchSize     = 60,
-  [switch]$AppendToOutput
+  [string]$OutputCsvPath   = (Join-Path (Get-Location).Path "leads.csv"),
+  [string]$TrackerPath     = "$env:USERPROFILE\Desktop\outreach_tracker.csv",
+  [string]$RejectedPath    = (Join-Path (Get-Location).Path "sales\rejected-leads.csv"),
+  [string]$OverflowCsvPath = (Join-Path (Get-Location).Path "sales\overflow-leads.csv"),
+  [string]$SuppressionPath = (Join-Path (Get-Location).Path "data\suppressed_recipients.txt"),
+  [int]$MaxBatchSize       = 25
 )
 
 $excludedEmails = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
@@ -20,6 +23,13 @@ if (Test-Path -LiteralPath $TrackerPath) {
   }
 }
 
+if (Test-Path -LiteralPath $SuppressionPath) {
+  Get-Content -LiteralPath $SuppressionPath | ForEach-Object {
+    $line = $_.Trim().ToLowerInvariant()
+    if ($line -and -not $line.StartsWith("#")) { [void]$excludedEmails.Add($line) }
+  }
+}
+
 $blockedDomains = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 foreach ($d in @("example.com", "example.ca", "test.com", "sentry.io", "wixpress.com", "squarespace.com", "email.com")) {
   [void]$blockedDomains.Add($d)
@@ -27,24 +37,14 @@ foreach ($d in @("example.com", "example.ca", "test.com", "sentry.io", "wixpress
 
 $validRows    = [System.Collections.Generic.List[PSCustomObject]]::new()
 $rejectedRows = [System.Collections.Generic.List[PSCustomObject]]::new()
+$overflowRows = [System.Collections.Generic.List[PSCustomObject]]::new()
 $seenEmails   = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 
-if ($AppendToOutput -and (Test-Path -LiteralPath $OutputCsvPath)) {
-  Import-Csv -LiteralPath $OutputCsvPath | ForEach-Object {
-    if (-not [string]::IsNullOrWhiteSpace($_.Email)) {
-      $em = $_.Email.Trim().ToLowerInvariant()
-      if ($seenEmails.Add($em)) {
-        $validRows.Add([PSCustomObject]@{
-          ShopName = (([string]$_.ShopName -replace ',', ' ') -replace '\s+', ' ').Trim()
-          Email    = $em
-        })
-      }
-    }
+$rawRows = @(foreach ($source in @($OutputCsvPath, $OverflowCsvPath, $InputCsvPath)) {
+  if ((Test-Path -LiteralPath $source) -and (Get-Item -LiteralPath $source).Length -gt 0) {
+    Import-Csv -LiteralPath $source -ErrorAction Stop
   }
-}
-
-$rawRows = Import-Csv -LiteralPath $InputCsvPath
-$batchCapReached = $false
+})
 
 foreach ($row in $rawRows) {
   $rawName = if ($row.PSObject.Properties["ShopName"]) { [string]$row.ShopName }
@@ -88,38 +88,40 @@ foreach ($row in $rawRows) {
     continue
   }
 
-  if ($MaxBatchSize -gt 0 -and $validRows.Count -ge $MaxBatchSize) {
-    $batchCapReached = $true
-    $rejectedRows.Add([PSCustomObject]@{ Reason = "OverBatchCap:$MaxBatchSize"; ShopName = $rawName; Email = $cleanEmail })
-    continue
-  }
-
   $cleanName = (($rawName -replace ',', ' ') -replace '\s+', ' ').Trim()
   if ([string]::IsNullOrWhiteSpace($cleanName)) {
     $cleanName = $domain.Split('.')[0]
   }
 
-  $validRows.Add([PSCustomObject]@{
-    ShopName = $cleanName
-    Email    = $cleanEmail
-  })
+  $contact = if ($row.PSObject.Properties["ContactName"]) { ([string]$row.ContactName).Trim() } else { "" }
+  $lead = [PSCustomObject]@{ ShopName = $cleanName; Email = $cleanEmail; ContactName = $contact }
+  if ($MaxBatchSize -gt 0 -and $validRows.Count -ge $MaxBatchSize) {
+    $overflowRows.Add($lead)
+  } else {
+    $validRows.Add($lead)
+  }
 }
 
-$validRows | Export-Csv -LiteralPath $OutputCsvPath
-
-$rejectedDir = Split-Path -Parent $RejectedPath
-if ($rejectedDir -and -not (Test-Path -LiteralPath $rejectedDir)) {
-  New-Item -ItemType Directory -Path $rejectedDir -Force | Out-Null
+# Export-Csv leaves a 0-byte file when there are no rows, so write the header instead
+foreach ($target in @(
+  @{ Path = $OverflowCsvPath; Rows = $overflowRows; Header = '"ShopName","Email","ContactName"' },
+  @{ Path = $OutputCsvPath; Rows = $validRows; Header = '"ShopName","Email","ContactName"' },
+  @{ Path = $RejectedPath; Rows = $rejectedRows; Header = '"Reason","ShopName","Email"' }
+)) {
+  $dir = Split-Path -Parent $target.Path
+  if ($dir -and -not (Test-Path -LiteralPath $dir)) {
+    New-Item -ItemType Directory -Path $dir -Force | Out-Null
+  }
+  $csv = if ($target.Rows.Count -gt 0) { $target.Rows | ConvertTo-Csv -NoTypeInformation } else { $target.Header }
+  $tmp = "$($target.Path).tmp"
+  Set-Content -LiteralPath $tmp -Value $csv -Encoding UTF8 -ErrorAction Stop
+  Move-Item -LiteralPath $tmp -Destination $target.Path -Force -ErrorAction Stop
 }
-$rejectedRows | Export-Csv -LiteralPath $RejectedPath
 
 Write-Host "Valid leads in output : $($validRows.Count) -> $OutputCsvPath" -ForegroundColor Green
+Write-Host "Overflow queued rows  : $($overflowRows.Count) -> $OverflowCsvPath" -ForegroundColor Cyan
 Write-Host "Rejected / skipped rows: $($rejectedRows.Count) -> $RejectedPath" -ForegroundColor Yellow
-if ($batchCapReached) {
-  Write-Host "Batch cap ($MaxBatchSize) reached; remaining valid rows were logged to rejected-leads.csv for the next batch." -ForegroundColor Cyan
-}
 
 if ($rejectedRows.Count -gt 0) {
   $rejectedRows | Group-Object -Property Reason | Select-Object Name, Count | Format-Table -AutoSize
 }
-

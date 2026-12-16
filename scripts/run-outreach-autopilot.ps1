@@ -1,14 +1,48 @@
 param(
-  [string]$RawSitesCsv = "C:\Users\kylei\tradequote-pro-reconcile\sales\raw-websites.csv",
-  [string]$BatchCsv    = "C:\Users\kylei\tradequote-pro-reconcile\sales\western-canada-batch-2.csv",
-  [string]$LeadsCsv    = "C:\Users\kylei\tradequote-pro-reconcile\leads.csv",
-  [string]$LogFile     = "C:\Users\kylei\tradequote-pro-reconcile\sales\autopilot.log",
-  [int]$MaxBatchSize   = 25,
+  [string]$RepoRoot     = (Split-Path -Parent $PSScriptRoot),
+  [string]$RawSitesCsv  = "",
+  [string]$BatchCsv     = "",
+  [string]$LeadsCsv     = "",
+  [string]$OverflowCsv  = "",
+  [string]$RejectedCsv  = "",
+  [string]$LogFile      = "",
+  [int]$MaxBatchSize    = 25,
+  # Collects email addresses from the sites in raw-websites.csv. Off by default: PIPEDA restricts
+  # gathering addresses with software, even public ones. Get legal advice before using it.
+  [switch]$Crawl,
+  # Previews on temporary copies. Only the log is written.
   [switch]$DryRun,
   [switch]$SkipSend
 )
 
-Set-Location -LiteralPath "C:\Users\kylei\tradequote-pro-reconcile"
+Set-Location -LiteralPath $RepoRoot
+if (-not $RawSitesCsv) { $RawSitesCsv = Join-Path $RepoRoot "sales\raw-websites.csv" }
+if (-not $BatchCsv)    { $BatchCsv    = Join-Path $RepoRoot "sales\western-canada-batch-2.csv" }
+if (-not $LeadsCsv)    { $LeadsCsv    = Join-Path $RepoRoot "leads.csv" }
+if (-not $OverflowCsv) { $OverflowCsv = Join-Path $RepoRoot "sales\overflow-leads.csv" }
+if (-not $RejectedCsv) { $RejectedCsv = Join-Path $RepoRoot "sales\rejected-leads.csv" }
+if (-not $LogFile)     { $LogFile     = Join-Path $RepoRoot "sales\autopilot.log" }
+
+# Same rule as send-outreach.cjs, so both scripts read one tracker and one suppression list
+$TrackerCsv = if ($env:OUTREACH_TRACKER_PATH) { $env:OUTREACH_TRACKER_PATH } else { "$env:USERPROFILE\Desktop\outreach_tracker.csv" }
+$SuppressionFile = if ($env:SUPPRESSION_PATH) { $env:SUPPRESSION_PATH } else { Join-Path $RepoRoot "data\suppressed_recipients.txt" }
+
+$previewFiles = @()
+if ($DryRun) {
+  $runId = [guid]::NewGuid().ToString("N")
+  foreach ($name in "RawSitesCsv", "BatchCsv", "LeadsCsv", "OverflowCsv", "RejectedCsv") {
+    $real = Get-Variable -Name $name -ValueOnly
+    $copy = Join-Path ([System.IO.Path]::GetTempPath()) "outreach-$runId-$name.csv"
+    if (Test-Path -LiteralPath $real) { Copy-Item -LiteralPath $real -Destination $copy }
+    Set-Variable -Name $name -Value $copy
+    $previewFiles += $copy
+  }
+}
+
+$logDir = Split-Path -Parent $LogFile
+if ($logDir -and -not (Test-Path -LiteralPath $logDir)) {
+  New-Item -ItemType Directory -Path $logDir -Force | Out-Null
+}
 
 function Write-Log([string]$Msg) {
   $line = "[{0}] {1}" -f (Get-Date -Format "yyyy-MM-dd HH:mm:ss"), $Msg
@@ -33,60 +67,6 @@ function Get-FallbackWesternCanadaSites {
     [PSCustomObject]@{ ShopName = "Bridge City Electric"; Website = "https://www.bridgecityelectric.ca/"; City = "Saskatoon"; Province = "SK"; Trade = "Electrical" },
     [PSCustomObject]@{ ShopName = "River City Electric"; Website = "https://www.rivercityelectric.ca/"; City = "Edmonton"; Province = "AB"; Trade = "Electrical" }
   )
-}
-
-function Get-WesternCanadaDirectorySites {
-  $targets = @(
-    @{ Query = "electrical contractors"; City = "Moose Jaw"; Province = "SK"; Trade = "Electrical" },
-    @{ Query = "electrical contractors"; City = "Regina"; Province = "SK"; Trade = "Electrical" },
-    @{ Query = "electrical contractors"; City = "Saskatoon"; Province = "SK"; Trade = "Electrical" },
-    @{ Query = "electrical contractors"; City = "Calgary"; Province = "AB"; Trade = "Electrical" },
-    @{ Query = "electrical contractors"; City = "Edmonton"; Province = "AB"; Trade = "Electrical" },
-    @{ Query = "HVAC contractors"; City = "Regina"; Province = "SK"; Trade = "HVAC" },
-    @{ Query = "plumbing contractors"; City = "Saskatoon"; Province = "SK"; Trade = "Plumbing" }
-  )
-
-  $headers = @{
-    "User-Agent"      = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
-    "Accept-Language" = "en-CA,en;q=0.9"
-  }
-
-  $discovered = [System.Collections.Generic.List[PSCustomObject]]::new()
-  $seenUrls = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
-
-  foreach ($t in $targets) {
-    $qEncoded = [Uri]::EscapeDataString($t.Query)
-    $locEncoded = [Uri]::EscapeDataString("$($t.City), $($t.Province)")
-    $searchUrl = "https://www.yellowpages.ca/search/si/1/$qEncoded/$locEncoded"
-
-    try {
-      $resp = Invoke-WebRequest -Uri $searchUrl -TimeoutSec 10 -MaximumRedirection 5 -Headers $headers -ErrorAction Stop
-      if ([int]$resp.StatusCode -eq 200 -and ([string]$resp.Content).Length -gt 500) {
-        foreach ($m in [regex]::Matches([string]$resp.Content, 'href="(https?://[^"]+)"')) {
-          $candidate = [System.Net.WebUtility]::HtmlDecode($m.Groups[1].Value.Trim())
-          if ($candidate -notmatch '(^https?://(www\.)?(yellowpages\.ca|pagesjaunes\.ca|yp\.ca|solutions\.yp\.ca|businessresources\.yp\.ca|google\.|facebook\.|instagram\.|youtube\.|twitter\.|x\.com|linkedin\.|tiktok\.|canada411\.|bbb\.org|homestars\.com|trustedpros\.com|yelp\.ca))' -and $seenUrls.Add($candidate)) {
-            $hostName = ([Uri]$candidate).Host -replace '^www\.', ''
-            $shopGuess = ($hostName -split '\.')[0]
-            $discovered.Add([PSCustomObject]@{
-              ShopName = $shopGuess
-              Website  = $candidate
-              City     = $t.City
-              Province = $t.Province
-              Trade    = $t.Trade
-            })
-          }
-        }
-      }
-    } catch { }
-    Start-Sleep -Milliseconds 400
-  }
-
-  if ($discovered.Count -eq 0) {
-    Write-Log "Directory returned HTTP 202/empty; using Western Canada contractor seed sites."
-    return @(Get-FallbackWesternCanadaSites)
-  }
-
-  return $discovered
 }
 
 function Invoke-SiteCrawlWithDiagnostics([string]$BaseUrl) {
@@ -150,100 +130,92 @@ function Invoke-SiteCrawlWithDiagnostics([string]$BaseUrl) {
 
 Write-Log "=== Autopilot run started ==="
 
-if (-not (Test-Path -LiteralPath $RawSitesCsv)) {
-  "ShopName,Website,City,Province,Trade" | Set-Content -LiteralPath $RawSitesCsv -Encoding UTF8
-}
+$dnsFailures = 0; $httpOrTimeoutErrors = 0; $noEmailSites = 0; $extractedCount = 0
+if ($Crawl) {
+  if (-not (Test-Path -LiteralPath $RawSitesCsv)) {
+    $rawDir = Split-Path -Parent $RawSitesCsv
+    if ($rawDir -and -not (Test-Path -LiteralPath $rawDir)) { New-Item -ItemType Directory -Path $rawDir -Force | Out-Null }
+    "ShopName,Website,City,Province,Trade" | Set-Content -LiteralPath $RawSitesCsv -Encoding UTF8
+  }
 
-$rawRows = @(Import-Csv -LiteralPath $RawSitesCsv)
-if ($rawRows.Count -eq 0) {
-  Write-Log "No manual rows in raw-websites.csv; running Western Canada directory discovery..."
-  $autoSites = @(Get-WesternCanadaDirectorySites)
-  if ($autoSites.Count -gt 0) {
-    $autoSites | Export-Csv -LiteralPath $RawSitesCsv -Encoding UTF8
+  $rawRows = @(Import-Csv -LiteralPath $RawSitesCsv)
+  if ($rawRows.Count -eq 0) {
+    Write-Log "No manual rows in raw-websites.csv; seeding Western Canada contractor list..."
+    $seedSites = @(Get-FallbackWesternCanadaSites)
+    $seedSites | Export-Csv -LiteralPath $RawSitesCsv -NoTypeInformation -Encoding UTF8
     $rawRows = @(Import-Csv -LiteralPath $RawSitesCsv)
-    Write-Log "Discovered $($rawRows.Count) candidate contractor websites."
-  } else {
-    Write-Log "Directory discovery returned 0 sites."
   }
+
+  if ($rawRows.Count -gt 0) {
+    $extracted = [System.Collections.Generic.List[PSCustomObject]]::new()
+    foreach ($row in $rawRows) {
+      $url = ([string]$row.Website).Trim()
+      if ([string]::IsNullOrWhiteSpace($url)) { continue }
+      if ($url -notmatch '^https?://') { $url = "https://$url" }
+
+      $diag = Invoke-SiteCrawlWithDiagnostics -BaseUrl $url
+      Write-Log "Site check [$($row.ShopName)] $url -> $($diag.Status)"
+      switch ($diag.Outcome) {
+        "DnsFailure" { $dnsFailures++ }
+        "HttpError"  { $httpOrTimeoutErrors++ }
+        "NoEmail"    { $noEmailSites++ }
+      }
+      foreach ($em in $diag.Emails) {
+        $extracted.Add([PSCustomObject]@{ ShopName = $row.ShopName; Email = $em; City = $row.City; Province = $row.Province; Trade = $row.Trade })
+      }
+    }
+    $extractedCount = $extracted.Count
+    if ($extractedCount -gt 0) {
+      $extracted | Export-Csv -LiteralPath $BatchCsv -Append -NoTypeInformation -Encoding UTF8
+      Write-Log "Extracted $extractedCount total emails -> $BatchCsv"
+    } else {
+      Write-Log "No public emails extracted from raw-websites.csv."
+    }
+    "ShopName,Website,City,Province,Trade" | Set-Content -LiteralPath $RawSitesCsv -Encoding UTF8
+  }
+
+  Write-Log "Run summary: DNS failures=$dnsFailures | Timeouts/HTTP errors=$httpOrTimeoutErrors | No-email sites=$noEmailSites | Extracted emails=$extractedCount"
+} else {
+  Write-Log "Website crawl is off; using leads already collected."
 }
 
-$dnsFailures = 0
-$httpOrTimeoutErrors = 0
-$noEmailSites = 0
-$extractedCount = 0
-
-if ($rawRows.Count -gt 0) {
-  $extracted = [System.Collections.Generic.List[PSCustomObject]]::new()
-
-  foreach ($row in $rawRows) {
-    $url = ([string]$row.Website).Trim()
-    if ([string]::IsNullOrWhiteSpace($url)) { continue }
-    if ($url -notmatch '^https?://') { $url = "https://$url" }
-
-    $diag = Invoke-SiteCrawlWithDiagnostics -BaseUrl $url
-    Write-Log "Site check [$($row.ShopName)] $url -> $($diag.Status)"
-
-    switch ($diag.Outcome) {
-      "DnsFailure" { $dnsFailures++ }
-      "HttpError"  { $httpOrTimeoutErrors++ }
-      "NoEmail"    { $noEmailSites++ }
-      "Extracted"  { }
-    }
-
-    foreach ($em in $diag.Emails) {
-      $extracted.Add([PSCustomObject]@{
-        ShopName = $row.ShopName
-        Email    = $em
-        City     = $row.City
-        Province = $row.Province
-        Trade    = $row.Trade
-      })
-    }
-  }
-
-  $extractedCount = $extracted.Count
-
-  if ($extractedCount -gt 0) {
-    $extracted | Export-Csv -LiteralPath $BatchCsv -Append -Encoding UTF8
-    Write-Log "Extracted $extractedCount total emails from $RawSitesCsv -> $BatchCsv"
-  } else {
-    Write-Log "No public emails extracted from raw-websites.csv."
-  }
-
-  "ShopName,Website,City,Province,Trade" | Set-Content -LiteralPath $RawSitesCsv -Encoding UTF8
-}
-
-Write-Log "Run summary: DNS failures=$dnsFailures | Timeouts/HTTP errors=$httpOrTimeoutErrors | No-email sites=$noEmailSites | Extracted emails=$extractedCount"
-
-if (Test-Path -LiteralPath $BatchCsv) {
-  .\scripts\format-validate-leads.ps1 `
+$exitCode = 0
+try {
+  & (Join-Path $RepoRoot "scripts\format-validate-leads.ps1") `
     -InputCsvPath $BatchCsv `
     -OutputCsvPath $LeadsCsv `
-    -TrackerPath "$env:USERPROFILE\Desktop\outreach_tracker.csv" `
+    -OverflowCsvPath $OverflowCsv `
+    -RejectedPath $RejectedCsv `
+    -TrackerPath $TrackerCsv `
+    -SuppressionPath $SuppressionFile `
     -MaxBatchSize $MaxBatchSize | Out-Null
+} catch {
+  Write-Log "Could not build the queue, so nothing was sent: $($_.Exception.Message)"
+  $exitCode = 1
 }
 
-if (Test-Path -LiteralPath $LeadsCsv) {
+if ($exitCode -eq 0 -and (Test-Path -LiteralPath $LeadsCsv)) {
   $queued = @(Import-Csv -LiteralPath $LeadsCsv)
   if ($queued.Count -gt 0) {
     if ($SkipSend) {
       Write-Log "SkipSend enabled; leaving $($queued.Count) validated leads in $LeadsCsv"
     } elseif ($DryRun) {
       Write-Log "DryRun enabled; previewing $($queued.Count) validated leads via send-outreach.cjs --dry-run"
-      node .\scripts\send-outreach.cjs --dry-run 2>&1 | ForEach-Object { Write-Log $_ }
+      node (Join-Path $RepoRoot "scripts\send-outreach.cjs") --dry-run --leads $LeadsCsv 2>&1 | ForEach-Object { Write-Log $_ }
+      $exitCode = $LASTEXITCODE
     } else {
       Write-Log "Sending $($queued.Count) validated leads via send-outreach.cjs"
-      node .\scripts\send-outreach.cjs 2>&1 | ForEach-Object { Write-Log $_ }
+      node (Join-Path $RepoRoot "scripts\send-outreach.cjs") --leads $LeadsCsv 2>&1 | ForEach-Object { Write-Log $_ }
+      $exitCode = $LASTEXITCODE
     }
   } else {
     Write-Log "No new valid leads to send."
   }
 }
 
-if (-not $DryRun -and -not $SkipSend) {
-  "ShopName,Email" | Set-Content -LiteralPath $LeadsCsv -Encoding UTF8
+# send-outreach.cjs takes sent leads out of the queue itself, so nothing is cleared here
+foreach ($file in $previewFiles) {
+  if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file }
 }
-Write-Log "=== Autopilot run finished ==="
-
-
-
+Write-Log "=== Autopilot run finished (exit $exitCode) ==="
+exit $exitCode

@@ -52,6 +52,10 @@ describe('check-env', () => {
     expect(problems[0]).toContain(reason);
   });
 
+  it('needs the Brevo key even when a Resend key is set, because the app only sends with Brevo', () => {
+    expect(checkProductionEnv({ ...GOOD, BREVO_API_KEY: undefined, RESEND_API_KEY: 're_value' }).problems).toEqual(['BREVO_API_KEY is not set']);
+  });
+
   it('refuses the anon key used as the service key', () => {
     expect(
       checkProductionEnv({
@@ -101,7 +105,7 @@ describe('check-env', () => {
       } as unknown as NodeJS.ProcessEnv,
     });
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain('RESEND_API_KEY or BREVO_API_KEY must be set');
+    expect(result.stderr).toContain('BREVO_API_KEY is not set');
     expect(result.stderr).toContain('STRIPE_SECRET_KEY must start with');
     expect(result.stdout + result.stderr).not.toContain('DO_NOT_PRINT');
   });

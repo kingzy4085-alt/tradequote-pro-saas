@@ -12,6 +12,7 @@ export interface TrialStep {
   cta: { label: string; path: string };
 }
 
+/** Keep in day order: dueStep sends the last one that has come due. */
 export const TRIAL_STEPS: TrialStep[] = [
   {
     id: 'welcome',
@@ -37,17 +38,6 @@ export const TRIAL_STEPS: TrialStep[] = [
     cta: { label: 'Start an estimate', path: '/estimates' },
   },
   {
-    id: 'field',
-    day: 5,
-    subject: 'Get your crew logging from the truck',
-    body: [
-      'Hi {name},',
-      'The app is only as good as what the field puts in. Daily logs, timecards, tailgate meetings and LOTO permits all work on a phone with big buttons that work with gloves on.',
-      'If you have not yet, invite one foreman or crew lead from Settings → Team. Field workers only see their own timecards, and they can never reach estimates or finance.',
-    ],
-    cta: { label: 'Invite your crew', path: '/settings/team' },
-  },
-  {
     id: 'compliance',
     day: 4,
     subject: "What's about to expire?",
@@ -57,6 +47,17 @@ export const TRIAL_STEPS: TrialStep[] = [
       'Stuck on a code question? Ask the AI Assistant. It answers Canadian Electrical Code and construction questions and names the edition and section so you can check it.',
     ],
     cta: { label: 'Open the Command Center', path: '/' },
+  },
+  {
+    id: 'field',
+    day: 5,
+    subject: 'Get your crew logging from the truck',
+    body: [
+      'Hi {name},',
+      'The app is only as good as what the field puts in. Daily logs, timecards, tailgate meetings and LOTO permits all work on a phone with big buttons that work with gloves on.',
+      'If you have not yet, invite one foreman or crew lead from Settings → Team. Field workers only see their own timecards, and they can never reach estimates or finance.',
+    ],
+    cta: { label: 'Invite your crew', path: '/settings/team' },
   },
   {
     id: 'ending',

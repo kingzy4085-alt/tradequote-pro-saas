@@ -9,7 +9,31 @@ export const dynamic = 'force-dynamic';
 
 const HOUR = 3_600;
 
-// Public: no session. Only the validated form fields are stored, by the server.
+async function triggerN8nLeadEvent(lead: Record<string, unknown>, source: string) {
+  const webhookUrl = process.env.N8N_LEAD_WEBHOOK_URL?.trim();
+  if (!webhookUrl) return;
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const secret = process.env.N8N_WEBHOOK_SECRET?.trim();
+  if (secret) headers['X-ScopeIron-Webhook-Secret'] = secret;
+
+  try {
+    await fetch(webhookUrl, {
+      method: 'POST',
+      cache: 'no-store',
+      headers,
+      body: JSON.stringify({
+        event: 'lead.captured',
+        source,
+        captured_at: new Date().toISOString(),
+        lead,
+      }),
+      signal: AbortSignal.timeout(4_000),
+    });
+  } catch (err) {
+    console.warn('n8n lead webhook skipped/failed', err);
+  }
+}
+
 export async function POST(request: Request) {
   let body: unknown;
   try {
@@ -20,7 +44,6 @@ export async function POST(request: Request) {
   const parsed = LeadSchema.safeParse(body);
   if (!parsed.success) return jsonError(400, parsed.error.issues[0]?.message ?? 'Invalid request');
   const { website, ...lead } = parsed.data;
-  // Bots fill the hidden field; pretend it worked so they don't retry
   if (website) return NextResponse.json({ ok: true });
 
   const admin = createSupabaseAdminClient();
@@ -34,7 +57,7 @@ export async function POST(request: Request) {
     console.error('Could not save lead', error);
     return jsonError(500, 'Could not save your signup. Try again.');
   }
-  // The signup is saved. The email can't fail it, and a slow mail server can't hold up the visitor.
   await notifyOperatorOfLead(lead);
+  await triggerN8nLeadEvent(lead as Record<string, unknown>, 'scopeiron.ca/api/leads');
   return NextResponse.json({ ok: true });
 }

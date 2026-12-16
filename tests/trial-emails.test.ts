@@ -17,8 +17,9 @@ describe('trial email schedule', () => {
     expect(dueStep(created, trialEnd, new Set(['welcome']), at(2))?.id).toBe('estimating');
     expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating']), at(2))).toBeNull();
     expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating']), at(4))?.id).toBe('compliance');
-    expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating']), at(5))?.id).toBe('compliance');
-    expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating', 'compliance']), at(5))).toBeNull();
+    expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating']), at(5))?.id).toBe('field');
+    expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating', 'compliance']), at(5))?.id).toBe('field');
+    expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating', 'compliance', 'field']), at(5))).toBeNull();
     expect(dueStep(created, trialEnd, new Set(['welcome', 'estimating', 'compliance', 'field']), at(6))?.id).toBe('ending');
   });
 
@@ -30,6 +31,11 @@ describe('trial email schedule', () => {
     expect(dueStep(created, trialEnd, new Set(), at(7))).toBeNull();
     expect(dueStep(created, trialEnd, new Set(), at(10))).toBeNull();
     expect(dueStep(created, new Date(created.getTime() + 3 * DAY), new Set(['welcome', 'estimating']), at(5))).toBeNull();
+  });
+
+  it('lists steps in day order, so every step gets its turn', () => {
+    const days = TRIAL_STEPS.map((s) => s.day);
+    expect(days).toEqual([...days].sort((a, b) => a - b));
   });
 
   it('has unique ids and all steps within the 7-day trial', () => {

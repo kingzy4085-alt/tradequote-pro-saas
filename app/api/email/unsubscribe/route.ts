@@ -31,6 +31,17 @@ function check(request: Request) {
 // The link in the email opens a confirmation page, so mail scanners that follow links don't unsubscribe anyone
 export async function GET(request: Request) {
   const params = check(request);
+  // scripts/send-outreach.cjs asks this before each send. Anything but a clear answer stops that send.
+  if (new URL(request.url).searchParams.get('status') === '1') {
+    const reply = (body: object, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+    if (!params) return reply({ error: 'Link not valid' }, 400);
+    const { data, error } = await createSupabaseAdminClient().from('email_unsubscribes').select('email').eq('email', params.e).eq('scope', params.s).limit(1);
+    if (error || !data) {
+      console.error('Could not read unsubscribes', error);
+      return reply({ error: 'Could not read unsubscribes' }, 500);
+    }
+    return reply({ optedOut: data.length > 0 });
+  }
   if (!params) return page('Link not valid', 'This unsubscribe link is incomplete or has been changed. Reply to any of our emails and we will remove you by hand.', undefined, 400);
   if (params.s === 'alerts') return page('Stop alert emails?', `We'll stop emailing daily summaries and safety alerts to ${params.e}. They will still show in the app. Trial and account emails are separate.`, params);
   return page('Stop these emails?', `We'll stop sending ScopeIron trial and product emails to ${params.e}. Safety and compliance alerts and account emails such as password resets still arrive.`, params);
