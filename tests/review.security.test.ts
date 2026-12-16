@@ -401,7 +401,12 @@ describe('seams that hold: routes and the service role', () => {
       // The client portal: a visitor has no session, so its two database calls go through here and nowhere else
       'lib/portal-server.ts',
       'lib/supabase/server.ts',
+      // Supplier prices for the public calculators: one table, read only
+      'lib/vendor-price-store.ts',
     ]);
+    const prices = readFileSync('lib/vendor-price-store.ts', 'utf8');
+    expect([...prices.matchAll(/\.from\('([a-z_]+)'/g)].map((m) => m[1])).toEqual(['regional_vendor_prices']);
+    expect(prices).not.toMatch(/\.(insert|update|upsert|delete|rpc)\(/);
     // What that file may do with the service role: rate limits and the three portal functions. No table access.
     const portal = readFileSync('lib/portal-server.ts', 'utf8');
     expect(portal).not.toMatch(/\.from\(/);
@@ -413,11 +418,11 @@ describe('seams that hold: routes and the service role', () => {
   it('no browser component imports the server client or the automation jobs', () => {
     const client = [...walk('app'), ...walk('components')].filter((f) => /\.tsx?$/.test(f)).filter((f) => /^\s*['"]use client['"]/m.test(readFileSync(f, 'utf8')));
     expect(client.length).toBeGreaterThan(0);
-    for (const f of client) expect(readFileSync(f, 'utf8'), f).not.toMatch(/from '@\/lib\/(supabase\/server|automation|cron|env|crud|context)'/);
+    for (const f of client) expect(readFileSync(f, 'utf8'), f).not.toMatch(/from '@\/lib\/(supabase\/server|automation|cron|env|crud|context|vendor-price-store)'/);
   });
 
   it('every route says who may call it', () => {
-    const open = new Set(['app/api/health/route.ts', 'app/api/leads/route.ts', 'app/api/email/unsubscribe/route.ts', 'app/api/stripe/webhook/route.ts', 'app/api/portal/[token]/route.ts']);
+    const open = new Set(['app/api/health/route.ts', 'app/api/leads/route.ts', 'app/api/email/unsubscribe/route.ts', 'app/api/stripe/webhook/route.ts', 'app/api/portal/[token]/route.ts', 'app/api/tools/vendor-prices/route.ts']);
     for (const { path, src } of routes) {
       if (open.has(path)) continue;
       expect(/requireApi\(|requireCron\(|auth\.getUser\(|from '@\/lib\/crud'/.test(src), path).toBe(true);

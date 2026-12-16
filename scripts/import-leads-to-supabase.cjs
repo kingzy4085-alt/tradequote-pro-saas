@@ -128,12 +128,13 @@ async function main() {
   const rows = Array.from(leadsMap.values());
   console.log(`Prepared ${rows.length} leads:`, rows.reduce((acc, r) => { acc[r.status] = (acc[r.status] || 0) + 1; return acc; }, {}));
 
-  const { error } = await supabase.from('outreach_leads').upsert(rows, { onConflict: 'email', ignoreDuplicates: false });
+  // Adds new leads only. Overwriting would put people already emailed back to 'pending' and email them again.
+  const { error } = await supabase.from('outreach_leads').upsert(rows, { onConflict: 'email', ignoreDuplicates: true });
   if (error) {
     console.error('Upsert failed:', error);
     process.exit(1);
   }
-  console.log('Successfully imported all leads into Supabase outreach_leads.');
+  console.log('New leads imported into Supabase outreach_leads. Leads already there were left as they are.');
 }
 
 main();

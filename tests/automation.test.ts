@@ -1507,6 +1507,8 @@ describe('the service role stays where it belongs', () => {
       'lib/automation.ts',
       // The client portal's two server-only database calls (see tests/review.security.test.ts for what it may do)
       'lib/portal-server.ts',
+      // Reads supplier prices for the public calculators (tests/review.security.test.ts pins it to that one read)
+      'lib/vendor-price-store.ts',
     ]);
     // Any cron route may, as long as it checks the cron secret
     const isGuardedCron = (f: string) => f.startsWith('app/api/cron/') && readFileSync(f, 'utf8').includes('requireCron(request)');

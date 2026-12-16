@@ -122,6 +122,14 @@ export interface CompanyPrice {
   unit?: string | null;
 }
 
+/** A supplier's current price for a catalog item in the region being priced, CAD before tax, per catalog unit. */
+export interface VendorQuote {
+  itemCode: string;
+  unitCost: number;
+  /** Day the oldest price behind it was seen, 'YYYY-MM-DD'. */
+  asOf: string;
+}
+
 /**
  * What a calculator hands over: a quantity of something. When `code` names a catalog item the
  * cost engine prices it; otherwise the line carries its own cost, or none.
@@ -148,8 +156,8 @@ export interface PricedLine {
   materialUnitCost: number;
   labourHoursPerUnit: number;
   labourClass: LabourClass | null;
-  /** company: the company's saved price; reference: catalog x region; line: the takeoff's own figure; none: no price known. */
-  priceSource: 'company' | 'reference' | 'line' | 'none';
+  /** company: the company's saved price; vendor: a synced supplier price; reference: catalog x region; line: the takeoff's own figure; none: no price known. */
+  priceSource: 'company' | 'vendor' | 'reference' | 'line' | 'none';
   confidence: Confidence | null;
   note?: string;
 }

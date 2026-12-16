@@ -4,6 +4,7 @@
 // shared calculator components; pricing comes from the cost engine, so it matches a real estimate.
 import { useEffect, useMemo, useState } from 'react';
 import { CalcResultView, CalculatorFields, useCalculator } from '@/components/calc/calculator-form';
+import { useVendorPrices } from '@/components/calc/use-vendor-prices';
 import { money } from '@/components/marketing/ui';
 import { COSTBOOK_AS_OF, REGIONS, billingRate, getRegion, priceTakeoff, toEstimateLines, type LabourClass } from '@/lib/costbook';
 import { REGION_STORAGE_KEY, resolveRegion } from '@/lib/estimate-helpers';
@@ -36,7 +37,9 @@ export default function ToolWorkbench({ calcId }: { calcId: string }) {
     }
   };
 
-  const priced = useMemo(() => (result ? priceTakeoff(result.takeoff, { region }) : []), [result, region]);
+  const vendorPrices = useVendorPrices(region);
+  const priced = useMemo(() => (result ? priceTakeoff(result.takeoff, { region, vendorPrices }) : []), [result, region, vendorPrices]);
+  const supplierLines = priced.filter((l) => l.priceSource === 'vendor').length;
   const province = getRegion(region).province;
   const labourClass: LabourClass = priced.find((l) => l.labourClass)?.labourClass ?? 'labourer';
   const suggested = billingRate(labourClass, province);
@@ -75,6 +78,7 @@ export default function ToolWorkbench({ calcId }: { calcId: string }) {
               </div>
             </div>
             <p className="mt-2 text-xs text-slate-400">
+              {supplierLines > 0 && `Recent supplier prices used on ${supplierLines} of ${priced.length} lines. `}
               Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {getRegion(region).name}. Confirm them with your supplier. In ScopeIron your own saved prices replace these.
             </p>
             <div className="mt-4 overflow-x-auto">
@@ -93,7 +97,7 @@ export default function ToolWorkbench({ calcId }: { calcId: string }) {
                     <tr key={line.code} className="border-b border-slate-800/60">
                       <td className="py-2.5 pr-3">
                         <p className="font-medium text-white">{line.description}</p>
-                        <p className="text-xs text-slate-400">{line.code} · {line.labourHoursPerUnit} h/{line.unit}</p>
+                        <p className="text-xs text-slate-400">{line.code} · {line.labourHoursPerUnit} h/{line.unit}{line.priceSource === 'vendor' && ' · Supplier price'}</p>
                       </td>
                       <td className="py-2.5 px-2 text-right tabular-nums text-slate-200">{line.quantity} {line.unit}</td>
                       <td className="py-2.5 px-2 text-right tabular-nums text-slate-200">{money((line.quantity * line.materialUnitCost))}</td>

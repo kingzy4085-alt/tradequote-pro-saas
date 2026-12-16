@@ -7,11 +7,12 @@ import { hasRank, type Role } from '@/lib/roles';
 import { escapeSearch } from '@/lib/crud';
 import { CATALOG, COSTBOOK_AS_OF, billingRate, getItem, getRegion, labourCost, priceItem, priceTakeoff, salesTax, searchCatalog } from '@/lib/costbook';
 import { TRADES } from '@/lib/costbook/types';
-import type { CompanyPrice, LabourClass, ShopType } from '@/lib/costbook';
+import type { LabourClass, ShopType } from '@/lib/costbook';
 import type { Trade } from '@/lib/costbook/types';
 import { CALCULATORS, getCalculator, inputSchema } from '@/lib/calc/registry';
 import type { Calculator } from '@/lib/calc/registry';
 import { loadCompanyPrices } from '@/lib/company-prices';
+import { loadVendorPrices } from '@/lib/vendor-price-store';
 
 export const MAX_HISTORY = 40;
 export const MAX_MESSAGE_CHARS = 8_000;
@@ -289,15 +290,16 @@ async function runLookupCosts(tc: AssistantToolContext, rawInput: unknown): Prom
   if (!parsed.success) return bad('Invalid input: ' + parsed.error.issues.map((i) => i.message).join('; '));
   const { query, trade, limit = 8 } = parsed.data;
   const region = getRegion(tc.province);
-  const companyPrices = await loadCompanyPrices(tc.supabase, tc.companyId);
+  const [companyPrices, vendorPrices] = await Promise.all([loadCompanyPrices(tc.supabase, tc.companyId), loadVendorPrices(region.code)]);
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const hits = searchCatalog(query, { trade, limit });
   const items: Record<string, unknown>[] = [];
   for (const item of hits) {
-    const priced = priceItem(item.code, { region: region.code, companyPrices });
+    const priced = priceItem(item.code, { region: region.code, companyPrices, vendorPrices });
     if (!priced) continue;
     const own = priced.priceSource === 'company';
+    const quote = priced.priceSource === 'vendor' ? vendorPrices.find((p) => p.itemCode === item.code) : undefined;
     items.push({
       code: item.code,
       description: priced.description,
@@ -305,8 +307,8 @@ async function runLookupCosts(tc: AssistantToolContext, rawInput: unknown): Prom
       unitCost: priced.materialUnitCost,
       labourHoursPerUnit: priced.labourHoursPerUnit,
       labourClass: priced.labourClass,
-      source: own ? 'company price book' : item.source,
-      asOf: own ? null : item.asOf,
+      source: own ? 'company price book' : quote ? 'synced supplier price, not a quote' : item.source,
+      asOf: own ? null : (quote?.asOf ?? item.asOf),
       confidence: priced.confidence,
       priceSource: priced.priceSource,
       pack: item.pack ?? null,
@@ -387,8 +389,8 @@ async function runCalculatorTool(tc: AssistantToolContext, rawInput: unknown): P
   };
   if (hasRank(tc.role, costingRank())) {
     const region = getRegion(tc.province);
-    const companyPrices: CompanyPrice[] = await loadCompanyPrices(tc.supabase, tc.companyId);
-    out.takeoff = priceTakeoff(result.takeoff, { region: region.code, companyPrices });
+    const [companyPrices, vendorPrices] = await Promise.all([loadCompanyPrices(tc.supabase, tc.companyId), loadVendorPrices(region.code)]);
+    out.takeoff = priceTakeoff(result.takeoff, { region: region.code, companyPrices, vendorPrices });
     out.salesTax = salesTax(tc.province, { trade: tradeParsed.data ?? 'electrical' });
     out.pricingNote = `Priced for ${region.name}; reference prices are baselines dated ${COSTBOOK_AS_OF} and company prices win. Tax is not included.`;
   }

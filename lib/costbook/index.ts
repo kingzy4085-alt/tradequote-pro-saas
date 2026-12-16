@@ -10,7 +10,7 @@ import { ELECTRICAL_ITEMS } from './catalog-electrical';
 import { MECHANICAL_ITEMS } from './catalog-mechanical';
 import { REGIONS } from './regions';
 import { salesTax } from './tax';
-import type { CatalogItem, CompanyPrice, PricedLine, Region, TakeoffLine, Trade } from './types';
+import type { CatalogItem, CompanyPrice, PricedLine, Region, TakeoffLine, Trade, VendorQuote } from './types';
 
 export type * from './types';
 export { CORE_ITEMS, CORE_CODES } from './codes';
@@ -95,12 +95,13 @@ export function referenceCost(code: string, region: string): number | null {
 const companyPriceFor = (code: string, prices: readonly CompanyPrice[] | undefined) => prices?.find((p) => p.itemCode === code);
 
 /**
- * Prices takeoff lines: the company's saved price first, then the reference catalog adjusted for
- * the region, then the line's own figure. Labour hours follow the same order unless the line sets them.
+ * Prices takeoff lines: the company's saved price first, then a supplier's price for the region when
+ * one is passed in, then the reference catalog adjusted for the region, then the line's own figure.
+ * Labour hours come from the company or the catalog unless the line sets them.
  * Where the contractor pays PST it cannot recover on installed materials (BC, and Manitoba general
  * trades), that PST is added to the material cost of catalog and company prices and the note says so.
  */
-export function priceTakeoff(lines: readonly TakeoffLine[], opts: { region: string; companyPrices?: readonly CompanyPrice[] }): PricedLine[] {
+export function priceTakeoff(lines: readonly TakeoffLine[], opts: { region: string; companyPrices?: readonly CompanyPrice[]; vendorPrices?: readonly VendorQuote[] }): PricedLine[] {
   const region = getRegion(opts.region);
   return lines.map((line) => {
     const quantity = Number.isFinite(line.quantity) && line.quantity > 0 ? line.quantity : 0;
@@ -123,7 +124,8 @@ export function priceTakeoff(lines: readonly TakeoffLine[], opts: { region: stri
     }
     if (item) {
       const pst = nonRecoverablePst(region.province, item.trade);
-      const ref = referenceUnitCost(item, region);
+      const quote = opts.vendorPrices?.find((p) => p.itemCode === item.code);
+      const ref = quote ? { cost: quote.unitCost, note: `Supplier price seen ${quote.asOf}.` } : referenceUnitCost(item, region);
       return {
         code: item.code,
         description: line.description || item.description,
@@ -132,8 +134,8 @@ export function priceTakeoff(lines: readonly TakeoffLine[], opts: { region: stri
         materialUnitCost: round2(ref.cost * (1 + pst.pct / 100)),
         labourHoursPerUnit: line.labourHoursPerUnit ?? item.labourHours,
         labourClass: line.labourClass ?? item.labourClass,
-        priceSource: 'reference',
-        confidence: item.confidence,
+        priceSource: quote ? 'vendor' : 'reference',
+        confidence: quote ? null : item.confidence,
         note: joinNotes(line.note, ref.note, pst.note),
       };
     }
@@ -154,7 +156,7 @@ export function priceTakeoff(lines: readonly TakeoffLine[], opts: { region: stri
 }
 
 /** One catalog item priced for the region (quantity 1), or null for an unknown code. */
-export function priceItem(code: string, opts: { region: string; companyPrices?: readonly CompanyPrice[] }): PricedLine | null {
+export function priceItem(code: string, opts: { region: string; companyPrices?: readonly CompanyPrice[]; vendorPrices?: readonly VendorQuote[] }): PricedLine | null {
   const item = getItem(code);
   const own = companyPriceFor(code, opts.companyPrices);
   if (!item && !own) return null;

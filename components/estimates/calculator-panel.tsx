@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { Alert, Button, Label } from '@/components/ui';
 import { CalcResultView, CalculatorFields, useCalculator } from '@/components/calc/calculator-form';
+import { useVendorPrices } from '@/components/calc/use-vendor-prices';
 import { CALCULATORS } from '@/lib/calc/registry';
 import { COSTBOOK_AS_OF, getRegion, type CompanyPrice } from '@/lib/costbook';
 import type { EstimateLine } from '@/lib/estimate-math';
@@ -21,9 +22,10 @@ function CalculatorBody({
   onAdd: (lines: EstimateLine[], note: string) => void;
 }) {
   const { calc, input, setInput, result } = useCalculator(calcId);
+  const vendorPrices = useVendorPrices(region);
   if (!calc || !result) return null;
 
-  const built = buildEstimateLines(result.takeoff, region, prices);
+  const built = buildEstimateLines(result.takeoff, region, prices, vendorPrices);
   const regionName = getRegion(region).name;
   const materialTotal = built.priced.reduce((sum, l) => sum + l.quantity * l.materialUnitCost, 0);
   const labourHoursTotal = built.priced.reduce((sum, l) => sum + l.quantity * l.labourHoursPerUnit, 0);
