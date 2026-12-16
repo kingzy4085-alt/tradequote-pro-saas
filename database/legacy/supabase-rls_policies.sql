@@ -1,5 +1,5 @@
 -- ============================================================================
--- TRADEQUOTE PRO - MULTI-TENANT ROW LEVEL SECURITY (RLS) POLICIES
+-- SCOPE IRON PRO - MULTI-TENANT ROW LEVEL SECURITY (RLS) POLICIES
 -- Ensures data isolation between contractor organizations
 -- ============================================================================
 
