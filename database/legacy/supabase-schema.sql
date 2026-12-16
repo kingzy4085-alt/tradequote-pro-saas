@@ -1,5 +1,5 @@
 -- ============================================================================
--- TRADEQUOTE PRO - MASTER SUPABASE DDL SCHEMA
+-- SCOPE IRON PRO - MASTER SUPABASE DDL SCHEMA
 -- Covers all 30 industrial modules with UUID primary keys and timestamps
 -- ============================================================================
 

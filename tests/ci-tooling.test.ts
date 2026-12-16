@@ -8,7 +8,7 @@ const GOOD = {
   NEXT_PUBLIC_SUPABASE_URL: 'https://abc.supabase.co',
   NEXT_PUBLIC_SUPABASE_ANON_KEY: 'anon-value',
   SUPABASE_SERVICE_ROLE_KEY: 'service-value',
-  NEXT_PUBLIC_SITE_URL: 'https://app.tradequote.example',
+  NEXT_PUBLIC_SITE_URL: 'https://app.scopeiron.example',
   STRIPE_SECRET_KEY: 'sk_live_value',
   STRIPE_WEBHOOK_SECRET: 'whsec_value',
   STRIPE_PRICE_ID: 'price_value',
@@ -17,10 +17,10 @@ const GOOD = {
   CRON_SECRET: 'c'.repeat(32),
   UNSUBSCRIBE_SECRET: 'u'.repeat(32),
   BREVO_API_KEY: 'resend-value',
-  EMAIL_FROM: 'Scope Iron Pro <hello@tradequote.example>',
+  EMAIL_FROM: 'Scope Iron Pro <hello@scopeiron.example>',
   BUSINESS_NAME: 'Acme Ltd.',
   BUSINESS_MAILING_ADDRESS: 'PO Box 1, Regina SK',
-  OPERATOR_EMAIL: 'ops@tradequote.example',
+  OPERATOR_EMAIL: 'ops@scopeiron.example',
 };
 
 describe('check-env', () => {
@@ -36,7 +36,7 @@ describe('check-env', () => {
   });
 
   it.each([
-    ['NEXT_PUBLIC_SITE_URL', 'http://app.tradequote.example', 'https'],
+    ['NEXT_PUBLIC_SITE_URL', 'http://app.scopeiron.example', 'https'],
     ['NEXT_PUBLIC_SITE_URL', 'https://localhost:3000', 'this computer'],
     ['NEXT_PUBLIC_SUPABASE_URL', 'not a url', 'https'],
     ['STRIPE_SECRET_KEY', 'sk_test_value', 'sk_live_'],

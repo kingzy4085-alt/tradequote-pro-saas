@@ -29,7 +29,7 @@ import { SupportEmailProvider } from '@/components/support-contact';
 import { env } from '@/lib/env';
 import { checkProductionEnv } from '../scripts/check-env.ts';
 
-const ADDRESS = 'help@tradequote.example';
+const ADDRESS = 'help@scopeiron.example';
 const FALLBACK = 'Contact the company that set up your account';
 const error = Object.assign(new Error('Something broke'), { digest: '4242' });
 const reset = () => {};
