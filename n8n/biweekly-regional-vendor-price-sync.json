@@ -1,0 +1,395 @@
+{
+  "name": "ScopeIron: Biweekly Regional Vendor Price Sync",
+  "nodes": [
+    {
+      "id": "fe46627d-5ae0-4800-ae18-06c47a64c14f",
+      "name": "Mondays 06:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 6,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "713c4116-3b1a-45ef-a5f1-48f48464af0f",
+      "name": "Every 14 days from 2026-12-21",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ Math.round($now.setZone('America/Regina').startOf('day').diff(DateTime.fromISO('2026-12-21', { zone: 'America/Regina' }), 'days').days) % 14 }}",
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              },
+              "rightValue": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "b3fc2181-8fcf-4b49-aa58-eb9c61a5c00c",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "baseUrl",
+              "value": "https://scopeiron.ca",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "dryRun",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "s3",
+              "name": "vendorFeedUrl",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a467046c-cdfb-46c3-8549-13160fc291fb",
+      "name": "Run now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        224,
+        192
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "016b6929-659b-4643-92d0-d76ea3418768",
+      "name": "Build region and trade batches",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Generated from lib/costbook: [code, trade, unit, national reference cost] and [region, material factor].\n// tests/vendor-prices.test.ts fails if these drift from the cost book.\nconst ITEMS = [[\"NMD90-14-2\",\"electrical\",\"m\",2.12],[\"NMD90-12-2\",\"electrical\",\"m\",3.45],[\"NMD90-6-3\",\"electrical\",\"m\",22.33],[\"EMT-3/4\",\"electrical\",\"m\",6.08],[\"REC-15A-TR\",\"electrical\",\"ea\",2.98],[\"REC-GFCI\",\"electrical\",\"ea\",27.97],[\"BKR-1P-15A\",\"electrical\",\"ea\",14.97],[\"BKR-AFCI-15A\",\"electrical\",\"ea\",90.57],[\"PANEL-100A\",\"electrical\",\"ea\",158],[\"PANEL-200A\",\"electrical\",\"ea\",339],[\"POT-4IN\",\"electrical\",\"ea\",16.5],[\"EVSE-L2-48A\",\"electrical\",\"ea\",709],[\"PEX-1/2\",\"plumbing\",\"ft\",0.3795],[\"PEX-3/4\",\"plumbing\",\"ft\",0.6498],[\"CU-PIPE-1/2\",\"plumbing\",\"ft\",2.9783],[\"CU-PIPE-3/4\",\"plumbing\",\"ft\",5.0167],[\"VALVE-BALL-3-4\",\"plumbing\",\"ea\",22.2],[\"SHUTOFF-1/2\",\"plumbing\",\"ea\",14.92],[\"ABS-PTRAP-1-1-2\",\"plumbing\",\"ea\",7.47],[\"WAX-RING-W-BOLTS\",\"plumbing\",\"ea\",12.98],[\"TOILET-STD\",\"plumbing\",\"ea\",258],[\"WH-GAS-40\",\"plumbing\",\"ea\",999],[\"WH-ELEC-50\",\"plumbing\",\"ea\",779.99],[\"SUMP-PUMP\",\"plumbing\",\"ea\",141.62],[\"FURNACE-60K\",\"hvac\",\"ea\",2431],[\"FURNACE-80K\",\"hvac\",\"ea\",2776.4],[\"FURNACE-100K\",\"hvac\",\"ea\",3146],[\"AC-2T\",\"hvac\",\"ea\",2778.96],[\"AC-3T\",\"hvac\",\"ea\",3232.16],[\"HP-2T\",\"hvac\",\"ea\",5319],[\"HP-3T\",\"hvac\",\"ea\",5419],[\"MINISPLIT-12K\",\"hvac\",\"ea\",1699],[\"DUCT-6IN\",\"hvac\",\"ft\",3.998],[\"BATH-FAN\",\"hvac\",\"ea\",129],[\"HRV\",\"hvac\",\"ea\",1279],[\"THERMOSTAT\",\"hvac\",\"ea\",249.99],[\"LUMBER-2X4-8\",\"carpentry\",\"ea\",3.89],[\"LUMBER-2X6-8\",\"carpentry\",\"ea\",6.49],[\"LUMBER-2X8-12\",\"carpentry\",\"ea\",17.68],[\"LUMBER-2X10-12\",\"carpentry\",\"ea\",22.49],[\"LUMBER-2X12-12\",\"carpentry\",\"ea\",29.17],[\"OSB-7/16\",\"carpentry\",\"sheet\",15.99],[\"PLY-3/4-TG\",\"carpentry\",\"sheet\",93.99],[\"NAILS-FRAMING\",\"carpentry\",\"box\",92.98],[\"HOUSEWRAP\",\"carpentry\",\"roll\",137]];\nconst REGIONS = [[\"AB\",1.02],[\"BC\",1.06],[\"SK\",1.02],[\"MB\",1.01],[\"ON\",1.01],[\"QC\",0.96],[\"NB\",0.96],[\"NS\",0.95],[\"PE\",0.97],[\"NL\",1.01],[\"YT\",1.22],[\"NT\",1.4],[\"NU\",2],[\"BC-VANCOUVER\",1.07],[\"BC-VICTORIA\",1.07],[\"BC-KELOWNA\",1.05],[\"AB-CALGARY\",1.02],[\"AB-EDMONTON\",1.02],[\"SK-SASKATOON\",1.02],[\"SK-REGINA\",1.02],[\"MB-WINNIPEG\",1.01],[\"ON-TORONTO\",1.02],[\"ON-OTTAWA\",0.98],[\"ON-HAMILTON\",1],[\"ON-LONDON\",1],[\"QC-MONTREAL\",0.96],[\"QC-QUEBEC\",0.96],[\"NB-MONCTON\",0.96],[\"NB-SAINTJOHN\",0.96],[\"NS-HALIFAX\",0.95],[\"PE-CHARLOTTETOWN\",0.97],[\"NL-STJOHNS\",1],[\"YT-WHITEHORSE\",1.2],[\"NT-YELLOWKNIFE\",1.35],[\"NU-IQALUIT\",1.9]];\nconst TRADES = ['electrical', 'plumbing', 'hvac', 'carpentry'];\nconst out = [];\nfor (const [region, factor] of REGIONS) {\n  for (const trade of TRADES) {\n    const items = ITEMS.filter((i) => i[1] === trade).map(([itemCode, , unit, cost]) => ({ itemCode, unit, reference: Math.round(cost * factor * 1e4) / 1e4 }));\n    out.push({ json: { region, trade, codes: items.map((i) => i.itemCode).join(','), items } });\n  }\n}\nreturn out;"
+      }
+    },
+    {
+      "id": "60df5b33-2d8e-4c14-9a7c-29347c9de62b",
+      "name": "Supplier feed set?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Settings').first().json.vendorFeedUrl }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "24c1f43f-01ef-45ec-88be-f0553626c2bd",
+      "name": "Fetch supplier prices",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        32
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.vendorFeedUrl }}",
+        "sendQuery": true,
+        "specifyQuery": "keypair",
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "region",
+              "value": "={{ $json.region }}"
+            },
+            {
+              "name": "trade",
+              "value": "={{ $json.trade }}"
+            },
+            {
+              "name": "codes",
+              "value": "={{ $json.codes }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 30000,
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 1000
+            }
+          }
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "17f14d06-7370-492c-b1b5-640935c6e800",
+      "name": "Normalize and check prices",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Turns each feed response into clean prices. With no feed set, our own reference figures stand in, under a\n// vendor name the API refuses to save, so the whole path can be tested without inventing supplier prices.\nconst LIMIT = 35;\nconst settings = $('Settings').first().json;\nconst hasFeed = settings.vendorFeedUrl !== '';\nconst batches = $('Build region and trade batches').all();\nconst responses = $input.all();\nconst now = new Date().toISOString();\nconst out = [];\nbatches.forEach((batch, n) => {\n  const { region, trade, items } = batch.json;\n  const byCode = new Map(items.map((i) => [i.itemCode, i]));\n  const rows = hasFeed\n    ? (Array.isArray(responses[n]?.json?.prices) ? responses[n].json.prices : [])\n    : items.map((i) => ({ itemCode: i.itemCode, unit: i.unit, unitCost: i.reference, vendor: 'scopeiron-reference-baseline', currency: 'CAD' }));\n  const prices = [];\n  let dropped = 0;\n  let flagged = 0;\n  for (const row of rows) {\n    const item = byCode.get(String(row.itemCode ?? '').trim().toUpperCase());\n    const text = String(row.unitCost ?? '').replace(/[$,\\s]/g, '');\n    const cost = text === '' ? NaN : Number(text);\n    if (!item || !Number.isFinite(cost) || cost <= 0 || String(row.currency ?? '').toUpperCase() !== 'CAD') { dropped++; continue; }\n    // Flagged prices still go to the API, which holds them back and logs them\n    if (Math.abs(cost / item.reference - 1) * 100 > LIMIT) flagged++;\n    const price = { itemCode: item.itemCode, regionCode: region, vendor: String(row.vendor ?? '').trim(), unitCost: cost, unit: String(row.unit ?? '').trim(), observedAt: row.observedAt || now };\n    if (row.sourceUrl) price.sourceUrl = row.sourceUrl;\n    prices.push(price);\n  }\n  if (prices.length === 0) return;\n  // A batch where over a quarter of the prices look wrong is a broken feed, not a market move: preview it only\n  const suspicious = flagged / prices.length > 0.25;\n  out.push({ json: { region, trade, dropped, flagged, suspicious, body: { dryRun: !hasFeed || settings.dryRun !== false || suspicious, prices } } });\n});\nif (out.length === 0) throw new Error('No usable vendor prices in any batch');\nreturn out;"
+      }
+    },
+    {
+      "id": "56e2bddc-a5ec-4bbb-a9b8-8fbdea6817ca",
+      "name": "Send to ScopeIron",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1568,
+        96
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.baseUrl }}/api/cron/vendor-prices",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json.body }}",
+        "options": {
+          "timeout": 120000,
+          "batching": {
+            "batch": {
+              "batchSize": 10,
+              "batchInterval": 1000
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "0f7d04b3-848f-4c38-9fe5-51bcdece418c",
+      "name": "Summarize run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1792,
+        96
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const batches = $('Normalize and check prices').all().map((i) => i.json);\nconst replies = $input.all().map((i) => i.json);\nconst sum = (f) => replies.reduce((t, r) => t + f(r), 0);\nreturn [{ json: {\n  ok: replies.length === batches.length && replies.every((r) => r.ok === true),\n  dryRun: replies.every((r) => r.dryRun === true),\n  batches: batches.length,\n  regions: new Set(batches.map((b) => b.region)).size,\n  trades: [...new Set(batches.map((b) => b.trade))],\n  received: sum((r) => r.received),\n  accepted: sum((r) => r.accepted),\n  written: sum((r) => r.written),\n  droppedBeforeSending: batches.reduce((t, b) => t + b.dropped, 0),\n  suspiciousBatches: batches.filter((b) => b.suspicious).map((b) => b.region + '/' + b.trade),\n  rejected: replies.flatMap((r) => r.rejected).slice(0, 100),\n  outliers: replies.flatMap((r) => r.outliers).slice(0, 100),\n} }];"
+      }
+    }
+  ],
+  "connections": {
+    "Mondays 06:00": {
+      "main": [
+        [
+          {
+            "node": "Every 14 days from 2026-12-21",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 14 days from 2026-12-21": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Build region and trade batches",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build region and trade batches": {
+      "main": [
+        [
+          {
+            "node": "Supplier feed set?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Supplier feed set?": {
+      "main": [
+        [
+          {
+            "node": "Fetch supplier prices",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Normalize and check prices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch supplier prices": {
+      "main": [
+        [
+          {
+            "node": "Normalize and check prices",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize and check prices": {
+      "main": [
+        [
+          {
+            "node": "Send to ScopeIron",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to ScopeIron": {
+      "main": [
+        [
+          {
+            "node": "Summarize run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodeGroups": [
+    {
+      "id": "44420025-9cd5-4541-9cc4-7548ed8eb91d",
+      "name": "Prepare prices",
+      "nodeNames": [
+        "Settings",
+        "Build region and trade batches",
+        "Supplier feed set?",
+        "Fetch supplier prices",
+        "Normalize and check prices"
+      ],
+      "description": "Switches, region and trade batches, optional supplier feed, cleaning and the 35% check"
+    },
+    {
+      "id": "f2cb15a5-c6b4-4f43-853d-c41502a0a0f1",
+      "name": "Send and report",
+      "nodeNames": [
+        "Send to ScopeIron",
+        "Summarize run"
+      ],
+      "description": "Posts each batch to ScopeIron and totals the replies"
+    }
+  ],
+  "settings": {
+    "timezone": "America/Regina",
+    "executionTimeout": 900,
+    "executionOrder": "v1"
+  }
+}

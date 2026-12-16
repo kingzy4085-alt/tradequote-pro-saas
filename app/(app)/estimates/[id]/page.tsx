@@ -6,7 +6,7 @@ import { recordIdSchema } from '@/lib/validation';
 import EstimateEditor from './estimate-editor';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Estimate · ScopeIron' };
+export const metadata = { title: 'Estimate · Scope Iron Pro' };
 
 export default async function EstimatePage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;

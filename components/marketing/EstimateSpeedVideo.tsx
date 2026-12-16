@@ -7,7 +7,7 @@ export function EstimateSpeedVideo() {
         </p>
 
         <h2 className="mt-3 text-2xl font-bold text-white sm:text-3xl">
-          See ScopeIron take a job from estimate to payment
+          See Scope Iron Pro take a job from estimate to payment
         </h2>
 
         <p className="mt-3 max-w-3xl text-slate-400">

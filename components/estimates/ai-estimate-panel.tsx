@@ -13,7 +13,7 @@ interface PricedLine {
   materialUnitCost: number;
   labourHoursPerUnit: number;
   labourClass: string | null;
-  priceSource: 'company' | 'reference' | 'line' | 'none';
+  priceSource: 'company' | 'vendor' | 'reference' | 'line' | 'none';
   confidence: 'high' | 'medium' | 'low' | null;
   note?: string;
 }
@@ -37,12 +37,14 @@ const MAX_SCOPE = 20_000;
 
 const SOURCE_LABEL: Record<PricedLine['priceSource'], string> = {
   company: 'Your price',
+  vendor: 'Supplier price',
   reference: 'Reference price',
   line: 'Estimated by AI',
   none: 'No price yet',
 };
 const SOURCE_STYLE: Record<PricedLine['priceSource'], string> = {
   company: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+  vendor: 'bg-amber-500/10 text-amber-300 border-amber-500/20',
   reference: 'bg-sky-500/10 text-sky-300 border-sky-500/20',
   line: 'bg-slate-700/40 text-slate-300 border-slate-600',
   none: 'bg-red-500/10 text-red-400 border-red-500/20',

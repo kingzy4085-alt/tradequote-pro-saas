@@ -418,7 +418,7 @@ enabled = true
 
 # ScopeIron local E2E email templates
 [auth.email.template.invite]
-subject = "You have been invited to ScopeIron"
+subject = "You have been invited to Scope Iron Pro"
 content_path = "./supabase/templates/invite.html"
 
 [auth.email.template.confirmation]

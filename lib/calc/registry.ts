@@ -1,7 +1,7 @@
 // Every calculator, in the order the tools page shows them. Consumers use only the exports below:
 // CALCULATORS, getCalculator, defaultInput, runCalculator, inputSchema and numberInput.
 //
-// Order: electrical design, electrical takeoff, building takeoff, then mechanical.
+// Order: electrical, building takeoff, mechanical, plumbing, then site and rentals.
 import type { CalcInput, CalcValue, Calculator } from './types';
 import { boxFill } from './calculators/box-fill';
 import { concreteFootingWall } from './calculators/concrete-footing-wall';
@@ -35,6 +35,18 @@ import { kitchenFaucetReplacement } from './calculators/kitchen-faucet-replaceme
 import { sumpPumpInstallation } from './calculators/sump-pump-installation';
 import { backwaterValveInstallation } from './calculators/backwater-valve-installation';
 import { laundryOutdoorRoughIn } from './calculators/laundry-outdoor-rough-in';
+import { atticWallInsulation } from './calculators/attic-wall-insulation';
+import { concreteStepsRebar } from './calculators/concrete-steps-rebar';
+import { drywallFinishing } from './calculators/drywall-finishing';
+import { exteriorTrimPaint } from './calculators/exterior-trim-paint';
+import { floorJoistTakeoff } from './calculators/floor-joist-takeoff';
+import { hvacAirflowDuct } from './calculators/hvac-airflow-duct';
+import { pipeWaterCapacity } from './calculators/pipe-water-capacity';
+import { plumbingPipeTakeoff } from './calculators/plumbing-pipe-takeoff';
+import { roofFlashingVenting } from './calculators/roof-flashing-venting';
+import { siteHaulEquipment } from './calculators/site-haul-equipment';
+import { tileSubfloorTakeoff } from './calculators/tile-subfloor-takeoff';
+import { baseboardRadiation, coolingLoad, deckFraming, ductVelocity, furnaceSizing, greaseInterceptor, heatPumpBackup, loadAmperage, radiantLoop, retainingWall, roofFraming, stairStringer } from './calculators/standalone-batch';
 
 export type * from './types';
 export { numberInput } from './common';
@@ -50,6 +62,27 @@ export const CALCULATORS: readonly Calculator[] = [
   evChargerCircuit,
   transformerSizing,
   lightingLayout,
+  loadAmperage,
+  concreteSlab,
+  concreteFootingWall,
+  concretePiles,
+  concreteStepsRebar,
+  retainingWall,
+  wallFraming,
+  floorJoistTakeoff,
+  roofFraming,
+  deckFraming,
+  stairStringer,
+  roofing,
+  roofFlashingVenting,
+  insulation,
+  atticWallInsulation,
+  drywall,
+  drywallFinishing,
+  paint,
+  exteriorTrimPaint,
+  flooring,
+  tileSubfloorTakeoff,
   heatLoss,
   acReplacement,
   heatPumpReplacement,
@@ -60,6 +93,12 @@ export const CALCULATORS: readonly Calculator[] = [
   hrvInstallation,
   thermostatReplacement,
   refrigerantLineset,
+  hvacAirflowDuct,
+  ductVelocity,
+  coolingLoad,
+  furnaceSizing,
+  heatPumpBackup,
+  baseboardRadiation,
   waterHeaterSizing,
   pexWaterSupply,
   copperWaterSupply,
@@ -70,6 +109,11 @@ export const CALCULATORS: readonly Calculator[] = [
   sumpPumpInstallation,
   backwaterValveInstallation,
   laundryOutdoorRoughIn,
+  plumbingPipeTakeoff,
+  pipeWaterCapacity,
+  radiantLoop,
+  greaseInterceptor,
+  siteHaulEquipment,
   siteServicesSetup,
   wasteBinRental,
   portableToiletRental,

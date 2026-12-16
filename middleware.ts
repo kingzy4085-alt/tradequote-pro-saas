@@ -21,6 +21,8 @@ const PUBLIC_PATHS = [
   '/api/health',
   '/api/cron/',
   '/api/email/unsubscribe',
+  // One price per item and region for the public calculators: no supplier names, no company data
+  '/api/tools/vendor-prices',
   // The client portal: the link's token is the credential (see lib/portal.ts)
   '/portal/',
   '/api/portal/',
@@ -29,8 +31,9 @@ const PUBLIC_PATHS = [
 ];
 
 // These carry their own authentication (or none) and never read a session, so
-// they must keep working even when Supabase is unset or down.
-const NO_SESSION_PATHS = ['/api/health', '/api/stripe/webhook', '/robots.txt', '/sitemap.xml'];
+// they must keep working even when Supabase is unset or down. The price list is also cached
+// for everyone, so it must never carry a visitor's session cookies.
+const NO_SESSION_PATHS = ['/api/health', '/api/tools/vendor-prices','/api/stripe/webhook', '/robots.txt', '/sitemap.xml'];
 
 // The public marketing site. These pages never read a session, so they render even when
 // Supabase is unset or down and the site can be deployed on its own.
@@ -60,7 +63,7 @@ function redirectWithCookies(to: URL, from: NextResponse): NextResponse {
   return redirect;
 }
 
-export async function proxy(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   // The app has no next/image. Next 14's optimizer has unpatched RCE advisories,
   // so it is closed here rather than left reachable.
   if (request.nextUrl.pathname.startsWith('/_next/image')) return new NextResponse('Not found', { status: 404 });
@@ -75,7 +78,7 @@ export async function proxy(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   if (!url || !key) {
     if (request.nextUrl.pathname === '/') return landingRewrite(request);
-    return new NextResponse('ScopeIron is not configured: set the Supabase variables from .env.example.', { status: 500 });
+    return new NextResponse('Scope Iron Pro is not configured: set the Supabase variables from .env.example.', { status: 500 });
   }
 
   let response = NextResponse.next({ request });
@@ -135,5 +138,3 @@ export const config = {
   // Skip static assets, the PWA files and Next internals
   matcher: ['/((?!_next/static|favicon.ico|icons/|icon.png|apple-icon.png|manifest.webmanifest|sw.js|.*\\.(?:png|jpg|jpeg|svg|ico|webp)$).*)'],
 };
-
-export { proxy as middleware };

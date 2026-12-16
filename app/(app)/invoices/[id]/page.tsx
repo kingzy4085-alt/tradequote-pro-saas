@@ -9,7 +9,7 @@ import InvoiceEditor, { type Invoice } from './invoice-editor';
 import { loadInvoiceOptions } from './options';
 
 export const dynamic = 'force-dynamic';
-export const metadata = { title: 'Invoice · ScopeIron' };
+export const metadata = { title: 'Invoice · Scope Iron Pro' };
 
 export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;

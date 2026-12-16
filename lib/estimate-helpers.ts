@@ -17,6 +17,7 @@ import {
   type ShopType,
   type TakeoffLine,
   type Trade,
+  type VendorQuote,
 } from '@/lib/costbook';
 import type { EstimateLine } from '@/lib/estimate-math';
 
@@ -103,11 +104,11 @@ export interface PriceBookRow {
   priced: PricedLine;
 }
 
-/** Catalog items priced for the region, with the company's own prices merged over the reference. */
-export function priceCatalogRows(items: readonly CatalogItem[], region: string, companyPrices: readonly CompanyPrice[]): PriceBookRow[] {
+/** Catalog items priced for the region: the company's own price, then a supplier's, then the reference. */
+export function priceCatalogRows(items: readonly CatalogItem[], region: string, companyPrices: readonly CompanyPrice[], vendorPrices: readonly VendorQuote[] = []): PriceBookRow[] {
   const priced = priceTakeoff(
     items.map((item) => ({ code: item.code, description: item.description, quantity: 1, unit: item.unit })),
-    { region, companyPrices }
+    { region, companyPrices, vendorPrices }
   );
   return items.map((item, i) => ({ item, priced: priced[i] }));
 }
@@ -127,8 +128,8 @@ export interface BuiltLines {
 }
 
 /** Takeoff lines priced for the region and turned into estimate lines. */
-export function buildEstimateLines(takeoff: readonly TakeoffLine[], region: string, companyPrices: readonly CompanyPrice[]): BuiltLines {
-  const priced = priceTakeoff(takeoff, { region, companyPrices }).filter((l) => l.quantity > 0);
+export function buildEstimateLines(takeoff: readonly TakeoffLine[], region: string, companyPrices: readonly CompanyPrice[], vendorPrices: readonly VendorQuote[] = []): BuiltLines {
+  const priced = priceTakeoff(takeoff, { region, companyPrices, vendorPrices }).filter((l) => l.quantity > 0);
   return {
     lines: toEstimateLines(priced),
     priced,
@@ -149,11 +150,12 @@ export function addedNote(built: BuiltLines, regionName: string, from: string): 
 }
 
 export const priceSourceLabel = (source: PricedLine['priceSource']) =>
-  source === 'company' ? 'Your price' : source === 'reference' ? 'Reference' : source === 'line' ? 'Calculated' : 'No price';
+  source === 'company' ? 'Your price' : source === 'vendor' ? 'Supplier price' : source === 'reference' ? 'Reference' : source === 'line' ? 'Calculated' : 'No price';
 
 /** How much to trust a reference figure, with the month the book was last checked. */
 export function confidenceHint(source: PricedLine['priceSource'], confidence: Confidence | null, asOf: string = COSTBOOK_AS_OF): string {
   if (source === 'company') return 'Your saved price. Check it is still current.';
+  if (source === 'vendor') return 'A recent supplier price for this region. Confirm with your supplier before you send the quote.';
   if (source !== 'reference') return 'No price on file. Enter your own cost.';
   const how = confidence === 'high' ? 'Seen on a supplier page' : confidence === 'medium' ? 'From a dated price guide' : 'A rough estimate';
   return `${how}, checked ${asOf}. Confirm with your supplier before you send the quote.`;

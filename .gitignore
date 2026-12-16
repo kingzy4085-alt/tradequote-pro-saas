@@ -65,6 +65,7 @@ sales/*.log
 scripts/*.ps1
 
 outreach-master-prompt.txt
+*.key
 
 # Cookie dumps from manual session debugging
 /cookie.txt

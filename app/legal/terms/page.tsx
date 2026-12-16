@@ -1,10 +1,10 @@
-export const metadata = { title: 'Terms of Service · ScopeIron' };
+export const metadata = { title: 'Terms of Service · Scope Iron Pro' };
 export default function TermsPage() {
   return (
     <>
       <h1>Terms of Service</h1>
 <p>Last updated: November 30, 2026</p>
-      <p>These terms are an agreement between your company and Ingzys Automation for the use of ScopeIron.</p>
+      <p>These terms are an agreement between your company and Ingzys Automation for the use of Scope Iron Pro.</p>
       <h2>Subscription and trial</h2>
       <p>
         New companies get a 7-day free trial. After that, the subscription is billed monthly in Canadian dollars until cancelled. You can cancel at any time from the Billing

@@ -77,7 +77,7 @@ if (-not (Test-Path $config)) {
   New-Item -ItemType Directory -Force $templates | Out-Null
   # The token_hash links from the README's Email Templates table
   $emails = [ordered]@{
-    invite       = @('You have been invited to ScopeIron', 'Accept the invitation', 'type=invite&next=/onboarding')
+    invite       = @('You have been invited to Scope Iron Pro', 'Accept the invitation', 'type=invite&next=/onboarding')
     confirmation = @('Confirm your email', 'Confirm your email', 'type=email')
     magic_link   = @('Your sign-in link', 'Sign in', 'type=magiclink')
     email_change = @('Confirm your new email', 'Confirm the new address', 'type=email_change')
@@ -115,4 +115,4 @@ try {
 & (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -NoProfile -ExecutionPolicy Bypass -File (Join-Path $appDir 'install-desktop-shortcut.ps1')
 if ($LASTEXITCODE -ne 0) { Fail 'Could not create the shortcut.' }
 
-Write-Host "`nInstalled. Double-click ""ScopeIron"" on the Desktop." -ForegroundColor Green
+Write-Host "`nInstalled. Double-click ""Scope Iron Pro"" on the Desktop." -ForegroundColor Green

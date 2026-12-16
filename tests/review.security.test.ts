@@ -20,10 +20,13 @@ vi.mock('@/lib/context', async (original) => ({
 
 import { GET as companyGet } from '@/app/api/company/route';
 import { GET as cronAutomation } from '@/app/api/cron/automation/route';
+import { GET as cronDaily } from '@/app/api/cron/daily/route';
 import { GET as cronDigest } from '@/app/api/cron/digest/route';
 import { GET as cronJobCosts } from '@/app/api/cron/job-costs/route';
+import { POST as cronOutreach } from '@/app/api/cron/outreach/route';
 import { GET as cronStatus } from '@/app/api/cron/status/route';
 import { GET as cronTrial } from '@/app/api/cron/trial-emails/route';
+import { POST as cronVendorPrices } from '@/app/api/cron/vendor-prices/route';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const users = {
@@ -382,10 +385,13 @@ describe('seams that hold: routes and the service role', () => {
     expect(uses).toEqual([
       'app/api/billing/checkout/route.ts',
       'app/api/cron/automation/route.ts',
+      'app/api/cron/daily/route.ts',
       'app/api/cron/digest/route.ts',
       'app/api/cron/job-costs/route.ts',
+      'app/api/cron/outreach/route.ts',
       'app/api/cron/status/route.ts',
       'app/api/cron/trial-emails/route.ts',
+      'app/api/cron/vendor-prices/route.ts',
       'app/api/email/unsubscribe/route.ts',
       'app/api/leads/route.ts',
       'app/api/stripe/webhook/route.ts',
@@ -395,7 +401,12 @@ describe('seams that hold: routes and the service role', () => {
       // The client portal: a visitor has no session, so its two database calls go through here and nowhere else
       'lib/portal-server.ts',
       'lib/supabase/server.ts',
+      // Supplier prices for the public calculators: one table, read only
+      'lib/vendor-price-store.ts',
     ]);
+    const prices = readFileSync('lib/vendor-price-store.ts', 'utf8');
+    expect([...prices.matchAll(/\.from\('([a-z_]+)'/g)].map((m) => m[1])).toEqual(['regional_vendor_prices']);
+    expect(prices).not.toMatch(/\.(insert|update|upsert|delete|rpc)\(/);
     // What that file may do with the service role: rate limits and the three portal functions. No table access.
     const portal = readFileSync('lib/portal-server.ts', 'utf8');
     expect(portal).not.toMatch(/\.from\(/);
@@ -407,11 +418,11 @@ describe('seams that hold: routes and the service role', () => {
   it('no browser component imports the server client or the automation jobs', () => {
     const client = [...walk('app'), ...walk('components')].filter((f) => /\.tsx?$/.test(f)).filter((f) => /^\s*['"]use client['"]/m.test(readFileSync(f, 'utf8')));
     expect(client.length).toBeGreaterThan(0);
-    for (const f of client) expect(readFileSync(f, 'utf8'), f).not.toMatch(/from '@\/lib\/(supabase\/server|automation|cron|env|crud|context)'/);
+    for (const f of client) expect(readFileSync(f, 'utf8'), f).not.toMatch(/from '@\/lib\/(supabase\/server|automation|cron|env|crud|context|vendor-price-store)'/);
   });
 
   it('every route says who may call it', () => {
-    const open = new Set(['app/api/health/route.ts', 'app/api/leads/route.ts', 'app/api/email/unsubscribe/route.ts', 'app/api/stripe/webhook/route.ts', 'app/api/portal/[token]/route.ts']);
+    const open = new Set(['app/api/health/route.ts', 'app/api/leads/route.ts', 'app/api/email/unsubscribe/route.ts', 'app/api/stripe/webhook/route.ts', 'app/api/portal/[token]/route.ts', 'app/api/tools/vendor-prices/route.ts']);
     for (const { path, src } of routes) {
       if (open.has(path)) continue;
       expect(/requireApi\(|requireCron\(|auth\.getUser\(|from '@\/lib\/crud'/.test(src), path).toBe(true);
@@ -461,7 +472,7 @@ describe('seams that hold: routes and the service role', () => {
   });
 
   it('every cron route refuses a missing or wrong secret, and refuses when none is set', async () => {
-    const crons = { cronAutomation, cronDigest, cronJobCosts, cronStatus, cronTrial };
+    const crons = { cronAutomation, cronDaily, cronDigest, cronJobCosts, cronOutreach, cronStatus, cronTrial, cronVendorPrices };
     const call = (fn: (r: Request) => Promise<Response>, auth?: string) => fn(new Request('http://x/api/cron', { headers: auth ? { authorization: auth } : {} }));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     for (const [name, fn] of Object.entries(crons)) {

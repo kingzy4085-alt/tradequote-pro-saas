@@ -948,9 +948,12 @@ describe('open questions the builder raised, confirmed as they stand', () => {
 });
 
 describe('the nightly job is really scheduled', () => {
-  it('vercel.json calls the route, and the route checks the cron secret', () => {
+  it('vercel.json calls the daily job, which calls the route, and both check the cron secret', () => {
     const config = JSON.parse(readFileSync('vercel.json', 'utf8')) as { crons: { path: string }[] };
-    expect(config.crons.some((c) => c.path === '/api/cron/job-costs')).toBe(true);
+    expect(config.crons.some((c) => c.path === '/api/cron/daily')).toBe(true);
+    const daily = readFileSync('app/api/cron/daily/route.ts', 'utf8');
+    expect(daily).toContain("'/api/cron/job-costs'");
+    expect(daily).toMatch(/requireCron/);
     expect(readFileSync('app/api/cron/job-costs/route.ts', 'utf8')).toMatch(/requireCron/);
   });
 });

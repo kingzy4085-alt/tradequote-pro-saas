@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Input, Label, Select } from '@/components/ui';
+import { useVendorPrices } from '@/components/calc/use-vendor-prices';
 import { COSTBOOK_AS_OF, getRegion, searchCatalog, type CompanyPrice, type Trade } from '@/lib/costbook';
 import { TRADES } from '@/lib/costbook/types';
 import type { EstimateLine } from '@/lib/estimate-math';
@@ -10,6 +11,7 @@ import { formatMoney } from '@/lib/format';
 
 const SOURCE_STYLE = {
   company: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+  vendor: 'bg-amber-500/10 text-amber-300 border-amber-500/20',
   reference: 'bg-sky-500/10 text-sky-300 border-sky-500/20',
   line: 'bg-slate-700/40 text-slate-300 border-slate-600',
   none: 'bg-red-500/10 text-red-400 border-red-500/20',
@@ -37,11 +39,12 @@ export default function PriceBookPanel({
     onNeedPrices();
   }, [onNeedPrices]);
 
+  const vendorPrices = useVendorPrices(region);
   const regionName = getRegion(region).name;
   const rows = useMemo(() => {
     const items = searchCatalog(query, { trade: trade || undefined, limit: 30 });
-    return priceCatalogRows(items, region, prices);
-  }, [query, trade, region, prices]);
+    return priceCatalogRows(items, region, prices, vendorPrices);
+  }, [query, trade, region, prices, vendorPrices]);
   const quantityOf = (code: string) => parseQuantity(qty[code] ?? '1');
 
   function add(codes: string[]) {
@@ -49,7 +52,7 @@ export default function PriceBookPanel({
     const take = chosen.map((r) => ({ code: r.item.code, description: r.item.description, quantity: quantityOf(r.item.code), unit: r.item.unit }));
     if (!take.some((t) => t.quantity > 0)) return setError('Type a quantity above zero.');
     setError('');
-    const built = buildEstimateLines(take, region, prices);
+    const built = buildEstimateLines(take, region, prices, vendorPrices);
     onAdd(built.lines, addedNote(built, regionName, 'the price book'));
     setTicked(new Set());
   }
