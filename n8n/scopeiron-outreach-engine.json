@@ -1,0 +1,291 @@
+{
+  "name": "ScopeIron: Outreach Engine",
+  "nodes": [
+    {
+      "id": "4775c0e4-e25e-4075-9c97-a22d4f97ebd4",
+      "name": "Weekdays 10:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1,
+                2,
+                3,
+                4,
+                5
+              ],
+              "triggerAtHour": 10,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "cfd87183-7969-4232-9134-3cb210da2496",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        272,
+        304
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "baseUrl",
+              "value": "https://scopeiron.ca",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "dryRun",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a9a95df3-df07-4199-8588-52869a20f40d",
+      "name": "Run now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        192
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "17b752f4-9a8b-4cee-ba18-be2f763ed4d2",
+      "name": "Preview batch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        496,
+        304
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.baseUrl }}/api/cron/outreach",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { dryRun: true } }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "f57f1d87-81ff-419a-9cb3-721ff112cd1d",
+      "name": "Live sending allowed?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        720,
+        304
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Settings').first().json.dryRun }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              },
+              "rightValue": ""
+            },
+            {
+              "leftValue": "={{ $json.outreach.sendingEnabled }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            },
+            {
+              "leftValue": "={{ $json.outreach.brevoConfigured }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            },
+            {
+              "leftValue": "={{ $json.outreach.wouldSend }}",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "rightValue": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "5a942c51-843f-4a56-8187-68f62a03e012",
+      "name": "Send batch",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        944,
+        224
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.baseUrl }}/api/cron/outreach",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { dryRun: false } }}",
+        "options": {
+          "timeout": 300000
+        }
+      }
+    },
+    {
+      "id": "bdaf63fb-79e2-4fac-9abd-62a8cd6aa9dc",
+      "name": "Summarize run",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1168,
+        304
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const preview = $('Preview batch').first().json.outreach;\nconst last = $input.first().json;\nconst live = last.outreach.dryRun === false;\nreturn [{ json: { ok: last.ok === true, dryRun: !live, sendingEnabled: preview.sendingEnabled, brevoConfigured: preview.brevoConfigured, wouldSend: preview.wouldSend, suppressed: preview.suppressed, sent: last.outreach.sent, uncertain: last.outreach.uncertain, reason: last.outreach.reason ?? preview.reason ?? null } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Weekdays 10:00": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Preview batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preview batch": {
+      "main": [
+        [
+          {
+            "node": "Live sending allowed?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Live sending allowed?": {
+      "main": [
+        [
+          {
+            "node": "Send batch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarize run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send batch": {
+      "main": [
+        [
+          {
+            "node": "Summarize run",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "nodeGroups": [
+    {
+      "id": "9920ff28-8f84-42d8-9c98-665f692984a8",
+      "name": "Preview, then send if allowed",
+      "nodeNames": [
+        "Settings",
+        "Preview batch",
+        "Live sending allowed?",
+        "Send batch",
+        "Summarize run"
+      ],
+      "description": "Always previews first. Sends only if dryRun is off here and sending is on in ScopeIron"
+    }
+  ],
+  "settings": {
+    "timezone": "America/Regina",
+    "executionTimeout": 600,
+    "executionOrder": "v1"
+  }
+}

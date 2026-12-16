@@ -60,7 +60,7 @@ function redirectWithCookies(to: URL, from: NextResponse): NextResponse {
   return redirect;
 }
 
-export async function proxy(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   // The app has no next/image. Next 14's optimizer has unpatched RCE advisories,
   // so it is closed here rather than left reachable.
   if (request.nextUrl.pathname.startsWith('/_next/image')) return new NextResponse('Not found', { status: 404 });
@@ -135,5 +135,3 @@ export const config = {
   // Skip static assets, the PWA files and Next internals
   matcher: ['/((?!_next/static|favicon.ico|icons/|icon.png|apple-icon.png|manifest.webmanifest|sw.js|.*\\.(?:png|jpg|jpeg|svg|ico|webp)$).*)'],
 };
-
-export { proxy as middleware };

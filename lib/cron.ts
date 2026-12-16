@@ -18,3 +18,13 @@ export function requireCron(request: Request): Response | null {
     return jsonError(500, 'Server is not configured correctly');
   }
 }
+
+/**
+ * For jobs that default to a preview: true unless the caller says exactly false, in the body or as ?dryRun=false.
+ * If the two disagree, it stays a dry run.
+ */
+export function isDryRun(request: Request, bodyValue: unknown): boolean {
+  const query = new URL(request.url).searchParams.get('dryRun');
+  const given = [query, bodyValue].filter((v) => v !== null && v !== undefined);
+  return given.length === 0 || given.some((v) => v !== false && v !== 'false');
+}

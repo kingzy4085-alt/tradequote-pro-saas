@@ -22,7 +22,7 @@ const fields: CalcField[] = [
 export const insulation: Calculator = {
   id: 'insulation',
   name: 'Insulation calculator',
-  trade: 'general',
+  trade: 'insulation',
   category: 'Building takeoff',
   summary: 'Batts or blown insulation for a target R-value, with the continuous insulation needed when the cavity falls short, and the vapour barrier.',
   fields,

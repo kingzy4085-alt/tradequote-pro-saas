@@ -12,7 +12,7 @@ import { PROVINCES } from '@/lib/provinces';
 
 /** Core items that carry no installer time of their own: consumables used with another line, rentals and bins. */
 const NO_OWN_LABOUR = new Set([
-  'NAILS-FRAMING', 'SCREWS-DRYWALL', 'ROOF-NAILS', 'THINSET-23KG', 'GROUT-10KG', 'BIN-20YD', 'TOILET-RENTAL', 'SCAFFOLD-WEEK',
+  'NAILS-FRAMING', 'SCREWS-DRYWALL', 'ROOF-NAILS', 'THINSET-23KG', 'GROUT-10KG', 'ABS-CEMENT-118ML', 'BIN-20YD', 'TOILET-RENTAL', 'SCAFFOLD-WEEK',
   'SCISSOR-LIFT-DAY', 'SCISSOR-LIFT-WEEK', 'BOOM-LIFT-DAY', 'MINI-EX-DAY',
 ]);
 

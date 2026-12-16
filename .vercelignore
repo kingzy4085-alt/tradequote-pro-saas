@@ -1,2 +1,15 @@
 pdfgea*
 .next-*
+.claude
+.enola
+.lucky
+.recovery
+.env*
+*.ps1
+*.sql
+*.csv
+contractors emails already tried.txt
+tests
+sales
+src-reconcile
+.npmrc

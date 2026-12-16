@@ -20,10 +20,13 @@ vi.mock('@/lib/context', async (original) => ({
 
 import { GET as companyGet } from '@/app/api/company/route';
 import { GET as cronAutomation } from '@/app/api/cron/automation/route';
+import { GET as cronDaily } from '@/app/api/cron/daily/route';
 import { GET as cronDigest } from '@/app/api/cron/digest/route';
 import { GET as cronJobCosts } from '@/app/api/cron/job-costs/route';
+import { POST as cronOutreach } from '@/app/api/cron/outreach/route';
 import { GET as cronStatus } from '@/app/api/cron/status/route';
 import { GET as cronTrial } from '@/app/api/cron/trial-emails/route';
+import { POST as cronVendorPrices } from '@/app/api/cron/vendor-prices/route';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const users = {
@@ -382,10 +385,13 @@ describe('seams that hold: routes and the service role', () => {
     expect(uses).toEqual([
       'app/api/billing/checkout/route.ts',
       'app/api/cron/automation/route.ts',
+      'app/api/cron/daily/route.ts',
       'app/api/cron/digest/route.ts',
       'app/api/cron/job-costs/route.ts',
+      'app/api/cron/outreach/route.ts',
       'app/api/cron/status/route.ts',
       'app/api/cron/trial-emails/route.ts',
+      'app/api/cron/vendor-prices/route.ts',
       'app/api/email/unsubscribe/route.ts',
       'app/api/leads/route.ts',
       'app/api/stripe/webhook/route.ts',
@@ -461,7 +467,7 @@ describe('seams that hold: routes and the service role', () => {
   });
 
   it('every cron route refuses a missing or wrong secret, and refuses when none is set', async () => {
-    const crons = { cronAutomation, cronDigest, cronJobCosts, cronStatus, cronTrial };
+    const crons = { cronAutomation, cronDaily, cronDigest, cronJobCosts, cronOutreach, cronStatus, cronTrial, cronVendorPrices };
     const call = (fn: (r: Request) => Promise<Response>, auth?: string) => fn(new Request('http://x/api/cron', { headers: auth ? { authorization: auth } : {} }));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     for (const [name, fn] of Object.entries(crons)) {

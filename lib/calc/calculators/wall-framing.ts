@@ -17,7 +17,7 @@ const fields: CalcField[] = [
 export const wallFraming: Calculator = {
   id: 'wall-framing',
   name: 'Wall framing calculator',
-  trade: 'general',
+  trade: 'carpentry',
   category: 'Building takeoff',
   summary: 'Studs, plates, headers, OSB sheathing and nails for stud walls at 16 or 24 inch centres, with openings and a double top plate.',
   fields,

@@ -86,6 +86,12 @@ function referenceUnitCost(item: CatalogItem, region: Region): { cost: number; n
   return city !== undefined ? { cost: city, note: `Delivered price for ${region.name}.` } : { cost: item.unitCost * region.materialFactor };
 }
 
+/** The reference cost of an item in a region before any sales tax, or null for an unknown code. */
+export function referenceCost(code: string, region: string): number | null {
+  const item = getItem(code);
+  return item ? referenceUnitCost(item, getRegion(region)).cost : null;
+}
+
 const companyPriceFor = (code: string, prices: readonly CompanyPrice[] | undefined) => prices?.find((p) => p.itemCode === code);
 
 /**

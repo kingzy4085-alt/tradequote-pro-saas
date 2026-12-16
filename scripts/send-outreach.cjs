@@ -118,6 +118,17 @@ function loadSuppressedEmails(suppPath, trackerPath) {
     if (trackerPath && fs.existsSync(trackerPath)) {
         const lines = fs.readFileSync(trackerPath, 'utf8').split(/\r?\n/).filter(l => l.trim().length > 0);
         if (lines.length >= 2) {
+            const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
+            const emailIdx = headers.indexOf('email') !== -1 ? headers.indexOf('email') : 2;
+            const statusIdx = headers.indexOf('status') !== -1 ? headers.indexOf('status') : 3;
+            for (const line of lines.slice(1)) {
+                const cols = parseCsvLine(line);
+                const addr = (cols[emailIdx] || '').trim().toLowerCase();
+                const status = (cols[statusIdx] || '').trim().toLowerCase();
+                if (addr && (status === 'unsubscribed' || status === 'uncertain' || status === 'timeout')) {
+                    sup.add(addr);
+                }
+            }
             const h = parseCsvLine(lines[0]).map(x => x.toLowerCase());
             const eIdx = h.indexOf('email') !== -1 ? h.indexOf('email') : 2;
             const stIdx = h.indexOf('status') !== -1 ? h.indexOf('status') : 3;
@@ -176,13 +187,30 @@ function saveQueue(csvPath, original, header, remaining) {
 async function dispatchEmail({ to, subject, text, html, headers }) {
     const sender = parseSender(senderRaw);
     const replyTo = parseSender(replyToEmail);
-    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
-        method: 'POST',
-        headers: { 'api-key': brevoKey, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sender, to: [{ email: to }], replyTo, subject, textContent: text, htmlContent: html, headers }),
-        signal: AbortSignal.timeout(15000),
-    });
-    const data = await res.json().catch(() => ({}));
+    let res;
+    try {
+        res = await fetch('https://api.brevo.com/v3/smtp/email', {
+            method: 'POST',
+            headers: { 'api-key': brevoKey, 'Content-Type': 'application/json' },
+            body: JSON.stringify({ sender, to: [{ email: to }], replyTo, subject, textContent: text, htmlContent: html, headers }),
+            signal: AbortSignal.timeout(15000),
+        });
+    } catch (err) {
+        const isTimeoutOrAbort = err?.name === 'TimeoutError' || err?.name === 'AbortError';
+        const tagged = new Error(isTimeoutOrAbort ? `Brevo send timed out/aborted: ${err.message}` : `Brevo connection dropped: ${err.message}`);
+        tagged.uncertainSend = true;
+        throw tagged;
+    }
+    let data = {};
+    try {
+        data = await res.json();
+    } catch (err) {
+        if (res.ok) {
+            const tagged = new Error(`Brevo returned HTTP ${res.status} but response body could not be read: ${err.message}`);
+            tagged.uncertainSend = true;
+            throw tagged;
+        }
+    }
     if (!res.ok) return { error: data.message || `Brevo HTTP ${res.status}` };
     return { data: { id: data.messageId || 'brevo-ok' } };
 }
@@ -343,12 +371,22 @@ async function runOutreach() {
                 }
             }
         } catch (err) {
-            // Once the email is out, the lead must not go back in the queue
-            if (!alreadySent.has(normEmail)) {
-                failedCount++;
+            failedCount++;
+            console.error(`Error sending to ${email}:`, err.message);
+            if (err?.uncertainSend) {
+                console.warn(`UNCERTAIN SEND for ${email}: holding out of active queue and recording Uncertain status. Check Brevo logs before re-queuing.`);
+                alreadySent.add(normEmail);
+                try {
+                    appendTrackerRow(trackerFile, shopName, email, 'Uncertain');
+                } catch (trackerErr) {
+                    stopped = true;
+                    console.error(`ERROR: uncertain send for ${email} could not be recorded in tracker (${trackerErr.message}). Stopping and suppressing.`);
+                    fs.mkdirSync(path.dirname(suppressionFile), { recursive: true });
+                    fs.appendFileSync(suppressionFile, `\n# uncertain send; tracker could not be written\n${normEmail}\n`, 'utf8');
+                }
+            } else if (!alreadySent.has(normEmail)) {
                 remaining.push(line);
             }
-            console.error(`Error sending to ${email}:`, err.message);
         }
 
         if (!stopped) await new Promise(resolve => setTimeout(resolve, 2000));

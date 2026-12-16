@@ -51,8 +51,11 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const params = check(request);
   if (!params) return page('Link not valid', 'This unsubscribe link is incomplete or has been changed.', undefined, 400);
-  const { error } = await createSupabaseAdminClient().from('email_unsubscribes').upsert({ email: params.e, scope: params.s }, { onConflict: 'email,scope', ignoreDuplicates: true });
-  if (error) {
+  // Production has no unique index on (email, scope), so an upsert with onConflict fails there. Look first, then insert.
+  const admin = createSupabaseAdminClient();
+  const { data: existing } = await admin.from('email_unsubscribes').select('email').eq('email', params.e).eq('scope', params.s).limit(1);
+  const { error } = existing?.length ? { error: null } : await admin.from('email_unsubscribes').insert({ email: params.e, scope: params.s });
+  if (error && error.code !== '23505') {
     console.error('Unsubscribe failed', error);
     return page('Something went wrong', 'We could not save that. Please try again, or reply to any of our emails and we will remove you by hand.', undefined, 500);
   }

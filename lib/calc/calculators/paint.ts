@@ -16,7 +16,7 @@ const fields: CalcField[] = [
 export const paint: Calculator = {
   id: 'paint',
   name: 'Paint calculator',
-  trade: 'general',
+  trade: 'painting',
   category: 'Building takeoff',
   summary: 'Cans of paint, primer and caulking for walls and ceilings from the area, number of coats and spreading rate, plus painting labour.',
   fields,

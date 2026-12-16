@@ -31,7 +31,13 @@ globalThis.fetch = async (url, init) => {
   }
   if (u.href !== 'https://api.brevo.com/v3/smtp/email') throw new Error('unexpected request');
   if (plan.lockTracker) { fs.rmSync(plan.lockTracker); fs.mkdirSync(plan.lockTracker); }
-  if (plan.refused?.includes(JSON.parse(init.body).to[0].email)) return Response.json({ message: 'refused' }, { status: 400 });
+  const targetEmail = JSON.parse(init.body).to[0].email;
+  if (plan.timeout?.includes(targetEmail)) {
+    const err = new Error('The operation was aborted due to timeout');
+    err.name = 'TimeoutError';
+    throw err;
+  }
+  if (plan.refused?.includes(targetEmail)) return Response.json({ message: 'refused' }, { status: 400 });
   return Response.json({ messageId: 'm1' }, { status: 201 });
 };
 `;
@@ -146,6 +152,29 @@ describe('send-outreach', () => {
     expect(read('leads.csv')).toContain('one@x.ca');
   });
 
+  it('holds timed-out leads out of the queue and does not resend them on the next run', () => {
+    const first = send(['One,one@x.ca', 'Two,two@x.ca'], { timeout: ['one@x.ca'] });
+    expect(first.emails.map((e) => e.to[0].email)).toEqual(['one@x.ca', 'two@x.ca']);
+    expect(first.status).toBe(1);
+    expect(read('leads.csv')).toBe('ShopName,Email\n');
+    expect(read('tracker.csv')).toContain('"one@x.ca","Uncertain"');
+    expect(read('tracker.csv')).toContain('"two@x.ca","Sent"');
+
+    // Re-running with the same tracker file must not resend one@x.ca
+    writeFileSync(file('requests.log'), '');
+    writeFileSync(file('leads.csv'), 'ShopName,Email\nOne,one@x.ca\n');
+    const second = spawnSync(process.execPath, ['--require', file('net.cjs'), 'scripts/send-outreach.cjs', '--leads', file('leads.csv')], {
+      encoding: 'utf8',
+      env: baseEnv({ FAKE_NET: JSON.stringify({}) }),
+    });
+    const secondRequests = existsSync(file('requests.log')) && read('requests.log').trim()
+      ? read('requests.log').trim().split('\n').map((l) => JSON.parse(l))
+      : [];
+    const secondEmails = secondRequests.filter((r) => r.url.includes('brevo')).map((r) => r.body);
+    expect(secondEmails).toEqual([]);
+    expect(second.status).toBe(0);
+    expect(read('leads.csv')).toBe('ShopName,Email\n');
+  });
   it('a dry run needs no keys and changes nothing', () => {
     const { requests, status, stdout } = send(['One,one@x.ca'], {}, { BREVO_API_KEY: '', UNSUBSCRIBE_SECRET: '' }, ['--dry-run']);
     expect(status).toBe(0);
