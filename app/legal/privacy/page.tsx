@@ -16,7 +16,14 @@ export default function PrivacyPage() {
       </p>
       <h2>Service providers</h2>
       <p>
-        The application uses Supabase for authentication, database and file storage; Stripe for subscription billing; Google Gemini for voice and scope extraction; and Groq for the AI Assistant. The repository does not establish where each provider processes or stores data. Confirm provider terms and locations before launch.
+        The application uses Supabase for authentication, database and file storage; Brevo for email; Stripe for subscription billing; Google Gemini for voice and scope extraction; and Groq for the AI Assistant. The repository does not establish where each provider processes or stores data. Confirm provider terms and locations before launch.
+      </p>
+      <h2>Free calculators</h2>
+      <p>
+        The public calculators work without an account. Your browser keeps the last quote you built, the first page you saw and any campaign tags in the link you followed, for up to 90 days, so a trial can start from that quote. They are sent to us only if you ask for an emailed breakdown or create an account.
+      </p>
+      <p>
+        If you ask for a breakdown by email we keep your address, the calculator you used, your province, those campaign tags and whether you agreed to marketing email, with the time and the wording you saw. We email you again only if you ticked that box. Every message has an unsubscribe link.
       </p>
       <h2>Access and use</h2>
       <p>

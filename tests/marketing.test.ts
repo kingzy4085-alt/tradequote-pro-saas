@@ -89,7 +89,7 @@ describe('sitemap and robots', () => {
 
 describe('the quote builder and demo use the real engine', () => {
   it('every template uses real catalog codes', () => {
-    for (const t of JOB_TEMPLATES) for (const part of t.parts) for (const l of part.lines) expect(CORE_ITEMS[l.code], `${t.id} ${l.code}`).toBeDefined();
+    for (const t of JOB_TEMPLATES) for (const l of [...t.parts.flatMap((p) => p.lines), ...(t.option?.choices.flatMap((c) => c.lines) ?? [])]) expect(CORE_ITEMS[l.code], `${t.id} ${l.code}`).toBeDefined();
   });
 
   it('a template that names a calculator drives a real field of it, and the calculator sizes that part', () => {
@@ -110,7 +110,7 @@ describe('the quote builder and demo use the real engine', () => {
     for (const region of REGIONS.slice(0, 4).map((r) => r.code)) {
       const q = buildQuote({ templateId: t.id, region, markupPct: 22 });
       const lines = toEstimateLines(priceTakeoff(q.parts.flatMap((p) => p.lines), { region }));
-      const tax = salesTax(q.province, { trade: t.labourClass === 'electrician' ? 'electrical' : 'general' }).total;
+      const tax = salesTax(q.province, { trade: t.trade }).total;
       expect(q.totals).toEqual(estimateTotals(lines, billingRate(t.labourClass, q.province), 22, tax));
       expect(q.taxPct).toBe(tax);
       // Shown lines add up to the Materials row, and the rows to the total, to the cent

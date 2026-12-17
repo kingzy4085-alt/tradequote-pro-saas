@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { COSTBOOK_AS_OF } from '@/lib/costbook';
+import CaptureAttribution from './capture-attribution';
 import { Logo } from './site-header';
 import './marketing.css';
 import { WRAP } from './ui';
@@ -17,8 +18,8 @@ export function SiteFooter() {
         <nav aria-label="Product" className="flex flex-col">
           <p className="text-sm font-semibold text-white mb-1">Product</p>
           <Link href="/demo" className={link}>Live demo</Link>
-          <Link href="/tools" className={link}>Free calculators</Link>
-          <Link href="/free-calculators" className={link}>Job quote calculators</Link>
+          <Link href="/free-calculators" className={link}>Free calculators</Link>
+          <Link href="/tools" className={link}>All sizing calculators</Link>
           <Link href="/pricing" className={link}>Pricing</Link>
         </nav>
         <nav aria-label="Company" className="flex flex-col">
@@ -44,6 +45,7 @@ export function SiteFooter() {
 export function SiteShell({ children }: { children: React.ReactNode }) {
   return (
     <div className={"min-h-screen bg-slate-950 text-slate-100"}>
+      <CaptureAttribution />
       {children}
     </div>
   );

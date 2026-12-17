@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { jsonError, readJson } from '@/lib/api';
-import { notifyOperatorOfLead } from '@/lib/lead-notify';
+import { notifyN8nOfLead, notifyOperatorOfLead } from '@/lib/lead-notify';
 import { LeadSchema } from '@/lib/leads';
 import { checkRateLimit, clientIp, hashForLimit } from '@/lib/rate-limit';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
@@ -8,31 +8,6 @@ import { createSupabaseAdminClient } from '@/lib/supabase/server';
 export const dynamic = 'force-dynamic';
 
 const HOUR = 3_600;
-
-async function triggerN8nLeadEvent(lead: Record<string, unknown>, source: string) {
-  const webhookUrl = process.env.N8N_LEAD_WEBHOOK_URL?.trim();
-  if (!webhookUrl) return;
-  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
-  const secret = process.env.N8N_WEBHOOK_SECRET?.trim();
-  if (secret) headers['X-ScopeIron-Webhook-Secret'] = secret;
-
-  try {
-    await fetch(webhookUrl, {
-      method: 'POST',
-      cache: 'no-store',
-      headers,
-      body: JSON.stringify({
-        event: 'lead.captured',
-        source,
-        captured_at: new Date().toISOString(),
-        lead,
-      }),
-      signal: AbortSignal.timeout(4_000),
-    });
-  } catch (err) {
-    console.warn('n8n lead webhook skipped/failed', err);
-  }
-}
 
 export async function POST(request: Request) {
   let body: unknown;
@@ -58,6 +33,6 @@ export async function POST(request: Request) {
     return jsonError(500, 'Could not save your signup. Try again.');
   }
   await notifyOperatorOfLead(lead);
-  await triggerN8nLeadEvent(lead as Record<string, unknown>, 'scopeiron.ca/api/leads');
+  await notifyN8nOfLead(lead, 'scopeiron.ca/api/leads');
   return NextResponse.json({ ok: true });
 }

@@ -1,8 +1,9 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, AuthCard, Button, Input, Label, Select } from '@/components/ui';
+import { readAttribution } from '@/lib/attribution';
 import { PROVINCES } from '@/lib/provinces';
 import { ROLE_LABEL, isRole } from '@/lib/roles';
 
@@ -19,6 +20,12 @@ export default function OnboardingForm({ email, invitations }: { email: string; 
   const [province, setProvince] = useState('SK');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  // Start on the province they were pricing work in
+  useEffect(() => {
+    const seen = readAttribution().province;
+    if (PROVINCES.some((p) => p.code === seen)) setProvince(seen!);
+  }, []);
 
   async function submit(body: Record<string, string>) {
     if (!fullName.trim()) return setError('Enter your name.');

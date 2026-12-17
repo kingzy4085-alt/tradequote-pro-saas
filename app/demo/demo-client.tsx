@@ -13,6 +13,7 @@ import { JOB_TEMPLATES, getTemplate } from '@/components/marketing/job-templates
 import { buildQuote } from '@/components/marketing/quote-math';
 import { Logo } from '@/components/marketing/site-header';
 import { BTN_GHOST, BTN_PRIMARY, H, money } from '@/components/marketing/ui';
+import { quoteFromParams, quoteToParams } from '@/lib/quote-link';
 import { COSTBOOK_AS_OF, REGIONS, labourCost } from '@/lib/costbook';
 
 declare global {
@@ -52,12 +53,16 @@ export default function DemoClient() {
   const autoplay = params.get('autoplay') === '1';
 
   const [step, setStep] = useState(0);
-  const [templateId, setTemplateId] = useState(JOB_TEMPLATES[0].id);
+  // A quote built in a calculator opens here as it was
+  const [linked] = useState(() => quoteFromParams(new URLSearchParams(params.toString())));
+  const [templateId, setTemplateId] = useState(linked?.job ?? JOB_TEMPLATES[0].id);
   const template = getTemplate(templateId);
-  const [region, setRegion] = useState(template.defaultRegion);
-  const [markup, setMarkup] = useState(template.defaultMarkup);
-  const [size, setSize] = useState(template.scale.default);
-  const [rate, setRate] = useState<number | null>(null);
+  const [region, setRegion] = useState(linked?.region ?? template.defaultRegion);
+  const [markup, setMarkup] = useState(linked?.markup ?? template.defaultMarkup);
+  const [size, setSize] = useState(linked?.size ?? template.scale.default);
+  const [option, setOption] = useState(linked?.option);
+  const [qty, setQty] = useState<Record<number, number>>(() => Object.fromEntries(Object.entries(linked?.qty ?? {}).map(([i, n]) => [Number(i), n])));
+  const [rate, setRate] = useState<number | null>(linked?.rate ?? null);
   const [signName, setSignName] = useState('');
   const [signed, setSigned] = useState(false);
   const [paid, setPaid] = useState(false);
@@ -66,7 +71,8 @@ export default function DemoClient() {
   const [done, setDone] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
-  const quote = useMemo(() => buildQuote({ templateId, region, markupPct: markup, size, labourRate: rate ?? undefined }), [templateId, region, markup, size, rate]);
+  const quote = useMemo(() => buildQuote({ templateId, region, markupPct: markup, size, option, labourRate: rate ?? undefined, qty }), [templateId, region, markup, size, option, rate, qty]);
+  const signupHref = `/signup?${quoteToParams({ job: templateId, region, markup, size, option, rate: rate ?? undefined, qty: Object.keys(qty).length ? Object.fromEntries(Object.entries(qty)) : undefined })}`;
   const t = quote.totals;
 
   const pick = useCallback((id: string) => {
@@ -75,6 +81,8 @@ export default function DemoClient() {
     setRegion(next.defaultRegion);
     setMarkup(next.defaultMarkup);
     setSize(next.scale.default);
+    setOption(undefined);
+    setQty({});
     setRate(null);
   }, []);
 
@@ -174,7 +182,7 @@ export default function DemoClient() {
           ))}
         </ol>
         {!autoplay && (
-          <Link href="/signup" className={`${BTN_PRIMARY} !px-4 !py-2.5 text-sm`}>Start free trial</Link>
+          <Link href={signupHref} className={`${BTN_PRIMARY} !px-4 !py-2.5 text-sm`}>Start free trial</Link>
         )}
       </header>
 
@@ -353,7 +361,7 @@ export default function DemoClient() {
                 <p className={`${H} text-4xl text-white sm:text-5xl`}>Start your 7-day free trial.</p>
                 <p className="mt-3 text-slate-300">Seven days free. No credit card. Prices in CAD.</p>
                 <div className="mt-6 flex flex-col gap-3">
-                  <Link href="/signup" className={`${BTN_PRIMARY} text-lg`}>Start free trial <ArrowRight className="h-5 w-5" aria-hidden /></Link>
+                  <Link href={signupHref} className={`${BTN_PRIMARY} text-lg`}>Start free trial <ArrowRight className="h-5 w-5" aria-hidden /></Link>
                   {!autoplay && (
                     <>
                       <Link href="/tools" className={BTN_GHOST}>Open the free calculators</Link>

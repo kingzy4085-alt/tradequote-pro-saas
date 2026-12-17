@@ -23,11 +23,15 @@ export interface JobTemplate {
   id: string;
   name: string;
   blurb: string;
-  icon: 'plug' | 'battery' | 'home' | 'bulb' | 'panel' | 'roof';
+  icon: 'plug' | 'battery' | 'home' | 'bulb' | 'panel' | 'flame' | 'snow' | 'drop';
+  /** One of the four trades we sell to. Also decides how the province taxes the job. */
+  trade: 'electrical' | 'plumbing' | 'hvac' | 'carpentry';
   labourClass: LabourClass;
   defaultRegion: string;
   defaultMarkup: number;
   scale: { label: string; unit: string; min: number; max: number; step: number; default: number };
+  /** A choice of main equipment. Its lines come first in the takeoff. */
+  option?: { label: string; default: string; choices: { id: string; name: string; lines: ScaledLine[] }[] };
   parts: TemplatePart[];
 }
 
@@ -37,8 +41,9 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
     name: '200 A service upgrade',
     blurb: 'New 200 A loadcentre, meter socket, grounding and feeder.',
     icon: 'plug',
+    trade: 'electrical',
     labourClass: 'electrician',
-    defaultRegion: 'ON',
+    defaultRegion: 'SK',
     defaultMarkup: 15,
     scale: { label: 'Feeder run', unit: 'm', min: 4, max: 40, step: 1, default: 12 },
     parts: [
@@ -65,8 +70,9 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
     name: 'EV charger install',
     blurb: 'Level 2 charger on its own 60 A circuit from the panel.',
     icon: 'battery',
+    trade: 'electrical',
     labourClass: 'electrician',
-    defaultRegion: 'ON',
+    defaultRegion: 'SK',
     defaultMarkup: 20,
     scale: { label: 'Run from the panel', unit: 'm', min: 3, max: 45, step: 1, default: 15 },
     parts: [
@@ -88,8 +94,9 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
     name: 'Basement finish',
     blurb: 'Framing, insulation, wiring, drywall, paint and flooring.',
     icon: 'home',
+    trade: 'carpentry',
     labourClass: 'carpenter',
-    defaultRegion: 'ON',
+    defaultRegion: 'SK',
     defaultMarkup: 18,
     scale: { label: 'Floor area', unit: 'sq ft', min: 400, max: 1800, step: 50, default: 800 },
     parts: [
@@ -140,8 +147,9 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
     name: 'Pot-light retrofit',
     blurb: 'LED pot lights cut into finished ceilings, with a dimmer.',
     icon: 'bulb',
+    trade: 'electrical',
     labourClass: 'electrician',
-    defaultRegion: 'ON',
+    defaultRegion: 'SK',
     defaultMarkup: 20,
     scale: { label: 'Lights', unit: 'lights', min: 4, max: 40, step: 1, default: 10 },
     parts: [
@@ -163,8 +171,9 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
     name: 'Panel change',
     blurb: 'Swap an old panel for a new 200 A loadcentre, circuit by circuit.',
     icon: 'panel',
+    trade: 'electrical',
     labourClass: 'electrician',
-    defaultRegion: 'ON',
+    defaultRegion: 'SK',
     defaultMarkup: 15,
     scale: { label: 'Circuits', unit: 'circuits', min: 10, max: 40, step: 1, default: 24 },
     parts: [
@@ -185,30 +194,77 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
     ],
   },
   {
-    id: 'roof-replacement',
-    name: 'Roof replacement',
-    blurb: 'Tear-off, underlay, shingles, flashing and vents.',
-    icon: 'roof',
-    labourClass: 'roofer',
-    defaultRegion: 'ON',
+    id: 'furnace-replacement',
+    name: 'Furnace replacement',
+    blurb: 'High-efficiency gas furnace swap with a new thermostat.',
+    icon: 'flame',
+    trade: 'hvac',
+    labourClass: 'hvac_mechanic',
+    defaultRegion: 'SK',
     defaultMarkup: 20,
-    scale: { label: 'Roof area', unit: 'sq ft', min: 800, max: 4500, step: 100, default: 2000 },
+    scale: { label: 'New 6 in duct', unit: 'ft', min: 0, max: 60, step: 5, default: 10 },
+    option: {
+      label: 'Furnace size',
+      default: '80k',
+      choices: [
+        { id: '60k', name: '60,000 BTU/h', lines: [{ code: 'FURNACE-60K', fixed: 1 }] },
+        { id: '80k', name: '80,000 BTU/h', lines: [{ code: 'FURNACE-80K', fixed: 1 }] },
+        { id: '100k', name: '100,000 BTU/h', lines: [{ code: 'FURNACE-100K', fixed: 1 }] },
+      ],
+    },
+    parts: [{ label: 'Furnace and controls', lines: [{ code: 'THERMOSTAT', fixed: 1 }, { code: 'DUCT-6IN', per: 1 }] }],
+  },
+  {
+    id: 'heat-pump',
+    name: 'Heat pump install',
+    blurb: 'Cold-climate heat pump and coil added to an existing furnace.',
+    icon: 'snow',
+    trade: 'hvac',
+    labourClass: 'hvac_mechanic',
+    defaultRegion: 'SK',
+    defaultMarkup: 20,
+    scale: { label: 'Circuit to the outdoor unit', unit: 'm', min: 3, max: 30, step: 1, default: 12 },
+    option: {
+      label: 'Heat pump size',
+      default: '2t',
+      choices: [
+        { id: '2t', name: '2 ton', lines: [{ code: 'HP-2T', fixed: 1 }] },
+        { id: '3t', name: '3 ton', lines: [{ code: 'HP-3T', fixed: 1 }] },
+      ],
+    },
     parts: [
       {
-        label: 'Roofing',
+        label: 'Heat pump, line set and circuit',
         lines: [
-          { code: 'SHINGLE-ARCH', per: 0.036 },
-          { code: 'UNDERLAY-SYN', per: 0.001 },
-          { code: 'ICE-WATER', fixed: 1, per: 0.0005 },
-          { code: 'DRIP-EDGE', per: 0.011 },
-          { code: 'STARTER-STRIP', fixed: 1, per: 0.0004 },
-          { code: 'RIDGE-CAP', fixed: 1, per: 0.0004 },
-          { code: 'ROOF-NAILS', fixed: 1, per: 0.0004 },
-          { code: 'ROOF-VENT', per: 0.003 },
-          { code: 'BIN-20YD', fixed: 1 },
+          { code: 'LINESET-25FT', fixed: 1 },
+          { code: 'THERMOSTAT', fixed: 1 },
+          { code: 'BKR-2P-40A', fixed: 1 },
+          { code: 'NMD90-8-3', per: 1 },
+          { code: 'DISC-60A-NF', fixed: 1 },
         ],
       },
     ],
+  },
+  {
+    id: 'water-heater',
+    name: 'Water heater replacement',
+    blurb: 'Gas tank, electric tank or tankless, with new shut-off and copper.',
+    icon: 'drop',
+    trade: 'plumbing',
+    labourClass: 'plumber',
+    defaultRegion: 'SK',
+    defaultMarkup: 20,
+    scale: { label: 'New 3/4 in copper', unit: 'ft', min: 0, max: 60, step: 2, default: 10 },
+    option: {
+      label: 'Heater type',
+      default: 'gas-tank',
+      choices: [
+        { id: 'gas-tank', name: 'Gas tank, 40 gal', lines: [{ code: 'WH-GAS-40', fixed: 1 }] },
+        { id: 'electric-tank', name: 'Electric tank, 50 gal', lines: [{ code: 'WH-ELEC-50', fixed: 1 }] },
+        { id: 'tankless', name: 'Gas tankless, 199,000 BTU/h', lines: [{ code: 'WH-TANKLESS', fixed: 1 }] },
+      ],
+    },
+    parts: [{ label: 'Heater and connections', lines: [{ code: 'VALVE-BALL-3-4', fixed: 1 }, { code: 'CU-PIPE-3/4', per: 1 }] }],
   },
 ];
 

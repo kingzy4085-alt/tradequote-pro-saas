@@ -68,6 +68,7 @@ const ROWS: Row[] = [
   ['METER-200A', E, 'ea', 'electrician', 'each', 'Meter socket 200 A'],
   ['DISC-60A', E, 'ea', 'electrician', 'each', 'Safety switch 60 A, 2-pole, fusible'],
   ['DISC-100A', E, 'ea', 'electrician', 'each', 'Safety switch 100 A, 3-pole, 600 V'],
+  ['DISC-60A-NF', E, 'ea', 'electrician', 'each', 'Disconnect switch 60 A non-fused, 240 V, outdoor (A/C type)'],
   ['POT-4IN', E, 'ea', 'electrician', 'each', 'LED slim pot light 4 in'],
   ['POT-6IN', E, 'ea', 'electrician', 'each', 'LED slim pot light 6 in'],
   ['LED-PANEL-2X4', E, 'ea', 'electrician', 'each', 'LED flat panel 2 x 4 ft'],

@@ -44,3 +44,29 @@ export async function notifyOperatorOfLead(lead: LeadDetails): Promise<void> {
   await Promise.race([send, new Promise((resolve) => (timer = setTimeout(resolve, LEAD_NOTIFY_WAIT_MS)))]);
   clearTimeout(timer);
 }
+
+/** Tells n8n about a lead it may follow up. Only call it for someone who agreed to be contacted. Never throws. */
+export async function notifyN8nOfLead(lead: object, source: string): Promise<void> {
+  const webhookUrl = process.env.N8N_LEAD_WEBHOOK_URL?.trim();
+  if (!webhookUrl) return;
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  const secret = process.env.N8N_WEBHOOK_SECRET?.trim();
+  if (secret) headers['X-ScopeIron-Webhook-Secret'] = secret;
+
+  try {
+    await fetch(webhookUrl, {
+      method: 'POST',
+      cache: 'no-store',
+      headers,
+      body: JSON.stringify({
+        event: 'lead.captured',
+        source,
+        captured_at: new Date().toISOString(),
+        lead,
+      }),
+      signal: AbortSignal.timeout(4_000),
+    });
+  } catch (err) {
+    console.warn('n8n lead webhook skipped/failed', err);
+  }
+}

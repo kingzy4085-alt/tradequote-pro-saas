@@ -5,7 +5,7 @@ import { BTN, WRAP } from './ui';
 export const NAV = [
   { href: '/#engines', label: 'Product' },
   { href: '/demo', label: 'Live demo' },
-  { href: '/tools', label: 'Free calculators' },
+  { href: '/free-calculators', label: 'Free calculators' },
   { href: '/pricing', label: 'Pricing' },
   { href: '/about', label: 'About' },
 ] as const;

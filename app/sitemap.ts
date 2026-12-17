@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { JOB_PAGES } from '@/app/free-calculators/jobs';
+import { JOB_PAGES, MONEY_PAGES } from '@/app/free-calculators/jobs';
 import { CALCULATORS } from '@/lib/calc/registry';
 import { env } from '@/lib/env';
 
@@ -8,5 +8,5 @@ const PUBLIC_PAGES = ['/', '/demo', '/tools', '/free-calculators', '/pricing', '
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const site = env.siteUrl();
-  return [...PUBLIC_PAGES, ...JOB_PAGES.map((j) => `/free-calculators/${j.slug}`), ...CALCULATORS.map((c) => `/tools/${c.id}`)].map((path) => ({ url: `${site}${path === '/' ? '' : path}` }));
+  return [...PUBLIC_PAGES, ...[...JOB_PAGES, ...MONEY_PAGES].map((j) => `/free-calculators/${j.slug}`), ...CALCULATORS.map((c) => `/tools/${c.id}`)].map((path) => ({ url: `${site}${path === '/' ? '' : path}` }));
 }

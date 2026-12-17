@@ -16,6 +16,13 @@ const nextConfig = {
   serverExternalPackages: ['@anthropic-ai/sdk'],
   // lib/outreach-email.ts reads these at run time
   outputFileTracingIncludes: { '/api/cron/*': ['./outreach/templates/*'] },
+  // Runs before middleware, so this address never reaches the sign-in check
+  async redirects() {
+    return [
+      { source: '/calculators', destination: '/free-calculators', permanent: true },
+      { source: '/calculators/:path*', destination: '/free-calculators', permanent: true },
+    ];
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

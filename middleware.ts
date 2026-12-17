@@ -20,6 +20,7 @@ const PUBLIC_PATHS = [
   '/free-calculators/',
   '/opengraph-image',
   '/api/leads',
+  '/api/leads/breakdown',
   '/api/health',
   '/api/cron/',
   '/api/email/unsubscribe',
