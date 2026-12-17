@@ -29,6 +29,11 @@ export async function POST(request: Request) {
   const { data, error } = await ctx.supabase.from('estimates').insert(starter.estimate).select('id').single();
   if (error) return dbError(error, 'starting the estimate');
   const { error: linesError } = await ctx.supabase.rpc('save_estimate_items', { p_estimate: data.id, p_items: starter.items });
-  if (linesError) return dbError(linesError, 'saving the estimate lines');
+  if (linesError) {
+    // Never leave an empty estimate behind. The visitor's quote stays in their browser, so they can try again
+    const { error: undoError } = await ctx.supabase.from('estimates').delete().eq('id', data.id);
+    if (undoError) console.error('An empty starter estimate was left behind', undoError);
+    return dbError(linesError, 'saving the estimate lines');
+  }
   return NextResponse.json({ data: { id: data.id } }, { status: 201 });
 }

@@ -53,7 +53,7 @@ describe('POST /api/starter-estimate', () => {
   let company: string;
 
   const settle = (work: Promise<unknown>) => work.then((data) => ({ data, error: null }), (error: unknown) => ({ data: null, error }));
-  /** Just the two calls the route makes, run as the signed-in user so row security applies. */
+  /** Just the calls the route makes, run as the signed-in user so row security applies. */
   function clientFor(who: U) {
     const insertOne = async (table: string, row: Record<string, unknown>) => {
       const keys = Object.keys(row);
@@ -62,7 +62,7 @@ describe('POST /api/starter-estimate', () => {
       return rows[0];
     };
     return {
-      from: (table: string) => ({ insert: (row: Record<string, unknown>) => ({ select: () => ({ single: () => settle(insertOne(table, row)) }) }) }),
+      from: (table: string) => ({ insert: (row: Record<string, unknown>) => ({ select: () => ({ single: () => settle(insertOne(table, row)) }) }), delete: () => ({ eq: (_: string, id: string) => settle(t.as(who, `delete from public.${table} where id = $1`, [id])) }) }),
       rpc: (name: string, args: { p_estimate: string; p_items: unknown }) => settle(t.as(who, 'select public.' + name + '(p_estimate => $1, p_items => $2::jsonb)', [args.p_estimate, JSON.stringify(args.p_items)])),
     };
   }
@@ -85,6 +85,16 @@ describe('POST /api/starter-estimate', () => {
     expect(status, JSON.stringify(json)).toBe(201);
     const rows = await t.asSystem<{ n: number }>('select count(*)::int n from public.estimate_items where estimate_id = $1', [json.data!.id]);
     expect(rows[0].n).toBe(starterEstimate({ job: 'ev-charger', region: 'SK', markup: 20, size: 15 }, false).items.length);
+  });
+
+  it('leaves no empty estimate behind when its lines cannot be saved', async () => {
+    signIn('owner', 'owner');
+    const count = async () => (await t.asSystem<{ n: number }>('select count(*)::int n from public.estimates'))[0].n;
+    const before = await count();
+    const { supabase } = (mocks.result as { ctx: { supabase: ReturnType<typeof clientFor> } }).ctx;
+    supabase.rpc = async () => ({ data: null, error: { code: '22P02', message: 'invalid input syntax for type uuid' } });
+    expect((await post({ trade: 'electrical' })).status).toBeGreaterThanOrEqual(400);
+    expect(await count()).toBe(before);
   });
 
   it('refuses crew, an ended subscription and a job that does not exist', async () => {
