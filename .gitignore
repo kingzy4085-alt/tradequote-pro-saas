@@ -61,6 +61,8 @@ supabase/.temp/
 sales/*.csv
 outreach/*.csv
 !outreach/leads-template.csv
+data/suppressed_recipients.txt
+data/seed_and_reply_status.csv
 sales/*.log
 *.bak_*
 

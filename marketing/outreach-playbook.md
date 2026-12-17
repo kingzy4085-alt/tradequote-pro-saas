@@ -148,4 +148,4 @@ Track weekly in a sheet:
 
 ## 10. Public repo warning
 
-`sales/prospect-research.csv` and `sales/prospects-western-canada.csv` hold business contact lists and sit in a public GitHub repository. Do not rely on them for sending without checking the consent test for each address, and consider removing them from the public repo (a history rewrite is needed to remove them fully).
+`sales/prospect-research.csv` and `sales/prospects-western-canada.csv` hold business contact lists. Git no longer tracks them, but this repository is public and its older commits still contain them; only a history rewrite or making the repository private removes those copies. Do not rely on the lists for sending without checking the consent test for each address.
