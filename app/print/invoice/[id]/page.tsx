@@ -53,7 +53,7 @@ export default async function PrintInvoice({ params }: { params: Promise<{ id: s
           </div>
         </section>
 
-        <table className="w-full border-collapse mb-5">
+        <table className="doc-table w-full border-collapse mb-5">
           <thead>
             <tr className="border-b border-black text-left text-black text-xs uppercase">
               <th className="py-2">Description</th>

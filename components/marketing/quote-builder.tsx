@@ -157,7 +157,7 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
                     onChange={(e) => setQty({ ...qty, [i]: e.target.value === '' ? 0 : Number(e.target.value) })}
                     className="w-16 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-right text-xs text-white min-h-[48px] lg:min-h-0"
                   />
-                  <span className="w-8 text-xs text-slate-500">{l.unit}</span>
+                  <span className="w-8 text-xs text-slate-400">{l.unit}</span>
                   <span className="w-20 text-right font-medium tabular-nums text-slate-100">{money(material)}</span>
                 </span>
               </li>
@@ -189,8 +189,8 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
           </span>
         </div>
         {quote.unpriced && <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-200">Reference prices for this job are not loaded yet, so the figures read zero until they are. Quantities and the rate still work.</p>}
-        {quote.taxNote && <p className="mt-2 text-xs text-slate-500">{quote.taxNote}</p>}
-        <p className="mt-3 text-xs text-slate-500">Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {quote.regionName}. Confirm with your supplier before you send it.</p>
+        {quote.taxNote && <p className="mt-2 text-xs text-slate-400">{quote.taxNote}</p>}
+        <p className="mt-3 text-xs text-slate-400">Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {quote.regionName}. Confirm with your supplier before you send it.</p>
         {locked && <EmailBreakdown request={{ kind: 'job', quote: choice }} />}
         <Link href={`/signup?${params}`} className={`${BTN_PRIMARY} mt-4 w-full`}>
           Start free trial <ArrowRight className="h-4 w-4" aria-hidden />

@@ -84,7 +84,7 @@ export default async function PrintProposal({ params }: { params: Promise<{ id: 
         )}
 
         {t && lines.length > 0 && (
-          <table className="w-full border-collapse mb-5">
+          <table className="doc-table w-full border-collapse mb-5">
             <thead>
               <tr className="border-b border-black text-left text-black text-xs uppercase">
                 <th className="py-2">Description</th>

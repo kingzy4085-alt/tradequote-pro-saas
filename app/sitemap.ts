@@ -4,7 +4,7 @@ import { CALCULATORS } from '@/lib/calc/registry';
 import { env } from '@/lib/env';
 
 // Only the public marketing, tool and legal pages; everything else is behind sign-in.
-const PUBLIC_PAGES = ['/', '/demo', '/tools', '/free-calculators', '/pricing', '/about', '/legal/terms', '/legal/privacy'];
+const PUBLIC_PAGES = ['/', '/demo', '/tools', '/free-calculators', '/electrical', '/pricing', '/about', '/support', '/legal/terms', '/legal/privacy'];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const site = env.siteUrl();

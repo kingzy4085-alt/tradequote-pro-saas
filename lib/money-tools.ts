@@ -89,3 +89,27 @@ export function progressClaim(i: ProgressInput) {
   const claim = holdbackBreakdown({ billed: overbilled ? 0 : earned - previous, holdbackPct: i.holdbackPct, taxPct: i.taxPct, taxHoldbackNow: i.taxHoldbackNow });
   return { ...claim, contractNow, earned, previous, overbilled, leftToBill: cents(contractNow - Math.max(earned, previous)) };
 }
+
+export interface LeakInput {
+  jobsPerMonth: number;
+  /** Extra work per job that never gets billed, in dollars. */
+  extrasPerJob: number;
+  billedPerMonth: number;
+  daysLate: number;
+  /** Yearly rate on the money you borrow, or would, to cover the wait. */
+  borrowPct: number;
+}
+
+/** What unbilled extras and slow payment cost a month, next to the plan price. The visitor's own numbers, no assumed savings. */
+export function monthlyLeak(input: LeakInput, planPrice: number) {
+  const v = (x: number) => (Number.isFinite(x) ? Math.max(0, x) : 0);
+  const extras = cents(v(input.jobsPerMonth) * v(input.extrasPerJob));
+  const waiting = cents((v(input.billedPerMonth) * v(input.daysLate)) / 365 * (v(input.borrowPct) / 100));
+  return {
+    extras,
+    waiting,
+    total: cents(extras + waiting),
+    /** Extras that have to be billed to cover a month of the plan. Null when no extra is entered. */
+    extrasToCover: v(input.extrasPerJob) > 0 ? Math.ceil(planPrice / v(input.extrasPerJob)) : null,
+  };
+}

@@ -3,9 +3,12 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Alert, AuthCard, Button, Input, Label, Select } from '@/components/ui';
-import { readAttribution } from '@/lib/attribution';
+import { noteAttribution, readAttribution, type Attribution } from '@/lib/attribution';
+import { getRegion } from '@/lib/costbook';
 import { PROVINCES } from '@/lib/provinces';
+import { quoteFromParams, quoteName, type QuoteChoice } from '@/lib/quote-link';
 import { ROLE_LABEL, isRole } from '@/lib/roles';
+import { TRADES, isTrade, type TradeId } from '@/lib/starter-estimate';
 
 interface Invitation {
   token: string;
@@ -13,19 +16,43 @@ interface Invitation {
   role: string;
 }
 
-export default function OnboardingForm({ email, invitations }: { email: string; invitations: Invitation[] }) {
+/** `signupAttribution` is what was saved with the account, for someone who confirmed their email on another device. */
+export default function OnboardingForm({ email, invitations, signupAttribution = {} }: { email: string; invitations: Invitation[]; signupAttribution?: Attribution }) {
   const router = useRouter();
   const [fullName, setFullName] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [province, setProvince] = useState('SK');
+  const [trade, setTrade] = useState<TradeId>('electrical');
+  const [quote, setQuote] = useState<QuoteChoice | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Start on the province they were pricing work in
+  // Start on the trade, province and quote they were working on
   useEffect(() => {
-    const seen = readAttribution().province;
-    if (PROVINCES.some((p) => p.code === seen)) setProvince(seen!);
-  }, []);
+    const seen = { ...signupAttribution, ...readAttribution() };
+    if (isTrade(seen.trade)) setTrade(seen.trade);
+    const built = quoteFromParams(new URLSearchParams(seen.quote ?? ''));
+    setQuote(built);
+    const where = built ? getRegion(built.region).province : seen.province;
+    if (PROVINCES.some((p) => p.code === where)) setProvince(where!);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Opens on a priced estimate. If that can't be made, the company still exists, so go to the dashboard. */
+  async function firstEstimate(): Promise<string> {
+    try {
+      const res = await fetch('/api/starter-estimate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(quote ? { quote } : { trade }),
+      });
+      const json = await res.json();
+      if (!res.ok) return '/';
+      noteAttribution({ quote: undefined });
+      return `/estimates/${json.data.id}`;
+    } catch {
+      return '/';
+    }
+  }
 
   async function submit(body: Record<string, string>) {
     if (!fullName.trim()) return setError('Enter your name.');
@@ -39,7 +66,7 @@ export default function OnboardingForm({ email, invitations }: { email: string; 
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) return setError(json.error ?? 'Something went wrong. Try again.');
-    router.replace('/');
+    router.replace(body.action === 'create' ? await firstEstimate() : '/');
     router.refresh();
     } catch {
       setError('Network error - check your connection and try again.');
@@ -98,10 +125,15 @@ export default function OnboardingForm({ email, invitations }: { email: string; 
             <Input id="companyName" required value={companyName} onChange={(e) => setCompanyName(e.target.value)} placeholder="e.g. Prairie Industrial Electric Ltd." />
           </div>
           <div>
+            <Label htmlFor="trade">Main Trade</Label>
+            <Select id="trade" value={trade} onChange={(e) => setTrade(e.target.value as TradeId)} options={TRADES.map((t) => ({ value: t.id, label: t.name }))} />
+          </div>
+          <div>
             <Label htmlFor="province">Province / Territory</Label>
             <Select id="province" value={province} onChange={(e) => setProvince(e.target.value)} options={PROVINCES.map((p) => ({ value: p.code, label: `${p.code} — ${p.name}` }))} />
             <p className="text-xs text-slate-500 mt-1">Sets your local time for dates and reminders. You set your sales tax, labour rate and holdback in Company Profile after this.</p>
           </div>
+          <p className="text-sm text-slate-300">{quote ? `Your ${quoteName(quote)} quote opens next as an estimate.` : 'A sample job for your trade opens next, already priced. Change anything or delete it.'}</p>
           <Button type="submit" size="lg" className="w-full" disabled={loading}>
             {loading ? 'Setting up...' : 'Create Company & Start Trial'}
           </Button>

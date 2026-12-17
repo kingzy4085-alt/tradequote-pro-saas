@@ -20,7 +20,7 @@ export default function ToolsIndex({ tools }: { tools: ToolCard[] }) {
   return (
     <div>
       <div className="relative max-w-xl">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-500" aria-hidden />
+        <Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" aria-hidden />
         <input
           type="search"
           aria-label="Search calculators"

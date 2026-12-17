@@ -123,6 +123,13 @@ describe('where a visitor came from', () => {
     const plain = firstTouch({}, { ...page, search: '' });
     expect(firstTouch(plain, page)).toMatchObject({ utm_source: 'brevo', landing: plain.landing });
   });
+
+  it('a page or link for one trade is remembered, until they price something else', () => {
+    expect(firstTouch({}, { ...page, search: '', pathname: '/electrical' }).trade).toBe('electrical');
+    expect(firstTouch({}, { ...page, search: '?trade=hvac', pathname: '/' }).trade).toBe('hvac');
+    expect(firstTouch({}, { ...page, search: '?trade=roofing', pathname: '/about' })).not.toHaveProperty('trade');
+    expect(firstTouch({ trade: 'plumbing', first_seen: page.now }, { ...page, search: '', pathname: '/electrical' }).trade).toBe('plumbing');
+  });
 });
 
 describe('the pages', () => {

@@ -12,6 +12,8 @@ const PUBLIC_PATHS = [
   '/api/stripe/webhook',
   '/pricing',
   '/about',
+  '/electrical',
+  '/support',
   '/welcome',
   '/demo',
   '/tools',
@@ -40,7 +42,7 @@ const NO_SESSION_PATHS = ['/api/health', '/api/tools/vendor-prices','/api/stripe
 
 // The public marketing site. These pages never read a session, so they render even when
 // Supabase is unset or down and the site can be deployed on its own.
-const MARKETING_PATHS = ['/welcome', '/demo', '/tools', '/free-calculators', '/pricing', '/about', '/opengraph-image'];
+const MARKETING_PATHS = ['/welcome', '/demo', '/tools', '/free-calculators', '/pricing', '/about', '/electrical', '/support', '/opengraph-image'];
 
 export function isMarketingPath(pathname: string): boolean {
   return MARKETING_PATHS.includes(pathname) || pathname.startsWith('/tools/') || pathname.startsWith('/free-calculators/') || pathname.startsWith('/demo/');
@@ -138,6 +140,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Skip static assets, the PWA files and Next internals
-  matcher: ['/((?!_next/static|favicon.ico|icons/|icon.png|apple-icon.png|manifest.webmanifest|sw.js|.*\\.(?:png|jpg|jpeg|svg|ico|webp)$).*)'],
+  // Skip static assets, the PWA files and Next internals. Videos only from the top folder, so nothing under /api is let past
+  matcher: ['/((?!_next/static|favicon.ico|icons/|icon.png|apple-icon.png|manifest.webmanifest|sw.js|[^/]+\\.mp4$|.*\\.(?:png|jpg|jpeg|svg|ico|webp)$).*)'],
 };

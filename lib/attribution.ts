@@ -27,6 +27,7 @@ export type Attribution = z.infer<typeof AttributionSchema>;
 
 const KEY = 'sip-attribution';
 const KEEP_MS = 90 * 24 * 60 * 60 * 1000;
+const TRADE_IDS = ['electrical', 'plumbing', 'hvac', 'carpentry'];
 const UTM = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const;
 
 export function readAttribution(): Attribution {
@@ -53,6 +54,9 @@ export function firstTouch(saved: Attribution, page: { search: string; pathname:
   const params = new URLSearchParams(page.search);
   const tags: Attribution = {};
   for (const key of UTM) if (params.get(key)) tags[key] = params.get(key)!.slice(0, 100);
+  // A page or link for one trade, such as /electrical or ?trade=electrical
+  const trade = [params.get('trade'), page.pathname.slice(1)].find((t) => t && TRADE_IDS.includes(t));
+  const forTrade: Attribution = trade && !saved.trade ? { trade } : {};
   let referrer: string | undefined;
   try {
     const host = new URL(page.referrer).host;
@@ -60,6 +64,6 @@ export function firstTouch(saved: Attribution, page: { search: string; pathname:
   } catch {
     // no referrer
   }
-  if (!saved.first_seen) return { ...saved, ...tags, landing: page.pathname, referrer, first_seen: page.now };
-  return Object.keys(tags).length && !UTM.some((k) => saved[k]) ? { ...saved, ...tags } : saved;
+  if (!saved.first_seen) return { ...saved, ...tags, ...forTrade, landing: page.pathname, referrer, first_seen: page.now };
+  return Object.keys(tags).length && !UTM.some((k) => saved[k]) ? { ...saved, ...tags, ...forTrade } : { ...saved, ...forTrade };
 }

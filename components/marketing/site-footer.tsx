@@ -18,6 +18,7 @@ export function SiteFooter() {
         <nav aria-label="Product" className="flex flex-col">
           <p className="text-sm font-semibold text-white mb-1">Product</p>
           <Link href="/demo" className={link}>Live demo</Link>
+          <Link href="/electrical" className={link}>For electrical contractors</Link>
           <Link href="/free-calculators" className={link}>Free calculators</Link>
           <Link href="/tools" className={link}>All sizing calculators</Link>
           <Link href="/pricing" className={link}>Pricing</Link>
@@ -25,6 +26,7 @@ export function SiteFooter() {
         <nav aria-label="Company" className="flex flex-col">
           <p className="text-sm font-semibold text-white mb-1">Company</p>
           <Link href="/about" className={link}>About</Link>
+          <Link href="/support" className={link}>Support and updates</Link>
           <Link href="/login" className={link}>Sign in</Link>
           <Link href="/signup" className={link}>Start free trial</Link>
         </nav>
@@ -34,7 +36,7 @@ export function SiteFooter() {
           <Link href="/legal/terms" className={link}>Terms of service</Link>
         </nav>
       </div>
-      <div className={`${WRAP} border-t border-slate-800/70 py-6 text-xs text-slate-500 space-y-1`}>
+      <div className={`${WRAP} border-t border-slate-800/70 py-6 text-xs text-slate-400 space-y-1`}>
         <p>Reference prices on this site are dated baselines (cost book {COSTBOOK_AS_OF}). Confirm every price with your supplier before you quote. Sales tax and labour rates are starting points you can edit.</p>
         <p>Scope Iron Pro. Prices in Canadian dollars.</p>
       </div>

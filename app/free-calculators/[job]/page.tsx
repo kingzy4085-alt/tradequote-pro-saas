@@ -120,7 +120,7 @@ export default async function JobCalculatorPage({ params }: Props) {
               </tbody>
             </table>
           </div>
-          <p className="mt-3 text-sm text-slate-500">Check every job against the code, utility and permit rules that apply where you work.</p>
+          <p className="mt-3 text-sm text-slate-400">Check every job against the code, utility and permit rules that apply where you work.</p>
         </section>
         <Faq items={faqs} />
       </main>

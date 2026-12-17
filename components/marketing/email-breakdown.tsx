@@ -8,7 +8,7 @@ import type { BreakdownRequest } from '@/lib/breakdown';
 import { MARKETING_CONSENT_WORDING } from '@/lib/consent';
 import { BTN_GHOST } from './ui';
 
-const input = 'w-full min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-base text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500 min-h-[48px]';
+const input = 'w-full min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-base text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-500 min-h-[48px]';
 
 export default function EmailBreakdown({ request }: { request: BreakdownRequest }) {
   const id = useId();

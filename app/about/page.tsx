@@ -6,7 +6,7 @@ import { BuiltBy } from '@/components/marketing/built-by';
 import { BTN_GHOST, BTN_PRIMARY, H, WRAP } from '@/components/marketing/ui';
 
 const AREAS = [
-  ['Quoting', 'Electrical calculators that size the work, regional material prices, labour, markup and provincial tax, then a proposal your client signs on a phone'],
+  ['Quoting', 'Calculators that size the work, regional material prices, labour, markup and provincial tax, then a proposal your client signs on a phone'],
   ['Billing', 'Progress draws with holdback and tax worked out, invoices, payments, bills to pay and who owes you'],
   ['Job costing', 'Approved hours, bills, purchase orders and change orders counted against the budget while the job runs'],
   ['Field', 'Timecards with foreman approval, daily logs with photos, lockout permits, tailgate meetings, inspections and the punch list'],
@@ -18,7 +18,7 @@ const AREAS = [
 
 export const metadata = pageMeta({
   title: 'About Scope Iron Pro',
-  description: 'Quoting, billing and job tracking for Canadian electrical contractors, built by an electrician and carpenter who has had the same headaches.',
+  description: 'Quoting, billing and job tracking for Canadian electrical, plumbing, HVAC and carpentry contractors, built by an electrician and carpenter who has had the same headaches.',
   path: '/about',
 });
 
@@ -28,11 +28,11 @@ export default function AboutPage() {
       <SiteHeader />
       <main className={`${WRAP} max-w-5xl pb-12 pt-12 sm:pb-16 sm:pt-16`}>
         <h1 className={`${H} text-5xl text-white sm:text-7xl`}>About Scope Iron Pro</h1>
-        <p className="mt-3 text-lg text-slate-400">Quoting, billing and job tracking for Canadian electrical contractors</p>
+        <p className="mt-3 text-lg text-slate-400">Quoting, billing and job tracking for Canadian electrical, plumbing, HVAC and general carpentry contractors</p>
 
         <div className="mt-8 max-w-3xl space-y-4 text-lg text-slate-300">
-          <p>Scope Iron Pro (SIP) takes an electrical job from the first quote to the last payment on one record. The estimate becomes the proposal, the proposal becomes the job, and the job becomes the invoice, so nothing gets typed twice.</p>
-          <p>It is built for electrical and industrial contractors first. The same estimates, billing and field records also work for general trades such as carpentry, drywall and roofing.</p>
+          <p>Scope Iron Pro (SIP) takes a job from the first quote to the last payment on one record. The estimate becomes the proposal, the proposal becomes the job, and the job becomes the invoice, so nothing gets typed twice.</p>
+          <p>Electrical is the deepest part today, with the most calculators and priced parts. Plumbing, HVAC and carpentry have priced starter jobs, and use the same proposals, change orders, billing and job costing.</p>
         </div>
       </main>
 

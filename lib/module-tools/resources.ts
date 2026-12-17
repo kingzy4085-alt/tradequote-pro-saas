@@ -126,7 +126,7 @@ const employees: ModuleTools = {
   summary: (rows, today) => {
     const active = on(rows, 'Active');
     const apprentices = active.filter((r) => r.trade === 'Apprentice').length;
-    const journey = active.filter((r) => r.trade === 'Journeyperson Electrician' || r.trade === 'Foreman').length;
+    const journey = active.filter((r) => ['Journeyperson Electrician', 'Plumber', 'HVAC Technician', 'Carpenter', 'Foreman'].includes(String(r.trade))).length;
     const soon = within(active, 'ticket_expiry', today, 60).length;
     const expired = past(active, 'ticket_expiry', today).length;
     const costed = active.filter((r) => num(r.hourly_cost) !== null);

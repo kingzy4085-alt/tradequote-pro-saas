@@ -44,7 +44,7 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
     trade: 'electrical',
     labourClass: 'electrician',
     defaultRegion: 'SK',
-    defaultMarkup: 15,
+    defaultMarkup: 20,
     scale: { label: 'Feeder run', unit: 'm', min: 4, max: 40, step: 1, default: 12 },
     parts: [
       {
@@ -97,7 +97,7 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
     trade: 'carpentry',
     labourClass: 'carpenter',
     defaultRegion: 'SK',
-    defaultMarkup: 18,
+    defaultMarkup: 20,
     scale: { label: 'Floor area', unit: 'sq ft', min: 400, max: 1800, step: 50, default: 800 },
     parts: [
       {
@@ -174,7 +174,7 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
     trade: 'electrical',
     labourClass: 'electrician',
     defaultRegion: 'SK',
-    defaultMarkup: 15,
+    defaultMarkup: 20,
     scale: { label: 'Circuits', unit: 'circuits', min: 10, max: 40, step: 1, default: 24 },
     parts: [
       {

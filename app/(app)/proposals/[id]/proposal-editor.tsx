@@ -51,8 +51,8 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
   // Built from an estimate: the price is that estimate's, and the database keeps it that way
   const fromEstimate = !!saved.estimate_id;
 
-  async function persistProposal() {
-    const { total_amount, ...rest } = fields;
+  async function persistProposal(patch: Partial<Fields> = {}) {
+    const { total_amount, ...rest } = { ...fields, ...patch };
     const data = await apiCall<Proposal>(`/api/modules/proposals/${saved.id}`, 'PUT', fromEstimate ? rest : { ...rest, total_amount });
     setSaved(data);
     setFields(toFields(data));
@@ -149,10 +149,17 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
             </div>
           </Panel>
         ) : (
-          <Alert tone="info">Set status to Sent and save to generate a client portal link below (or print this proposal). Once accepted, set status to Accepted to {saved.project_id ? 'apply it to its project' : 'create the project'}.</Alert>
+          <Alert tone="info">Share this with your client for a signature, or print it. Signed on paper? Set the status to Accepted to {saved.project_id ? 'apply it to its project' : 'create the project'}.</Alert>
         )}
 
-        <ShareWithClient proposalId={saved.id} status={saved.status} canWrite={canWrite} />
+        <ShareWithClient
+          proposalId={saved.id}
+          status={saved.status}
+          canWrite={canWrite}
+          markSent={async () => {
+            if (dirty || saved.status === 'Draft') await persistProposal({ status: 'Sent' });
+          }}
+        />
 
         <Panel>
           <div className="grid sm:grid-cols-2 gap-4">
