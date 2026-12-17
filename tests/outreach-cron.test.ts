@@ -9,7 +9,7 @@ import { POST as batch } from '@/app/api/cron/outreach/route';
 import { POST as suppressions } from '@/app/api/cron/suppressions/route';
 import { GET as daily } from '@/app/api/cron/daily/route';
 import { POST as unsubscribe } from '@/app/api/email/unsubscribe/route';
-import { runOutreachBatch } from '@/lib/outreach';
+import { SEED_INBOXES, runOutreachBatch } from '@/lib/outreach';
 import { unsubscribeUrl } from '@/lib/trial-emails';
 
 const SECRET = 'u'.repeat(40);
@@ -357,5 +357,47 @@ describe('one suppression list', () => {
     mocks.admin = admin;
     expect((await unsubscribe(new Request(unsubscribeUrl('https://site.test', 'a@b.ca', SECRET), { method: 'POST' }))).status).toBe(200);
     expect(admin.tables.email_unsubscribes).toHaveLength(1);
+  });
+});
+
+describe('seed test', () => {
+  const post = (body: unknown, auth = `Bearer ${CRON}`) => batch(new Request('https://site.test/api/cron/outreach', { method: 'POST', headers: { authorization: auth, 'content-type': 'application/json' }, body: JSON.stringify(body) }));
+  const off = { outreach_settings: [{ id: true, sending_enabled: false, daily_cap: 50 }], outreach_send_log: [] as Row[] };
+  const sentTo = () => brevo.mock.calls.map((c) => JSON.parse(c[1].body).to[0].email);
+
+  it('reaches our own two inboxes only, with sending off, and logs both', async () => {
+    const admin = db([lead(1)], { ...off, outreach_send_log: [] });
+    mocks.admin = admin;
+    const json = await (await post({ seed: true, dryRun: false, email: 'shop1@co1.ca', to: ['shop1@co1.ca'] })).json();
+    expect(json.seed.results.map((r: Row) => r.outcome)).toEqual(['sent', 'sent']);
+    expect(sentTo()).toEqual([...SEED_INBOXES]);
+    expect(admin.tables.outreach_send_log).toMatchObject([{ outcome: 'sent', consent_basis: 'seed_test' }, { outcome: 'sent', consent_basis: 'seed_test' }]);
+    expect(admin.tables.outreach_leads[0].status).toBe('pending');
+    expect(JSON.parse(brevo.mock.calls[0][1].body).headers['List-Unsubscribe']).toContain(unsubscribeUrl('https://site.test', SEED_INBOXES[0], SECRET));
+  });
+
+  it('is a dry run by default, and needs the cron secret', async () => {
+    const admin = db([], { ...off, outreach_send_log: [] });
+    mocks.admin = admin;
+    for (const dryRun of [undefined, null, true, 0, '', 'no']) expect((await (await post({ seed: true, dryRun })).json()).seed).toMatchObject({ dryRun: true });
+    expect((await post({ seed: true, dryRun: false }, 'Bearer wrong')).status).toBe(401);
+    expect((await post({ seed: 'yes', dryRun: false })).status).toBe(400);
+    expect(brevo).not.toHaveBeenCalled();
+    expect(admin.tables.outreach_send_log).toHaveLength(0);
+  });
+
+  it('sends nothing without OUTREACH_ENABLED, a readable opt-out list or a send log', async () => {
+    const reason = async (admin: unknown) => { mocks.admin = admin; return (await (await post({ seed: true, dryRun: false })).json()).seed.reason; };
+    expect(await reason(db([], off, { failOn: ({ table }: { table: string }) => (table === 'outreach_send_log' ? { message: 'missing' } : null) }))).toMatch(/send log/);
+    expect(await reason(db([], off, { failOn: ({ table }: { table: string }) => (table === 'email_unsubscribes' ? { message: 'down' } : null) }))).toMatch(/opt-out/);
+    vi.stubEnv('OUTREACH_ENABLED', '');
+    expect(await reason(db([], off))).toMatch(/OUTREACH_ENABLED/);
+    expect(brevo).not.toHaveBeenCalled();
+  });
+
+  it('skips an inbox that has unsubscribed', async () => {
+    mocks.admin = db([], { ...off, outreach_send_log: [], email_unsubscribes: [{ email: SEED_INBOXES[0], scope: 'marketing' }] });
+    expect((await (await post({ seed: true, dryRun: false })).json()).seed.results.map((r: Row) => r.outcome)).toEqual(['opted out', 'sent']);
+    expect(sentTo()).toEqual([SEED_INBOXES[1]]);
   });
 });

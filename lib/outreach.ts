@@ -91,6 +91,100 @@ async function trouble(admin: Db, now: Date): Promise<string | null | undefined>
 /** Only the word true turns sending on. Missing, blank or anything else leaves it off. */
 export const outreachEnabled = () => (process.env.OUTREACH_ENABLED || '').trim().toLowerCase() === 'true';
 
+type Recipient = { company_name?: string | null; contact_name?: string | null; personalized_line?: string | null };
+
+/** The email as Brevo takes it. The seed test and the real batch both use this, so the seed shows what a lead would get. */
+function compose(template: OutreachTemplate, email: string, to: Recipient) {
+  const siteUrl = (process.env.OUTREACH_SITE_URL || 'https://scopeiron.ca').replace(/\/$/, '');
+  const replyTo = env.emailReplyTo() || 'hello@scopeiron.ca';
+  const link = unsubscribeUrl(siteUrl, email, env.unsubscribeSecret());
+  const message = renderTemplate(template, {
+    GREETING: to.personalized_line?.trim() || `Hi ${to.contact_name?.trim() || 'there'},`,
+    COMPANY_NAME: to.company_name?.trim() || 'your crew',
+    BUSINESS_ADDRESS: env.businessAddress(),
+    UNSUBSCRIBE_URL: link,
+  });
+  const body = JSON.stringify({
+    sender: { name: 'Kyle Ingalls · Scope Iron Pro', email: OUTREACH_SENDER },
+    replyTo: { email: replyTo, name: 'Scope Iron Pro' },
+    to: [{ email, name: to.contact_name || to.company_name || undefined }],
+    headers: {
+      'List-Unsubscribe': `<mailto:${replyTo}?subject=unsubscribe>, <${link}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    },
+    subject: message.subject,
+    htmlContent: message.html,
+    textContent: message.text,
+  });
+  return { subject: message.subject, body };
+}
+
+/** Our own inboxes. A seed test can't reach any other address. */
+export const SEED_INBOXES = ['support@scopeiron.ca', 'hello@scopeiron.ca'] as const;
+const SEED_LEAD_ID = '00000000-0000-4000-8000-000000000000';
+
+export interface SeedSummary {
+  dryRun: boolean;
+  reason?: string;
+  results: { email: string; outcome: 'would send' | 'sent' | 'opted out' | 'failed'; detail?: string }[];
+}
+
+/**
+ * Sends the real email to our own inboxes, to check delivery and the opt-out link before sending_enabled goes on.
+ * A dry run unless dryRun is exactly false. Like the batch, a real one needs OUTREACH_ENABLED, readable opt-out lists
+ * and a written send log. It doesn't need sending_enabled, and takes no address from the caller.
+ */
+export async function runSeedTest(admin: Db, options: { dryRun?: boolean } = {}): Promise<SeedSummary> {
+  const dryRun = options.dryRun !== false;
+  const summary: SeedSummary = { dryRun, results: [] };
+  const stop = (reason: string) => ({ ...summary, reason });
+  const apiKey = (process.env.BREVO_API_KEY || '').trim();
+  if (!dryRun && !outreachEnabled()) return stop('OUTREACH_ENABLED is not set to true');
+  if (!dryRun && !apiKey) return stop('BREVO_API_KEY is not set');
+  if (!(process.env.BUSINESS_MAILING_ADDRESS || '').trim()) return stop('BUSINESS_MAILING_ADDRESS is not set');
+
+  for (const email of SEED_INBOXES) {
+    const optedOut = await isOptedOut(admin, email);
+    if (optedOut === null) return stop('an opt-out list could not be read');
+    if (optedOut) {
+      summary.results.push({ email, outcome: 'opted out' });
+      continue;
+    }
+    const { subject, body } = compose(loadTemplate(TEMPLATE), email, { company_name: 'Scope Iron Pro (seed test)' });
+    if (dryRun) {
+      summary.results.push({ email, outcome: 'would send' });
+      continue;
+    }
+    const id = randomUUID();
+    const { error } = await admin.from('outreach_send_log').insert({ id, lead_id: SEED_LEAD_ID, email, template: TEMPLATE, subject, consent_basis: 'seed_test', consent_source: 'Our own inbox' });
+    if (error) return stop('the send log could not be written');
+    let outcome: 'sent' | 'refused' | 'uncertain' = 'uncertain';
+    let detail: string | undefined;
+    let messageId: string | null = null;
+    try {
+      const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: { 'api-key': apiKey, 'content-type': 'application/json', accept: 'application/json' },
+        body,
+        signal: AbortSignal.timeout(BREVO_TIMEOUT_MS),
+      });
+      if (res.ok) {
+        outcome = 'sent';
+        messageId = (await res.json().catch(() => null))?.messageId ?? null;
+      } else {
+        if (res.status < 500) outcome = 'refused';
+        detail = `HTTP ${res.status}`;
+      }
+    } catch (err) {
+      detail = err instanceof Error ? err.message : 'Network error';
+    }
+    const { error: logError } = await admin.from('outreach_send_log').update({ outcome, finished_at: new Date().toISOString(), detail: detail ?? null, provider_message_id: messageId }).eq('id', id);
+    if (logError) console.error('Seed test log not updated; the entry stays as attempted', logError);
+    summary.results.push({ email, outcome: outcome === 'sent' ? 'sent' : 'failed', detail });
+  }
+  return summary;
+}
+
 /**
  * A dry run unless dryRun is exactly false. A real run also needs sending_enabled in outreach_settings (the kill
  * switch) and OUTREACH_ENABLED. A dry run reads the same queue and opt-out lists but never writes and never calls Brevo.
@@ -158,9 +252,6 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
   // Also where this stops if the consent columns have not been added to the table
   if (leadsError || !leads) return stop('the lead queue, or its proof of consent, could not be read');
 
-  const siteUrl = (process.env.OUTREACH_SITE_URL || 'https://scopeiron.ca').replace(/\/$/, '');
-  const replyTo = env.emailReplyTo() || 'hello@scopeiron.ca';
-
   for (const lead of leads) {
     summary.processed++;
     const email = String(lead.email).trim().toLowerCase();
@@ -188,25 +279,7 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
     }
 
     // Built before the claim, so a missing setting can't strand a claimed lead
-    const link = unsubscribeUrl(siteUrl, email, env.unsubscribeSecret());
-    const message = renderTemplate(template, {
-      GREETING: lead.personalized_line?.trim() || `Hi ${lead.contact_name?.trim() || 'there'},`,
-      COMPANY_NAME: lead.company_name?.trim() || 'your crew',
-      BUSINESS_ADDRESS: env.businessAddress(),
-      UNSUBSCRIBE_URL: link,
-    });
-    const body = JSON.stringify({
-      sender: { name: 'Kyle Ingalls · Scope Iron Pro', email: OUTREACH_SENDER },
-      replyTo: { email: replyTo, name: 'Scope Iron Pro' },
-      to: [{ email, name: lead.contact_name || lead.company_name || undefined }],
-      headers: {
-        'List-Unsubscribe': `<mailto:${replyTo}?subject=unsubscribe>, <${link}>`,
-        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
-      },
-      subject: message.subject,
-      htmlContent: message.html,
-      textContent: message.text,
-    });
+    const { subject, body } = compose(template, email, lead);
 
     // Switching sending off stops a batch that is already running
     const { data: still, error: stillError } = await admin.from('outreach_settings').select('sending_enabled').limit(1).maybeSingle();
@@ -225,7 +298,7 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
 
     // Written before the email goes, so there is never a send without a record of why it was allowed
     const logId = randomUUID();
-    const { error: logError } = await admin.from('outreach_send_log').insert({ id: logId, lead_id: lead.id, email, template: TEMPLATE, subject: message.subject, consent_basis: lead.consent_basis, consent_source: lead.consent_source });
+    const { error: logError } = await admin.from('outreach_send_log').insert({ id: logId, lead_id: lead.id, email, template: TEMPLATE, subject, consent_basis: lead.consent_basis, consent_source: lead.consent_source });
     if (logError) {
       await admin.from('outreach_leads').update({ status: 'pending', sent_at: null }).eq('id', lead.id);
       return stop('the send log could not be written');

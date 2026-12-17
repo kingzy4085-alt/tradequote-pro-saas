@@ -90,6 +90,14 @@ The sender checks the opt-out lists again right before every email, so someone w
 
 Sending needs all of these: `dryRun` false in n8n, `sending_enabled` true in `outreach_settings`, `OUTREACH_ENABLED` set to exactly `true` (missing or anything else blocks sending), `BREVO_API_KEY`, `BUSINESS_MAILING_ADDRESS`, and `outreach@scopeiron.ca` verified as a sender in Brevo. The site's daily job has its own preview switch, `OUTREACH_DRY_RUN`. **Once `sending_enabled` is true, the daily job sends even if n8n is still on dry run.**
 
+## Seed test, before the first real batch
+
+`POST /api/cron/outreach` with `{ "seed": true, "dryRun": false }` sends the real email to support@scopeiron.ca and hello@scopeiron.ca only. It takes no other address and works while `sending_enabled` is false. It needs `OUTREACH_ENABLED=true` and the send log table.
+
+1. Run it and check that both emails arrive, not in spam.
+2. Press unsubscribe in one of them and run it again. That inbox must come back as `opted out`.
+3. Only then switch `sending_enabled` on, and only with leads that have proof of consent.
+
 ## Templates
 
 Every template must keep `{{UNSUBSCRIBE_URL}}` and `{{BUSINESS_ADDRESS}}`; the sender refuses one without them. `{{BUSINESS_ADDRESS}}` comes from the `BUSINESS_MAILING_ADDRESS` setting in Vercel. Don't type an address into these files. A PO box is fine.
