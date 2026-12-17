@@ -4,6 +4,7 @@ import Faq, { type FaqItem } from './faq';
 import { pageMeta } from './seo';
 import { SiteFooter, SiteShell } from './site-footer';
 import { SiteHeader } from './site-header';
+import TrackUse from './track-use';
 import { H, WRAP } from './ui';
 
 type Slug = (typeof MONEY_PAGES)[number]['slug'];
@@ -31,7 +32,7 @@ export default function MoneyPage({ slug, children, aside, faqs }: { slug: Slug;
         <h1 className={`${H} mt-2 max-w-4xl text-4xl text-white sm:text-6xl`}>{page.heading}</h1>
         <p className="mt-4 max-w-2xl text-lg text-slate-300">{page.intro}</p>
         <div className="mt-10 grid items-start gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-          <div className="min-w-0 space-y-8">{children}</div>
+          <TrackUse tool={slug} className="min-w-0 space-y-8">{children}</TrackUse>
           <div className="min-w-0 space-y-10">
             {aside}
             <section>

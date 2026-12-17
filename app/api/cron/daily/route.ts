@@ -8,7 +8,7 @@ import { createSupabaseAdminClient } from '@/lib/supabase/server';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
-const INTERNAL_PATHS = ['/api/cron/trial-emails', '/api/cron/digest', '/api/cron/status', '/api/cron/job-costs'];
+const INTERNAL_PATHS = ['/api/cron/trial-emails', '/api/cron/digest', '/api/cron/status', '/api/cron/job-costs', '/api/cron/events'];
 
 /** A preview unless OUTREACH_DRY_RUN says plainly to send. The batch then checks its own two switches as well. */
 const outreachDryRun = () => (process.env.OUTREACH_DRY_RUN || '').trim().toLowerCase() !== 'false';

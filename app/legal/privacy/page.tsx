@@ -20,10 +20,16 @@ export default function PrivacyPage() {
       </p>
       <h2>Free calculators</h2>
       <p>
-        The public calculators work without an account. Your browser keeps the last quote you built, the first page you saw and any campaign tags in the link you followed, for up to 90 days, so a trial can start from that quote. They are sent to us only if you ask for an emailed breakdown or create an account.
+        The public calculators work without an account. Your browser keeps the last quote you built, the first page you saw and any campaign tags in the link you followed, for up to 90 days, so a trial can start from that quote. The quote is sent to us only if you ask for an emailed breakdown or create an account.
       </p>
       <p>
         If you ask for a breakdown by email we keep your address, the calculator you used, your province, those campaign tags and whether you agreed to marketing email, with the time and the wording you saw. We email you again only if you ticked that box. Every message has an unsubscribe link.
+      </p>
+      <p>
+        We count visits to the public pages and use of the calculators and the demo: which page or calculator, the trade and province chosen, the campaign tags and the site that linked to us. The count uses a random number that lasts until you close the tab. It has no cookie, name, email address or IP address in it, and it is skipped when your browser sends a Do Not Track or Global Privacy Control signal.
+      </p>
+      <p>
+        If you apply to the founding group we keep your name, company, email address, trade, province and what you wrote, and use them to answer the application.
       </p>
       <h2>Access and use</h2>
       <p>

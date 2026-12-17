@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { noteAttribution } from '@/lib/attribution';
+import { useTrackUse } from '@/lib/track';
 import { COSTBOOK_AS_OF, REGIONS } from '@/lib/costbook';
 import { quoteFromParams, quoteToParams, type QuoteChoice } from '@/lib/quote-link';
 import EmailBreakdown, { CopyLink } from './email-breakdown';
@@ -58,6 +59,7 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
   useEffect(() => {
     if (touched) noteAttribution({ quote: params, trade: template.trade, province: quote.province, tool: templateId });
   }, [touched, params, template.trade, quote.province, templateId]);
+  const used = useTrackUse(templateId, { trade: template.trade, province: quote.province });
   const t = quote.totals;
   const rows = showAll ? quote.rows : quote.rows.slice(0, compact ? 5 : 6);
   const hiddenMaterial = quote.rows.slice(rows.length).reduce((s, r) => s + r.material, 0);
@@ -72,7 +74,7 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
   }
 
   return (
-    <div className="rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl shadow-black/40 overflow-hidden" data-testid="quote-builder" onChange={() => setTouched(true)} onClick={() => setTouched(true)}>
+    <div className="rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl shadow-black/40 overflow-hidden" data-testid="quote-builder" onChange={() => { setTouched(true); used(); }} onClick={() => setTouched(true)}>
       <div className="tq-hazard h-1.5" aria-hidden />
       <div className="p-4 sm:p-5">
         <p className="text-sm font-semibold text-white">Build a quote. Change anything.</p>

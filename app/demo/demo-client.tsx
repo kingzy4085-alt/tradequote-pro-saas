@@ -15,6 +15,7 @@ import { Logo } from '@/components/marketing/site-header';
 import { BTN_GHOST, BTN_PRIMARY, H, money } from '@/components/marketing/ui';
 import { quoteFromParams, quoteToParams } from '@/lib/quote-link';
 import { COSTBOOK_AS_OF, REGIONS, labourCost } from '@/lib/costbook';
+import { track } from '@/lib/track';
 
 declare global {
   interface Window {
@@ -74,6 +75,9 @@ export default function DemoClient() {
   const quote = useMemo(() => buildQuote({ templateId, region, markupPct: markup, size, option, labourRate: rate ?? undefined, qty }), [templateId, region, markup, size, option, rate, qty]);
   const signupHref = `/signup?${quoteToParams({ job: templateId, region, markup, size, option, rate: rate ?? undefined, qty: Object.keys(qty).length ? Object.fromEntries(Object.entries(qty)) : undefined })}`;
   const t = quote.totals;
+  useEffect(() => {
+    if (step === CTA && !autoplay) track('demo_completed', { tool: templateId, trade: template.trade, province: quote.province });
+  }, [step, autoplay, templateId, template.trade, quote.province]);
 
   const pick = useCallback((id: string) => {
     const next = getTemplate(id);
