@@ -97,7 +97,7 @@ This is a manual setting in the Supabase Dashboard (Auth → Email Templates →
 
 ### 2. Stripe
 
-Create a Product with a recurring monthly **CAD** Price at the figure in `lib/plan.ts` and copy its `price_...` id. Add a webhook endpoint at `https://YOUR-DOMAIN/api/stripe/webhook` for `checkout.session.completed` and `customer.subscription.created/updated/deleted`. Turn on the customer portal. Turn on Stripe Tax if you want GST/HST/PST calculated, then set `STRIPE_AUTOMATIC_TAX=true`.
+Create a Product with a recurring monthly **CAD** Price at the figure in `lib/plan.ts` and copy its `price_...` id. Add a webhook endpoint at `https://YOUR-DOMAIN/api/stripe/webhook` for `checkout.session.completed` and `customer.subscription.created/updated/deleted`. Turn on the customer portal. Checkout adds no sales tax, because the business is not registered for GST or PST. Registering means changing `automatic_tax` in `app/api/billing/checkout/route.ts` and the price wording.
 
 ### 3. Claude API
 

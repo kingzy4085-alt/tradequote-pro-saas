@@ -127,7 +127,7 @@ The full list is in `README.md` under "Before you sell it". In short:
 - Supabase production project: run every file in `supabase/migrations/` in name order, set the auth URLs and email templates from the README table, set up custom SMTP, turn on backups.
 - Stripe: product and monthly CAD price, webhook to `/api/stripe/webhook`, customer portal, tax.
 - Brevo account with a verified domain. Claude API key.
-- Vercel project, the domain, and these variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`, `STRIPE_AUTOMATIC_TAX`, `ANTHROPIC_API_KEY`, `CRON_SECRET`, `UNSUBSCRIBE_SECRET`, `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `BUSINESS_NAME`, `BUSINESS_MAILING_ADDRESS`, `OPERATOR_EMAIL`.
+- Vercel project, the domain, and these variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`, `ANTHROPIC_API_KEY`, `CRON_SECRET`, `UNSUBSCRIBE_SECRET`, `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `BUSINESS_NAME`, `BUSINESS_MAILING_ADDRESS`, `OPERATOR_EMAIL`.
 - Privacy Policy and Terms finished with a Canadian lawyer (both are draft templates today).
 - Business entity, GST/HST registration, an independent security review.
 

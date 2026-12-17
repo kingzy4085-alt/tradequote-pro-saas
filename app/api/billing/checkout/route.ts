@@ -56,10 +56,9 @@ export async function POST() {
         client_reference_id: ctx.company.id,
         line_items: [{ price, quantity: 1 }],
         subscription_data: { metadata: { company_id: ctx.company.id } },
-        // GST/HST/PST via Stripe Tax — turn on in the Stripe dashboard, then set STRIPE_AUTOMATIC_TAX=true
-        automatic_tax: { enabled: process.env.STRIPE_AUTOMATIC_TAX === 'true' },
+        // No tax: the business is not registered for GST or PST. Registering means changing this and the price wording.
+        automatic_tax: { enabled: false },
         customer_update: { address: 'auto', name: 'auto' },
-        tax_id_collection: { enabled: true },
         allow_promotion_codes: true,
         success_url: `${site}/settings/billing?checkout=success`,
         cancel_url: `${site}/settings/billing?checkout=cancelled`,

@@ -56,7 +56,7 @@ export default function ElectricalPage() {
                 <Link href="/signup?trade=electrical" className={`${BTN_PRIMARY} text-base`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></Link>
                 <Link href="/demo?job=service-200a&region=SK" className={`${BTN_GHOST} text-base`}>Try the live demo</Link>
               </div>
-              <p className="mt-4 text-sm text-slate-300">7 days free, no credit card. Then {planPriceLabel()} CAD a month for the whole crew, plus tax.</p>
+              <p className="mt-4 text-sm text-slate-300">7 days free, no credit card. Then {planPriceLabel()} CAD a month for the whole crew.</p>
             </div>
             <div className="min-w-0"><QuoteBuilder compact /></div>
           </div>

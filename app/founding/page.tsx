@@ -28,7 +28,7 @@ export default function FoundingPage() {
             <p className="mt-5 max-w-2xl text-lg text-slate-300">We are taking up to {FOUNDING_OFFER.spots} contractors into the first group. Electrical contractors in Saskatchewan and Alberta come first, then plumbing, HVAC and general carpentry.</p>
             <h2 className={`${h2} mt-12`}>What you get</h2>
             <ul className="mt-4 list-disc space-y-2 pl-5 text-slate-300">
-              <li>{foundingPriceLabel()} CAD a month plus tax for as long as you stay subscribed{FOUNDING_OFFER.percentOff > 0 ? `, instead of ${planPriceLabel()}` : ', even if the price goes up'}.</li>
+              <li>{foundingPriceLabel()} CAD a month for as long as you stay subscribed{FOUNDING_OFFER.percentOff > 0 ? `, instead of ${planPriceLabel()}` : ', even if the price goes up'}.</li>
               <li>Every module and your whole crew, the same as any customer.</li>
               <li>Your fixes looked at first.</li>
             </ul>

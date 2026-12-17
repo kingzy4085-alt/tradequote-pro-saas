@@ -49,7 +49,7 @@ export default function LeakCalculator() {
         <dl className="mt-5 space-y-2 text-sm">
           <div className="flex justify-between gap-4"><dt className="text-slate-300">Extras nobody billed</dt><dd className="font-semibold tabular-nums text-white">{money0(leak.extras)}</dd></div>
           <div className="flex justify-between gap-4"><dt className="text-slate-300">Interest while you wait to be paid</dt><dd className="font-semibold tabular-nums text-white">{money0(leak.waiting)}</dd></div>
-          <div className="flex justify-between gap-4 border-t border-slate-700 pt-2"><dt className="text-slate-300">Scope Iron Pro, before tax</dt><dd className="font-semibold tabular-nums text-white">{planPriceLabel()}</dd></div>
+          <div className="flex justify-between gap-4 border-t border-slate-700 pt-2"><dt className="text-slate-300">Scope Iron Pro</dt><dd className="font-semibold tabular-nums text-white">{planPriceLabel()}</dd></div>
         </dl>
         <p className="mt-5 text-slate-100">
           {leak.extrasToCover === null

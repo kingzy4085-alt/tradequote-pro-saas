@@ -86,7 +86,7 @@ export default function WelcomePage() {
                 <Link href="/signup" className={`${BTN_PRIMARY} text-base`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></Link>
                 <Link href="/demo" className={`${BTN_GHOST} text-base`}><Play className="h-4 w-4 text-amber-400" aria-hidden /> Try the live demo</Link>
               </div>
-              <p className="mt-4 text-sm text-slate-300">7 days free, no credit card. Then {planPriceLabel()} CAD a month for the whole crew, plus tax.</p>
+              <p className="mt-4 text-sm text-slate-300">7 days free, no credit card. Then {planPriceLabel()} CAD a month for the whole crew.</p>
               <p className="mt-6 max-w-xl text-slate-300">
                 Electrical contractor in Saskatchewan or Alberta? <Link href="/electrical" className="font-semibold text-amber-300 underline underline-offset-4 hover:text-amber-200">See service upgrade, panel and EV charger prices for your province</Link>.
               </p>
@@ -160,7 +160,7 @@ export default function WelcomePage() {
           <div className="self-start rounded-2xl border border-amber-500 bg-slate-900 p-6 shadow-2xl shadow-black/40 sm:p-8">
             <p className="text-lg font-bold text-white">{PLAN_NAME}</p>
             <p className="mt-3 text-5xl font-extrabold text-white">{planPriceLabel()}</p>
-            <p className="mt-1 text-sm text-slate-300">CAD / month, plus applicable tax</p>
+            <p className="mt-1 text-sm text-slate-300">CAD / month</p>
             <Link href="/signup" className={`${BTN_PRIMARY} mt-6 w-full`}>Start free trial</Link>
             <p className="mt-3 text-center text-sm text-slate-300">7 days free. No credit card. Cancel any time.</p>
             <Link href="/pricing" className="mt-3 flex min-h-[48px] items-center justify-center font-semibold text-amber-300 hover:text-amber-200">See what is included</Link>

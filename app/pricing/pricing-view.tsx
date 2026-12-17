@@ -44,7 +44,7 @@ const FAQ: [q: string, a: string][] = [
   ['When do I pay?', 'Every account starts with a 7-day free trial and no credit card. Subscribe from Billing when you are ready. If you don’t, your records stay readable.'],
   ['How many people can use it?', 'As many as your company needs. The price is for the company, not per person. Invite your crew from Settings and give each person a role.'],
   ['How do I cancel?', 'From Billing, any time, with no call. You keep access to the end of the month you paid for, and your records can still be read and downloaded after that.'],
-  ['Is there a setup fee, a contract or a yearly plan?', 'No. It is one monthly price, plus tax.'],
+  ['Is there a setup fee, a contract or a yearly plan?', 'No. It is one monthly price, and no sales tax is added to it.'],
   ['Is it only for electricians?', 'No. It is for electrical, plumbing, HVAC and general carpentry contractors. Electrical is the deepest today, with the most calculators and priced parts. The other three have priced starter jobs and fewer calculators.'],
   ['Is it built for Canada?', 'Yes. Prices are in Canadian dollars, tax follows the province, and progress billing carries holdback on every draw. Safety records are filled in inside the app, and WCB clearance dates for your subs are tracked.'],
   ['Why not just use Procore or another big platform?', 'They are excellent for large general contractors, and priced and built for them. Scope Iron Pro has one flat monthly price and the records an electrical crew fills in every day.'],
@@ -92,7 +92,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
               <div className="p-6 sm:p-8">
                 <h2 className="text-lg font-bold text-white">{PLAN_NAME}</h2>
                 <p className="mt-3 text-6xl font-extrabold text-white">{planPriceLabel()}</p>
-                <p className="mt-1 text-sm text-slate-400">CAD / month, plus applicable tax</p>
+                <p className="mt-1 text-sm text-slate-400">CAD / month</p>
                 <p className="mt-4 text-slate-200">One price for the company, not per person. Every module is included.</p>
                 <Link href="/signup" className={`${BTN_PRIMARY} mt-6 w-full`}>
                   Start my 7-day free trial <ArrowRight className="h-4 w-4" aria-hidden />
