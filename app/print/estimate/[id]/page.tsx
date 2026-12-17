@@ -4,7 +4,7 @@ import { getPageContext } from '@/lib/context';
 import { estimateTotals, lineSellPrice } from '@/lib/estimate-math';
 import { formatMoney } from '@/lib/format';
 import { getModule } from '@/lib/modules';
-import { Letterhead, loadLetterhead } from '@/lib/print';
+import { Letterhead, PoweredBy, loadLetterhead } from '@/lib/print';
 import { hasRank } from '@/lib/roles';
 import { recordIdSchema } from '@/lib/validation';
 import PrintButton from '../../proposal/[id]/print-button';
@@ -107,6 +107,8 @@ export default async function PrintEstimate({ params }: { params: Promise<{ id: 
             <p className="whitespace-pre-line">{est.terms || company.default_terms}</p>
           </section>
         )}
+
+        <PoweredBy />
 
         <div className="mt-10 flex items-center justify-between gap-4 print:hidden">
           <Link href={`/estimates/${resolvedParams.id}`} className="underline">Back to the estimate</Link>

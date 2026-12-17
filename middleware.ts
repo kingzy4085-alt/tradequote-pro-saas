@@ -16,6 +16,8 @@ const PUBLIC_PATHS = [
   '/demo',
   '/tools',
   '/tools/',
+  '/free-calculators',
+  '/free-calculators/',
   '/opengraph-image',
   '/api/leads',
   '/api/health',
@@ -37,10 +39,10 @@ const NO_SESSION_PATHS = ['/api/health', '/api/tools/vendor-prices','/api/stripe
 
 // The public marketing site. These pages never read a session, so they render even when
 // Supabase is unset or down and the site can be deployed on its own.
-const MARKETING_PATHS = ['/welcome', '/demo', '/tools', '/pricing', '/about', '/opengraph-image'];
+const MARKETING_PATHS = ['/welcome', '/demo', '/tools', '/free-calculators', '/pricing', '/about', '/opengraph-image'];
 
 export function isMarketingPath(pathname: string): boolean {
-  return MARKETING_PATHS.includes(pathname) || pathname.startsWith('/tools/') || pathname.startsWith('/demo/');
+  return MARKETING_PATHS.includes(pathname) || pathname.startsWith('/tools/') || pathname.startsWith('/free-calculators/') || pathname.startsWith('/demo/');
 }
 
 /** Shows the landing page at the root URL, keeping any session cookies just rotated on `from`. */

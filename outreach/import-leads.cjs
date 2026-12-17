@@ -1,0 +1,110 @@
+// Loads a lead CSV into outreach_leads. It previews by default; add --write to save.
+//   node outreach/import-leads.cjs outreach/my-leads.csv
+//   node outreach/import-leads.cjs outreach/my-leads.csv --write
+// Prints counts and row numbers only, never addresses.
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { createClient } = require('@supabase/supabase-js');
+const { loadEnvLocal, parseCsv } = require('../scripts/import-leads-to-supabase.cjs');
+const { provinceTimezones } = require('./warmup-schedule.json');
+
+const COLUMNS = ['email', 'first_name', 'company_name', 'trade_category', 'province', 'city', 'website', 'source', 'casl_basis', 'status'];
+const CASL_BASES = ['express_consent', 'existing_business_relationship', 'published_business_address', 'disclosed_business_address'];
+const CHUNK = 100;
+
+/** Splits CSV rows into rows ready for the table and rows refused, each with the reason. Row 1 is the header. */
+function checkRows(rows) {
+  const leads = [];
+  const refused = [];
+  const seen = new Set();
+  rows.forEach((r, i) => {
+    const email = (r.email || '').toLowerCase();
+    const province = (r.province || '').toUpperCase();
+    const reason =
+      r.status !== 'pending' ? 'status is not "pending"'
+      : !/^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$/.test(email) ? 'email is not valid'
+      : seen.has(email) ? 'email is repeated in this file'
+      : !Object.hasOwn(provinceTimezones, province) ? 'province is not a two-letter code'
+      : !CASL_BASES.includes(r.casl_basis) ? `casl_basis is not one of ${CASL_BASES.join(', ')}`
+      : !r.source ? 'source is empty'
+      : null;
+    if (reason) return refused.push({ row: i + 2, reason });
+    seen.add(email);
+    leads.push({ email, contact_name: r.first_name || null, company_name: r.company_name || null, trade: r.trade_category || null, province, city: r.city || null, status: 'pending' });
+  });
+  return { leads, refused };
+}
+
+/** The subset of `values` found in a table column. Throws if the table can't be read, so nothing is imported unchecked. */
+async function found(supabase, table, column, values, scope) {
+  const hits = new Set();
+  for (let i = 0; i < values.length; i += CHUNK) {
+    let query = supabase.from(table).select(column).in(column, values.slice(i, i + CHUNK));
+    if (scope) query = query.eq('scope', scope);
+    const { data, error } = await query;
+    if (error || !data) throw new Error(`${table} could not be read, so nothing was imported`);
+    for (const row of data) hits.add(row[column]);
+  }
+  return hits;
+}
+
+// Where scripts/send-outreach.cjs records the emails it sent by hand
+const TRACKER = process.env.OUTREACH_TRACKER_PATH || path.join(os.homedir(), 'Desktop', 'outreach_tracker.csv');
+const SUPPRESSED = process.env.SUPPRESSION_PATH || path.join(__dirname, '..', 'data', 'suppressed_recipients.txt');
+
+/** Addresses already emailed or ruled out by hand, whatever their status there. Most of them are not in the database. */
+function handledByHand(tracker = TRACKER, suppressed = SUPPRESSED) {
+  const emails = new Set();
+  for (const file of [tracker, suppressed]) {
+    if (!fs.existsSync(file)) console.warn(`Not found, so it was not checked: ${file}`);
+    else for (const email of fs.readFileSync(file, 'utf8').match(/[^\s@,;"<>]+@[^\s@,;"<>]+/g) ?? []) emails.add(email.toLowerCase());
+  }
+  return emails;
+}
+
+/** Drops people who opted out, suppressed addresses and domains, and anyone already emailed by hand or in the table. */
+async function filterLeads(supabase, leads, byHand = new Set()) {
+  const emails = leads.map((l) => l.email);
+  const domainOf = (email) => email.split('@')[1];
+  const unsubscribed = await found(supabase, 'email_unsubscribes', 'email', emails, 'marketing');
+  const byEmail = await found(supabase, 'outreach_suppressions', 'email', emails);
+  const byDomain = await found(supabase, 'outreach_suppressions', 'domain', [...new Set(emails.map(domainOf))]);
+  const known = await found(supabase, 'outreach_leads', 'email', emails);
+  for (const email of byHand) known.add(email);
+  const optedOut = leads.filter((l) => unsubscribed.has(l.email) || byEmail.has(l.email) || byDomain.has(domainOf(l.email)));
+  const fresh = leads.filter((l) => !optedOut.includes(l) && !known.has(l.email));
+  return { fresh, optedOut: optedOut.length, known: leads.length - optedOut.length - fresh.length };
+}
+
+async function main() {
+  const write = process.argv.includes('--write');
+  const file = process.argv.slice(2).find((a) => !a.startsWith('--'));
+  if (!file) throw new Error('Give the CSV path: node outreach/import-leads.cjs outreach/my-leads.csv');
+  const rows = parseCsv(fs.readFileSync(file, 'utf8').replace(/^﻿/, ''));
+  const missing = COLUMNS.filter((c) => rows[0] && !(c in rows[0]));
+  if (missing.length) throw new Error(`The CSV is missing: ${missing.join(', ')}`);
+
+  const { leads, refused } = checkRows(rows);
+  for (const r of refused) console.log(`Row ${r.row} skipped: ${r.reason}`);
+  if (!leads.length) return console.log('No rows to import.');
+
+  loadEnvLocal();
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Error('NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are needed in .env.local');
+  const supabase = createClient(url, key, { auth: { persistSession: false } });
+
+  const { fresh, optedOut, known } = await filterLeads(supabase, leads, handledByHand());
+  console.log(`${rows.length} rows: ${fresh.length} new, ${optedOut} opted out or suppressed, ${known} already contacted or in the table, ${refused.length} refused.`);
+  if (!write) return console.log('Preview only. Run again with --write to import the new ones.');
+  if (!fresh.length) return;
+  // ignoreDuplicates: a lead that is already there keeps its status, so nobody is emailed twice
+  const { error } = await supabase.from('outreach_leads').upsert(fresh, { onConflict: 'email', ignoreDuplicates: true });
+  if (error) throw new Error(`Import failed: ${error.message}`);
+  console.log(`Imported ${fresh.length} leads.`);
+}
+
+module.exports = { CASL_BASES, COLUMNS, checkRows, filterLeads, handledByHand };
+
+if (require.main === module) main().catch((err) => { console.error(err.message); process.exitCode = 1; });

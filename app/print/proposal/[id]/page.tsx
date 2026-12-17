@@ -4,7 +4,7 @@ import { getPageContext } from '@/lib/context';
 import { estimateTotals, lineSellPrice } from '@/lib/estimate-math';
 import { formatMoney, formatValue } from '@/lib/format';
 import { getModule } from '@/lib/modules';
-import { Letterhead, loadLetterhead } from '@/lib/print';
+import { Letterhead, PoweredBy, loadLetterhead } from '@/lib/print';
 import { hasRank } from '@/lib/roles';
 import { recordIdSchema } from '@/lib/validation';
 import PrintButton from './print-button';
@@ -158,6 +158,8 @@ export default async function PrintProposal({ params }: { params: Promise<{ id: 
             <p className="text-xs mt-1">For {company.name}, signature and date</p>
           </div>
         </section>
+
+        <PoweredBy />
 
         <div className="mt-10 flex items-center justify-between gap-4 print:hidden">
           <Link href={`/proposals/${resolvedParams.id}`} className="underline">Back to the proposal</Link>

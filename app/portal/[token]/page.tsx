@@ -3,7 +3,7 @@ import { headers } from 'next/headers';
 import { formatMoney, formatValue } from '@/lib/format';
 import { isPortalToken } from '@/lib/portal';
 import { loadPortal, portalIp } from '@/lib/portal-server';
-import { Letterhead } from '@/lib/print';
+import { Letterhead, PoweredBy } from '@/lib/print';
 import PrintButton from '@/app/print/proposal/[id]/print-button';
 import DecisionForm from './decision-form';
 
@@ -16,7 +16,10 @@ const heading = 'text-xs font-bold uppercase text-black mb-1';
 function Shell({ children }: { children: React.ReactNode }) {
   return (
     <main className="min-h-screen bg-white text-gray-700">
-      <article className="max-w-[8.5in] mx-auto p-6 sm:p-10 text-sm leading-relaxed">{children}</article>
+      <article className="max-w-[8.5in] mx-auto p-6 sm:p-10 text-sm leading-relaxed">
+        {children}
+        <PoweredBy />
+      </article>
     </main>
   );
 }

@@ -1,0 +1,19 @@
+Subject: The free calculator for {{COMPANY_NAME}}
+
+{{GREETING}}
+
+Last week I sent you a free quote calculator. This is my only follow-up.
+
+A quick way to check it: take a job you already priced, enter the same labour rate and markup, and compare the totals. It takes a couple of minutes and you don't need an account.
+
+https://scopeiron.ca
+
+If it saves you time, the same numbers can become an estimate and a proposal your client signs online. If not, the calculator stays free either way.
+
+Kyle
+Scope Iron Pro (Ingzys Automation)
+https://scopeiron.ca
+
+--
+Sent by Scope Iron Pro (Ingzys Automation), {{BUSINESS_ADDRESS}}
+Unsubscribe: {{UNSUBSCRIBE_URL}}

@@ -4,6 +4,7 @@ import { NextRequest } from 'next/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import sitemap from '@/app/sitemap';
 import robots from '@/app/robots';
+import { JOB_PAGES } from '@/app/free-calculators/jobs';
 import { JOB_TEMPLATES } from '@/components/marketing/job-templates';
 import { buildQuote } from '@/components/marketing/quote-math';
 import { CALCULATORS } from '@/lib/calc/registry';
@@ -43,7 +44,7 @@ describe('marketing routing', () => {
     expect(res.headers.get('x-middleware-next')).toBe('1');
   });
 
-  it.each(['/', '/welcome', '/demo', '/tools', '/tools/heat-loss', '/pricing', '/about'])('%s renders with no Supabase settings', async (path) => {
+  it.each(['/', '/welcome', '/demo', '/tools', '/tools/heat-loss', '/free-calculators', '/free-calculators/panel-change', '/pricing', '/about'])('%s renders with no Supabase settings', async (path) => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '');
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', '');
     const res = await middleware(request(path));
@@ -69,11 +70,12 @@ describe('sitemap and robots', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://site.test');
     const urls = sitemap().map((s) => s.url);
     for (const p of ['', '/demo', '/tools', '/pricing', '/about', '/legal/privacy', '/legal/terms']) expect(urls).toContain(`https://site.test${p}`);
+    for (const j of JOB_PAGES) expect(urls).toContain(`https://site.test/free-calculators/${j.slug}`);
     for (const c of CALCULATORS) expect(urls).toContain(`https://site.test/tools/${c.id}`);
     expect(new Set(urls).size).toBe(urls.length);
     const rules = robots().rules as { allow: string[]; disallow: string };
     expect(rules.disallow).toBe('/');
-    for (const p of ['/$', '/demo', '/tools', '/pricing', '/about']) expect(rules.allow).toContain(p);
+    for (const p of ['/$', '/demo', '/tools', '/free-calculators', '/pricing', '/about']) expect(rules.allow).toContain(p);
     vi.unstubAllEnvs();
   });
 });
@@ -101,7 +103,7 @@ describe('the quote builder and demo use the real engine', () => {
     for (const region of REGIONS.slice(0, 4).map((r) => r.code)) {
       const q = buildQuote({ templateId: t.id, region, markupPct: 22 });
       const lines = toEstimateLines(priceTakeoff(q.parts.flatMap((p) => p.lines), { region }));
-      const tax = salesTax(q.province).total;
+      const tax = salesTax(q.province, { trade: t.labourClass === 'electrician' ? 'electrical' : 'general' }).total;
       expect(q.totals).toEqual(estimateTotals(lines, billingRate(t.labourClass, q.province), 22, tax));
       expect(q.taxPct).toBe(tax);
       // Printed lines add up to the printed price before tax, to the cent

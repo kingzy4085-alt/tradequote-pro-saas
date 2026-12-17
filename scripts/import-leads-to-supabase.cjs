@@ -137,4 +137,6 @@ async function main() {
   console.log('New leads imported into Supabase outreach_leads. Leads already there were left as they are.');
 }
 
-main();
+module.exports = { loadEnvLocal, parseCsv };
+
+if (require.main === module) main();
