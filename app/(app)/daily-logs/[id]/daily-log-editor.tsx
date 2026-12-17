@@ -5,6 +5,7 @@ import SignaturePad from '@/components/signature-pad';
 import { Alert, Button, Input, Label, PageHeader, Panel, Select, Textarea } from '@/components/ui';
 import { JOB_PHOTOS_BUCKET, MAX_PHOTOS, photoFolder } from '@/lib/daily-log';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { useUnsavedWarning } from '@/components/use-unsaved-warning';
 
 export interface DailyLog {
   id: string;
@@ -94,12 +95,7 @@ export default function DailyLogEditor({
       });
   }, [log.photos, urls]);
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useUnsavedWarning(dirty);
 
   async function run(label: string, done: string, fn: () => Promise<void>) {
     setBusy(label);

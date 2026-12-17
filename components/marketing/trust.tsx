@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { planPriceLabel } from '@/lib/plan';
+import { SupportEmailLink } from '@/components/support-contact';
 import { H, WRAP } from './ui';
 
 /** Plain answers about records, signatures and leaving. Every line describes something the app does today. */
@@ -11,7 +12,7 @@ export const TRUST: readonly { id: string; q: string; a: string }[] = [
   { id: 'support', q: 'How does support work?', a: 'In writing, by email. There are no sales calls and no demo to book: the live demo and the trial are open now.' },
 ];
 
-export function Trust() {
+export function Trust({ email }: { email?: string }) {
   return (
     <section className="border-y border-slate-800 bg-slate-900/40">
       <div className={`${WRAP} py-16 sm:py-24`}>
@@ -21,6 +22,7 @@ export function Trust() {
             <div key={t.id}>
               <dt className="text-lg font-bold text-white">{t.q}</dt>
               <dd className="mt-2 text-slate-300">{t.a}</dd>
+              {t.id === 'support' && email && <dd><SupportEmailLink email={email} subject="Scope Iron Pro question" /></dd>}
             </div>
           ))}
         </dl>

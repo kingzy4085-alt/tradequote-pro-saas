@@ -8,6 +8,7 @@ import { getRegion } from '@/lib/costbook';
 import { PROVINCES } from '@/lib/provinces';
 import { quoteFromParams, quoteName, type QuoteChoice } from '@/lib/quote-link';
 import { ROLE_LABEL, isRole } from '@/lib/roles';
+import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { TRADES, isTrade, type TradeId } from '@/lib/starter-estimate';
 
 interface Invitation {
@@ -66,6 +67,8 @@ export default function OnboardingForm({ email, invitations, signupAttribution =
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) return setError(json.error ?? 'Something went wrong. Try again.');
+    // Opens the calculators and estimates on their trade. Setup is done either way
+    if (body.action === 'create') await getSupabaseBrowserClient().auth.updateUser({ data: { trade } }).catch(() => {});
     router.replace(body.action === 'create' ? await firstEstimate() : '/');
     router.refresh();
     } catch {
@@ -117,7 +120,7 @@ export default function OnboardingForm({ email, invitations, signupAttribution =
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
-            submit({ action: 'create', companyName, province });
+            submit({ action: 'create', companyName, province, trade });
           }}
         >
           <div>
@@ -131,7 +134,7 @@ export default function OnboardingForm({ email, invitations, signupAttribution =
           <div>
             <Label htmlFor="province">Province / Territory</Label>
             <Select id="province" value={province} onChange={(e) => setProvince(e.target.value)} options={PROVINCES.map((p) => ({ value: p.code, label: `${p.code} — ${p.name}` }))} />
-            <p className="text-xs text-slate-500 mt-1">Sets your local time for dates and reminders. You set your sales tax, labour rate and holdback in Company Profile after this.</p>
+            <p className="text-xs text-slate-500 mt-1">Sets your sales tax, a typical labour rate for your trade, and your local time. Change them any time in Company settings.</p>
           </div>
           <p className="text-sm text-slate-300">{quote ? `Your ${quoteName(quote)} quote opens next as an estimate.` : 'A sample job for your trade opens next, already priced. Change anything or delete it.'}</p>
           <Button type="submit" size="lg" className="w-full" disabled={loading}>

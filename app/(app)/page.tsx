@@ -72,7 +72,7 @@ async function loadFigures(ctx: AppContext, today: string): Promise<DashboardFig
 // Only asked for at a rank that can have it: the database refuses anyone below project manager
 async function loadJobs(ctx: AppContext): Promise<JobCost[] | null> {
   if (!dashboardAccess(ROLE_RANK[ctx.role]).jobMoney) return null;
-  return loadRollup(ctx.supabase).catch(() => null);
+  return loadRollup(ctx.supabase, ctx.role).catch(() => null);
 }
 
 const QUOTE_KINDS: PipelineKind[] = ['estimates', 'proposals'];
@@ -292,6 +292,9 @@ export default async function CommandCenter() {
         </div>
         <div className="flex items-center gap-3">
           {canCreateEstimate && !starting && <ButtonLink href="/estimates?new=1">+ New Estimate</ButtonLink>}
+          <ButtonLink href="/trade-calculators" variant="secondary">
+            Calculators
+          </ButtonLink>
           <ButtonLink href="/assistant" variant="secondary">
             Ask the AI Assistant
           </ButtonLink>

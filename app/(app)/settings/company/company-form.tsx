@@ -3,7 +3,9 @@
 import { useRef, useState } from 'react';
 import { Alert, Button, FieldError, Input, Label, Panel, Select, Textarea } from '@/components/ui';
 import { logoFileProblem } from '@/lib/company-logo';
-import { PROVINCES } from '@/lib/provinces';
+import { provinceTax, typicalRate } from '@/lib/company-defaults';
+import type { CoreTrade } from '@/lib/core-trades';
+import { PROVINCES, provinceName } from '@/lib/provinces';
 
 export interface LogoState {
   /** A short-lived link to show the current logo, or null when there is none or it could not be loaded. */
@@ -129,12 +131,15 @@ export default function CompanyForm({
   initial,
   canEdit,
   canSeeRates = canEdit,
+  trade = 'electrical',
   logo,
 }: {
   initial: Profile;
   canEdit: boolean;
   /** The markup and labour rate are for project managers and up. */
   canSeeRates?: boolean;
+  /** Their main trade: what Manitoba charges, and a typical labour rate, depend on it. */
+  trade?: CoreTrade;
   logo?: LogoState;
 }) {
   const [form, setForm] = useState<Form>(() => Object.fromEntries(KEYS.map((k) => [k, initial[k] == null ? '' : String(initial[k])])) as Form);
@@ -164,6 +169,19 @@ export default function CompanyForm({
   }
 
   const set = (k: keyof Form, v: string) => setForm((f) => ({ ...f, [k]: v }));
+  const tax = provinceTax(form.province, trade);
+  const rate = typicalRate(form.province, trade);
+  // The tax follows the province, unless they had typed a rate of their own
+  const moveTo = (province: string) =>
+    setForm((f) => ({ ...f, province, default_tax: f.default_tax === '' || Number(f.default_tax) === provinceTax(f.province, trade) ? String(provinceTax(province, trade)) : f.default_tax }));
+  const suggest = (text: string, button: string, onClick: () => void) => (
+    <p className="mt-2 text-sm text-slate-400">
+      {text}{' '}
+      <button type="button" onClick={onClick} className="inline-flex items-center min-h-[48px] lg:min-h-0 text-amber-400 underline">
+        {button}
+      </button>
+    </p>
+  );
   const field = (k: keyof Form, label: string, type = 'text') => (
     <div>
       <Label htmlFor={k}>{label}</Label>
@@ -185,8 +203,8 @@ export default function CompanyForm({
           {field('address', 'Address')}
           {field('tax_number', 'GST/HST number (printed on invoices)')}
           <div>
-            <Label htmlFor="province">Province</Label>
-            <Select id="province" options={PROVINCES.map((p) => p.code)} value={form.province} disabled={!canEdit} onChange={(e) => set('province', e.target.value)} />
+            <Label htmlFor="province">Province or territory</Label>
+            <Select id="province" options={PROVINCES.map((p) => ({ value: p.code, label: p.name }))} value={form.province} disabled={!canEdit} onChange={(e) => moveTo(e.target.value)} />
           </div>
         </div>
       </Panel>
@@ -194,8 +212,16 @@ export default function CompanyForm({
       <Panel title="Estimating defaults">
         <div className="grid sm:grid-cols-3 gap-4">
           {canSeeRates && field('default_markup', 'Default markup %', 'number')}
-          {field('default_tax', 'Sales tax %', 'number')}
-          {canSeeRates && field('default_labour_rate', 'Labour rate ($/hr)', 'number')}
+          <div>
+            {field('default_tax', 'Sales tax %', 'number')}
+            {canEdit && Number(form.default_tax) !== tax && suggest(`${provinceName(form.province)} is normally ${tax}% on a contract.`, `Use ${tax}%`, () => set('default_tax', String(tax)))}
+          </div>
+          {canSeeRates && (
+            <div>
+              {field('default_labour_rate', 'Labour rate ($/hr)', 'number')}
+              {canEdit && !(Number(form.default_labour_rate) > 0) && suggest('With no rate, new estimates price labour at $0.', `Use a typical $${rate}`, () => set('default_labour_rate', String(rate)))}
+            </div>
+          )}
         </div>
         <div className="mt-4">
           <Label htmlFor="default_terms">Proposal terms</Label>

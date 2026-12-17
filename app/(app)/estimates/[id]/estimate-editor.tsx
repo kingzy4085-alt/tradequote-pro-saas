@@ -15,8 +15,9 @@ import CalculatorPanel from '@/components/estimates/calculator-panel';
 import PriceBookPanel from '@/components/estimates/price-book-panel';
 import { LabourRateHelper, TaxHelper } from '@/components/estimates/rate-helpers';
 import { usePriceBook } from '@/components/estimates/use-price-book';
-import { getRegion, regionsForProvince, type Trade } from '@/lib/costbook';
-import { REGION_STORAGE_KEY, appendExclusions, hasMetros, resolveRegion } from '@/lib/estimate-helpers';
+import { REGIONS, getRegion, type Trade } from '@/lib/costbook';
+import { REGION_STORAGE_KEY, appendExclusions, resolveRegion } from '@/lib/estimate-helpers';
+import { useUnsavedWarning } from '@/components/use-unsaved-warning';
 
 const BLANK: EstimateLine = { description: '', quantity: 1, unit: 'ea', material_unit_cost: 0, labour_hours_per_unit: 0 };
 const HEADER_KEYS = ['title', 'status', 'client_name', 'client_address', 'labour_rate', 'markup_percentage', 'tax_percentage', 'scope', 'terms'] as const;
@@ -34,6 +35,7 @@ export default function EstimateEditor({
   statuses,
   proposal,
   province,
+  trade = 'electrical',
   canWrite,
 }: {
   estimate: Record<string, unknown> & { id: string };
@@ -41,8 +43,10 @@ export default function EstimateEditor({
   statuses: string[];
   /** The proposal made from this estimate, if there is one. */
   proposal: { id: string; status: string } | null;
-  /** The company's province, which decides how the permit line is worded. */
+  /** The company's province. Pricing starts here, and the job can be moved to another one. */
   province?: string;
+  /** The person's main trade, which sets the starting tax rule and labour rate. */
+  trade?: Trade;
   canWrite: boolean;
 }) {
   const handleScopeExtracted = (data: { estimatedLabor: number; estimatedMaterials: number; description: string }) => {
@@ -88,22 +92,26 @@ export default function EstimateEditor({
   const [toolNote, setToolNote] = useState('');
   // Most customers are electrical contractors: start there, so the labour class is an electrician and
   // Manitoba's RST on electrical systems applies. A general-trades job switches it in one click.
-  const [workTrade, setWorkTrade] = useState<Trade>('electrical');
+  const [workTrade, setWorkTrade] = useState<Trade>(trade);
   const [pendingExclusions, setPendingExclusions] = useState<string[]>([]);
   const priceBook = usePriceBook();
   const needPrices = useCallback(() => void priceBook.load(), [priceBook.load]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     try {
+      // A job in another province keeps its own place. Everything else starts where this company last priced at home
+      const here = window.localStorage.getItem(`${REGION_STORAGE_KEY}:${estimate.id}`);
+      if (REGIONS.some((r) => r.code === here)) return setRegion(here!);
       const saved = window.localStorage.getItem(REGION_STORAGE_KEY);
       if (saved) setRegion(resolveRegion(saved, province));
     } catch {
       // Private mode or blocked storage: the province's own region stays
     }
-  }, [province]);
+  }, [province, estimate.id]);
   const pickRegion = (code: string) => {
     setRegion(code);
     try {
       window.localStorage.setItem(REGION_STORAGE_KEY, code);
+      window.localStorage.setItem(`${REGION_STORAGE_KEY}:${estimate.id}`, code);
     } catch {
       // Not remembered, still used for this visit
     }
@@ -119,12 +127,7 @@ export default function EstimateEditor({
   };
 
   // Warn before leaving with unsaved changes
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useUnsavedWarning(dirty);
 
   const t = estimateTotals(items, header.labour_rate, header.markup_percentage, header.tax_percentage);
   const editHeader = (k: keyof Header, v: string) => {
@@ -154,8 +157,8 @@ export default function EstimateEditor({
 
   function addPermit() {
     if (items.some(isPermitLine)) return setExtraNote({ tone: 'error', text: 'This estimate already has a permit line. Type the fee in its material cost.' });
-    editItems(withPermitLine(items, province));
-    setExtraNote({ tone: 'success', text: `Added "${permitDescription(province)}". Type the fee from the authority's schedule in its material cost. Markup applies to it like any other line.` });
+    editItems(withPermitLine(items, getRegion(region).province, trade));
+    setExtraNote({ tone: 'success', text: `Added "${permitDescription(getRegion(region).province, trade)}". Type the fee from the authority's schedule in its material cost. Markup applies to it like any other line.` });
   }
 
   async function openAdd() {
@@ -277,17 +280,13 @@ export default function EstimateEditor({
   }
 
   const canEditLines = canWrite && !withClient;
-  const provinceCode = getRegion(province).province;
+  const provinceCode = getRegion(region).province;
   const onAiLines = (lines: EstimateLine[], extras: { scopeText?: string; exclusions?: string[] }) => {
     editItems(insertLines(items, lines));
     const filled = !header.scope.trim() && extras.scopeText?.trim();
     if (filled) editHeader('scope', extras.scopeText!.trim());
     setPendingExclusions(extras.exclusions?.filter((e) => e.trim()) ?? []);
     setToolNote(`Added ${lines.length} ${lines.length === 1 ? 'line' : 'lines'} from the AI draft${filled ? ' and filled in the scope of work' : ''}. Check every quantity and price, then save.`);
-  };
-  // Leaving for the Assemblies page drops anything unsaved here
-  const leaveCheck = (e: { preventDefault: () => void }) => {
-    if (dirty && !window.confirm('You have unsaved changes on this estimate. Leave without saving?')) e.preventDefault();
   };
   const field = (k: keyof Header, label: string, type = 'text', locked = false) => (
     <div>
@@ -307,6 +306,7 @@ export default function EstimateEditor({
             {dirty && <span className="text-sm text-amber-400">Unsaved changes</span>}
             <Link
               href={`/print/estimate/${estimate.id}`}
+              data-leave-checked
               onClick={(e) => {
                 if (dirty && !window.confirm('You have unsaved changes. The preview shows the last saved version. Open it anyway?')) e.preventDefault();
               }}
@@ -480,14 +480,12 @@ export default function EstimateEditor({
                     {label}
                   </Button>
                 ))}
-                {hasMetros(province) && (
-                  <div className="flex items-center gap-2 ml-auto">
-                    <Label htmlFor="price-region">Price for</Label>
-                    <div className="w-56">
-                      <Select id="price-region" value={region} onChange={(e) => pickRegion(e.target.value)} options={regionsForProvince(provinceCode).map((r) => ({ value: r.code, label: r.name }))} />
-                    </div>
+                <div className="flex items-center gap-2 sm:ml-auto">
+                  <Label htmlFor="price-region">Price for</Label>
+                  <div className="w-56">
+                    <Select id="price-region" value={region} onChange={(e) => pickRegion(e.target.value)} options={REGIONS.map((r) => ({ value: r.code, label: r.name }))} />
                   </div>
-                )}
+                </div>
               </div>
               {toolNote && <Alert tone="success">{toolNote}</Alert>}
               {pendingExclusions.length > 0 && (
@@ -546,7 +544,7 @@ export default function EstimateEditor({
                   {library && library.length === 0 && (
                     <p className="text-sm text-slate-400">
                       You have no saved assemblies yet. Use Save lines as assembly here, or set some up on the{' '}
-                      <Link href="/assemblies" className="underline text-amber-400" onClick={leaveCheck}>
+                      <Link href="/assemblies" className="underline text-amber-400">
                         Assemblies page
                       </Link>
                       .
@@ -573,7 +571,7 @@ export default function EstimateEditor({
                         })}
                         {filterAssemblies(library, asmQuery).length === 0 && <li className="p-3 text-sm text-slate-400">No assemblies match that search.</li>}
                       </ul>
-                      <Link href="/assemblies" className="inline-flex items-center min-h-[48px] lg:min-h-0 text-sm text-slate-400 hover:text-slate-200 underline" onClick={leaveCheck}>
+                      <Link href="/assemblies" className="inline-flex items-center min-h-[48px] lg:min-h-0 text-sm text-slate-400 hover:text-slate-200 underline">
                         Manage assemblies
                       </Link>
                     </>

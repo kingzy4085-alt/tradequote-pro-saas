@@ -4,11 +4,13 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, CircleAlert, TriangleAlert, Upload } from 'lucide-react';
+import { useInApp } from '@/components/calc/in-app';
 import { noteAttribution } from '@/lib/attribution';
 import { labourCost } from '@/lib/costbook';
 import type { LabourClass } from '@/lib/costbook/types';
 import { PROVINCES } from '@/lib/provinces';
 import { checkQuote, usualParts, type Finding } from '@/lib/quote-check';
+import { sampleChoice } from '@/lib/starter-estimate';
 import EmailBreakdown from './email-breakdown';
 import { JOB_TEMPLATES, getTemplate } from './job-templates';
 import { BTN_PRIMARY, money } from './ui';
@@ -39,11 +41,14 @@ function Result({ f }: { f: Finding }) {
 }
 
 export default function QuoteCheck() {
-  const [job, setJob] = useState('panel-change');
-  const [province, setProvince] = useState('SK');
+  const app = useInApp();
+  const inApp = app !== null;
+  const start = sampleChoice(app?.trade ?? 'electrical', app?.province ?? 'SK');
+  const [job, setJob] = useState(start.job);
+  const [province, setProvince] = useState(start.region);
   const [materials, setMaterials] = useState('900');
   const [hours, setHours] = useState('10');
-  const [cost, setCost] = useState(() => hourCost('panel-change', 'SK'));
+  const [cost, setCost] = useState(() => hourCost(start.job, start.region));
   const [price, setPrice] = useState('1600');
   const [tax, setTax] = useState('80');
   const [want, setWant] = useState('25');
@@ -53,7 +58,9 @@ export default function QuoteCheck() {
   const file = useRef<HTMLInputElement>(null);
 
   const trade = getTemplate(job).trade;
-  useEffect(() => noteAttribution({ tool: 'quote-check', trade, province }), [trade, province]);
+  useEffect(() => {
+    if (!inApp) noteAttribution({ tool: 'quote-check', trade, province });
+  }, [inApp, trade, province]);
 
   const i = { province, trade, materials: pos(materials), hours: pos(hours, 1e5), hourCost: pos(cost, 1000), price: pos(price), tax: pos(tax), wantMarginPct: pos(want, 95) };
   const r = checkQuote(i);
@@ -131,10 +138,10 @@ export default function QuoteCheck() {
       </div>
 
       <EmailBreakdown request={{ kind: 'quote-check', ...i, job, missing: missing.map((p) => p.id) }} />
-      <div className="mt-4">
+      {!app && <div className="mt-4">
         <Link href="/signup" className={`${BTN_PRIMARY} w-full`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></Link>
         <p className="mt-2 text-center text-sm text-slate-400">Parts, labour, tax and holdback are worked out as you build the quote.</p>
-      </div>
+      </div>}
     </div>
   );
 }

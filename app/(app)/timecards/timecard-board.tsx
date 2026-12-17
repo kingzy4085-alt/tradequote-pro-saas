@@ -148,7 +148,7 @@ export default function TimecardBoard({
       a.remove();
       URL.revokeObjectURL(url);
       const count = res.headers.get('X-Timecard-Count') ?? '';
-      setNotice({ tone: 'success', text: again ? `Payroll file downloaded again with ${count} cards.` : `${count} cards exported and locked. If the download didn't start, use Download again.` });
+      setNotice({ tone: 'success', text: again ? `Payroll file downloaded again with ${count} ${Number(count) === 1 ? 'card' : 'cards'}.` : `${count} ${Number(count) === 1 ? 'card' : 'cards'} exported and locked. If the download didn't start, use Download again.` });
       setExporting(false);
       router.refresh();
     } catch {
@@ -331,7 +331,7 @@ export default function TimecardBoard({
       )}
 
       {canEnter && <CrewEntry key={week} date={today >= week && today <= addDays(week, 6) ? today : week} initialProject={project} projects={projects} workers={workers} isCrewLead={isCrewLead} onSaved={(savedDate, count) => {
-        setNotice({ tone: 'success', text: `${count} ${count === 1 ? 'card' : 'cards'} saved for ${formatDay(savedDate)}.` });
+        setNotice({ tone: 'success', text: `${count} ${Number(count) === 1 ? 'card' : 'cards'} saved for ${formatDay(savedDate)}.` });
         if (weekStart(savedDate) !== week) router.push(weekHref(weekStart(savedDate)));
       }} />}
 

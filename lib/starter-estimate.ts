@@ -1,22 +1,19 @@
 // A new company's first estimate: the quote they built on the public site, or the sample job for their trade.
 // Prices are worked out again here from the choices, never taken from the browser.
+import { CORE_TRADES, isCoreTrade, type CoreTrade } from '@/lib/core-trades';
 import { getTemplate } from '@/components/marketing/job-templates';
 import { buildQuote } from '@/components/marketing/quote-math';
 import { SAMPLE_PREFIX } from './first-win';
 import { quoteOptions, type QuoteChoice } from './quote-link';
 
-export const TRADES = [
-  { id: 'electrical', name: 'Electrical', sample: 'panel-change' },
-  { id: 'plumbing', name: 'Plumbing', sample: 'water-heater' },
-  { id: 'hvac', name: 'HVAC', sample: 'furnace-replacement' },
-  { id: 'carpentry', name: 'General carpentry', sample: 'basement-finish' },
-] as const;
-export type TradeId = (typeof TRADES)[number]['id'];
+const SAMPLE: Record<CoreTrade, string> = { electrical: 'panel-change', plumbing: 'water-heater', hvac: 'furnace-replacement', carpentry: 'basement-finish' };
+export const TRADES = CORE_TRADES.map((t) => ({ ...t, sample: SAMPLE[t.id] }));
+export type TradeId = CoreTrade;
 
-export const isTrade = (v: unknown): v is TradeId => TRADES.some((t) => t.id === v);
+export const isTrade = isCoreTrade;
 
 /** The sample job for a trade, priced for the company's province. */
-export const sampleChoice = (trade: TradeId, province: string): QuoteChoice => ({ job: TRADES.find((t) => t.id === trade)!.sample, region: province });
+export const sampleChoice = (trade: TradeId, province: string): QuoteChoice => ({ job: SAMPLE[trade], region: province });
 
 export function starterEstimate(choice: QuoteChoice, sample: boolean) {
   const quote = buildQuote(quoteOptions(choice));

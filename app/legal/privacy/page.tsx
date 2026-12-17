@@ -1,22 +1,33 @@
 import { env } from '@/lib/env';
 
-export const metadata = { title: 'Privacy information · Scope Iron Pro' };
+export const metadata = { title: 'Privacy policy · Scope Iron Pro' };
 
 export default function PrivacyPage() {
   const supportEmail = env.supportEmail();
 
   return (
     <>
-      <h1>Privacy information</h1>
-      <p className="text-amber-300 text-sm">
-        Preliminary notice, not a completed privacy policy. The service operator&apos;s legal identity, data-processing locations and customer terms still need confirmation and review before customer data is accepted.
+      <h1>Privacy policy</h1>
+      <p>Last updated: December 17, 2026</p>
+      <p>
+        Ingzys Automation, Moose Jaw, Saskatchewan, runs Scope Iron Pro. This page says what we hold, who helps us run the service, where it is kept and how to have it removed. The <a className="underline text-amber-300" href="/legal/terms">terms of service</a> cover the rest.
       </p>
+      <h2>What we hold</h2>
       <p>
         The application handles account details and information entered by a company, including estimates, proposals, project and employee records, timecards, safety records, uploaded files and company logos.
       </p>
       <h2>Service providers</h2>
+      <p>These companies process information for us, each for the job named here:</p>
+      <ul>
+        <li>Supabase: sign-in, database and file storage.</li>
+        <li>Vercel: runs the website and the app. Cloudflare passes traffic to it.</li>
+        <li>Brevo: sends email.</li>
+        <li>Stripe: subscription payments. Card numbers go to Stripe and are never stored by us.</li>
+        <li>Google Gemini and Groq: the AI tools. Text, voice or files reach them only when someone in your company uses an AI tool.</li>
+      </ul>
+      <h2>Where it is kept</h2>
       <p>
-        The application uses Supabase for authentication, database and file storage; Brevo for email; Stripe for subscription billing; Google Gemini for voice and scope extraction; and Groq for the AI Assistant. The repository does not establish where each provider processes or stores data. Confirm provider terms and locations before launch.
+        The database, the stored files and the app servers are in the eastern United States. The other companies above may process information in other countries. While it is outside Canada, it is subject to the laws of the country it is in.
       </p>
       <h2>Free calculators</h2>
       <p>
@@ -33,10 +44,15 @@ export default function PrivacyPage() {
       </p>
       <h2>Access and use</h2>
       <p>
-        Company records are protected by company-scoped access controls and role permissions. The application uses submitted information to provide its features, including AI processing when a user invokes an AI feature. Do not treat this preliminary notice as a complete description of all processing or as a substitute for reviewed customer terms.
+        Company records are protected by company-scoped access controls and role permissions. The application uses submitted information to provide its features, including AI processing when a user invokes an AI feature.
       </p>
-      <h2>Retention configured in the application</h2>
-      <p>The following automated cleanup periods are defined in the application:</p>
+      <p>
+        We do not sell your information. Ask us at the address below to see, correct or remove what we hold about you. If a contractor holds your information in their Scope Iron Pro account, ask that contractor first, because the records are theirs.
+      </p>
+      <h2>How long we keep it</h2>
+      <p>
+        Company records stay until the company removes them or the owner closes the account under Settings, Account. Closing the account deletes the company and its records, and the owner can download everything first. These records are cleared automatically:
+      </p>
       <ul>
         <li>Invitations nobody accepted: 30 days after they expire.</li>
         <li>Payment event records from Stripe: 90 days.</li>
@@ -46,11 +62,9 @@ export default function PrivacyPage() {
         <li>Automation event logs: 24 months.</li>
       </ul>
       <h2>Contact</h2>
-      {supportEmail ? (
-        <p>For support, contact <a className="underline text-amber-300" href={`mailto:${supportEmail}`}>{supportEmail}</a>. The service operator must confirm and publish a privacy contact and legal business details before launch.</p>
-      ) : (
-        <p>A support and privacy contact has not been configured. The service operator must publish a verified contact and legal business details before launch.</p>
-      )}
+      <p>
+        Privacy and support: {supportEmail ? <a className="underline text-amber-300" href={`mailto:${supportEmail}`}>{supportEmail}</a> : <>use the address in the <a className="underline text-amber-300" href="/legal/terms">terms of service</a></>}. Ingzys Automation, Moose Jaw, Saskatchewan, Canada.
+      </p>
     </>
   );
 }

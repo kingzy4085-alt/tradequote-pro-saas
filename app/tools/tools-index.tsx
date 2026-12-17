@@ -37,7 +37,7 @@ export default function ToolsIndex({ tools }: { tools: ToolCard[] }) {
       <div className="mt-8 space-y-12">
         {groups.map((g) => (
           <section key={g.trade} aria-labelledby={`trade-${g.trade}`}>
-            <h2 id={`trade-${g.trade}`} className="text-2xl font-bold text-white">{TRADE_LABEL[g.trade]}</h2>
+            <h2 id={`trade-${g.trade}`} className="scroll-mt-24 text-2xl font-bold text-white">{TRADE_LABEL[g.trade]}</h2>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {g.items.map((t) => (
                 <li key={t.id}>

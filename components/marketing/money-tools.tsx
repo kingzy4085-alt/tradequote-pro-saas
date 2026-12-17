@@ -4,12 +4,14 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ArrowRight, Printer } from 'lucide-react';
+import { useInApp } from '@/components/calc/in-app';
 import { noteAttribution } from '@/lib/attribution';
 import { changeOrderTotals } from '@/lib/billing-math';
 import { BILLING_DEFAULTS, labourCost, salesTax } from '@/lib/costbook';
 import type { LabourClass } from '@/lib/costbook/types';
+import type { CoreTrade } from '@/lib/core-trades';
 import { HOLDBACK_RULES, holdbackBreakdown, hourlyBreakdown, markupBreakdown, markupForMargin, progressClaim } from '@/lib/money-tools';
-import { PROVINCES } from '@/lib/provinces';
+import { PROVINCES, provinceName } from '@/lib/provinces';
 import EmailBreakdown from './email-breakdown';
 import { BTN_GHOST, BTN_PRIMARY, money } from './ui';
 
@@ -55,6 +57,8 @@ function Rows({ rows, total }: { rows: [string, string][]; total: [string, strin
 }
 
 function Trial({ children }: { children: string }) {
+  const inApp = useInApp() !== null;
+  if (inApp) return null;
   return (
     <div className="mt-4">
       <Link href="/signup" className={`${BTN_PRIMARY} w-full`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></Link>
@@ -69,10 +73,14 @@ const pos = (s: string, max = 1e9) => Math.min(Math.max(v(s), 0), max);
 const taxFor = (province: string) => salesTax(province, { trade: 'electrical' }).total;
 const rule = (province: string) => HOLDBACK_RULES.find((r) => r.province === province);
 
+/** The company's province inside the app. Saskatchewan on the public pages. */
+const useStartProvince = () => useInApp()?.province ?? 'SK';
+
 function useNote(tool: string, province?: string) {
+  const inApp = useInApp() !== null;
   useEffect(() => {
-    noteAttribution({ tool, ...(province ? { province } : {}) });
-  }, [tool, province]);
+    if (!inApp) noteAttribution({ tool, ...(province ? { province } : {}) });
+  }, [inApp, tool, province]);
 }
 
 function TaxChoice({ value, set }: { value: boolean; set: (v: boolean) => void }) {
@@ -85,10 +93,11 @@ function TaxChoice({ value, set }: { value: boolean; set: (v: boolean) => void }
 }
 
 export function HoldbackTool() {
-  const [province, setProvince] = useState('SK');
+  const start = useStartProvince();
+  const [province, setProvince] = useState(start);
   const [billed, setBilled] = useState('25000');
-  const [holdbackPct, setHoldback] = useState('10');
-  const [taxPct, setTax] = useState(String(taxFor('SK')));
+  const [holdbackPct, setHoldback] = useState(String(rule(start)?.pct ?? 10));
+  const [taxPct, setTax] = useState(String(taxFor(start)));
   const [taxHoldbackNow, setTaxNow] = useState(false);
   const known = rule(province);
   const i = { billed: pos(billed), holdbackPct: pos(holdbackPct, 100), taxPct: pos(taxPct, 100), taxHoldbackNow };
@@ -120,11 +129,12 @@ export function HoldbackTool() {
   );
 }
 
+const CLASS: Record<CoreTrade, LabourClass> = { electrical: 'electrician', plumbing: 'plumber', hvac: 'hvac_mechanic', carpentry: 'carpenter' };
 const TRADES: { id: LabourClass; name: string }[] = [
   { id: 'electrician', name: 'Electrician' },
   { id: 'plumber', name: 'Plumber' },
   { id: 'hvac_mechanic', name: 'HVAC mechanic' },
-  { id: 'carpenter', name: 'Carpenter' },
+  { id: 'carpenter', name: 'General carpenter' },
 ];
 
 export function MarkupTool() {
@@ -159,11 +169,13 @@ export function MarkupTool() {
 }
 
 export function HourlyTool() {
-  const [trade, setTrade] = useState<LabourClass>('electrician');
-  const [province, setProvince] = useState('SK');
-  const start = labourCost('electrician', 'SK');
-  const [wage, setWage] = useState(String(start.wage));
-  const [burdenPct, setBurden] = useState(String(start.burdenPct));
+  const start = useStartProvince();
+  const mine = useInApp()?.trade;
+  const [trade, setTrade] = useState<LabourClass>(mine ? CLASS[mine] : 'electrician');
+  const [province, setProvince] = useState(start);
+  const typical = labourCost(trade, province);
+  const [wage, setWage] = useState(String(typical.wage));
+  const [burdenPct, setBurden] = useState(String(typical.burdenPct));
   const [billablePct, setBillable] = useState(String(BILLING_DEFAULTS.utilizationPct));
   const [overheadPct, setOverhead] = useState(String(BILLING_DEFAULTS.overheadPct));
   const [profitPct, setProfit] = useState(String(BILLING_DEFAULTS.profitPct));
@@ -188,7 +200,7 @@ export function HourlyTool() {
           </select>
         </div>
         <Province id="hr-prov" value={province} set={(p) => load(trade, p)} />
-        <Num id="hr-wage" label="Wage ($/h)" value={wage} set={setWage} hint={`Starts at the typical wage we have on file (${start.asOf}). Changing trade or province resets it.`} />
+        <Num id="hr-wage" label="Wage ($/h)" value={wage} set={setWage} hint={`Starts at the typical wage we have on file (${typical.asOf}). Changing trade or province resets it.`} />
         <Num id="hr-burden" label="CPP, EI, WCB, vacation and holidays (%)" value={burdenPct} set={setBurden} />
         <Num id="hr-bill" label="Paid hours you can bill (%)" value={billablePct} set={setBillable} hint="Driving, shop time and callbacks are paid but not billed." />
         <Num id="hr-over" label="Overhead (%)" value={overheadPct} set={setOverhead} hint="Truck, tools, insurance, phone, office." />
@@ -210,13 +222,14 @@ export function HourlyTool() {
 }
 
 export function ProgressTool() {
-  const [province, setProvince] = useState('SK');
+  const start = useStartProvince();
+  const [province, setProvince] = useState(start);
   const [contract, setContract] = useState('80000');
   const [changeOrders, setChangeOrders] = useState('4500');
   const [percentComplete, setPercent] = useState('60');
   const [previouslyBilled, setPrevious] = useState('25000');
-  const [holdbackPct, setHoldback] = useState('10');
-  const [taxPct, setTax] = useState(String(taxFor('SK')));
+  const [holdbackPct, setHoldback] = useState(String(rule(start)?.pct ?? 10));
+  const [taxPct, setTax] = useState(String(taxFor(start)));
   const [taxHoldbackNow, setTaxNow] = useState(false);
   const i = {
     contract: pos(contract),
@@ -260,13 +273,14 @@ export function ProgressTool() {
 }
 
 export function ChangeOrderTool() {
+  const start = useStartProvince();
   const [job, setJob] = useState('');
   const [description, setDescription] = useState('');
   const [material, setMaterial] = useState('650');
   const [hours, setHours] = useState('6');
   const [rate, setRate] = useState('110');
   const [markup, setMarkup] = useState('15');
-  const [tax, setTax] = useState(String(taxFor('SK')));
+  const [tax, setTax] = useState(String(taxFor(start)));
   const i = { material_cost: pos(material), labour_hours: pos(hours, 1e5), labour_rate: pos(rate, 1000), markup_pct: pos(markup, 1000), tax_pct: pos(tax, 100) };
   const r = changeOrderTotals(i);
   const line = 'border-t border-slate-500 pt-1';
@@ -286,7 +300,7 @@ export function ChangeOrderTool() {
         <Num id="co-hrs" label="Labour (hours)" value={hours} set={setHours} />
         <Num id="co-rate" label="Labour rate ($/h)" value={rate} set={setRate} />
         <Num id="co-mk" label="Markup (%)" value={markup} set={setMarkup} />
-        <Num id="co-tax" label="Sales tax (%)" value={tax} set={setTax} hint={`Starts at Saskatchewan’s ${taxFor('SK')}%.`} />
+        <Num id="co-tax" label="Sales tax (%)" value={tax} set={setTax} hint={`Starts at the usual ${taxFor(start)}% for ${provinceName(start)}.`} />
       </div>
       <div className="tq-print mt-5 rounded-xl bg-white p-5 text-slate-900">
         <p className="text-lg font-bold">Change order</p>

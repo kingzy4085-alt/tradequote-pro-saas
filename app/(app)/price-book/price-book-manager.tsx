@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Input, Label, PageHeader, Panel, Select } from '@/components/ui';
 import { REGIONS, getItem } from '@/lib/costbook';
 import { TRADES, type CompanyPrice } from '@/lib/costbook/types';
+import { TRADE_LABEL } from '@/lib/estimate-helpers';
 import { formatMoney } from '@/lib/format';
 import { PRICE_BOOK_MAX_ITEMS, parsePriceCsv, priceBookCsv } from '@/lib/price-book';
 
@@ -25,7 +26,7 @@ interface ReferenceItem {
 
 const NETWORK = 'Network error. Check your connection and try again.';
 const CONFIDENCE_WORDS = { high: 'Seen on a shop page', medium: 'From a dated guide', low: 'Worked out from similar items' } as const;
-const TRADE_OPTIONS = [{ value: '', label: 'All trades' }, ...TRADES.map((t) => ({ value: t, label: t.charAt(0).toUpperCase() + t.slice(1) }))];
+const TRADE_OPTIONS = [{ value: '', label: 'All trades' }, ...TRADES.map((t) => ({ value: t, label: TRADE_LABEL[t] }))];
 
 const hours = (h: number) => `${Math.round(h * 1000) / 1000} h`;
 

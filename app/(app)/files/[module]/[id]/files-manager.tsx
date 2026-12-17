@@ -23,6 +23,7 @@ import {
   type AttachmentModule,
 } from '@/lib/attachments';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { useUnsavedWarning } from '@/components/use-unsaved-warning';
 
 // Phones and tablets get 48px to tap, for gloves. A desk keeps the tighter size.
 const TAP = 'min-h-[48px] lg:min-h-0';
@@ -113,12 +114,7 @@ export default function FilesManager({
   }, [canUpload]);
 
   // Leaving mid-upload would drop the files still going up
-  useEffect(() => {
-    if (!uploading) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [uploading]);
+  useUnsavedWarning(uploading, 'Files are still uploading. Leave and stop them?');
 
   const update = (key: string, change: Partial<Progress>) => setProgress((list) => list.map((p) => (p.key === key ? { ...p, ...change } : p)));
 

@@ -3,6 +3,7 @@
 // Sits under a finished answer: the whole result is already on the page, and this only sends a copy of it.
 import { useId, useState } from 'react';
 import { Link2, Mail } from 'lucide-react';
+import { useInApp } from '@/components/calc/in-app';
 import { readAttribution } from '@/lib/attribution';
 import type { BreakdownRequest } from '@/lib/breakdown';
 import { MARKETING_CONSENT_WORDING } from '@/lib/consent';
@@ -11,6 +12,7 @@ import { BTN_GHOST } from './ui';
 const input = 'w-full min-w-0 rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-base text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-500 min-h-[48px]';
 
 export default function EmailBreakdown({ request }: { request: BreakdownRequest }) {
+  const app = useInApp();
   const id = useId();
   const [email, setEmail] = useState('');
   const [marketing, setMarketing] = useState(false);
@@ -37,6 +39,8 @@ export default function EmailBreakdown({ request }: { request: BreakdownRequest 
     }
   }
 
+  // A lead form: for visitors, not for someone already signed in
+  if (app) return null;
   if (state === 'sent') {
     return (
       <p role="status" className="mt-4 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-100">

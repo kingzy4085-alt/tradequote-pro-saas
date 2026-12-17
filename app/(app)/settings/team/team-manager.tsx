@@ -34,14 +34,21 @@ export default function TeamManager({ currentUserId, isOwner, canWrite, members,
   const [message, setMessage] = useState<{ tone: 'success' | 'error' | 'info'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const assignable = (Object.keys(ROLE_HELP) as Exclude<Role, 'owner'>[]).filter((r) => r !== 'admin' || isOwner);
+  const assignable = (Object.keys(ROLE_HELP) as Exclude<Role, 'owner'>[]).filter((r) => r !== 'admin' || isOwner).map((r) => ({ value: r, label: ROLE_LABEL[r] }));
 
   async function call(method: string, body: object, success?: string) {
     setBusy(true);
     setMessage(null);
-    const res = await fetch('/api/team', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    let res: Response;
+    try {
+      res = await fetch('/api/team', { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    } catch {
+      setMessage({ tone: 'error', text: 'Network error. Check your connection and try again.' });
+      return false;
+    } finally {
+      setBusy(false);
+    }
     const json = await res.json().catch(() => ({}));
-    setBusy(false);
     if (!res.ok) {
       setMessage({ tone: 'error', text: json.error ?? 'Something went wrong' });
       return false;

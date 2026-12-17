@@ -28,8 +28,9 @@ export default function AssistantChat({ province }: { province: string }) {
   const suggestions = [
     'What size copper for a 60 A subpanel 40 m away?',
     'Price a 200 A service upgrade in Calgary',
-    'Draft the lines for 12 pot lights in a finished basement',
-    'Burdened cost and charge-out rate for a journeyperson electrician in Ontario',
+    'Draft the lines for a furnace replacement in Regina',
+    'What slope does a 3 inch drain need?',
+    'Draft the lines to frame and drywall a 600 sq ft basement',
     `What's the minimum working clearance in front of a 600 V MCC under the CEC as adopted in ${province}?`,
     'Which of our estimates are still in draft?',
   ];

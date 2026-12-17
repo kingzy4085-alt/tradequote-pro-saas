@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 import { getPageContext } from '@/lib/context';
+import { savedTrade } from '@/lib/core-trades';
 import { getModule } from '@/lib/modules';
 import { hasRank } from '@/lib/roles';
 import { recordIdSchema } from '@/lib/validation';
@@ -35,6 +36,7 @@ export default async function EstimatePage({ params }: { params: Promise<{ id: s
       statuses={mod.statuses}
       proposal={proposal}
       province={ctx.company.province}
+      trade={savedTrade(ctx.user.user_metadata) ?? undefined}
       canWrite={ctx.canWrite && hasRank(ctx.role, mod.write)}
     />
   );

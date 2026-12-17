@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import SignaturePad from '@/components/signature-pad';
 import { Alert, Badge, Button, ButtonLink, Input, Label, PageHeader, Panel, Select, Textarea } from '@/components/ui';
 import { changeOrderTotals } from '@/lib/billing-math';
 import { formatMoney, formatValue } from '@/lib/format';
+import { useUnsavedWarning } from '@/components/use-unsaved-warning';
 
 export interface ChangeOrder {
   id: string;
@@ -78,12 +79,7 @@ export default function ChangeOrderEditor({
   const live = changeOrderTotals(fields);
   const shown = approved ? { price: Number(co.price) || 0, tax: Number(co.tax) || 0, total: Number(co.total) || 0 } : live;
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useUnsavedWarning(dirty);
 
   async function run(label: string, done: string, fn: () => Promise<void>) {
     setBusy(label);

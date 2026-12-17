@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Badge, Button, ButtonLink, Input, Label, PageHeader, Panel, Select, Textarea } from '@/components/ui';
 import { formatMoney } from '@/lib/format';
 import { apiCall } from '@/lib/job-cost';
 import ShareWithClient from './share-with-client';
+import { useUnsavedWarning } from '@/components/use-unsaved-warning';
 
 export interface Proposal {
   id: string;
@@ -35,12 +36,7 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useUnsavedWarning(dirty);
 
   const edit = (k: keyof Fields, v: string) => {
     setFields((f) => ({ ...f, [k]: v }));

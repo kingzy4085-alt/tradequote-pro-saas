@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Badge, Button, ButtonLink, Input, Label, PageHeader, Panel, Select, Textarea } from '@/components/ui';
 import { invoiceTaxLabel, invoiceTotals, lineKind, percentLeft, pricePercentLines, type InvoiceLine } from '@/lib/billing-math';
 import { formatMoney, formatValue } from '@/lib/format';
 import { paymentTotals, type InvoicePayment, type PaymentState } from '@/lib/payments';
 import { NO_OPTIONS, type InvoiceOptions } from './options';
 import PaymentsPanel from './payments-panel';
+import { useUnsavedWarning } from '@/components/use-unsaved-warning';
 
 export interface Invoice {
   id: string;
@@ -107,12 +108,7 @@ export default function InvoiceEditor({
   const openCos = options.change_orders.filter((c) => !onThis.has(c.id));
   const openDraws = options.draws.filter((d) => !onThis.has(d.id));
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useUnsavedWarning(dirty);
 
   async function run(label: string, done: string, fn: () => Promise<void>) {
     setBusy(label);

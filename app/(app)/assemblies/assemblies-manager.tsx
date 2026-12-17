@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Alert, Badge, Button, Input, Label, PageHeader, Panel } from '@/components/ui';
-import { assemblySummary, filterAssemblies, isFilledLine, MAX_ASSEMBLY_LINES, STARTER_ASSEMBLIES, type Assembly } from '@/lib/assemblies';
+import { assemblySummary, filterAssemblies, isFilledLine, MAX_ASSEMBLY_LINES, type Assembly } from '@/lib/assemblies';
 import type { EstimateLine } from '@/lib/estimate-math';
 import { formatMoney } from '@/lib/format';
 
@@ -138,10 +138,10 @@ export default function AssembliesManager({ initial, canWrite }: { initial: Asse
         )}
 
         {list.length === 0 && !draft && (
-          <Panel title="No assemblies yet" description="Start from a set of common electrical assemblies and change the prices to yours, or build your own.">
+          <Panel title="No assemblies yet" description="Start from common electrical, plumbing, HVAC and carpentry assemblies and change the prices to yours, or build your own.">
             {canWrite && (
               <Button className="min-h-[48px] lg:min-h-0" disabled={busy} onClick={() => send('/api/assemblies/starters', { method: 'POST' }, 'Starter assemblies loaded. Check the prices against your own costs.')}>
-                {busy ? 'Loading…' : `Load ${STARTER_ASSEMBLIES.length} starter assemblies`}
+                {busy ? 'Loading…' : 'Load the starter assemblies'}
               </Button>
             )}
           </Panel>

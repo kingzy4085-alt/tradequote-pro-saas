@@ -2,9 +2,11 @@ import { redirect } from 'next/navigation';
 import { PageHeader } from '@/components/ui';
 import { COMPANY_PROFILE_COLUMNS } from '@/lib/company';
 import { getPageContext } from '@/lib/context';
+import { savedTrade } from '@/lib/core-trades';
 import { loadLetterhead } from '@/lib/print';
 import { PROJECT_MONEY_RANK, withCompanyRates } from '@/lib/project-money';
 import { hasRank } from '@/lib/roles';
+import MainTrade from './main-trade';
 import CompanyForm, { type Profile } from './company-form';
 
 export const dynamic = 'force-dynamic';
@@ -22,9 +24,11 @@ export default async function CompanyPage() {
   return (
     <>
       <PageHeader title="Company" subtitle="Your company details and estimating defaults, shown on proposals." back={{ href: '/', label: 'Back to Command Center' }} />
+      <MainTrade initial={savedTrade(ctx.user.user_metadata)} />
       <CompanyForm
         initial={full.profile as Profile}
         canEdit={canEdit}
+        trade={savedTrade(ctx.user.user_metadata) ?? 'electrical'}
         canSeeRates={hasRank(ctx.role, PROJECT_MONEY_RANK)}
         logo={{ url: letterhead.logo_url ?? null, hasLogo: !!letterhead.logo_path, canChange: canEdit && ctx.canWrite, lapsed: canEdit && !ctx.canWrite }}
       />

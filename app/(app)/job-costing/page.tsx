@@ -31,7 +31,7 @@ export default async function JobCostingPage({ searchParams }: { searchParams: P
   const mod = getModule('job-costing')!;
   if (!hasRank(ctx.role, mod.read)) notFound();
 
-  const [all, old] = await Promise.all([loadRollup(ctx.supabase), ctx.supabase.from(mod.table).select('id, title, budget, actual_cost').is('project_id', null).order('created_at')]);
+  const [all, old] = await Promise.all([loadRollup(ctx.supabase, ctx.role), ctx.supabase.from(mod.table).select('id, title, budget, actual_cost').is('project_id', null).order('created_at')]);
   const filter = typeof resolvedSearchParams.status === 'string' && FILTERS.includes(resolvedSearchParams.status) ? resolvedSearchParams.status : '';
   const open = all.filter((j) => j.status !== 'Closed');
   const jobs = all.filter((j) => !filter || j.status === filter).sort((a, b) => (URGENCY[a.status] ?? 9) - (URGENCY[b.status] ?? 9));

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { dbError, jsonError, readJson, requireApi } from '@/lib/api';
 import { EntrySchema, firstIssue } from '@/lib/job-cost';
+import { refreshStoredTotals } from '@/lib/job-cost-live';
 import { getModule } from '@/lib/modules';
 import { recordIdSchema } from '@/lib/validation';
 
@@ -26,5 +27,6 @@ export async function POST(request: Request, { params }: Params) {
 
   const { data, error } = await ctx.supabase.from('job_cost_entries').insert({ ...parsed.data, project_id: resolvedParams.project }).select('id, project_id, category, description, amount, entry_date').single();
   if (error) return dbError(error, 'saving the cost');
+  await refreshStoredTotals(ctx.supabase, resolvedParams.project);
   return NextResponse.json({ data }, { status: 201 });
 }

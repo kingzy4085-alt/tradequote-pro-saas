@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { getTemplate, type JobTemplate } from '@/components/marketing/job-templates';
+import { getTemplate } from '@/components/marketing/job-templates';
 import { SiteFooter, SiteShell } from '@/components/marketing/site-footer';
 import { SiteHeader } from '@/components/marketing/site-header';
 import { pageMeta } from '@/components/marketing/seo';
 import { H, WRAP } from '@/components/marketing/ui';
 import { CALCULATORS, getCalculator } from '@/lib/calc/registry';
+import { CORE_TRADES } from '@/lib/core-trades';
 import { JOB_PAGES, MONEY_PAGES, SUPPORTING_TOOLS } from './jobs';
 
 export const metadata = pageMeta({
@@ -13,13 +14,6 @@ export const metadata = pageMeta({
   description: 'Price electrical, HVAC, plumbing and basement jobs by province, then work out holdback, markup, your hourly rate and progress claims. Free, no signup.',
   path: '/free-calculators',
 });
-
-const TRADES: { id: JobTemplate['trade']; name: string }[] = [
-  { id: 'electrical', name: 'Electrical' },
-  { id: 'hvac', name: 'HVAC' },
-  { id: 'plumbing', name: 'Plumbing' },
-  { id: 'carpentry', name: 'Carpentry' },
-];
 
 const h2 = 'text-2xl font-bold text-white';
 
@@ -48,7 +42,7 @@ export default function FreeCalculatorsPage() {
         <div className="mt-12 grid gap-x-16 gap-y-12 lg:grid-cols-2">
           <section>
             <h2 className={h2}>Price a job</h2>
-            {TRADES.map((t) => (
+            {CORE_TRADES.map((t) => (
               <div key={t.id} className="mt-6">
                 <h3 className="text-sm font-semibold text-amber-400">{t.name}</h3>
                 <ul className="divide-y divide-slate-800 border-b border-slate-800">

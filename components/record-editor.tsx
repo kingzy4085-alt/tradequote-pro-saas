@@ -8,6 +8,7 @@ import { JOB_PHOTOS_BUCKET } from '@/lib/daily-log';
 import { getModule, type FieldDef } from '@/lib/modules';
 import { MAX_RECORD_PHOTOS, attestedKeys, checklistChoices, cleanText, deleteBlock, formatSignedAt, isLocked, missingFor, nextSlots, recordConfig, recordPhotoFolder, type RecordRow, type RecordSignature, type RecordSlot } from '@/lib/records';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { useUnsavedWarning } from '@/components/use-unsaved-warning';
 
 type Fields = Record<string, string>;
 type Checklists = Record<string, string[]>;
@@ -120,12 +121,7 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
       });
   }, [photos]);
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useUnsavedWarning(dirty);
 
   async function run(label: string, done: string, fn: () => Promise<void>) {
     setBusy(label);
@@ -454,7 +450,7 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
         {canReopen && signatures.length > 0 && lastSlot && (
           <Panel title="Reopen">
             <p className="text-sm text-slate-300 mb-4">
-              This takes back the {lastSlot.label.toLowerCase()} sign-off{lastSlot.multiple ? 's' : ''} and unlocks the {config.noun} for changes. The history below keeps who signed.
+              This takes back the {lastSlot.label.toLowerCase().replace(/ sign-(off|in)$/, '')} sign-off{lastSlot.multiple ? 's' : ''} and unlocks the {config.noun} for changes. The history below keeps who signed.
             </p>
             <Label htmlFor="reopen-reason">Why is it being reopened?</Label>
             <Input id="reopen-reason" value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} />

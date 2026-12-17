@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { dbError, jsonError, requireApi } from '@/lib/api';
+import { jsonError, requireApi } from '@/lib/api';
+import { loadRollup } from '@/lib/job-cost';
 import { getModule } from '@/lib/modules';
 import { recordIdSchema } from '@/lib/validation';
 
@@ -12,7 +13,10 @@ export async function GET(request: Request) {
   const ctx = await requireApi({ minRank: getModule('job-costing')!.read });
   if (ctx instanceof Response) return ctx;
 
-  const { data, error } = await ctx.supabase.rpc('job_cost_rollup', project ? { p_project: project } : {});
-  if (error) return dbError(error, 'loading job costs');
-  return NextResponse.json({ data });
+  try {
+    return NextResponse.json({ data: await loadRollup(ctx.supabase, ctx.role, project ?? undefined) });
+  } catch (err) {
+    console.error('Job costs could not be loaded', err);
+    return jsonError(500, 'Could not load job costs. Try again.');
+  }
 }

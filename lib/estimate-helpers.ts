@@ -27,7 +27,7 @@ export const TRADE_LABEL: Record<Trade, string> = {
   electrical: 'Electrical',
   plumbing: 'Plumbing',
   hvac: 'HVAC',
-  carpentry: 'Carpentry',
+  carpentry: 'General carpentry',
   drywall: 'Drywall',
   insulation: 'Insulation',
   concrete: 'Concrete',

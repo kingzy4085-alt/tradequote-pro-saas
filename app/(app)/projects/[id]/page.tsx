@@ -71,7 +71,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
   const seesCost = hasRank(ctx.role, getModule('job-costing')!.read);
 
   const [jobs, counts, rows] = await Promise.all([
-    seesCost ? loadRollup(ctx.supabase, resolvedParams.id) : Promise.resolve([]),
+    seesCost ? loadRollup(ctx.supabase, ctx.role, resolvedParams.id) : Promise.resolve([]),
     Promise.all(
       tabs.map(async (t) => {
         const { count } = await ctx.supabase.from(getModule(t.slug)!.table).select('id', { count: 'exact', head: true }).eq('project_id', resolvedParams.id);

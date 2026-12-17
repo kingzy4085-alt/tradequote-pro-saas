@@ -2,9 +2,12 @@
 
 // One calculator, live, with its takeoff priced for a region. The form and the answer come from the
 // shared calculator components; pricing comes from the cost engine, so it matches a real estimate.
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { CalcResultView, CalculatorFields, useCalculator } from '@/components/calc/calculator-form';
+import { useInApp } from '@/components/calc/in-app';
 import { useVendorPrices } from '@/components/calc/use-vendor-prices';
+import { usePriceBook } from '@/components/estimates/use-price-book';
 import { money } from '@/components/marketing/ui';
 import { COSTBOOK_AS_OF, REGIONS, billingRate, getRegion, priceTakeoff, toEstimateLines, type LabourClass } from '@/lib/costbook';
 import { REGION_STORAGE_KEY, resolveRegion } from '@/lib/estimate-helpers';
@@ -14,22 +17,27 @@ const field = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.
 
 export default function ToolWorkbench({ calcId }: { calcId: string }) {
   const { calc, input, setInput, result } = useCalculator(calcId);
-  const [region, setRegion] = useState(() => resolveRegion(null, 'ON'));
+  const app = useInApp();
+  const [region, setRegion] = useState(() => resolveRegion(null, app?.province ?? 'ON'));
   const [rate, setRate] = useState<number | null>(null);
 
+  // Inside the app it starts on the company's province, or the one picked on the calculators page
+  const inApp = app !== null;
   useEffect(() => {
+    if (inApp) return;
     try {
       const saved = window.localStorage.getItem(REGION_STORAGE_KEY);
       if (saved) setRegion(resolveRegion(saved, saved));
     } catch {
       // Private mode or blocked storage: keep current region
     }
-  }, []);
+  }, [inApp]);
 
   const pickRegion = (code: string) => {
     const resolved = resolveRegion(code, code);
     setRegion(resolved);
     setRate(null);
+    if (inApp) return;
     try {
       window.localStorage.setItem(REGION_STORAGE_KEY, resolved);
     } catch {
@@ -37,8 +45,13 @@ export default function ToolWorkbench({ calcId }: { calcId: string }) {
     }
   };
 
+  const { prices: companyPrices, load: loadPrices } = usePriceBook();
+  useEffect(() => {
+    if (app?.seesPrices) void loadPrices();
+  }, [app?.seesPrices, loadPrices]);
   const vendorPrices = useVendorPrices(region);
-  const priced = useMemo(() => (result ? priceTakeoff(result.takeoff, { region, vendorPrices }) : []), [result, region, vendorPrices]);
+  const priced = useMemo(() => (result ? priceTakeoff(result.takeoff, { region, companyPrices, vendorPrices }) : []), [result, region, companyPrices, vendorPrices]);
+  const ownLines = priced.filter((l) => l.priceSource === 'company').length;
   const supplierLines = priced.filter((l) => l.priceSource === 'vendor').length;
   const province = getRegion(region).province;
   const labourClass: LabourClass = priced.find((l) => l.labourClass)?.labourClass ?? 'labourer';
@@ -78,8 +91,9 @@ export default function ToolWorkbench({ calcId }: { calcId: string }) {
               </div>
             </div>
             <p className="mt-2 text-xs text-slate-400">
+              {ownLines > 0 && `Your own saved prices used on ${ownLines} of ${priced.length} lines. `}
               {supplierLines > 0 && `Recent supplier prices used on ${supplierLines} of ${priced.length} lines. `}
-              Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {getRegion(region).name}. Confirm them with your supplier. In Scope Iron Pro your own saved prices replace these.
+              Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {getRegion(region).name}. Confirm them with your supplier.{!app && ' In Scope Iron Pro your own saved prices replace these.'}
             </p>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-left text-sm">
@@ -97,7 +111,7 @@ export default function ToolWorkbench({ calcId }: { calcId: string }) {
                     <tr key={line.code} className="border-b border-slate-800/60">
                       <td className="py-2.5 pr-3">
                         <p className="font-medium text-white">{line.description}</p>
-                        <p className="text-xs text-slate-400">{line.code} · {line.labourHoursPerUnit} h/{line.unit}{line.priceSource === 'vendor' && ' · Supplier price'}</p>
+                        <p className="text-xs text-slate-400">{line.code} · {line.labourHoursPerUnit} h/{line.unit}{line.priceSource === 'vendor' && ' · Supplier price'}{line.priceSource === 'company' && ' · Your price'}</p>
                       </td>
                       <td className="py-2.5 px-2 text-right tabular-nums text-slate-200">{line.quantity} {line.unit}</td>
                       <td className="py-2.5 px-2 text-right tabular-nums text-slate-200">{money((line.quantity * line.materialUnitCost))}</td>
@@ -113,6 +127,11 @@ export default function ToolWorkbench({ calcId }: { calcId: string }) {
               <div><dt className="text-xs text-slate-400">Labour ({totals.labourHours.toFixed(1)} h @ ${labourRate}/h)</dt><dd className="text-base font-semibold text-white tabular-nums">{money(totals.labour)}</dd></div>
               <div><dt className="text-xs text-slate-400">Your cost, before markup and tax</dt><dd className="text-base font-bold text-amber-400 tabular-nums">{money(totals.subtotal)}</dd></div>
             </dl>
+            {app?.canEstimate && (
+              <p className="mt-4 text-sm text-slate-300">
+                To quote this, open an <Link href="/estimates" className="font-semibold text-amber-400 hover:underline">estimate</Link> and press Calculators. The same takeoff is added as priced lines.
+              </p>
+            )}
           </div>
         )}
       </div>

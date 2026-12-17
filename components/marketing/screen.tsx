@@ -14,7 +14,7 @@ export function Screen({ src, alt, width, height, phone = false, small }: { src:
 
 export const SCREENS = {
   estimate: { src: '/screens/estimate.webp', small: '/screens/estimate-phone.webp', width: 1496, height: 1265, alt: 'An estimate for a 200 A service upgrade with labour rate, markup, tax and a line for each part' },
-  signed: { src: '/screens/signed-proposal-phone.webp', width: 780, height: 1335, alt: 'A signed proposal on a phone: the total with tax, and a note that the client accepted it' },
+  signed: { src: '/screens/signed-proposal-phone.webp', width: 780, height: 1279, alt: 'A signed proposal on a phone: the total with tax, and a note that the client accepted it' },
   timecards: { src: '/screens/timecards-phone.webp', width: 780, height: 1140, alt: 'The timecards screen on a phone, with regular hours, overtime and approved labour' },
   jobCost: { src: '/screens/job-costing.webp', small: '/screens/job-costing-phone.webp', width: 1440, height: 949, alt: 'Job costing for a 200 A service upgrade: budget, actual cost, billed and margin' },
 } as const;

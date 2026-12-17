@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { jsonError, readJson } from '@/lib/api';
+import { startingRates } from '@/lib/company-defaults';
+import { isCoreTrade, type CoreTrade } from '@/lib/core-trades';
 import { PROVINCES } from '@/lib/provinces';
 import { consumeUserRateLimit } from '@/lib/rate-limit';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -14,6 +16,7 @@ const Body = z.discriminatedUnion('action', [
     fullName,
     companyName: z.string().trim().min(1, 'Enter your company name').max(200),
     province: z.enum(PROVINCES.map((p) => p.code) as [string, ...string[]]),
+    trade: z.custom<CoreTrade>(isCoreTrade).optional(),
   }),
   z.object({ action: z.literal('accept'), fullName, token: z.string().regex(/^[a-f0-9]{64}$/) }),
 ]);
@@ -36,7 +39,7 @@ export async function POST(request: Request) {
 
   if (!(await consumeUserRateLimit(supabase, 'onboarding'))) return jsonError(429, 'Too many attempts. Try again in an hour.');
 
-  const { error } =
+  const { data: company, error } =
     body.action === 'create'
       ? await supabase.rpc('create_company', { p_name: body.companyName, p_province: body.province, p_full_name: body.fullName })
       : await supabase.rpc('accept_invitation', { p_token: body.token, p_full_name: body.fullName });
@@ -46,6 +49,12 @@ export async function POST(request: Request) {
     if (error.code === 'P0002') return jsonError(404, 'That invitation has expired. Ask for a new one.');
     console.error('Onboarding failed', error);
     return jsonError(500, 'Could not finish setup. Try again.');
+  }
+  // The database starts every company at 5% tax and no labour rate. Set its province's tax and a typical
+  // rate, so the first estimate adds up. Setup is done either way, and both are in Company settings.
+  if (body.action === 'create' && typeof company === 'string') {
+    const { error: ratesError } = await supabase.from('companies').update(startingRates(body.province, body.trade ?? 'electrical')).eq('id', company);
+    if (ratesError) console.error('Starting rates could not be set', { code: ratesError.code, message: ratesError.message });
   }
   return NextResponse.json({ ok: true });
 }

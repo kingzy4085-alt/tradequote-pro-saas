@@ -9,6 +9,8 @@ vi.mock('@/lib/context', () => ({
   getContext: async () => mocks.result,
   getPageContext: async () => mocks.result,
 }));
+// These pages are tested on the figures handed to them. Adding them up is tested in tests/job-cost-live.test.ts.
+vi.mock('@/lib/job-cost-live', () => ({ withLiveFigures: async (_db: unknown, jobs: unknown) => jobs, refreshStoredTotals: async () => {} }));
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw new Error('NOT_FOUND');

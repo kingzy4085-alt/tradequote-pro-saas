@@ -1,9 +1,10 @@
 // The only place the client portal reaches the database. A visitor has no session and the
 // database runs nothing for the public key, so these calls use the service role. They can do
-// exactly three things, all by the hash of the link's token: read one shared proposal, record
-// one answer to it, and read who to tell about that answer. Keep it that way: nothing else
+// exactly three things, all by the hash of the link's token: read one shared proposal
+// and its priced lines, record one answer to it, and read who to tell about that answer. Keep it that way: nothing else
 // belongs in this file.
 import { hashPortalToken, type PortalDecision, type PortalView } from './portal';
+import { withPricedLines } from './portal-lines';
 import { notifyContractorOfAnswer, type PortalNotice } from './portal-notify';
 import { checkRateLimit, hashForLimit } from './rate-limit';
 import { createSupabaseAdminClient } from './supabase/server';
@@ -32,12 +33,20 @@ export async function loadPortal(token: string, ip: string): Promise<PortalLoad>
   // Slows anyone trying links at random; a real client opens theirs a handful of times
   const [key, limit] = addressLimit('view', ip, 120, 3_000);
   if (!(await checkRateLimit(admin, key, limit, HOUR))) return { status: 'limited' };
-  const { data, error } = await admin.rpc('portal_view', { p_token_hash: hashPortalToken(token) });
+  const tokenHash = hashPortalToken(token);
+  const { data, error } = await admin.rpc('portal_view', { p_token_hash: tokenHash });
   if (error) {
     console.error('Portal view failed', error);
     return { status: 'error' };
   }
-  return { status: 'ok', view: (data as PortalView | null) ?? null };
+  const view = (data as PortalView | null) ?? null;
+  try {
+    return { status: 'ok', view: await withPricedLines(admin, tokenHash, view) };
+  } catch (err) {
+    // The lines are extra: the proposal and its total still open without them
+    console.error('Portal lines could not be read', err);
+    return { status: 'ok', view };
+  }
 }
 
 export type PortalAnswer = { ok: true } | { ok: false; status: number; error: string };

@@ -5,10 +5,12 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { useInApp } from '@/components/calc/in-app';
 import { noteAttribution } from '@/lib/attribution';
 import { useTrackUse } from '@/lib/track';
 import { COSTBOOK_AS_OF, REGIONS } from '@/lib/costbook';
 import { quoteFromParams, quoteToParams, type QuoteChoice } from '@/lib/quote-link';
+import CreateEstimate from './create-estimate';
 import EmailBreakdown, { CopyLink } from './email-breakdown';
 import { JOB_TEMPLATES, getTemplate } from './job-templates';
 import { buildQuote } from './quote-math';
@@ -21,9 +23,11 @@ const lab = 'block text-xs font-semibold text-slate-400 mb-1';
 
 /** `locked` keeps it on `initialTemplate`, for a page about that one job. It also offers the link and the email. */
 export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, compact = false, locked = false }: { initialTemplate?: string; compact?: boolean; locked?: boolean }) {
+  const app = useInApp();
+  const inApp = app !== null;
   const [templateId, setTemplateId] = useState(initialTemplate);
   const template = getTemplate(templateId);
-  const [region, setRegion] = useState(template.defaultRegion);
+  const [region, setRegion] = useState(app?.province ?? template.defaultRegion);
   // Null means the typical number for this job and region; a number is the visitor's own, and nothing but them changes it
   const [markup, setMarkup] = useState<number | null>(null);
   const [size, setSize] = useState(template.scale.default);
@@ -57,8 +61,8 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
 
   // Remember the quote for signup, but only once the visitor has changed something
   useEffect(() => {
-    if (touched) noteAttribution({ quote: params, trade: template.trade, province: quote.province, tool: templateId });
-  }, [touched, params, template.trade, quote.province, templateId]);
+    if (touched && !inApp) noteAttribution({ quote: params, trade: template.trade, province: quote.province, tool: templateId });
+  }, [touched, inApp, params, template.trade, quote.province, templateId]);
   const used = useTrackUse(templateId, { trade: template.trade, province: quote.province });
   const t = quote.totals;
   const rows = showAll ? quote.rows : quote.rows.slice(0, compact ? 5 : 6);
@@ -74,7 +78,7 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
   }
 
   return (
-    <div className="rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl shadow-black/40 overflow-hidden" data-testid="quote-builder" onChange={() => { setTouched(true); used(); }} onClick={() => setTouched(true)}>
+    <div className="rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl shadow-black/40 overflow-hidden" data-testid="quote-builder" onChange={() => { setTouched(true); if (!inApp) used(); }} onClick={() => setTouched(true)}>
       <div className="tq-hazard h-1.5" aria-hidden />
       <div className="p-4 sm:p-5">
         <p className="text-sm font-semibold text-white">Build a quote. Change anything.</p>
@@ -193,6 +197,8 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
         {quote.unpriced && <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-200">Reference prices for this job are not loaded yet, so the figures read zero until they are. Quantities and the rate still work.</p>}
         {quote.taxNote && <p className="mt-2 text-xs text-slate-400">{quote.taxNote}</p>}
         <p className="mt-3 text-xs text-slate-400">Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {quote.regionName}. Confirm with your supplier before you send it.</p>
+        {app?.canEstimate && <CreateEstimate quote={choice} />}
+        {!app && <>
         {locked && <EmailBreakdown request={{ kind: 'job', quote: choice }} />}
         <Link href={`/signup?${params}`} className={`${BTN_PRIMARY} mt-4 w-full`}>
           Start free trial <ArrowRight className="h-4 w-4" aria-hidden />
@@ -201,6 +207,7 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
           <Link href={`/demo?${params}`} className="inline-flex min-h-[48px] items-center text-sm font-semibold text-amber-300 hover:text-amber-200">See this quote signed and billed in the demo</Link>
           {locked && <CopyLink params={params} />}
         </div>
+        </>}
       </div>
     </div>
   );

@@ -20,7 +20,7 @@ export default async function JobCostPage({ params }: { params: Promise<{ projec
   if (!hasRank(ctx.role, mod.read)) notFound();
 
   const [[job], entries, approved] = await Promise.all([
-    loadRollup(ctx.supabase, resolvedParams.project),
+    loadRollup(ctx.supabase, ctx.role, resolvedParams.project),
     ctx.supabase.from('job_cost_entries').select('id, project_id, category, description, amount, entry_date').eq('project_id', resolvedParams.project).order('entry_date', { ascending: false }).order('created_at', { ascending: false }).limit(500),
     ctx.supabase.from('timecards').select('id').eq('project_id', resolvedParams.project).in('status', ['Approved', 'Exported']).limit(1000),
   ]);

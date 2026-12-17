@@ -1,11 +1,13 @@
 // Job costing rules shared by the pages, the API and the tests. The money itself is worked out
 // by recalc_job_cost in supabase/migrations/20261104000200_job_costing.sql. Nothing here adds up
-// a total: these are the shapes it comes back in, and the checks on what people type.
+// a total: these are the shapes it comes back in, and the checks on what people type. The sums over
+// a job's own records are in lib/job-cost-live.ts.
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { cents } from './billing-math';
+import { withLiveFigures } from './job-cost-live';
 import { getModule } from './modules';
-import { ROLE_RANK, type Role } from './roles';
+import { ROLE_RANK, hasRank, type Role } from './roles';
 import { isCalendarDate } from './validation';
 
 export const ENTRY_CATEGORIES = ['Material', 'Equipment', 'Subcontract', 'Other'] as const;
@@ -127,10 +129,10 @@ export async function apiCall<T = unknown>(url: string, method: string, body?: u
 }
 
 /** Every job, or one. The database refuses this below project manager. */
-export async function loadRollup(supabase: SupabaseClient, project?: string): Promise<JobCost[]> {
+export async function loadRollup(supabase: SupabaseClient, role: Role, project?: string): Promise<JobCost[]> {
   const { data, error } = await supabase.rpc('job_cost_rollup', project ? { p_project: project } : {});
   if (error) throw new Error(`Could not load job costs: ${error.message}`);
-  return (data ?? []) as JobCost[];
+  return withLiveFigures(supabase, (data ?? []) as JobCost[], hasRank(role, getModule('invoices')!.read), project);
 }
 
 const RECONCILE_BATCH = 200;

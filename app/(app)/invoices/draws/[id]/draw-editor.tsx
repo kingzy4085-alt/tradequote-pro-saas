@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Badge, Button, Input, Label, PageHeader, Panel, Select, Textarea } from '@/components/ui';
 import { drawNet } from '@/lib/billing-math';
 import { formatMoney } from '@/lib/format';
+import { useUnsavedWarning } from '@/components/use-unsaved-warning';
 
 export interface Draw {
   id: string;
@@ -58,12 +59,7 @@ export default function DrawEditor({
   const linked = !!draw.invoice_id;
   const { holdback, net } = drawNet(fields.amount_billed, fields.holdback_percent);
 
-  useEffect(() => {
-    if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty]);
+  useUnsavedWarning(dirty);
 
   async function run(fn: () => Promise<void>) {
     setBusy(true);

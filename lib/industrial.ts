@@ -1,6 +1,8 @@
 // Two things an industrial bid needs that a parts list does not: an allowance for time that
 // installs nothing (lockout/tagout, orientation, permits), and the permit and inspection fee.
 // Both become ordinary estimate lines, so the database still works out the totals.
+import { coreTrade, type CoreTrade } from '@/lib/core-trades';
+import type { Trade } from '@/lib/costbook/types';
 import type { EstimateLine } from './estimate-math';
 
 const num = (v: unknown) => {
@@ -61,12 +63,22 @@ export const PERMIT_PREFIX = 'Permit: ';
 
 export const isPermitLine = (l: Pick<EstimateLine, 'description'>) => String(l.description ?? '').startsWith(PERMIT_PREFIX);
 
-export function permitDescription(province: string | null | undefined): string {
+// Who issues the others varies by town as much as by province, so those lines never name a body
+const OTHER_PERMIT: Record<Exclude<CoreTrade, 'electrical'>, string> = {
+  plumbing: 'Plumbing permit and inspection',
+  hvac: 'Gas or mechanical permit and inspection',
+  carpentry: 'Building permit and inspection',
+};
+
+/** The permit line's wording for the province and the kind of work on the estimate. */
+export function permitDescription(province: string | null | undefined, work: Trade = 'electrical'): string {
+  const trade = coreTrade(work);
+  if (trade !== 'electrical') return `${PERMIT_PREFIX}${OTHER_PERMIT[trade]}`;
   return `${PERMIT_PREFIX}${PERMIT_AUTHORITY[String(province ?? '').toUpperCase()] ?? 'Electrical permit and inspection'}`;
 }
 
 /** Adds the permit line for the company's province, with the fee left for the estimator to type. One per estimate. */
-export function withPermitLine(lines: readonly EstimateLine[], province: string | null | undefined): EstimateLine[] {
+export function withPermitLine(lines: readonly EstimateLine[], province: string | null | undefined, work: Trade = 'electrical'): EstimateLine[] {
   if (lines.some(isPermitLine)) return [...lines];
-  return [...lines, { description: permitDescription(province), quantity: 1, unit: 'ea', material_unit_cost: 0, labour_hours_per_unit: 0 }];
+  return [...lines, { description: permitDescription(province, work), quantity: 1, unit: 'ea', material_unit_cost: 0, labour_hours_per_unit: 0 }];
 }

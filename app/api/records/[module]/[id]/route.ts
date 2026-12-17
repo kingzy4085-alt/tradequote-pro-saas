@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server';
 import { dbError, jsonError, readJson, requireApi } from '@/lib/api';
 import { IMMEDIATE_MODULES, notifyImmediateAlerts } from '@/lib/automation';
 import { getModule } from '@/lib/modules';
-import { REOPEN_RANK, RecordAction, isRecordPhotoPath, recordConfig, recordPhotoFolder } from '@/lib/records';
+import { REOPEN_RANK, RecordAction, isRecordPhotoPath, recordConfig, recordPhotoFolder, type RecordRow } from '@/lib/records';
+import { finishRecord, missingReopen, missingStamp } from '@/lib/record-stamp';
 import { parseRecord, recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
@@ -34,12 +35,21 @@ export async function PUT(request: Request, { params }: { params: Promise<{ modu
   }
 
   if (action.action === 'sign' || action.action === 'reopen') {
+    // What was signed before a reopen: its history names the sign-offs taken back
+    const before = action.action === 'reopen' ? await ctx.supabase.from(mod.table).select('*').eq('id', resolvedParams.id).maybeSingle() : null;
+    if (before?.error) return dbError(before.error, `updating this ${config.noun}`);
     const { data, error } =
       action.action === 'sign'
         ? await ctx.supabase.rpc('sign_safety_record', { p_module: config.slug, p_id: resolvedParams.id, p_slot: action.slot, p_name: action.name, p_signature: action.signature })
         : await ctx.supabase.rpc('reopen_safety_record', { p_module: config.slug, p_id: resolvedParams.id, p_reason: action.reason, p_expected_slot: action.slot ?? null });
     if (error) return dbError(error, `updating this ${config.noun}`);
-    return NextResponse.json({ data });
+    const by = { id: ctx.user.id, name: typeof ctx.user.user_metadata?.full_name === 'string' ? ctx.user.user_metadata.full_name : ctx.user.email ?? null };
+    const now = new Date().toISOString();
+    const finished = await finishRecord(ctx.supabase, mod.table, data as RecordRow, (row) =>
+      action.action === 'sign' ? missingStamp(config, row, action, by, now) : before?.data ? missingReopen(config, before.data as RecordRow, row, by, action.reason, now) : null
+    );
+    if ('error' in finished) return dbError(finished.error as Parameters<typeof dbError>[0], `updating this ${config.noun}`);
+    return NextResponse.json({ data: finished.row });
   }
 
   let update: Record<string, unknown>;
