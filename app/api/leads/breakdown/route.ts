@@ -9,6 +9,7 @@ import { MARKETING_CONSENT_WORDING } from '@/lib/consent';
 import { sendEmail, type EmailConfig } from '@/lib/email';
 import { env } from '@/lib/env';
 import { notifyN8nOfLead } from '@/lib/lead-notify';
+import { isOptedOut } from '@/lib/outreach';
 import { checkRateLimit, clientIp, hashForLimit } from '@/lib/rate-limit';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { unsubscribeUrl } from '@/lib/trial-emails';
@@ -53,6 +54,11 @@ export async function POST(request: Request) {
     (await checkRateLimit(admin, `breakdown:ip:${hashForLimit(clientIp(request))}`, 10, HOUR)) &&
     (await checkRateLimit(admin, `breakdown:email:${hashForLimit(email)}`, 5, 24 * HOUR));
   if (!allowed) return jsonError(429, 'That is a lot of emails. Try again in an hour.');
+
+  // Anyone can type any address here, so one that opted out, bounced or reported spam is never emailed
+  const optedOut = await isOptedOut(admin, email);
+  if (optedOut === null) return jsonError(503, 'Email is not available right now. You can still copy the link to this quote.');
+  if (optedOut) return jsonError(409, 'We can’t email that address. You can still copy the link to this quote.');
 
   const result = buildBreakdown(breakdown);
   const at = new Date().toISOString();

@@ -107,6 +107,7 @@ describe('lead import', () => {
     expect(leads).toEqual([{ email: 'info@shop.ca', contact_name: null, company_name: 'Shop', trade: 'electrical', province: 'SK', city: 'Regina', status: 'pending', consent_basis: 'published_business_address', consent_source: 'https://shop.ca', consent_found_on: '2026-12-01', relevance_note: 'They quote service upgrades', refusal_checked: true }]);
     expect(refused.map((r: { row: number }) => r.row)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     expect(JSON.stringify(refused)).not.toContain('@');
+    expect(checkRows([row({ casl_basis: 'existing_business_relationship', found_on: '2025-01-01' })]).refused[0].reason).toMatch(/too old/);
   });
 
   const leads = ['new@a.ca', 'out@b.ca', 'trial-only@c.ca', 'sup@d.ca', 'any@blocked.ca', 'known@e.ca'].map((email) => ({ email }));

@@ -11,6 +11,8 @@ const { provinceTimezones } = require('./warmup-schedule.json');
 
 const COLUMNS = ['email', 'first_name', 'company_name', 'trade_category', 'province', 'city', 'website', 'source', 'found_on', 'casl_basis', 'relevance', 'refusal_checked', 'status'];
 const CASL_BASES = ['express_consent', 'existing_business_relationship', 'published_business_address', 'disclosed_business_address'];
+// The same rule as lib/outreach.ts
+const RELATIONSHIP_DAYS = 180;
 const CHUNK = 100;
 
 /** Splits CSV rows into rows ready for the table and rows refused, each with the reason. Row 1 is the header. */
@@ -29,6 +31,7 @@ function checkRows(rows) {
       : !CASL_BASES.includes(r.casl_basis) ? `casl_basis is not one of ${CASL_BASES.join(', ')}`
       : !r.source ? 'source is empty'
       : !/^\d{4}-\d{2}-\d{2}$/.test(r.found_on || '') || Number.isNaN(Date.parse(r.found_on)) || Date.parse(r.found_on) > Date.now() ? 'found_on is not a past date like 2027-01-15'
+      : r.casl_basis === 'existing_business_relationship' && Date.now() - Date.parse(r.found_on) > RELATIONSHIP_DAYS * 86_400_000 ? `found_on is over ${RELATIONSHIP_DAYS} days ago, too old for an existing business relationship`
       : !r.relevance ? 'relevance is empty: say why the email is about their work'
       : (r.refusal_checked || '').toLowerCase() !== 'yes' ? 'refusal_checked is not "yes": look for a "no solicitation" note first'
       : null;

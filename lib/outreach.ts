@@ -17,6 +17,23 @@ const TEMPLATE = 'step-1-intro';
 /** Why the law allows the email. The same list as outreach/import-leads.cjs. A lead without one is never picked. */
 export const CONSENT_BASES = ['express_consent', 'existing_business_relationship', 'published_business_address', 'disclosed_business_address'];
 
+/** An inquiry is good for six months and a purchase for two years. The table doesn't say which, so the shorter one applies. */
+const RELATIONSHIP_DAYS = 180;
+const dateOnly = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+/** True if the lead says where the address came from, when, and why the email is about their work, and that still counts. */
+function consentProven(lead: { consent_basis?: string | null; consent_source?: string | null; consent_found_on?: string | null; relevance_note?: string | null }, now: Date): boolean {
+  const found = lead.consent_found_on ?? '';
+  return (
+    CONSENT_BASES.includes(lead.consent_basis ?? '') &&
+    !!lead.consent_source?.trim() &&
+    !!lead.relevance_note?.trim() &&
+    /^\d{4}-\d{2}-\d{2}$/.test(found) &&
+    found <= dateOnly(now.getTime()) &&
+    (lead.consent_basis !== 'existing_business_relationship' || found >= dateOnly(now.getTime() - RELATIONSHIP_DAYS * DAY_MS))
+  );
+}
+
 export interface OutreachSummary {
   dryRun: boolean;
   /** Why nothing was attempted, or why the batch stopped early. */
@@ -34,7 +51,7 @@ export interface OutreachSummary {
   wouldSend: number;
   suppressed: number;
   uncertain: number;
-  /** Left alone because nothing says where the address came from. */
+  /** Left alone because the proof of consent is incomplete or too old. */
   noConsent: number;
 }
 
@@ -240,10 +257,14 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
 
   const { data: leads, error: leadsError } = await admin
     .from('outreach_leads')
-    .select('id, email, company_name, contact_name, personalized_line, consent_basis, consent_source')
+    .select('id, email, company_name, contact_name, personalized_line, consent_basis, consent_source, consent_found_on, relevance_note')
     .eq('status', 'pending')
     .in('consent_basis', CONSENT_BASES)
     .eq('refusal_checked', true)
+    // Left out here as well as below, so leads without proof can't fill the batch and block the ones behind them
+    .gt('consent_found_on', '2000-01-01')
+    .gt('relevance_note', '')
+    .or(`consent_basis.neq.existing_business_relationship,consent_found_on.gte.${dateOnly(now.getTime() - RELATIONSHIP_DAYS * DAY_MS)}`)
     .in('province', provinces)
     .order('created_at', { ascending: true })
     // An import gives every row the same time. A fixed order keeps overlapping runs on the same leads, where claiming stops them.
@@ -262,7 +283,7 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
       summary.suppressed++;
       continue;
     }
-    if (!lead.consent_source?.trim()) {
+    if (!consentProven(lead, now)) {
       summary.noConsent++;
       continue;
     }

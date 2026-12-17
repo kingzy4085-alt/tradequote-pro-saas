@@ -14,8 +14,8 @@ import { unsubscribeUrl } from '@/lib/trial-emails';
 
 const SECRET = 'u'.repeat(40);
 const SITE = 'https://site.test';
-const HEADER = 'ShopName,Email,casl_basis,source,refusal_checked';
-const row = (lead: string) => `${lead},published_business_address,https://x.ca/contact,yes`;
+const HEADER = 'ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked';
+const row = (lead: string) => `${lead},published_business_address,https://x.ca/contact,2026-12-01,They quote service upgrades,yes`;
 
 // FAKE_NET: addresses the site says opted out, ones it can't answer for, and ones Brevo refuses
 const FAKE_NETWORK = `
@@ -204,9 +204,13 @@ describe('send-outreach', () => {
 describe('proof of consent in the by-hand script', () => {
   it.each([
     ['no consent columns', 'ShopName,Email', 'One,one@x.ca'],
-    ['an unknown basis', HEADER, 'One,one@x.ca,bought_list,https://x.ca,yes'],
-    ['no source', HEADER, 'One,one@x.ca,express_consent,,yes'],
-    ['no check for a refusal notice', HEADER, 'One,one@x.ca,express_consent,https://x.ca,'],
+    ['an unknown basis', HEADER, 'One,one@x.ca,bought_list,https://x.ca,2026-12-01,Quotes upgrades,yes'],
+    ['no source', HEADER, 'One,one@x.ca,express_consent,,2026-12-01,Quotes upgrades,yes'],
+    ['no check for a refusal notice', HEADER, 'One,one@x.ca,express_consent,https://x.ca,2026-12-01,Quotes upgrades,'],
+    ['no date', HEADER, 'One,one@x.ca,express_consent,https://x.ca,,Quotes upgrades,yes'],
+    ['a date still to come', HEADER, 'One,one@x.ca,express_consent,https://x.ca,2999-01-01,Quotes upgrades,yes'],
+    ['no reason it is relevant', HEADER, 'One,one@x.ca,express_consent,https://x.ca,2026-12-01,,yes'],
+    ['a business relationship that has run out', HEADER, 'One,one@x.ca,existing_business_relationship,https://x.ca,2025-01-01,Quotes upgrades,yes'],
   ])('sends nothing and keeps the lead with %s', (_, header, line) => {
     writeFileSync(file('leads.csv'), `${header}\n${line}\n`);
     const result = spawnSync(process.execPath, ['--require', file('net.cjs'), 'scripts/send-outreach.cjs', '--send', '--leads', file('leads.csv')], { encoding: 'utf8', env: baseEnv() });
