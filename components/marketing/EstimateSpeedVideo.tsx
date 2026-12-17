@@ -11,7 +11,7 @@ export function EstimateSpeedVideo() {
         </h2>
 
         <p className="mt-3 max-w-3xl text-slate-400">
-          Watch the connected workflow in action, then open the interactive demo and try it yourself.
+          Choose a job, size it, price it, get it signed, send the draw and record the payment. The job and client are samples; the math is the real estimator.
         </p>
 
         <div className="mt-7 overflow-hidden rounded-2xl border border-slate-700 bg-black shadow-xl">

@@ -254,7 +254,7 @@ export const MODULES: ModuleDef[] = [
   },
   {
     slug: 'estimates', table: 'estimates', label: 'Estimates', group: 'Estimating & Sales',
-    description: 'Bids for multi-trade projects, site work and service calls.',
+    description: 'Bids for electrical jobs, service calls and larger projects.',
     titleLabel: 'Project', titlePlaceholder: 'e.g. Commercial Fit-Out & Service Package', recordLabel: 'Estimate',
     statuses: ['Draft', 'Submitted', 'Won', 'Lost'],
     fields: [

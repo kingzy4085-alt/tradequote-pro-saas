@@ -5,6 +5,7 @@ import { fakeSupabase } from './helpers/fake-supabase';
 const mocks = vi.hoisted(() => ({ admin: null as unknown }));
 vi.mock('@/lib/supabase/server', () => ({ createSupabaseAdminClient: () => mocks.admin }));
 
+import { POST as batch } from '@/app/api/cron/outreach/route';
 import { GET as daily } from '@/app/api/cron/daily/route';
 import { POST as unsubscribe } from '@/app/api/email/unsubscribe/route';
 import { runOutreachBatch } from '@/lib/outreach';
@@ -199,6 +200,18 @@ describe('daily route', () => {
     expect(brevo).not.toHaveBeenCalled();
     expect(admin.log.every((c) => c.op === 'select')).toBe(true);
   });
+});
+
+it('a dry run says whether the sending address is verified, and only reads', async () => {
+  mocks.admin = db([lead(1)]);
+  const dry = async () => (await batch(new Request('https://site.test/api/cron/outreach', { method: 'POST', headers: { authorization: `Bearer ${CRON}` }, body: '{"checkSender":true}' }))).json();
+  brevo.mockImplementation(async () => Response.json({ senders: [{ email: 'Outreach@scopeiron.ca', active: true }] }));
+  expect(await dry()).toMatchObject({ ok: true, senderVerified: true, outreach: { dryRun: true, sent: 0 } });
+  brevo.mockImplementation(async () => Response.json({ senders: [{ email: 'outreach@scopeiron.ca', active: false }] }));
+  expect((await dry()).senderVerified).toBe(false);
+  brevo.mockImplementation(async () => new Response('no', { status: 401 }));
+  expect((await dry()).senderVerified).toBeNull();
+  expect(brevo.mock.calls.every(([url, init]) => url === 'https://api.brevo.com/v3/senders' && !init.method && !init.body)).toBe(true);
 });
 
 it('unsubscribing saves without needing a unique index, and twice is fine', async () => {

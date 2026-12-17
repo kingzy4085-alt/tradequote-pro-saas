@@ -1,5 +1,6 @@
 // Cold outreach, run by n8n and the daily cron. Fails closed: if a switch, cap, opt-out list, bounce list or template
 // can't be read, nothing is sent.
+import { OUTREACH_SENDER } from './brevo-sender';
 import type { Db } from '@/lib/automation';
 import { env } from '@/lib/env';
 import { loadTemplate, renderTemplate, type OutreachTemplate } from '@/lib/outreach-email';
@@ -183,7 +184,7 @@ export async function runOutreachBatch(admin: Db, { dryRun = false } = {}): Prom
       UNSUBSCRIBE_URL: link,
     });
     const body = JSON.stringify({
-      sender: { name: 'Kyle Ingalls · Scope Iron Pro', email: 'outreach@scopeiron.ca' },
+      sender: { name: 'Kyle Ingalls · Scope Iron Pro', email: OUTREACH_SENDER },
       replyTo: { email: replyTo, name: 'Scope Iron Pro' },
       to: [{ email, name: lead.contact_name || lead.company_name || undefined }],
       headers: {
