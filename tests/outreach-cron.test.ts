@@ -246,7 +246,7 @@ describe('sending has to be asked for', () => {
   });
 
   it('a live run needs OUTREACH_ENABLED to say yes, not just be missing', async () => {
-    for (const value of ['', ' ', 'false', '0', 'maybe']) {
+    for (const value of ['', ' ', 'false', '0', '1', 'yes', 'on', 'maybe']) {
       vi.stubEnv('OUTREACH_ENABLED', value);
       expect((await run(db([lead(1)]))).reason, value).toMatch(/OUTREACH_ENABLED/);
     }

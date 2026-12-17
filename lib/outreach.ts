@@ -66,8 +66,8 @@ async function countToday(admin: Db, now: Date): Promise<number | null> {
   return data.filter((r: { sent_at: string }) => capDay(new Date(String(r.sent_at))) === capDay(now)).length;
 }
 
-/** Only a plain yes turns sending on. Missing, blank or anything else leaves it off. */
-export const outreachEnabled = () => ['1', 'true', 'yes', 'on'].includes((process.env.OUTREACH_ENABLED || '').trim().toLowerCase());
+/** Only the word true turns sending on. Missing, blank or anything else leaves it off. */
+export const outreachEnabled = () => (process.env.OUTREACH_ENABLED || '').trim().toLowerCase() === 'true';
 
 /**
  * A dry run unless dryRun is exactly false. A real run also needs sending_enabled in outreach_settings (the kill

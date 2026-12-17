@@ -83,7 +83,7 @@ The sender checks the opt-out lists again right before every email, so someone w
 - **If Brevo refuses an email:** the run stops. A problem with the key, credits or rate limit puts the lead back in the queue; anything else marks that lead `uncertain` with the reason in `last_error`. Neither counts toward the cap.
 - **Fails safe:** if a list, the cap, the template or Brevo's bounce report can't be read, the run stops and sends nothing.
 
-Sending needs all of these: `dryRun` false in n8n, `sending_enabled` true in `outreach_settings`, `OUTREACH_ENABLED` not off, `BREVO_API_KEY`, `BUSINESS_MAILING_ADDRESS`, and `outreach@scopeiron.ca` verified as a sender in Brevo. The site's daily job has its own preview switch, `OUTREACH_DRY_RUN`. **Once `sending_enabled` is true, the daily job sends even if n8n is still on dry run.**
+Sending needs all of these: `dryRun` false in n8n, `sending_enabled` true in `outreach_settings`, `OUTREACH_ENABLED` set to exactly `true` (missing or anything else blocks sending), `BREVO_API_KEY`, `BUSINESS_MAILING_ADDRESS`, and `outreach@scopeiron.ca` verified as a sender in Brevo. The site's daily job has its own preview switch, `OUTREACH_DRY_RUN`. **Once `sending_enabled` is true, the daily job sends even if n8n is still on dry run.**
 
 ## Templates
 

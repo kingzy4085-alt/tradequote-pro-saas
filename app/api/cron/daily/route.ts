@@ -11,7 +11,7 @@ export const maxDuration = 300;
 const INTERNAL_PATHS = ['/api/cron/trial-emails', '/api/cron/digest', '/api/cron/status', '/api/cron/job-costs'];
 
 /** A preview unless OUTREACH_DRY_RUN says plainly to send. The batch then checks its own two switches as well. */
-const outreachDryRun = () => !['0', 'false', 'no'].includes((process.env.OUTREACH_DRY_RUN || '').trim().toLowerCase());
+const outreachDryRun = () => (process.env.OUTREACH_DRY_RUN || '').trim().toLowerCase() !== 'false';
 
 /** The one daily job in vercel.json. `?dryRun=1` only previews the outreach batch: no emails, no writes, no other jobs. */
 export async function GET(request: Request) {

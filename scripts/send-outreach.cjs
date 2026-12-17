@@ -5,7 +5,7 @@ const path = require('path');
 
 // A preview unless asked plainly to send. Real sending also needs OUTREACH_ENABLED=true here and the site's kill switch on.
 const dryRun = !process.argv.includes('--send') || process.argv.includes('--dry-run');
-const outreachEnabled = ['1', 'true', 'yes', 'on'].includes((process.env.OUTREACH_ENABLED || '').trim().toLowerCase());
+const outreachEnabled = (process.env.OUTREACH_ENABLED || '').trim().toLowerCase() === 'true';
 const mailingAddress = (process.env.BUSINESS_MAILING_ADDRESS || '').trim();
 const brevoKey = (process.env.BREVO_API_KEY || '').trim();
 // Must be the value the live site signs with: its UNSUBSCRIBE_SECRET, or its CRON_SECRET if that isn't set
