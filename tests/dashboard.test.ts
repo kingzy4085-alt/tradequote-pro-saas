@@ -568,10 +568,11 @@ describe('one plan, sold honestly', () => {
     }
   });
 
-  it('the trial email no longer promises a 30-day list', () => {
-    const step = TRIAL_STEPS.find((s) => s.id === 'compliance')!;
-    expect(step.subject).not.toMatch(/30 days/);
-    expect(step.body.join(' ')).toContain('Attention panel');
+  it('every trial email points at one page, and makes no promise about results', () => {
+    for (const step of TRIAL_STEPS) {
+      expect(step.cta.path, step.id).toMatch(/^\/[a-z-]+(\/[a-z-]+)?$/);
+      expect(`${step.subject} ${step.body.join(' ')}`, step.id).not.toMatch(/guarantee|30 days|% more|call us|book a/i);
+    }
   });
 });
 

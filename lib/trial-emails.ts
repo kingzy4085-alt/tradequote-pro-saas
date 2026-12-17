@@ -1,63 +1,78 @@
 // The onboarding emails a company owner gets during the 7-day free trial, and
 // the pure logic for which one is due. Sent once a day by /api/cron/trial-emails.
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import type { Milestone } from './first-win';
 
 export interface TrialStep {
   id: string;
-  /** Days after the company was created. */
+  /** The earliest day after signup it can go out. */
   day: number;
+  /** What it asks the company to do. Once that is done, the email is never sent. */
+  asks?: Milestone;
   subject: string;
   /** Paragraphs; `{name}` and `{company}` are filled in. */
   body: string[];
   cta: { label: string; path: string };
 }
 
-/** Keep in day order: dueStep sends the last one that has come due. */
+/** In the order one job moves. Each sells the next step, not a list of features. */
 export const TRIAL_STEPS: TrialStep[] = [
   {
     id: 'welcome',
     day: 0,
-    subject: 'Your Scope Iron Pro trial is on',
+    subject: 'Your first estimate is already started',
     body: [
       'Hi {name},',
-      '{company} has 7 days of full access, with no card on file. Three things take about ten minutes and show you most of what the app does:',
-      '1. Add one client in Clients.\n2. Build an estimate for a job you bid recently, and compare the total with the one you sent.\n3. Invite your foreman from Settings → Team so they can try the daily log on their phone.',
-      'Install it on your phone too: open the app in Chrome (Android) or Safari (iPhone) and choose Install app or Add to Home Screen.',
+      '{company} has 7 days of full access, with no card on file. There is a priced estimate waiting in your account. Open it, set your own labour rate and markup, and compare the total with the last one you sent.',
+      'That is the only thing to do today.',
     ],
-    cta: { label: 'Open Scope Iron Pro', path: '/' },
+    cta: { label: 'Open my estimate', path: '/estimates' },
   },
   {
-    id: 'estimating',
-    day: 2,
-    subject: 'Bid once, print the proposal from the same record',
+    id: 'send-proposal',
+    day: 1,
+    asks: 'sent',
+    subject: 'Send one quote for a signature today',
     body: [
       'Hi {name},',
-      'Most shops build the bid in a spreadsheet and then re-type it into a proposal. In Scope Iron Pro the estimate already holds the client, the markup and the total, so the proposal comes from the same record and prints with a signature block.',
-      'Try it with a real bid: open Estimates, add the job, then turn it into a proposal and press Print.',
+      'Pick a job you are quoting this week. Open its estimate, press Create proposal, then share the link. Your client reads the scope and signs on their phone, and the signed copy stays on the job.',
+      'Want to see it first? Share it with yourself and sign it on your own phone.',
     ],
-    cta: { label: 'Start an estimate', path: '/estimates' },
+    cta: { label: 'Send a proposal', path: '/estimates' },
   },
   {
-    id: 'compliance',
+    id: 'change-order',
+    day: 3,
+    asks: 'change',
+    subject: 'The next "while you are here" goes on paper',
+    body: [
+      'Hi {name},',
+      'Your proposal is out. The next time the client asks for one more thing, write it as a change order, price it and get it approved before the work is done. The contract total updates with it.',
+    ],
+    cta: { label: 'Write a change order', path: '/change-orders' },
+  },
+  {
+    id: 'progress-bill',
     day: 4,
-    subject: "What's about to expire?",
+    asks: 'billed',
+    subject: 'Bill for the work that is already done',
     body: [
       'Hi {name},',
-      'The Attention panel on the Command Center flags subcontractor insurance and WCB clearances, employee tickets and warranties as they come up for renewal, and keeps insurance and tickets flagged once they lapse, so you hear about it before an audit or a claim. It checks every day.',
-      'Stuck on a code question? Ask the AI Assistant. It answers Canadian Electrical Code and construction questions and names the edition and section so you can check it.',
+      'If any of the job is finished, bill for it now. Create an invoice and the holdback and sales tax are worked out for you. The holdback stays on the books until it is due, so it is not forgotten.',
     ],
-    cta: { label: 'Open the Command Center', path: '/' },
+    cta: { label: 'Create an invoice', path: '/invoices' },
   },
   {
-    id: 'field',
+    id: 'margin',
     day: 5,
-    subject: 'Get your crew logging from the truck',
+    asks: 'costed',
+    subject: 'Is that job making money?',
     body: [
       'Hi {name},',
-      'The app is only as good as what the field puts in. Daily logs, timecards, tailgate meetings and LOTO permits all work on a phone with big buttons that work with gloves on.',
-      'If you have not yet, invite one foreman or crew lead from Settings → Team. Field workers only see their own timecards, and they can never reach estimates or finance.',
+      'Add the hours worked, with a pay rate for each person, and approve them. Job Costing then shows what the job has cost against what you are charging, while there is still time to act.',
+      'This is a good time to invite whoever runs the work. They log hours on their phone, cannot see your estimates or invoices, and there is no charge per person.',
     ],
-    cta: { label: 'Invite your crew', path: '/settings/team' },
+    cta: { label: 'Check a job', path: '/job-costing' },
   },
   {
     id: 'ending',
@@ -75,16 +90,17 @@ export const TRIAL_STEPS: TrialStep[] = [
 const DAY_MS = 86_400_000;
 
 /**
- * The step to send now, or null. Only the newest step that has come due is sent;
- * older unsent ones are skipped so a company that signed up during an outage
- * doesn't get several emails at once.
+ * The step to send now, or null. `done` is what the company has already done.
+ *
+ * The first step they have not done is the only one that counts: they are never asked to bill a job they
+ * have not quoted, never asked twice, and hear nothing more until they move. The last-day notice always goes.
  */
-export function dueStep(companyCreatedAt: Date, trialEndsAt: Date, sent: ReadonlySet<string>, now = new Date()): TrialStep | null {
+export function dueStep(companyCreatedAt: Date, trialEndsAt: Date, sent: ReadonlySet<string>, done: ReadonlySet<Milestone>, now = new Date()): TrialStep | null {
   if (trialEndsAt <= now) return null;
   const age = Math.floor((now.getTime() - companyCreatedAt.getTime()) / DAY_MS);
-  const due = TRIAL_STEPS.filter((s) => s.day <= age).at(-1);
-  if (!due || sent.has(due.id)) return null;
-  return due;
+  const ending = TRIAL_STEPS.at(-1)!;
+  const step = age >= ending.day ? ending : age < 1 ? TRIAL_STEPS[0] : TRIAL_STEPS.find((s) => s.asks && !done.has(s.asks));
+  return step && step.day <= age && !sent.has(step.id) ? step : null;
 }
 
 // Unsubscribe links carry the address and an HMAC of it, so nobody can unsubscribe someone else.

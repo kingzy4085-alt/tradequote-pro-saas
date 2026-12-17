@@ -1,6 +1,7 @@
 // Route and helper tests for the hardening work, with Supabase mocked. Security
 // rules themselves are tested on real Postgres in tests/hardening.test.ts.
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
 import { NextRequest } from 'next/server';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -274,6 +275,9 @@ describe('middleware', () => {
     const matcher = new RegExp(`^${middlewareConfig.matcher[0].replace('/((', '/((')}$`);
     expect(matcher.test('/_next/image')).toBe(true);
     expect(matcher.test('/_next/static/chunks/a.js')).toBe(false);
+    // Signed-out visitors get every public file, not a redirect to the login page
+    for (const f of readdirSync('public', { recursive: true, withFileTypes: true })) if (f.isFile()) expect(matcher.test(`/${join(f.parentPath, f.name).replace(/\\/g, '/').replace(/^public\//, '')}`), f.name).toBe(false);
+    expect(matcher.test('/api/attachments/walkthrough.mp4')).toBe(true);
   });
 
   it('robots and sitemap are public; the rest stays private', () => {
@@ -291,7 +295,7 @@ describe('robots and sitemap', () => {
     // The public marketing site is listed too: the landing page, the demo and every free calculator
     const urls = sitemap().map((s) => s.url);
     for (const path of ['', '/demo', '/tools', '/pricing', '/about', '/legal/terms', '/legal/privacy']) expect(urls).toContain(`https://app.example.ca${path}`);
-    for (const u of urls) expect(u).toMatch(/^https:\/\/app\.example\.ca(\/(demo|tools|free-calculators|pricing|about|legal\/(terms|privacy))(\/[a-z0-9-]+)?)?$/);
+    for (const u of urls) expect(u).toMatch(/^https:\/\/app\.example\.ca(\/(demo|tools|free-calculators|electrical|pricing|about|support|legal\/(terms|privacy))(\/[a-z0-9-]+)?)?$/);
   });
 });
 
@@ -657,6 +661,25 @@ describe('trial email job', () => {
     expect(res.status).toBe(200);
     expect((await res.json()).notConfigured).toBe(true);
     expect(mocks.send).not.toHaveBeenCalled();
+  });
+
+  it('asks for the next step a company has not done, and waits if that cannot be read', async () => {
+    const day1 = { ...COMPANY_ROW(1), created_at: new Date(Date.now() - 1.5 * 86_400_000).toISOString() };
+    const tables = () => ({ companies: [day1], trial_emails: [] as Record<string, unknown>[], email_unsubscribes: [], estimates: [], proposals: [] as Record<string, unknown>[], change_orders: [], invoices: [], timecards: [], company_users: [] });
+    mocks.admin = fakeSupabase(tables());
+    expect(await (await run()).json()).toMatchObject({ sent: 1 });
+    expect((mocks.send as ReturnType<typeof vi.fn>).mock.calls[0][1].subject).toContain('signature');
+
+    // Already sent a proposal: nothing to ask today
+    const moved = tables();
+    moved.proposals.push({ id: 'p1', company_id: day1.id, status: 'Sent' });
+    mocks.admin = fakeSupabase(moved);
+    expect(await (await run()).json()).toMatchObject({ sent: 0, failed: 0 });
+
+    const broken = fakeSupabase(tables(), { failOn: ({ table }) => (table === 'proposals' ? { message: 'down' } : null) });
+    mocks.admin = broken;
+    expect(await (await run()).json()).toMatchObject({ sent: 0, failed: 1 });
+    expect(broken.tables.trial_emails).toEqual([]);
   });
 
   it('releases a step if sending fails', async () => {

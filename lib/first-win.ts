@@ -78,7 +78,7 @@ export interface FirstWinStep {
 export function firstWinSteps(estimateId: string | null): FirstWinStep[] {
   const estimate = estimateId ? `/estimates/${estimateId}` : '/estimates?new=1';
   return [
-    { id: 'quote', title: 'Price a real job', how: 'Set your labour rate and markup, then change the parts until it is your price.', href: estimateId ? '/estimates?new=1' : estimate, action: 'Start an estimate' },
+    { id: 'quote', title: 'Price a real job', how: estimateId ? 'An estimate is started for you. Put your job name on it, then set your labour rate, markup and parts.' : 'Set your labour rate and markup, then change the parts until it is your price.', href: estimate, action: estimateId ? 'Open the estimate' : 'Start an estimate' },
     { id: 'sent', title: 'Send it for a signature', how: 'Open the estimate, press Create proposal, then share the link. Your client signs on their phone.', href: estimate, action: 'Open the estimate' },
     { id: 'change', title: 'Get an extra approved', how: 'Price the change and send it before the work is done. The contract total follows.', href: '/change-orders?new=1', action: 'Write a change order' },
     { id: 'billed', title: 'Bill for progress', how: 'Create the invoice with holdback and tax worked out.', href: '/invoices', action: 'Create an invoice' },

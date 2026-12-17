@@ -1,10 +1,12 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
+import FirstWin from '@/components/first-win';
 import { Alert, ButtonLink, Panel, StatCard } from '@/components/ui';
 import { alertHref, companyToday, lastCheckedLabel, moduleLabel, SEVERITY_LABEL, ALERT_SEVERITIES, type AlertRow, type AlertSummary } from '@/lib/alerts';
 import { barPercent, loadRollup, statusTone, type JobCost } from '@/lib/job-cost';
 import { getPageContext, type AppContext } from '@/lib/context';
 import { alertCountsByModule, attentionOrder, checkIsStale, dashboardAccess, hoursLabel, isOverdueAlert, plural, summariseJobs, type DashboardFigures } from '@/lib/dashboard';
+import { isSettled, loadProgress } from '@/lib/first-win';
 import { FOLLOW_UP_DAYS, WIN_RATE_DAYS, daysAgo, type WinRate } from '@/lib/followups';
 import { formatMoney, formatValue } from '@/lib/format';
 import { PIPELINE_STAGES, type PipelineKind } from '@/lib/pipeline';
@@ -91,7 +93,7 @@ async function loadQuoteStats(ctx: AppContext, today: string): Promise<{ win: Wi
       return [
         ctx.supabase
           .from(table)
-          .select('id, status, created_at')
+          .select(kind === 'proposals' ? 'id, status, created_at, estimate_id' : 'id, status, created_at')
           .in('status', [stageStatus('won', kind), stageStatus('lost', kind)])
           .gt('created_at', since)
           .limit(QUOTE_ROWS),
@@ -111,8 +113,10 @@ async function loadQuoteStats(ctx: AppContext, today: string): Promise<{ win: Wi
   const rows = (i: number) =>
     (results[i].data ?? []) as unknown as Record<string, unknown>[];
 
+  // A proposal made from an estimate is the same job, so it counts once
+  const proposed = new Set(rows(2).flatMap((r) => (r.estimate_id ? [String(r.estimate_id)] : [])));
   const decided = [
-    ...rows(0).map((r) => ({ kind: 'estimates' as const, status: String(r.status ?? '') })),
+    ...rows(0).filter((r) => !proposed.has(String(r.id))).map((r) => ({ kind: 'estimates' as const, status: String(r.status ?? '') })),
     ...rows(2).map((r) => ({ kind: 'proposals' as const, status: String(r.status ?? '') })),
   ];
 
@@ -236,6 +240,17 @@ function MarginTable({ jobs }: { jobs: JobCost[] }) {
   );
 }
 
+/** Everything is still here for a new company, one tap away. */
+function Folded({ when, children }: { when: boolean; children: React.ReactNode }) {
+  if (!when) return <>{children}</>;
+  return (
+    <details className="group">
+      <summary className="mb-8 flex min-h-[48px] cursor-pointer items-center justify-center rounded-xl border border-slate-700 px-4 text-sm font-semibold text-slate-200 hover:border-amber-500/50 hover:text-amber-400">Show all figures and tools</summary>
+      {children}
+    </details>
+  );
+}
+
 export default async function CommandCenter() {
   const result = await getPageContext();
   if (result.status !== 'ok') redirect('/login');
@@ -245,7 +260,7 @@ export default async function CommandCenter() {
   const today = companyToday(ctx.company.province);
   const access = dashboardAccess(ROLE_RANK[ctx.role]);
   const visible = METRICS.filter((m) => hasRank(ctx.role, getModule(m.slug)!.read));
-  const [counts, attention, figures, jobRows, overdueRfis, overdueTasks, quotes] = await Promise.all([
+  const [counts, attention, figures, jobRows, overdueRfis, overdueTasks, quotes, progress] = await Promise.all([
     Promise.all(visible.map((m) => countOpen(ctx, m))),
     loadAttention(ctx, today),
     loadFigures(ctx, today),
@@ -253,7 +268,10 @@ export default async function CommandCenter() {
     countOverdue(ctx, 'rfis', today),
     countOverdue(ctx, 'tasks', today),
     access.jobMoney ? loadQuoteStats(ctx, today) : null,
+    access.jobMoney && ctx.canWrite ? loadProgress(ctx.supabase, ctx.company.id) : null,
   ]);
+  // Until one job has been sent and billed, the figures are mostly zeros, so they sit under the checklist, folded
+  const starting = !!progress && !isSettled(progress.done);
 
   const canCreateEstimate = ctx.canWrite && hasRank(ctx.role, getModule('estimates')!.write);
   const jobs = jobRows ? summariseJobs(jobRows) : null;
@@ -273,12 +291,14 @@ export default async function CommandCenter() {
           <p className="text-slate-400 mt-1">{ctx.company.name} — what needs attention today.</p>
         </div>
         <div className="flex items-center gap-3">
-          {canCreateEstimate && <ButtonLink href="/estimates?new=1">+ New Estimate</ButtonLink>}
+          {canCreateEstimate && !starting && <ButtonLink href="/estimates?new=1">+ New Estimate</ButtonLink>}
           <ButtonLink href="/assistant" variant="secondary">
             Ask the AI Assistant
           </ButtonLink>
         </div>
       </div>
+
+      {progress && <FirstWin progress={progress} canInvite={hasRank(ctx.role, 4)} />}
 
       <AttentionPanel attention={attention} today={today} />
 
@@ -288,6 +308,7 @@ export default async function CommandCenter() {
         </div>
       )}
 
+      <Folded when={starting}>
       {access.jobMoney && (
         <section aria-label="Money" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
           <StatCard
@@ -384,6 +405,7 @@ export default async function CommandCenter() {
           })}
         </div>
       </Panel>
+      </Folded>
     </>
   );
 }
