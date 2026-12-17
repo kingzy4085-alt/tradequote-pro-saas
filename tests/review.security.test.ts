@@ -27,6 +27,9 @@ import { POST as cronOutreach } from '@/app/api/cron/outreach/route';
 import { GET as cronStatus } from '@/app/api/cron/status/route';
 import { GET as cronTrial } from '@/app/api/cron/trial-emails/route';
 import { POST as cronVendorPrices } from '@/app/api/cron/vendor-prices/route';
+import { GET as cronEvents } from '@/app/api/cron/events/route';
+import { GET as cronScoreboard } from '@/app/api/cron/scoreboard/route';
+import { POST as cronSuppressions } from '@/app/api/cron/suppressions/route';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const users = {
@@ -309,7 +312,9 @@ describe('seams that hold: grants and row security', () => {
     expect(tables.length).toBeGreaterThan(60);
     expect(tables.filter((r) => !r.rls).map((r) => r.relname)).toEqual([]);
     expect(tables.filter((r) => r.anon).map((r) => r.relname)).toEqual([]);
-    expect(await t.asSystem(`select c.relname from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('v', 'm')`)).toEqual([]);
+    // One view, for the owner of Scope Iron: closed to both client roles, and it runs with the reader's own rights
+    expect(await t.asSystem(`select c.relname, c.reloptions, has_table_privilege('anon', c.oid, 'select') as anon, has_table_privilege('authenticated', c.oid, 'select') as member
+      from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('v', 'm')`)).toEqual([{ relname: 'growth_scoreboard', reloptions: ['security_invoker=true'], anon: false, member: false }]);
   });
 
   it('server-only tables are closed to signed-in users', async () => {
@@ -387,12 +392,18 @@ describe('seams that hold: routes and the service role', () => {
       'app/api/cron/automation/route.ts',
       'app/api/cron/daily/route.ts',
       'app/api/cron/digest/route.ts',
+      'app/api/cron/events/route.ts',
       'app/api/cron/job-costs/route.ts',
       'app/api/cron/outreach/route.ts',
+      'app/api/cron/scoreboard/route.ts',
       'app/api/cron/status/route.ts',
+      'app/api/cron/suppressions/route.ts',
       'app/api/cron/trial-emails/route.ts',
       'app/api/cron/vendor-prices/route.ts',
       'app/api/email/unsubscribe/route.ts',
+      // Public, so each does one thing: count a visit, and email a visitor their own calculator result
+      'app/api/events/route.ts',
+      'app/api/leads/breakdown/route.ts',
       'app/api/leads/route.ts',
       'app/api/stripe/webhook/route.ts',
       'app/api/team/route.ts',
@@ -404,6 +415,12 @@ describe('seams that hold: routes and the service role', () => {
       // Supplier prices for the public calculators: one table, read only
       'lib/vendor-price-store.ts',
     ]);
+    const visits = readFileSync('app/api/events/route.ts', 'utf8');
+    expect(visits).not.toMatch(/\.(from|rpc)\(/);
+    expect(visits.indexOf('checkRateLimit(')).toBeLessThan(visits.indexOf('recordEvents(admin'));
+    const breakdown = readFileSync('app/api/leads/breakdown/route.ts', 'utf8');
+    expect([...breakdown.matchAll(/\.from\('([a-z_]+)'\)\.(\w+)/g)].map((m) => `${m[1]}.${m[2]}`)).toEqual(['leads.insert']);
+    expect(breakdown.indexOf('checkRateLimit(')).toBeLessThan(breakdown.indexOf(".from('leads')"));
     const prices = readFileSync('lib/vendor-price-store.ts', 'utf8');
     expect([...prices.matchAll(/\.from\('([a-z_]+)'/g)].map((m) => m[1])).toEqual(['regional_vendor_prices']);
     expect(prices).not.toMatch(/\.(insert|update|upsert|delete|rpc)\(/);
@@ -422,7 +439,7 @@ describe('seams that hold: routes and the service role', () => {
   });
 
   it('every route says who may call it', () => {
-    const open = new Set(['app/api/health/route.ts', 'app/api/leads/route.ts', 'app/api/email/unsubscribe/route.ts', 'app/api/stripe/webhook/route.ts', 'app/api/portal/[token]/route.ts', 'app/api/tools/vendor-prices/route.ts']);
+    const open = new Set(['app/api/events/route.ts', 'app/api/health/route.ts', 'app/api/leads/breakdown/route.ts', 'app/api/leads/route.ts', 'app/api/email/unsubscribe/route.ts', 'app/api/stripe/webhook/route.ts', 'app/api/portal/[token]/route.ts', 'app/api/tools/vendor-prices/route.ts']);
     for (const { path, src } of routes) {
       if (open.has(path)) continue;
       expect(/requireApi\(|requireCron\(|auth\.getUser\(|from '@\/lib\/crud'/.test(src), path).toBe(true);
@@ -472,7 +489,7 @@ describe('seams that hold: routes and the service role', () => {
   });
 
   it('every cron route refuses a missing or wrong secret, and refuses when none is set', async () => {
-    const crons = { cronAutomation, cronDaily, cronDigest, cronJobCosts, cronOutreach, cronStatus, cronTrial, cronVendorPrices };
+    const crons = { cronAutomation, cronDaily, cronDigest, cronEvents, cronJobCosts, cronOutreach, cronScoreboard, cronStatus, cronSuppressions, cronTrial, cronVendorPrices };
     const call = (fn: (r: Request) => Promise<Response>, auth?: string) => fn(new Request('http://x/api/cron', { headers: auth ? { authorization: auth } : {} }));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     for (const [name, fn] of Object.entries(crons)) {

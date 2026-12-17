@@ -1381,6 +1381,8 @@ describe('the bell and panel', () => {
 });
 
 describe('unsubscribe scopes', () => {
+  // A real secret set on this computer would win over the test's CRON_SECRET
+  beforeEach(() => void vi.stubEnv('UNSUBSCRIBE_SECRET', ''));
   afterEach(() => vi.unstubAllEnvs());
   const page = (query: string, method = 'POST') => new Request(`https://app.test/api/email/unsubscribe?${query}`, { method });
 
@@ -1501,6 +1503,10 @@ describe('the service role stays where it belongs', () => {
       'app/api/cron/status/route.ts',
       'app/api/cron/trial-emails/route.ts',
       'app/api/email/unsubscribe/route.ts',
+      // Counts visits to the public pages: one table, no names or addresses (tests/growth-events.test.ts)
+      'app/api/events/route.ts',
+      // Emails a visitor their own calculator result and keeps the consent record
+      'app/api/leads/breakdown/route.ts',
       'app/api/leads/route.ts',
       'app/api/stripe/webhook/route.ts',
       'app/api/team/route.ts',

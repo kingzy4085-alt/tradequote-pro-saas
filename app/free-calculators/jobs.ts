@@ -112,7 +112,7 @@ export const JOB_PAGES: readonly JobPage[] = [
     slug: 'heat-pump-installation',
     templateId: 'heat-pump',
     title: 'Heat pump installation cost calculator for Canada',
-    description: 'Price a 2 ton or 3 ton cold-climate heat pump added to an existing furnace: equipment, line set, circuit, disconnect, labour and provincial tax. Free, no signup.',
+    description: 'Price a 2 ton or 3 ton cold-climate heat pump added to an existing furnace: equipment, line set, circuit, disconnect, labour and tax. Free for Canadian HVAC contractors.',
     heading: 'Heat pump installation calculator',
     intro: 'Pick the size and the length of the new circuit, then your province, labour rate and markup. The calculator prices the outdoor unit with its coil, a 25 ft line set, the thermostat, the breaker, the cable and the disconnect.',
     priceFactors: [
@@ -130,7 +130,7 @@ export const JOB_PAGES: readonly JobPage[] = [
     slug: 'water-heater-replacement',
     templateId: 'water-heater',
     title: 'Water heater replacement cost calculator for Canada',
-    description: 'Price a gas tank, electric tank or tankless water heater replacement by province: heater, shut-off valve, copper, labour hours and tax. Free for plumbers, no signup.',
+    description: 'Price a gas tank, electric tank or tankless water heater replacement by province: heater, shut-off valve, copper, labour hours and tax. Free for Canadian plumbers.',
     heading: 'Water heater replacement calculator',
     intro: 'Pick gas tank, electric tank or tankless, then your province, labour rate and markup. The calculator prices the heater, a new shut-off valve and the copper to connect it.',
     priceFactors: [
