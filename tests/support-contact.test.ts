@@ -166,20 +166,18 @@ describe('the help page', () => {
 });
 
 describe('the pricing page', () => {
-  it('has a footer with the support address when one is set', () => {
+  it('shows the support address under the questions when one is set', () => {
     configure(ADDRESS);
     const html = renderToStaticMarkup(createElement(PricingPage));
-    const footer = html.slice(html.indexOf('<footer'));
-    expect(html.indexOf('<footer')).toBeGreaterThan(html.indexOf('Questions</h2>'));
-    expect(footer).toContain('Questions before you start? Email ');
-    expect(footer).toContain(`href="mailto:${ADDRESS}?subject=Scope%20Iron%20Pro%20question"`);
-    expect(footer).toMatch(/<\/footer><\/main>$/);
+    const questions = html.slice(html.indexOf('Questions</h2>'));
+    expect(questions).toContain('Questions before you start? Email ');
+    expect(questions).toContain(`href="mailto:${ADDRESS}?subject=Scope%20Iron%20Pro%20question"`);
   });
 
-  it('stays exactly as it was when none is set', () => {
+  it('leaves the line out when none is set', () => {
     configure();
     const html = renderToStaticMarkup(createElement(PricingPage));
-    expect(html).not.toContain('<footer');
+    expect(html).not.toContain('Questions before you start?');
     expect(html).not.toContain('mailto:');
     expect(html).toBe(renderToStaticMarkup(createElement(PricingView)));
   });

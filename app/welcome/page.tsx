@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight, Bot, Calculator, ClipboardCheck, FileSignature, HardHat, MapPin, Play, TrendingUp } from 'lucide-react';
+import { BuiltBy } from '@/components/marketing/built-by';
 import { EstimateSpeedVideo } from '@/components/marketing/EstimateSpeedVideo';
 import QuoteBuilder from '@/components/marketing/quote-builder';
 import { HoldbackLedger, MarginBars, MissedItems, OneRecord, ProposalSigned, RecordList, RegionCompare } from '@/components/marketing/product-visuals';
@@ -9,7 +10,7 @@ import { pageMeta } from '@/components/marketing/seo';
 import { BTN_GHOST, BTN_PRIMARY, H, WRAP } from '@/components/marketing/ui';
 import { CALCULATORS } from '@/lib/calc/registry';
 import { CATALOG, COSTBOOK_AS_OF, REGIONS } from '@/lib/costbook';
-import { FOUNDING_OFFER, PLAN_FEATURES, PLAN_NAME, foundingPriceLabel, planPriceLabel } from '@/lib/plan';
+import { FOUNDING_OFFER, PLAN_FEATURES, PLAN_NAME, planPriceLabel } from '@/lib/plan';
 
 export const metadata = pageMeta({
   title: 'Scope Iron Pro: quotes that win, billing that pays, jobs you can measure',
@@ -97,7 +98,7 @@ export default function WelcomePage() {
           <div className={`${WRAP} relative grid gap-10 py-12 sm:py-16 lg:grid-cols-[1fr_minmax(0,34rem)] lg:gap-14 lg:py-20`}>
             <div className="tq-rise lg:self-start lg:pt-6">
               {FOUNDING_OFFER.enabled && (
-                <Link href="/pricing#join" className="mb-5 inline-flex min-h-[48px] items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm font-semibold text-amber-300 hover:bg-amber-500/15 lg:min-h-0">
+                <Link href="/pricing#pricing" className="mb-5 inline-flex min-h-[48px] items-center rounded-full border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-sm font-semibold text-amber-300 hover:bg-amber-500/15 lg:min-h-0">
                   Founding offer: {FOUNDING_OFFER.percentOff}% off for the first {FOUNDING_OFFER.spots} companies
                 </Link>
               )}
@@ -130,12 +131,14 @@ export default function WelcomePage() {
           <div className={`${WRAP} flex flex-col gap-3 py-6 sm:flex-row sm:items-center sm:justify-between`}>
             <p className="text-sm font-semibold text-slate-200">Electrical and industrial first. General trades too.</p>
             <ul className="flex flex-wrap gap-2 text-sm text-slate-400">
-              {['Multi-trade', 'General contracting', 'Electrical', 'Plumbing', 'HVAC', 'Carpentry', 'Site & maintenance'].map((t) => (
+              {['Electrical', 'Industrial', 'General contracting', 'Carpentry', 'Plumbing', 'HVAC', 'Site & maintenance'].map((t) => (
                 <li key={t} className="rounded-full border border-slate-700 px-3 py-1">{t}</li>
               ))}
             </ul>
           </div>
         </section>
+
+        <BuiltBy />
 
         {/* Pains and fixes */}
         <section className={`${WRAP} py-16 sm:py-24`}>

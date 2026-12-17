@@ -50,8 +50,12 @@ export interface QuoteOptions {
 export interface Quote {
   template: JobTemplate;
   parts: TakeoffPart[];
-  /** Every takeoff line with its price, in takeoff order, including lines edited down to zero. */
-  rows: { line: PricedLine; sell: number }[];
+  /**
+   * Every takeoff line in takeoff order, including lines edited down to zero. `material` is the line's
+   * materials cost and adds up to totals.material; `sell` is its client price, with labour and markup
+   * in it, and adds up to totals.beforeTax. Show one or the other next to the matching subtotal.
+   */
+  rows: { line: PricedLine; material: number; sell: number }[];
   /** Priced lines with a quantity; `estimateLines` is the same list in estimate shape. */
   priced: PricedLine[];
   estimateLines: EstimateLine[];
@@ -85,7 +89,11 @@ export function buildQuote(opts: QuoteOptions): Quote {
   const markupPct = clamp(Number.isFinite(opts.markupPct) ? opts.markupPct : template.defaultMarkup, 0, 100);
   const totals = estimateTotals(estimateLines, labourRate, markupPct, tax.total);
   let n = 0;
-  const rows = all.map((line) => ({ line, sell: line.quantity > 0 ? totals.sell[n++] ?? 0 : 0 }));
+  const rows = all.map((line) => {
+    if (!(line.quantity > 0)) return { line, material: 0, sell: 0 };
+    const i = n++;
+    return { line, material: totals.lines[i].material, sell: totals.sell[i] };
+  });
   return {
     template,
     parts,

@@ -4,20 +4,12 @@
 // estimate updates as you type. Every figure comes from buildQuote, which uses the real cost engine.
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { ArrowRight, BatteryCharging, Home, Lightbulb, PlugZap, Hammer, LayoutGrid } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { COSTBOOK_AS_OF, REGIONS } from '@/lib/costbook';
-import { JOB_TEMPLATES, getTemplate, type JobTemplate } from './job-templates';
+import { JOB_TEMPLATES, getTemplate } from './job-templates';
 import { buildQuote } from './quote-math';
+import { TEMPLATE_ICONS } from './template-icons';
 import { BTN_PRIMARY, money } from './ui';
-
-export const TEMPLATE_ICONS: Record<JobTemplate['icon'], typeof PlugZap> = {
-  plug: PlugZap,
-  battery: BatteryCharging,
-  home: Home,
-  bulb: Lightbulb,
-  panel: LayoutGrid,
-  roof: Hammer,
-};
 
 const field = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500 min-h-[48px] lg:min-h-0';
 const lab = 'block text-xs font-semibold text-slate-400 mb-1';
@@ -39,6 +31,7 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
   );
   const t = quote.totals;
   const rows = showAll ? quote.rows : quote.rows.slice(0, compact ? 5 : 6);
+  const hiddenMaterial = quote.rows.slice(rows.length).reduce((s, r) => s + r.material, 0);
   const calcName = quote.parts.find((p) => p.calcName)?.calcName;
 
   function pick(id: string) {
@@ -103,10 +96,10 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
         <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/70">
           <div className="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-800 text-xs text-slate-400">
             <span>{calcName ? `Sized by the ${calcName}` : 'Typical scope. Edit any quantity.'}</span>
-            <span>{quote.rows.length} lines</span>
+            <span className="shrink-0 font-semibold text-slate-300">Materials cost</span>
           </div>
           <ul className="divide-y divide-slate-800/70" data-testid="qb-lines">
-            {rows.map(({ line: l, sell }, i) => (
+            {rows.map(({ line: l, material }, i) => (
               <li key={`${l.code}-${i}`} className="grid grid-cols-[1fr_auto] items-center gap-x-3 px-3 py-1.5 text-sm">
                 <span className="min-w-0 truncate text-slate-200">{l.description}</span>
                 <span className="flex items-center gap-2 justify-self-end">
@@ -119,25 +112,27 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
                     className="w-16 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-right text-xs text-white min-h-[48px] lg:min-h-0"
                   />
                   <span className="w-8 text-xs text-slate-500">{l.unit}</span>
-                  <span className="w-20 text-right font-medium tabular-nums text-slate-100">{money(sell)}</span>
+                  <span className="w-20 text-right font-medium tabular-nums text-slate-100">{money(material)}</span>
                 </span>
               </li>
             ))}
           </ul>
           {quote.rows.length > rows.length && (
             <button type="button" onClick={() => setShowAll(true)} className="w-full border-t border-slate-800 px-3 py-2 text-xs font-semibold text-amber-300 hover:text-amber-200 min-h-[48px] lg:min-h-0">
-              Show the other {quote.rows.length - rows.length} lines
+              Show the other {quote.rows.length - rows.length} lines ({money(hiddenMaterial)})
             </button>
           )}
         </div>
 
         <dl className="mt-4 grid grid-cols-[1fr_auto] gap-y-1.5 text-sm" data-testid="qb-totals">
-          <dt className="text-slate-400">Materials</dt>
+          <dt className="text-slate-400">Materials, {quote.rows.length} lines</dt>
           <dd className="text-right tabular-nums text-slate-200">{money(t.material)}</dd>
           <dt className="text-slate-400">Labour, {t.labourHours} h at {money(quote.labourRate)}</dt>
           <dd className="text-right tabular-nums text-slate-200">{money(t.labour)}</dd>
-          <dt className="text-slate-400">Markup {quote.markupPct}%</dt>
+          <dt className="text-slate-400">Markup {quote.markupPct}% on materials and labour</dt>
           <dd className="text-right tabular-nums text-slate-200">{money(t.markup)}</dd>
+          <dt className="border-t border-slate-800 pt-1.5 text-slate-300">Subtotal before tax</dt>
+          <dd className="border-t border-slate-800 pt-1.5 text-right tabular-nums text-slate-100">{money(t.beforeTax)}</dd>
           <dt className="text-slate-400">Tax {quote.taxPct}% ({quote.province})</dt>
           <dd className="text-right tabular-nums text-slate-200">{money(t.tax)}</dd>
         </dl>

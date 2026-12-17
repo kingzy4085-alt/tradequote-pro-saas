@@ -548,8 +548,17 @@ describe('one plan, sold honestly', () => {
     expect(readFileSync('app/api/billing/checkout/route.ts', 'utf8')).toContain('allow_promotion_codes: true');
     const { pricing } = await pages();
     expect(pricing).toContain('$299');
-    expect(pricing).toContain('code to enter at checkout');
-    expect(pricing).not.toMatch(/for life/i);
+    // A closed offer is not mentioned at all
+    expect(pricing).not.toMatch(/founding|promo code|0% off|spots|when open|for life/i);
+    const closed = { ...FOUNDING_OFFER };
+    try {
+      Object.assign(FOUNDING_OFFER, { enabled: true, percentOff: 40 });
+      const open = (await pages()).pricing.replace(/<!-- -->/g, '');
+      expect(open).toContain('Founding offer for the first 25 companies: $179.40 CAD / month');
+      expect(open).toContain('promo code to enter at checkout');
+    } finally {
+      Object.assign(FOUNDING_OFFER, closed);
+    }
   });
 
   it('no hard-coded price or module count is left in the copy', () => {
