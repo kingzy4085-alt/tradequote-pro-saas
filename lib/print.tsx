@@ -50,6 +50,15 @@ export async function loadLetterhead(ctx: Pick<AppContext, 'supabase' | 'company
   return { ...company, logo_url: await signedLogoUrl(ctx, company.logo_path) };
 }
 
+/** A quiet credit at the foot of estimates and proposals. No referrer: the address of a shared proposal is its key. */
+export function PoweredBy() {
+  return (
+    <p className="mt-10 border-t border-gray-200 pt-3 text-center text-xs text-gray-500 break-inside-avoid print:mt-2 print:break-before-avoid print:border-0 print:pt-0 print:text-[10px] print:leading-tight">
+      <a href="https://scopeiron.ca" target="_blank" rel="noopener noreferrer" className="hover:underline">Powered by Scope Iron Pro</a>
+    </p>
+  );
+}
+
 /** The top of every printed document: company on the left; document name and any dates on the right. */
 export function Letterhead({ company, document, children }: { company: LetterheadCompany; document: string; children?: ReactNode }) {
   return (

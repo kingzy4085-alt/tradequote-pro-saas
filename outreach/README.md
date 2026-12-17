@@ -1,0 +1,99 @@
+# Outreach
+
+Everything the cold email sender uses. This repository is public, so keep real lead lists in this folder only: git ignores every CSV here except `leads-template.csv`.
+
+| File | What it does |
+| --- | --- |
+| `leads-template.csv` | The columns to fill in. Copy it, don't edit it. |
+| `import-leads.cjs` | Checks a CSV, removes opted-out people and loads the rest. |
+| `templates/step-1-intro.*` | The email the sender uses. Change the wording here, then deploy. |
+| `templates/step-2-followup.*` | The follow-up. **Not sent automatically**, see below. |
+| `warmup-schedule.json` | Daily caps, sending hours and time zones. |
+
+## Lead columns
+
+| Column | Required | Notes |
+| --- | --- | --- |
+| `email` | yes | |
+| `first_name` | no | Blank becomes "Hi there," |
+| `company_name` | no | Used in the subject line. Blank becomes "your crew" |
+| `trade_category` | no | |
+| `province` | yes | Two letters, such as `SK` or `ON`. It sets the recipient's time zone. |
+| `city`, `website` | no | `website` stays in your CSV |
+| `source` | yes | Where you got the address: the page URL or how you met |
+| `casl_basis` | yes | One of the values below |
+| `status` | yes | `pending` to import. Anything else is skipped, so the two example rows never load. |
+
+`casl_basis` is your reason the email is allowed under Canada's anti-spam law:
+
+| Value | Use it when |
+| --- | --- |
+| `published_business_address` | They publish the address themselves, with no "no solicitation" note, and the email is about their work |
+| `disclosed_business_address` | They gave you the address, such as on a business card, without asking for no marketing |
+| `existing_business_relationship` | They bought from you in the last 2 years or asked about buying in the last 6 months |
+| `express_consent` | They said yes to marketing email |
+
+A bought or scraped list is not a reason by itself. `source`, `casl_basis` and `website` are not saved in the database, so **keep each CSV**: it is your proof of consent.
+
+## Import with the script
+
+```
+node outreach/import-leads.cjs outreach/my-leads.csv
+node outreach/import-leads.cjs outreach/my-leads.csv --write
+```
+
+The first line only previews. The script needs `.env.local` and prints counts and row numbers, never addresses. It removes anyone in `email_unsubscribes` with `scope = 'marketing'`, any address or domain in `outreach_suppressions`, and anyone already in `outreach_leads`. It also removes everyone in the tracker that `scripts/send-outreach.cjs` keeps on your desktop (`outreach_tracker.csv`) and in `data/suppressed_recipients.txt`, because most people emailed by hand are not in the database. If it can't read a database list, it imports nothing. If it can't find the tracker, it says so: stop and find the file before you add `--write`.
+
+## Import with Supabase or n8n
+
+Run this in the Supabase SQL editor, or in an n8n Postgres node after a "Read CSV" step. It applies the same checks, except one: **it can't see the desktop tracker**, so use the script for any list that may include people you emailed by hand. Rows that fail a check are left out without a message.
+
+```sql
+insert into public.outreach_leads (email, contact_name, company_name, trade, province, city, status)
+select distinct on (lower(btrim(v.email)))
+       lower(btrim(v.email)), nullif(btrim(v.first_name), ''), nullif(btrim(v.company_name), ''), nullif(btrim(v.trade_category), ''), upper(btrim(v.province)), nullif(btrim(v.city), ''), 'pending'
+from (values
+  ('info@example-electric.ca', '', 'Example Electric Ltd.', 'electrical', 'SK', 'Saskatoon', 'https://example-electric.ca/contact', 'published_business_address')
+) as v (email, first_name, company_name, trade_category, province, city, source, casl_basis)
+where lower(btrim(v.email)) ~ '^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$'
+  and upper(btrim(v.province)) in ('BC', 'YT', 'AB', 'NT', 'SK', 'MB', 'NU', 'ON', 'QC', 'NB', 'NS', 'PE', 'NL')
+  and v.casl_basis in ('express_consent', 'existing_business_relationship', 'published_business_address', 'disclosed_business_address')
+  and btrim(v.source) <> ''
+  and not exists (select 1 from public.email_unsubscribes u where lower(btrim(u.email)) = lower(btrim(v.email)) and u.scope = 'marketing')
+  and not exists (select 1 from public.outreach_suppressions s where s.email = lower(btrim(v.email)) or s.domain = split_part(lower(btrim(v.email)), '@', 2))
+on conflict (email) do nothing;
+```
+
+The sender checks the opt-out lists again right before every email, so someone who unsubscribes after the import is still skipped.
+
+## Warm-up and limits
+
+| Week | Emails a day | Per run |
+| --- | --- | --- |
+| 1 | 30 | 3 |
+| 2 | 75 | 8 |
+| 3 | 150 | 15 |
+| 4 and later | 250 | 25 |
+
+- **Hours:** weekdays, 8:00 a.m. to 4:00 p.m. in the recipient's province. Statutory holidays are not skipped.
+- **Runs:** n8n calls the sender every hour from 8:00 a.m. to 4:00 p.m. Saskatchewan time, and the site's daily job makes one more call. The cap is checked again before every email. Two runs at the same moment could pass it by one.
+- **The lower cap wins:** `daily_cap` in `outreach_settings` still applies. If it is 50, week 2 and later send 50.
+- **Weeks move on sending, not the calendar:** a week is 5 days that each reached at least half the cap. Pausing doesn't jump you to a bigger cap. Sends before `countSendsFrom` don't count.
+- **Skipped automatically:** marketing opt-outs, suppressed addresses and domains, and anyone Brevo reports as a hard bounce or spam complaint in the last 90 days.
+- **If Brevo refuses an email:** the run stops. A problem with the key, credits or rate limit puts the lead back in the queue; anything else marks that lead `uncertain` with the reason in `last_error`. Neither counts toward the cap.
+- **Fails safe:** if a list, the cap, the template or Brevo's bounce report can't be read, the run stops and sends nothing.
+
+Sending needs all of these: `dryRun` false in n8n, `sending_enabled` true in `outreach_settings`, `OUTREACH_ENABLED` not off, `BREVO_API_KEY`, `BUSINESS_MAILING_ADDRESS`, and `outreach@scopeiron.ca` verified as a sender in Brevo. The site's daily job has its own preview switch, `OUTREACH_DRY_RUN`. **Once `sending_enabled` is true, the daily job sends even if n8n is still on dry run.**
+
+## Templates
+
+Every template must keep `{{UNSUBSCRIBE_URL}}` and `{{BUSINESS_ADDRESS}}`; the sender refuses one without them. `{{BUSINESS_ADDRESS}}` comes from the `BUSINESS_MAILING_ADDRESS` setting in Vercel. Don't type an address into these files. A PO box is fine.
+
+| Placeholder | Filled with |
+| --- | --- |
+| `{{GREETING}}` | The lead's personalized line, or "Hi Sam," |
+| `{{COMPANY_NAME}}` | Company name |
+| `{{BUSINESS_ADDRESS}}` | Your mailing address |
+| `{{UNSUBSCRIBE_URL}}` | A signed one-click link for that person |
+
+**Step 2 is copy only.** `outreach_leads` has no column for which step a person has had, so sending it automatically needs a database change first. Don't paste it into another tool unless that tool also checks `email_unsubscribes`.

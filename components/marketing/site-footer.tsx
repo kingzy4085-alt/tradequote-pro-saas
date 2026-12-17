@@ -18,6 +18,7 @@ export function SiteFooter() {
           <p className="text-sm font-semibold text-white mb-1">Product</p>
           <Link href="/demo" className={link}>Live demo</Link>
           <Link href="/tools" className={link}>Free calculators</Link>
+          <Link href="/free-calculators" className={link}>Job quote calculators</Link>
           <Link href="/pricing" className={link}>Pricing</Link>
         </nav>
         <nav aria-label="Company" className="flex flex-col">

@@ -78,7 +78,8 @@ export function buildQuote(opts: QuoteOptions): Quote {
   const all = priceTakeoff(takeoff, { region: region.code });
   const priced = all.filter((l) => l.quantity > 0);
   const estimateLines = toEstimateLines(priced);
-  const tax = salesTax(region.province);
+  // Manitoba taxes the whole price of electrical work, but only the materials of general trades
+  const tax = salesTax(region.province, { trade: template.labourClass === 'electrician' ? 'electrical' : 'general' });
   const suggestedRate = billingRate(template.labourClass, region.province);
   const labourRate = opts.labourRate !== undefined && Number.isFinite(opts.labourRate) ? Math.max(0, opts.labourRate) : suggestedRate;
   const markupPct = clamp(Number.isFinite(opts.markupPct) ? opts.markupPct : template.defaultMarkup, 0, 100);
@@ -96,7 +97,7 @@ export function buildQuote(opts: QuoteOptions): Quote {
     regionName: region.name,
     materialFactor: region.materialFactor,
     taxPct: tax.total,
-    taxNote: tax.pstOnInstalledMaterials ? 'PST on installed materials is your cost here, so the client is charged GST only. Put it in your material prices.' : undefined,
+    taxNote: tax.pstOnInstalledMaterials ? 'You pay PST on installed materials here, so the client is charged GST only. The material prices above already include it.' : undefined,
     labourRate,
     suggestedRate,
     markupPct,

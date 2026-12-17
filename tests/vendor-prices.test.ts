@@ -22,6 +22,8 @@ const post = (handler: (r: Request) => Promise<Response>, body: unknown, query =
 let brevo: ReturnType<typeof vi.fn>;
 beforeEach(() => {
   mocks.opened = 0;
+  // A weekday within sending hours
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-17T18:00:00Z') });
   mocks.admin = fakeSupabase({});
   brevo = vi.fn(async () => Response.json({ messageId: 'm1' }, { status: 201 }));
   vi.stubGlobal('fetch', brevo);
@@ -30,6 +32,7 @@ beforeEach(() => {
   for (const [k, v] of Object.entries({ CRON_SECRET: CRON, BREVO_API_KEY: 'k', UNSUBSCRIBE_SECRET: 'u'.repeat(40), BUSINESS_NAME: 'S', BUSINESS_MAILING_ADDRESS: '1 St', OUTREACH_ENABLED: '' })) vi.stubEnv(k, v);
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
@@ -97,7 +100,7 @@ describe('POST /api/cron/vendor-prices', () => {
 
 describe('POST /api/cron/outreach', () => {
   const queue = (enabled: boolean) =>
-    fakeSupabase({ outreach_settings: [{ sending_enabled: enabled, daily_cap: 50 }], outreach_leads: [{ id: 'l1', email: 'a@b.ca', status: 'pending', created_at: '1', sent_at: '' }], outreach_suppressions: [], email_unsubscribes: [] });
+    fakeSupabase({ outreach_settings: [{ sending_enabled: enabled, daily_cap: 50 }], outreach_leads: [{ id: 'l1', email: 'a@b.ca', province: 'SK', status: 'pending', created_at: '1', sent_at: '' }], outreach_suppressions: [], email_unsubscribes: [] });
 
   it('previews by default, even with sending on', async () => {
     const admin = queue(true);

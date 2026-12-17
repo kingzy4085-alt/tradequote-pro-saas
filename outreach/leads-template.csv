@@ -1,0 +1,3 @@
+email,first_name,company_name,trade_category,province,city,website,source,casl_basis,status
+info@example-electric.ca,,Example Electric Ltd.,electrical,SK,Saskatoon,https://example-electric.ca,https://example-electric.ca/contact,published_business_address,example
+estimating@example-contracting.ca,Sam,Example Contracting Inc.,general contractor,ON,Ottawa,https://example-contracting.ca,Asked for a demo at a trade show,express_consent,example

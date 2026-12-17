@@ -59,6 +59,8 @@ supabase/.temp/
 /fix-pw.js
 /vitest-fail.txt
 sales/*.csv
+outreach/*.csv
+!outreach/leads-template.csv
 sales/*.log
 *.bak_*
 

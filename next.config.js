@@ -14,6 +14,8 @@ const nextConfig = {
   images: { unoptimized: true },
   // Load @anthropic-ai/sdk from node_modules instead of bundling/minifying it
   serverExternalPackages: ['@anthropic-ai/sdk'],
+  // lib/outreach-email.ts reads these at run time
+  outputFileTracingIncludes: { '/api/cron/*': ['./outreach/templates/*'] },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

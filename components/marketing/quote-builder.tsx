@@ -22,7 +22,8 @@ export const TEMPLATE_ICONS: Record<JobTemplate['icon'], typeof PlugZap> = {
 const field = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500 min-h-[48px] lg:min-h-0';
 const lab = 'block text-xs font-semibold text-slate-400 mb-1';
 
-export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, compact = false }: { initialTemplate?: string; compact?: boolean }) {
+/** `locked` keeps it on `initialTemplate`, for a page that is about that one job. */
+export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, compact = false, locked = false }: { initialTemplate?: string; compact?: boolean; locked?: boolean }) {
   const [templateId, setTemplateId] = useState(initialTemplate);
   const template = getTemplate(templateId);
   const [region, setRegion] = useState(template.defaultRegion);
@@ -54,7 +55,7 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
       <div className="tq-hazard h-1.5" aria-hidden />
       <div className="p-4 sm:p-5">
         <p className="text-sm font-semibold text-white">Build a quote. Change anything.</p>
-        <div role="radiogroup" aria-label="Job" className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
+        {!locked && <div role="radiogroup" aria-label="Job" className="mt-3 grid grid-cols-2 sm:grid-cols-3 gap-2">
           {JOB_TEMPLATES.map((j) => {
             const Icon = TEMPLATE_ICONS[j.icon];
             const on = j.id === templateId;
@@ -72,7 +73,7 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
               </button>
             );
           })}
-        </div>
+        </div>}
 
         <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-[1.4fr_1fr_1fr]">
           <div className="col-span-2 sm:col-span-3">

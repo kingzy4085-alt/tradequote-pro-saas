@@ -1,0 +1,30 @@
+{
+  "countSendsFrom": "2026-12-17",
+  "capTimezone": "America/Regina",
+  "sendingDaysPerWeek": 5,
+  "runsPerDay": 10,
+  "weeks": [
+    { "week": 1, "dailyCap": 30 },
+    { "week": 2, "dailyCap": 75 },
+    { "week": 3, "dailyCap": 150 },
+    { "week": 4, "dailyCap": 250 }
+  ],
+  "weekdays": [1, 2, 3, 4, 5],
+  "startHour": 8,
+  "endHour": 16,
+  "provinceTimezones": {
+    "BC": "America/Vancouver",
+    "YT": "America/Whitehorse",
+    "AB": "America/Edmonton",
+    "NT": "America/Yellowknife",
+    "SK": "America/Regina",
+    "MB": "America/Winnipeg",
+    "NU": "America/Iqaluit",
+    "ON": "America/Toronto",
+    "QC": "America/Toronto",
+    "NB": "America/Moncton",
+    "NS": "America/Halifax",
+    "PE": "America/Halifax",
+    "NL": "America/St_Johns"
+  }
+}
