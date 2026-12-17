@@ -2,7 +2,8 @@
 // buildQuote the quote builder uses), so a figure here is a figure the product would show.
 // Where a picture needs numbers the engine cannot know (progress to date), it says "sample".
 import { Check, FileSignature, ShieldCheck } from 'lucide-react';
-import { COSTBOOK_AS_OF, getRegion, salesTax } from '@/lib/costbook';
+import { COSTBOOK_AS_OF, getRegion } from '@/lib/costbook';
+import { cents, invoiceTotals } from '@/lib/billing-math';
 import { buildQuote } from './quote-math';
 import { money, money0 } from './ui';
 
@@ -17,7 +18,7 @@ export function RegionCompare() {
   return (
     <div className={card}>
       <p className="text-sm font-semibold text-white">Pot-light retrofit, 10 lights</p>
-      <p className="text-xs text-slate-400">The same job, priced for each region with its own tax and labour rate.</p>
+      <p className="text-xs text-slate-400">Sample quotes from the {COSTBOOK_AS_OF} cost book. The same job, priced for each region with its own tax and labour rate.</p>
       <ul className="mt-4 space-y-3">
         {rows.map(({ r, q }) => (
           <li key={r.code}>
@@ -67,7 +68,7 @@ export function ProposalSigned() {
     <div className="relative rounded-2xl border border-slate-300 bg-slate-50 p-4 sm:p-5 text-slate-800 shadow-xl shadow-black/30">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold text-slate-500">Proposal for Sample Client</p>
+          <p className="text-xs font-semibold text-slate-500">Sample proposal for Sample Client</p>
           <p className="text-base font-bold text-slate-900">EV charger install</p>
         </div>
         <p className="text-xl font-extrabold tabular-nums text-slate-900">{money0(base.totals.total)}</p>
@@ -92,33 +93,44 @@ export function ProposalSigned() {
 /** Cash tied up in holdbacks: a progress billing schedule where the holdback is shown, not lost. */
 export function HoldbackLedger() {
   const q = buildQuote({ templateId: 'basement-finish', region: 'ON', markupPct: 18 });
-  const total = q.totals.beforeTax;
-  const rate = salesTax(q.province).total;
+  const contract = q.totals.beforeTax;
+  const first = cents(contract * 0.4);
+  // The last draw is whatever is left, so the draws always add up to the contract
   const draws = [
-    { name: 'Draw 1, framing and rough-in', pct: 40 },
-    { name: 'Draw 2, drywall and finish', pct: 40 },
-    { name: 'Final draw', pct: 20 },
-  ];
+    { name: 'Draw 1, framing and rough-in, 40%', amount: first },
+    { name: 'Draw 2, drywall and finish, 40%', amount: first },
+    { name: 'Final draw, 20%', amount: cents(contract - 2 * first) },
+  ].map((d) => {
+    // The same sums as a real draw invoice: tax on the full draw, then the holdback comes off
+    const bill = invoiceTotals([{ amount: d.amount }], q.taxPct, 10);
+    return { ...d, holdback: bill.holdback, due: bill.total };
+  });
+  const sum = (key: 'amount' | 'holdback' | 'due') => cents(draws.reduce((s, d) => s + d[key], 0));
+  const rows = [...draws, { name: 'Total', amount: sum('amount'), holdback: sum('holdback'), due: sum('due') }];
   return (
     <div className={card}>
       <p className="text-sm font-semibold text-white">Basement finish, progress billing</p>
-      <p className="text-xs text-slate-400">Sample schedule on this quote with 10% holdback. Set your own.</p>
-      <div className="mt-3 grid grid-cols-[1fr_auto_auto] gap-x-4 gap-y-2 text-sm">
-        <span className="text-xs font-semibold text-slate-500">Draw</span>
-        <span className="text-right text-xs font-semibold text-slate-500">Holdback</span>
-        <span className="text-right text-xs font-semibold text-slate-500">Due with tax</span>
-        {draws.map((d) => {
-          const gross = (total * d.pct) / 100;
-          const hold = gross * 0.1;
-          return (
-            <div key={d.name} className="contents">
-              <span className="text-slate-200">{d.name}</span>
-              <span className="text-right tabular-nums text-amber-300">{money0(hold)}</span>
-              <span className="text-right tabular-nums text-white">{money0((gross - hold) * (1 + rate / 100))}</span>
-            </div>
-          );
-        })}
-      </div>
+      <p className="text-xs text-slate-400">Sample schedule on a {money(contract)} contract before tax, with 10% holdback. Set your own.</p>
+      <table className="mt-3 block w-full text-sm sm:table">
+        <thead className="block sm:table-header-group">
+          <tr className="grid grid-cols-3 gap-x-3 text-xs text-slate-400 sm:table-row">
+            <th scope="col" className="hidden pb-1 text-left font-semibold sm:table-cell">Draw</th>
+            <th scope="col" className="pb-1 text-left font-semibold sm:text-right">Draw amount</th>
+            <th scope="col" className="pb-1 text-right font-semibold">Holdback</th>
+            <th scope="col" className="pb-1 text-right font-semibold">Due with tax</th>
+          </tr>
+        </thead>
+        <tbody className="block sm:table-row-group">
+          {rows.map((r, i) => (
+            <tr key={r.name} className={`grid grid-cols-3 gap-x-3 border-t py-2 tabular-nums sm:table-row sm:py-0 ${i === rows.length - 1 ? 'border-slate-600 font-semibold' : 'border-slate-800'}`}>
+              <th scope="row" className="col-span-3 text-left font-[inherit] text-slate-200 sm:py-2">{r.name}</th>
+              <td className="text-left text-white sm:pl-3 sm:text-right">{money(r.amount)}</td>
+              <td className="text-right text-amber-300 sm:pl-3">{money(r.holdback)}</td>
+              <td className="text-right text-white sm:pl-3">{money(r.due)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <p className="mt-3 text-xs text-slate-500">Holdback you are owed stays on the books until it is released, so it is never forgotten.</p>
     </div>
   );

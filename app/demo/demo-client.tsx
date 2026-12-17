@@ -7,7 +7,8 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, MousePointer2, Play, RotateCcw } from 'lucide-react';
-import { TEMPLATE_ICONS } from '@/components/marketing/quote-builder';
+import { cents, invoiceTotals } from '@/lib/billing-math';
+import { TEMPLATE_ICONS } from '@/components/marketing/template-icons';
 import { JOB_TEMPLATES, getTemplate } from '@/components/marketing/job-templates';
 import { buildQuote } from '@/components/marketing/quote-math';
 import { Logo } from '@/components/marketing/site-header';
@@ -273,15 +274,16 @@ export default function DemoClient() {
 
             {step === 3 && (
               <div className={panel} data-step-panel="estimate">
+                <p className="mb-1.5 text-right text-xs font-semibold text-slate-400">Materials cost</p>
                 <ul className="divide-y divide-slate-800 rounded-xl border border-slate-800 bg-slate-950/60">
-                  {quote.rows.slice(0, 6).map(({ line, sell }, i) => (
+                  {quote.rows.slice(0, 6).map(({ line, material }, i) => (
                     <li key={`${line.code}-${i}`} className="flex items-center justify-between gap-3 px-3 py-1.5 text-sm">
                       <span className="min-w-0 truncate text-slate-200">{line.quantity} {line.unit} {line.description}</span>
-                      <span className="shrink-0 tabular-nums text-white">{money(sell)}</span>
+                      <span className="shrink-0 tabular-nums text-white">{money(material)}</span>
                     </li>
                   ))}
                 </ul>
-                {quote.rows.length > 6 && <p className="mt-1.5 text-xs text-slate-500">and {quote.rows.length - 6} more lines</p>}
+                {quote.rows.length > 6 && <p className="mt-1.5 text-xs text-slate-500">and {quote.rows.length - 6} more lines ({money(quote.rows.slice(6).reduce((s, r) => s + r.material, 0))})</p>}
                 <div className="mt-4">
                   <label htmlFor="demo-markup" className="flex items-baseline justify-between text-sm font-semibold text-slate-300">
                     Markup <span className="text-xl font-extrabold tabular-nums text-amber-400">{markup}%</span>
@@ -291,7 +293,8 @@ export default function DemoClient() {
                 <dl className="mt-3 grid grid-cols-[1fr_auto] gap-y-1 text-sm">
                   <dt className="text-slate-400">Materials</dt><dd className="text-right tabular-nums text-slate-200">{money(t.material)}</dd>
                   <dt className="text-slate-400">Labour, {t.labourHours} h at {money(quote.labourRate)}</dt><dd className="text-right tabular-nums text-slate-200">{money(t.labour)}</dd>
-                  <dt className="text-slate-400">Markup</dt><dd className="text-right tabular-nums text-slate-200">{money(t.markup)}</dd>
+                  <dt className="text-slate-400">Markup {quote.markupPct}% on materials and labour</dt><dd className="text-right tabular-nums text-slate-200">{money(t.markup)}</dd>
+                  <dt className="border-t border-slate-800 pt-1 text-slate-300">Subtotal before tax</dt><dd className="border-t border-slate-800 pt-1 text-right tabular-nums text-slate-100">{money(t.beforeTax)}</dd>
                   <dt className="text-slate-400">Tax {quote.taxPct}%</dt><dd className="text-right tabular-nums text-slate-200">{money(t.tax)}</dd>
                 </dl>
                 <div data-cur="total" className="mt-3 flex items-end justify-between border-t border-slate-700 pt-3">
@@ -386,8 +389,8 @@ function NextStep({ quote }: { quote: ReturnType<typeof buildQuote> }) {
   const t = quote.totals;
   const first = quote.estimateLines[0];
   const change = first ? estimateTotals([{ ...first, quantity: 1 }], quote.labourRate, quote.markupPct, quote.taxPct).total : 0;
-  const draw = t.beforeTax * 0.4;
-  const hold = draw * 0.1;
+  const draw = cents(t.beforeTax * 0.4);
+  const bill = invoiceTotals([{ amount: draw }], quote.taxPct, 10);
   const tiles = [
     {
       title: 'Change order',
@@ -395,7 +398,7 @@ function NextStep({ quote }: { quote: ReturnType<typeof buildQuote> }) {
     },
     {
       title: 'Progress invoice',
-      lines: ['Draw 1 at 40% of the contract', `Holdback held back: ${money(hold)} (10%, sample)`, `Due with tax: ${money((draw - hold) * (1 + quote.taxPct / 100))}`],
+      lines: [`Draw 1, 40% of the contract: ${money(draw)}`, `Holdback held back: ${money(bill.holdback)} (10%, sample)`, `Due with tax: ${money(bill.total)}`],
     },
     {
       title: 'Job costing',

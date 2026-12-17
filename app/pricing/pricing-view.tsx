@@ -1,179 +1,185 @@
-'use client';
-
 import Link from 'next/link';
-import { useState } from 'react';
+import { ArrowRight, Check } from 'lucide-react';
+import { JOB_PAGES } from '@/app/free-calculators/jobs';
+import { BuiltBy } from '@/components/marketing/built-by';
+import { getTemplate } from '@/components/marketing/job-templates';
+import { TEMPLATE_ICONS } from '@/components/marketing/template-icons';
+import { buildQuote } from '@/components/marketing/quote-math';
+import { SiteFooter, SiteShell } from '@/components/marketing/site-footer';
+import { SiteHeader } from '@/components/marketing/site-header';
+import { BTN_GHOST, BTN_PRIMARY, H, WRAP, money0 } from '@/components/marketing/ui';
 import { SupportEmailLink } from '@/components/support-contact';
+import { COSTBOOK_AS_OF } from '@/lib/costbook';
 import { FOUNDING_OFFER, PLAN_FEATURES, PLAN_NAME, foundingPriceLabel, planPriceLabel } from '@/lib/plan';
 
-const PAINS = [
+const ROLES = [
   {
     role: 'The estimator',
-    pain: '“I build the bid in a spreadsheet, re-type it into a proposal, and pray I didn’t fat-finger the markup.”',
-    fix: 'Estimate once with your markup built in, then turn it into a clean, printable proposal from the same record.',
+    pain: 'The bid is in a spreadsheet, the proposal is retyped from it, and nobody is sure the connectors, breakers and ground rods all made it in.',
+    fix: 'The takeoff lists the small parts and labour hours for you. The proposal comes from the same record, with your markup already in it.',
   },
   {
     role: 'The office',
-    pain: '“Timecards on paper, change orders in someone’s inbox, and a sub’s WCB clearance expired last month.”',
-    fix: 'Timecards, change orders, progress billing and sub compliance live together, by job — so billing day has everything.',
+    pain: 'Timecards are on paper, change orders are in someone’s inbox, and a sub’s WCB clearance ran out last month.',
+    fix: 'Timecards, signed change orders and progress draws sit together on the job, ready for billing day. You get an alert before a sub’s WCB clearance or insurance runs out.',
   },
   {
     role: 'The field crew',
-    pain: '“The app was built for a desk. Tiny buttons, can’t read it in the sun, and I’ve got gloves on.”',
-    fix: 'Big 48px touch targets, high-contrast screens, and daily, safety, tailgate and LOTO logs that take seconds.',
+    pain: 'The app was made for a desk. The buttons are tiny, the screen washes out in the sun, and the gloves stay on.',
+    fix: 'Big 48px touch targets and high-contrast screens for daily logs, timecards, lockout permits and tailgate meetings.',
   },
 ];
 
 const COMPARE = [
-  ['Built for multi-trade & field contracting work', 'yes', 'no', 'no'],
-  ['LOTO permits, tailgate & cable-testing logs included', 'yes', 'add-on / custom', 'no'],
-  ['WCB & insurance tracking for subs', 'yes', 'varies', 'manual'],
+  ['Built for electrical contractors', 'yes', 'general contractors first', 'no'],
+  ['Lockout permits, tailgate and cable-testing logs included', 'yes', 'add-on / custom', 'no'],
+  ['WCB and insurance tracking for subs', 'yes', 'varies', 'manual'],
   ['Flat monthly price in CAD', 'yes', 'priced on construction volume', 'free, but costs you hours'],
   ['Running the same day, no implementation project', 'yes', 'weeks of setup', 'yes'],
   ['Works with gloves, in sunlight, on any phone', 'yes', 'partly', 'no'],
 ];
 
 const FAQ = [
-  ['Why not just use Procore or another big platform?', 'They are excellent for large general contractors — and priced and built for them. Scope Iron Pro is built for multi-trade and industrial contractors, with a flat monthly price and fillable field records your crews actually use.'],
-  ['Is it built for Canada?', 'Yes. Pricing is in CAD with tax and holdback support, alongside Canadian trade workflows, fillable WCB/compliance and safety documents inside the app, and records built for how crews run in the field and on site.'],
-  ['Does it work on phones and tablets?', 'Yes. Field crews can fill out LOTO permits, WCB/compliance forms, timecards, tailgate meetings, and safety checks inside the app using typed text or voice-to-text—and scan photos or documents where supported—from iOS, Android, or desktop browsers with large tap targets and readable layouts on site.'],
+  ['When do I pay?', 'Every account starts with a 7-day free trial and no credit card. Subscribe from Billing when you are ready. If you don’t, your records stay readable.'],
   ['How many people can use it?', 'The price is for your company, not per person. Invite your crew from Settings and give each person a role.'],
-
-  ['When do I pay?', 'Every account starts with a 7-day free trial — no credit card. Subscribe from Billing when you are ready; if you don’t, your records stay readable.'],
-  ['Is there an AI assistant?', 'Yes. Ask it Canadian code and construction questions; it searches current sources and cites them. It can also look things up in your own company’s records.'],
+  ['Is it only for electricians?', 'It is built for electrical and industrial contractors first. The estimates, billing and field records also work for general trades such as drywall, roofing and carpentry.'],
+  ['Is it built for Canada?', 'Yes. Prices are in Canadian dollars, tax follows the province, and progress billing carries holdback on every draw. Safety records are filled in inside the app, and WCB clearance dates for your subs are tracked.'],
+  ['Why not just use Procore or another big platform?', 'They are excellent for large general contractors, and priced and built for them. Scope Iron Pro has one flat monthly price and the records an electrical crew fills in every day.'],
+  ['Does it work on phones and tablets?', 'Yes. Crews can fill in lockout permits, timecards, tailgate meetings and safety checks on iPhone, Android or any browser. Estimators can also build estimate lines by voice.'],
+  ['Is there an AI assistant?', 'Yes. Ask it Canadian code and construction questions. It searches current sources and cites them, and it can look things up in your own company’s records.'],
 ];
 
 function Cell({ v }: { v: string }) {
-  if (v === 'yes') return <span className="text-amber-400 font-bold">✓ Yes</span>;
+  if (v === 'yes') return <span className="font-bold text-amber-400">✓ Yes</span>;
   if (v === 'no') return <span className="text-slate-500">✕ No</span>;
   return <span className="text-slate-400">{v}</span>;
 }
 
-/** `supportEmail` comes from the server (env.supportEmail()); without one the page ends at the questions. */
+/** `supportEmail` comes from the server (env.supportEmail()); without one the support line is left out. */
 export default function PricingView({ supportEmail }: { supportEmail?: string }) {
-  // `website` is a honeypot: hidden from people, filled in by bots
-  const [form, setForm] = useState({ name: '', company: '', email: '', phone: '', website: '' });
-  const [state, setState] = useState<'idle' | 'sending' | 'done' | 'error'>('idle');
-  const [error, setError] = useState('');
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    setState('sending');
-    try {
-      const res = await fetch('/api/leads', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error || 'Something went wrong');
-      setState('done');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
-      setState('error');
-    }
-  }
-
-  const input = 'w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500';
-  const section = 'max-w-7xl mx-auto px-4 sm:px-8';
+  // The same defaults the linked calculators open on, so the two always show the same price
+  const jobs = JOB_PAGES.map((page) => {
+    const template = getTemplate(page.templateId);
+    return { page, template, quote: buildQuote({ templateId: template.id, region: template.defaultRegion, markupPct: template.defaultMarkup }) };
+  });
 
   return (
-    <main className="min-h-screen bg-slate-950 text-slate-100">
-      <header className={`${section} py-5 flex items-center justify-between`}>
-        <Link href="/pricing" className="text-lg font-extrabold tracking-tight text-white">
-          Scope Iron <span className="text-amber-500">Pro</span>
-        </Link>
-        <nav className="flex items-center gap-4 text-sm font-semibold">
-          <Link href="/about" className="text-slate-300 hover:text-white hidden sm:inline">About</Link>
-          <Link href="/login" className="text-slate-300 hover:text-white">Sign in</Link>
-          <Link href="/signup" className="bg-amber-500 hover:bg-amber-600 text-slate-950 px-4 py-2 rounded-lg">Start free trial</Link>
-        </nav>
-      </header>
-      {/* Hero */}
-      <section className={`${section} pt-16 pb-20 grid lg:grid-cols-2 gap-12 items-center`}>
-        <div>
-          {FOUNDING_OFFER.enabled && (
-            <span className="inline-block bg-amber-500/10 text-amber-400 border border-amber-500/20 px-3 py-1 rounded-full text-xs font-semibold mb-6">
-              Founding offer · {FOUNDING_OFFER.percentOff}% off while you stay subscribed · {FOUNDING_OFFER.spots} spots
-            </span>
-          )}
-          <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white leading-[1.05]">
-            The job-site app built for <span className="text-amber-400">multi-trade</span> contractors.
-          </h1>
-          <p className="text-lg text-slate-400 mt-6 max-w-xl">
-            Bid faster, run cleaner jobs and get paid sooner — estimates, proposals, timecards, change orders, invoices, job costing and LOTO and safety sign-offs in one app that works as hard in the field as it does in the office.
-          </p>
-          <div className="flex flex-wrap gap-3 mt-8">
-            <Link href="/signup" className="bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold px-6 py-3.5 rounded-xl transition-colors">Start my 7-day free trial</Link>
-            <a href="#compare" className="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold px-6 py-3.5 rounded-xl border border-slate-700 transition-colors">Compare to the big names</a>
-          </div>
-          <p className="text-sm text-slate-500 mt-4">No credit card. CAD pricing. Works on Windows, Android and iPhone.</p>
-        </div>
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Command Center</p>
-            <span className="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-3 py-1 rounded-full text-xs font-semibold">Live</span>
-          </div>
-          <div className="grid grid-cols-3 gap-3">
-            {[['Estimates', 'Bids'], ['Job Costing', 'Margin'], ['LOTO', 'Permits'], ['Safety', 'Sign-offs'], ['Timecards', 'Approvals'], ['Invoices', 'Holdback']].map(([a, b]) => (
-              <div key={a} className="bg-slate-950 border border-slate-800 rounded-xl p-4">
-                <p className="text-sm font-bold text-white">{a}</p>
-                <p className="text-xs text-amber-400 mt-1">{b}</p>
+    <SiteShell>
+      <SiteHeader />
+      <main>
+        {/* Hero and price */}
+        <section className="relative overflow-hidden border-b border-slate-800">
+          <div className="tq-grid-bg absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" aria-hidden />
+          <div className={`${WRAP} relative grid gap-10 py-12 sm:py-16 lg:grid-cols-[1fr_minmax(0,30rem)] lg:gap-14 lg:py-20`}>
+            <div className="lg:pt-6">
+              <h1 className={`${H} text-[3.1rem] text-white sm:text-7xl`}>
+                Quote, bill and track electrical work for <span className="text-amber-400">one flat price.</span>
+              </h1>
+              <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-300">
+                Scope Iron Pro (SIP) prices service upgrades, panel changes, EV chargers and lighting from Canadian costs. Your client signs on a phone, you bill with holdback, and you see the margin while the job is still running.
+              </p>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <Link href="/demo" className={`${BTN_GHOST} text-base`}>Try the live demo</Link>
+                <a href="#compare" className={`${BTN_GHOST} text-base`}>Compare your options</a>
               </div>
-            ))}
-          </div>
-          <div className="mt-4 bg-slate-950 border border-slate-800 rounded-xl p-4 flex items-center justify-between">
-            <span className="text-sm text-slate-300">Every module · AI assistant · every device</span>
-            <span className="text-amber-400 font-bold">→</span>
-          </div>
-        </div>
-      </section>
-
-      {/* Niche strip */}
-      <section className="border-y border-slate-800 bg-slate-900/60">
-        <div className={`${section} py-6 flex flex-wrap justify-center gap-x-8 gap-y-2 text-sm font-semibold text-slate-400 uppercase tracking-wider`}>
-          {['Multi-trade contractors', 'General contractors', 'Electrical & mechanical', 'Commercial & industrial', 'Service & maintenance'].map((n) => <span key={n}>{n}</span>)}
-        </div>
-      </section>
-
-      {/* Pain points */}
-      <section className={`${section} py-20`}>
-        <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">The problem</p>
-        <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mt-2 max-w-3xl">Every role on the job loses hours to the same three headaches.</h2>
-        <div className="grid md:grid-cols-3 gap-6 mt-10">
-          {PAINS.map((p) => (
-            <div key={p.role} className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl flex flex-col">
-              <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{p.role}</p>
-              <p className="text-slate-300 italic mt-4">{p.pain}</p>
-              <div className="border-t border-slate-800 mt-6 pt-4">
-                <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">With Scope Iron Pro</p>
-                <p className="text-white mt-2">{p.fix}</p>
+              <p className="mt-4 text-sm text-slate-400">The demo needs no signup. Works on Windows, Android and iPhone.</p>
+            </div>
+            <div id="pricing" className="scroll-mt-24 self-start overflow-hidden rounded-2xl border border-amber-500 bg-slate-900 shadow-2xl shadow-black/40">
+              <div className="tq-hazard h-1.5" aria-hidden />
+              <div className="p-6 sm:p-8">
+                <h2 className="text-lg font-bold text-white">{PLAN_NAME}</h2>
+                <p className="mt-3 text-6xl font-extrabold text-white">{planPriceLabel()}</p>
+                <p className="mt-1 text-sm text-slate-400">CAD / month, plus applicable tax</p>
+                <p className="mt-4 text-slate-200">One price for the company, not per person. Every module is included.</p>
+                <Link href="/signup" className={`${BTN_PRIMARY} mt-6 w-full`}>
+                  Start my 7-day free trial <ArrowRight className="h-4 w-4" aria-hidden />
+                </Link>
+                <p className="mt-3 text-center text-sm font-semibold text-slate-300">7 days free. No credit card.</p>
+                {FOUNDING_OFFER.enabled && (
+                  <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
+                    Founding offer for the first {FOUNDING_OFFER.spots} companies: {foundingPriceLabel()} CAD / month while you stay subscribed ({FOUNDING_OFFER.percentOff}% off), with a promo code to enter at checkout.
+                  </p>
+                )}
+                <Link href="/settings/billing" className="mt-3 flex min-h-[48px] items-center justify-center text-sm font-semibold text-amber-300 hover:text-amber-200 lg:min-h-0">
+                  Already have an account? Go to Billing
+                </Link>
               </div>
             </div>
-          ))}
-        </div>
-      </section>
+          </div>
+        </section>
 
-      {/* Comparison */}
-      <section id="compare" className="border-y border-slate-800 bg-slate-900/60">
-        <div className={`${section} py-20`}>
-          <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">Why switch</p>
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mt-2">Built for your trade — not adapted to it.</h2>
-          <p className="text-slate-400 mt-3 max-w-2xl">The big construction platforms are built for general contractors and priced on construction volume. Spreadsheets are free until they cost you a bid. Scope Iron Pro sits in between.</p>
-          <div className="mt-10 bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-x-auto">
-            <table className="w-full text-left text-sm">
+        {/* Electrical jobs */}
+        <section className="border-b border-slate-800 bg-slate-900/40">
+          <div className={`${WRAP} py-16 sm:py-20`}>
+            <h2 className={`${H} max-w-3xl text-4xl text-white sm:text-5xl`}>Electrical jobs, priced on day one.</h2>
+            <p className="mt-4 max-w-2xl text-lg text-slate-400">Each one comes with its material list, labour hours, markup and tax. These are sample quotes. Open one to change the size, province or rate.</p>
+            <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {jobs.map(({ page, template, quote }) => {
+                const Icon = TEMPLATE_ICONS[template.icon];
+                return (
+                  <li key={page.slug}>
+                    <Link href={`/free-calculators/${page.slug}`} className="flex h-full flex-col rounded-2xl border border-slate-800 bg-slate-900 p-5 transition-colors hover:border-amber-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
+                      <Icon className="h-6 w-6 text-amber-400" aria-hidden />
+                      <span className="mt-4 font-bold text-white">{template.name}</span>
+                      <span className="mt-1 text-sm text-slate-400">{quote.size} {template.scale.unit}, {quote.totals.labourHours} labour hours, {quote.markupPct}% markup</span>
+                      <span className="mt-auto pt-5 text-3xl font-extrabold tabular-nums text-white">{money0(quote.totals.total)}</span>
+                      <span className="text-xs text-slate-400">to the client, with tax, {quote.regionName}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <p className="mt-4 text-xs text-slate-500">Sample quotes from the {COSTBOOK_AS_OF} cost book, not customer jobs. Permit, inspection and utility fees are extra. Confirm prices with your supplier.</p>
+          </div>
+        </section>
+
+        <BuiltBy />
+
+        {/* What is included */}
+        <section className={`${WRAP} py-16 sm:py-24`}>
+          <h2 className={`${H} max-w-3xl text-4xl text-white sm:text-5xl`}>One plan. Every module. Your whole crew.</h2>
+          <ul className="mt-10 grid gap-x-10 gap-y-3 text-slate-300 sm:grid-cols-2">
+            {PLAN_FEATURES.map((f) => (
+              <li key={f} className="flex gap-3"><Check className="mt-1 h-4 w-4 shrink-0 text-amber-400" aria-hidden /><span>{f}</span></li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Roles */}
+        <section className="border-y border-slate-800 bg-slate-900/40">
+          <div className={`${WRAP} py-16 sm:py-24`}>
+            <h2 className={`${H} max-w-3xl text-4xl text-white sm:text-5xl`}>What changes for each person on the job.</h2>
+            <div className="mt-10 grid gap-8 md:grid-cols-3">
+              {ROLES.map((r) => (
+                <div key={r.role} className="border-t-2 border-amber-500 pt-5">
+                  <h3 className="text-xl font-bold text-white">{r.role}</h3>
+                  <p className="mt-3 text-slate-400">{r.pain}</p>
+                  <p className="mt-4 text-slate-100">{r.fix}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Comparison */}
+        <section id="compare" className={`${WRAP} scroll-mt-20 py-16 sm:py-24`}>
+          <h2 className={`${H} max-w-3xl text-4xl text-white sm:text-5xl`}>Built for electrical work, not adapted to it.</h2>
+          <p className="mt-4 max-w-2xl text-lg text-slate-400">The big construction platforms are made for general contractors and priced on construction volume. Spreadsheets are free until they cost you a bid. Scope Iron Pro sits in between.</p>
+          <div className="mt-10 overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900">
+            <table className="w-full min-w-[40rem] text-left text-sm">
               <thead>
-                <tr className="border-b border-slate-800 bg-slate-950/50 text-slate-400 text-xs uppercase tracking-wider">
-                  <th className="p-4"></th>
-                  <th className="p-4 text-amber-400">Scope Iron Pro</th>
-                  <th className="p-4">Enterprise suites</th>
-                  <th className="p-4">Spreadsheets & paper</th>
+                <tr className="border-b border-slate-800 bg-slate-950/50 text-slate-400">
+                  <th scope="col" className="p-4"><span className="sr-only">Feature</span></th>
+                  <th scope="col" className="p-4 text-amber-400">Scope Iron Pro</th>
+                  <th scope="col" className="p-4">Enterprise suites</th>
+                  <th scope="col" className="p-4">Spreadsheets and paper</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800">
                 {COMPARE.map(([f, a, b, c]) => (
                   <tr key={f}>
-                    <td className="p-4 text-white font-medium">{f}</td>
-                    <td className="p-4 bg-amber-500/5"><Cell v={a} /></td>
+                    <th scope="row" className="p-4 font-medium text-white">{f}</th>
+                    <td className="bg-amber-500/5 p-4"><Cell v={a} /></td>
                     <td className="p-4"><Cell v={b} /></td>
                     <td className="p-4"><Cell v={c} /></td>
                   </tr>
@@ -181,51 +187,37 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
               </tbody>
             </table>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Pricing */}
-      <section id="pricing" className={`${section} py-20`}>
-        <p className="text-xs font-semibold text-amber-400 uppercase tracking-wider">Pricing</p>
-        <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mt-2">One plan. Every module. Your whole crew.</h2>
-        <p className="text-slate-400 mt-2">A flat monthly price in Canadian dollars. Start with 7 days free, no credit card.</p>
-        <div className="mt-10 max-w-3xl bg-slate-900 rounded-2xl p-6 sm:p-8 shadow-xl border border-amber-500">
-          <h3 className="text-xl font-bold text-white">{PLAN_NAME}</h3>
-          <p className="text-5xl font-extrabold text-white mt-4">{planPriceLabel()}</p>
-          <p className="text-xs text-slate-400 mt-1">CAD / month, plus applicable tax</p>
-          <ul className="mt-6 grid sm:grid-cols-2 gap-x-6 gap-y-2 text-sm text-slate-300">
-            {PLAN_FEATURES.map((f) => <li key={f}><span className="text-amber-400">✓</span> {f}</li>)}
-          </ul>
-          <Link href="/signup" className="mt-8 block text-center font-semibold py-3 rounded-xl transition-colors bg-amber-500 hover:bg-amber-600 text-slate-950">Start my 7-day free trial</Link><Link href="/settings/billing" className="mt-3 block text-center text-sm font-semibold text-amber-400 hover:text-amber-300">Already have an account? Go to Billing & Checkout →</Link>
-          <p className="text-xs text-slate-400 mt-4">
-            Founding offer ({FOUNDING_OFFER.spots} spots, {FOUNDING_OFFER.percentOff}% off while subscribed): {foundingPriceLabel()} CAD / month with a promo code to enter at checkout{FOUNDING_OFFER.enabled ? '' : ' when open'}.
-          </p>
-        </div>
-      </section>
-
-      {/* Join */}
-
-      {/* FAQ */}
-      <section className="max-w-3xl mx-auto px-4 sm:px-8 py-20">
-        <h2 className="text-3xl font-bold tracking-tight text-white">Questions</h2>
-        <div className="mt-8 space-y-4">
-          {FAQ.map(([q, a]) => (
-            <details key={q} className="bg-slate-900 border border-slate-800 rounded-2xl p-6">
-              <summary className="cursor-pointer font-semibold text-white">{q}</summary>
-              <p className="text-slate-400 mt-3 text-sm">{a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
-
-      {supportEmail && (
-        <footer className="border-t border-slate-800">
-          <p className={`${section} py-8 flex flex-wrap items-center justify-center gap-x-2 text-center text-sm text-slate-400`}>
-            {'Questions before you start? Email '}
-            <SupportEmailLink email={supportEmail} subject="Scope Iron Pro question" />
-          </p>
-        </footer>
-      )}
-    </main>
+        {/* Questions */}
+        <section className="border-t border-slate-800 bg-slate-900/40">
+          <div className={`${WRAP} py-16 sm:py-24`}>
+            <h2 className={`${H} text-4xl text-white sm:text-5xl`}>Questions</h2>
+            <div className="mt-10 max-w-3xl divide-y divide-slate-800 border-y border-slate-800">
+              {FAQ.map(([q, a]) => (
+                <details key={q} className="group py-1">
+                  <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-4 py-3 font-semibold text-white lg:min-h-0 [&::-webkit-details-marker]:hidden">
+                    {q}
+                    <span aria-hidden className="text-amber-400 transition-transform group-open:rotate-45">+</span>
+                  </summary>
+                  <p className="pb-4 text-slate-400">{a}</p>
+                </details>
+              ))}
+            </div>
+            {supportEmail && (
+              <p className="mt-8 flex flex-wrap items-center gap-x-2 text-sm text-slate-400">
+                {'Questions before you start? Email '}
+                <SupportEmailLink email={supportEmail} subject="Scope Iron Pro question" />
+              </p>
+            )}
+            <Link href="/signup" className={`${BTN_PRIMARY} mt-8 w-full text-base sm:w-auto`}>
+              Start my 7-day free trial <ArrowRight className="h-4 w-4" aria-hidden />
+            </Link>
+            <p className="mt-3 text-sm text-slate-400">No credit card. {planPriceLabel()} CAD / month if you stay.</p>
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </SiteShell>
   );
 }

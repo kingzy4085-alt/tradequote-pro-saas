@@ -1,12 +1,19 @@
 // The public marketing site: routing in middleware, the sitemap, and that the demo's figures are the
 // cost engine's own. Nothing here touches the database.
 import { NextRequest } from 'next/server';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import sitemap from '@/app/sitemap';
 import robots from '@/app/robots';
 import { JOB_PAGES } from '@/app/free-calculators/jobs';
+import PricingView from '@/app/pricing/pricing-view';
+import WelcomePage from '@/app/welcome/page';
 import { JOB_TEMPLATES } from '@/components/marketing/job-templates';
+import { HoldbackLedger } from '@/components/marketing/product-visuals';
+import QuoteBuilder from '@/components/marketing/quote-builder';
 import { buildQuote } from '@/components/marketing/quote-math';
+import { invoiceTotals } from '@/lib/billing-math';
 import { CALCULATORS } from '@/lib/calc/registry';
 import { CORE_ITEMS, REGIONS, billingRate, priceTakeoff, salesTax, toEstimateLines } from '@/lib/costbook';
 import { estimateTotals } from '@/lib/estimate-math';
@@ -106,7 +113,12 @@ describe('the quote builder and demo use the real engine', () => {
       const tax = salesTax(q.province, { trade: t.labourClass === 'electrician' ? 'electrical' : 'general' }).total;
       expect(q.totals).toEqual(estimateTotals(lines, billingRate(t.labourClass, q.province), 22, tax));
       expect(q.taxPct).toBe(tax);
-      // Printed lines add up to the printed price before tax, to the cent
+      // Shown lines add up to the Materials row, and the rows to the total, to the cent
+      const c = (x: number) => Math.round(x * 100);
+      expect(c(q.rows.reduce((s, r) => s + r.material, 0))).toBe(c(q.totals.material));
+      expect(c(q.totals.material) + c(q.totals.labour) + c(q.totals.markup)).toBe(c(q.totals.beforeTax));
+      expect(c(q.totals.beforeTax) + c(q.totals.tax)).toBe(c(q.totals.total));
+      // Client prices add up to the price before tax
       expect(Math.round(q.rows.reduce((s, r) => s + r.sell, 0) * 100)).toBe(Math.round(q.totals.beforeTax * 100));
       expect(q.rows.length).toBeGreaterThan(0);
     }
@@ -120,6 +132,56 @@ describe('the quote builder and demo use the real engine', () => {
     const zeroed = buildQuote({ templateId: 'pot-light-retrofit', region: 'ON', markupPct: 0, qty: { 0: 0 } });
     expect(zeroed.rows[0].line.quantity).toBe(0);
     expect(zeroed.rows.length).toBe(base.rows.length);
+    expect(zeroed.rows[0]).toMatchObject({ material: 0, sell: 0 });
+    expect(zeroed.rows[1].material).toBe(base.rows[1].material);
     expect(buildQuote({ templateId: 'nope', region: 'zz', markupPct: Number.NaN, labourRate: Number.NaN }).totals.total).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe('what a visitor sees adds up', () => {
+  const amounts = (html: string) => [...html.replace(/<[^>]+>/g, ' ').matchAll(/\$([\d,]+\.\d\d)/g)].map((m) => Math.round(Number(m[1].replace(/,/g, '')) * 100));
+  const sum = (xs: number[]) => xs.reduce((s, x) => s + x, 0);
+
+  it('the homepage quote: shown lines plus the folded ones equal Materials, and the rows equal the total', () => {
+    const html = renderToStaticMarkup(createElement(QuoteBuilder, { compact: true })).replace(/<!-- -->/g, '');
+    const lines = amounts(html.slice(html.indexOf('data-testid="qb-lines"'), html.indexOf('data-testid="qb-totals"')));
+    expect(lines).toHaveLength(6); // five lines and the amount on the "Show the other" button
+    const [material, , labour, markup, beforeTax, tax, total] = amounts(html.slice(html.indexOf('data-testid="qb-totals"')));
+    expect(sum(lines)).toBe(material);
+    expect(material + labour + markup).toBe(beforeTax);
+    expect(beforeTax + tax).toBe(total);
+  });
+
+  it('the progress billing card shows each draw, and the columns add up', () => {
+    const html = renderToStaticMarkup(createElement(HoldbackLedger)).replace(/<!-- -->/g, '');
+    expect(html).toContain('Draw amount');
+    const [contract] = amounts(html);
+    const rows = [...html.matchAll(/<tr[\s\S]*?<\/tr>/g)].map((m) => amounts(m[0])).filter((r) => r.length);
+    expect(rows).toHaveLength(4);
+    for (const col of [0, 1, 2]) expect(sum(rows.slice(0, 3).map((r) => r[col]))).toBe(rows[3][col]);
+    expect(rows[3][0]).toBe(contract);
+    // What the app would invoice: tax on the full draw, less the holdback
+    for (const [amount, holdback, due] of rows.slice(0, 3)) {
+      const bill = invoiceTotals([{ amount: amount / 100 }], 13, 10);
+      expect([holdback, due]).toEqual([Math.round(bill.holdback * 100), Math.round(bill.total * 100)]);
+    }
+  });
+
+  it('the homepage and pricing page say who built it, and claim no customers', () => {
+    for (const page of [WelcomePage, PricingView]) {
+      const html = renderToStaticMarkup(createElement(page)).replace(/<!-- -->/g, '');
+      expect(html).toContain('built by an electrician and carpenter who has personally stressed over quoting, billing');
+      expect(html).not.toMatch(/testimonial|trusted by|contractors love|<blockquote|\d+ (customers|companies|contractors)/i);
+      expect(html).not.toMatch(/founding offer|when open|0% off|multi-trade/i);
+    }
+  });
+
+  it('the pricing page sells electrical work, with the price and the trial beside each other', () => {
+    const html = renderToStaticMarkup(createElement(PricingView)).replace(/<!-- -->/g, '');
+    expect(html).not.toMatch(/multi-trade|command center|>LOTO<|>Permits</i);
+    expect(html).toMatch(/electrical work/);
+    const card = html.slice(html.indexOf('id="pricing"'), html.indexOf('</section>', html.indexOf('id="pricing"')));
+    for (const text of ['$299', 'CAD / month', '7-day free trial', 'No credit card']) expect(card).toContain(text);
+    for (const j of JOB_PAGES) expect(html).toContain(`href="/free-calculators/${j.slug}"`);
   });
 });
