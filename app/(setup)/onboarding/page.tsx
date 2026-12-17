@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { AttributionSchema } from '@/lib/attribution';
 import { getPageContext } from '@/lib/context';
 import OnboardingForm from './onboarding-form';
 
@@ -10,5 +11,5 @@ export default async function OnboardingPage() {
   if (result.status === 'ok') redirect('/');
 
   const { data: invitations } = await result.supabase.rpc('pending_invitations');
-  return <OnboardingForm email={result.user.email ?? ''} invitations={(invitations ?? []) as { token: string; name: string; role: string }[]} />;
+  return <OnboardingForm email={result.user.email ?? ''} invitations={(invitations ?? []) as { token: string; name: string; role: string }[]} signupAttribution={AttributionSchema.parse(result.user.user_metadata?.attribution ?? {})} />;
 }

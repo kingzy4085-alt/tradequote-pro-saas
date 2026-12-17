@@ -2,8 +2,10 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, AuthCard, Button, Input, Label } from '@/components/ui';
+import { noteAttribution, readAttribution } from '@/lib/attribution';
+import { quoteFromParams, quoteName } from '@/lib/quote-link';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 
 export default function SignupPage() {
@@ -15,6 +17,15 @@ export default function SignupPage() {
   const [sent, setSent] = useState(false);
   const [resent, setResent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [quote, setQuote] = useState('');
+
+  // A quote built on the public site comes with the visitor. Kept in this browser for onboarding.
+  useEffect(() => {
+    const linked = quoteFromParams(new URLSearchParams(window.location.search));
+    if (linked) noteAttribution({ quote: window.location.search.slice(1) });
+    const saved = linked ?? quoteFromParams(new URLSearchParams(readAttribution().quote ?? ''));
+    if (saved) setQuote(quoteName(saved));
+  }, []);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -25,7 +36,7 @@ export default function SignupPage() {
     const { data, error } = await getSupabaseBrowserClient().auth.signUp({
       email: email.trim(),
       password,
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding` },
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`, data: { attribution: readAttribution() } },
     });
     setLoading(false);
     if (error) return setError(error.message);
@@ -110,6 +121,7 @@ export default function SignupPage() {
       }
     >
       <form onSubmit={onSubmit} className="space-y-4">
+        {quote && <Alert tone="success">Your {quote} quote comes with you.</Alert>}
         {error && <Alert>{error}</Alert>}
         <div>
           <Label htmlFor="email">Work Email</Label>

@@ -12,6 +12,8 @@ import type { QuickAction } from '@/lib/search';
 export interface NavGroup {
   label: string;
   items: { href: string; label: string }[];
+  /** Folded away under More tools. */
+  more?: boolean;
 }
 
 interface Props {
@@ -53,28 +55,36 @@ export default function AppShell({ groups, companyName, userLabel, canWrite, tri
   const pages = groups.flatMap((g) => g.items);
   const isActive = (href: string) => (href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/'));
 
+  const section = (g: NavGroup) => (
+    <div key={g.label}>
+      <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">{g.label}</p>
+      <ul>
+        {g.items.map((item) => (
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              aria-current={isActive(item.href) ? 'page' : undefined}
+              className={`flex items-center min-h-[48px] lg:min-h-0 px-3 py-2 rounded-lg text-sm transition-colors ${
+                isActive(item.href) ? 'bg-amber-500/10 text-amber-400 font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`}
+            >
+              {item.label}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+  const more = groups.filter((g) => g.more);
   const nav = (
     <nav aria-label="Main" className="space-y-6">
-      {groups.map((g) => (
-        <div key={g.label}>
-          <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">{g.label}</p>
-          <ul>
-            {g.items.map((item) => (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={isActive(item.href) ? 'page' : undefined}
-                  className={`flex items-center min-h-[48px] lg:min-h-0 px-3 py-2 rounded-lg text-sm transition-colors ${
-                    isActive(item.href) ? 'bg-amber-500/10 text-amber-400 font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))}
+      {groups.filter((g) => !g.more).map(section)}
+      {more.length > 0 && (
+        <details open={more.some((g) => g.items.some((i) => isActive(i.href))) || undefined}>
+          <summary className="flex min-h-[48px] cursor-pointer items-center rounded-lg px-3 text-sm font-semibold text-slate-300 hover:bg-slate-800 hover:text-white lg:min-h-[40px]">More tools</summary>
+          <div className="mt-3 space-y-6">{more.map(section)}</div>
+        </details>
+      )}
     </nav>
   );
 

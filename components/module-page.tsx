@@ -8,6 +8,8 @@ import { filesHref, isAttachmentModule } from '@/lib/attachments';
 import { formatValue } from '@/lib/format';
 import { detailHref } from '@/lib/detail-pages';
 import { listViewLabel } from '@/lib/list-views';
+import { ActionForm, ModuleCalculator, ModuleSummary, RowFacts, useModuleSummary } from '@/components/module-tools';
+import { actionsFor, getModuleTools, type Answers, type ModuleAction } from '@/lib/module-tools';
 import { VoiceSearchButton } from '@/components/voice-search-button';
 import { getModule, pickableStatuses, type FieldDef, type ModuleDef } from '@/lib/modules';
 import { recordIdSchema } from '@/lib/validation';
@@ -89,6 +91,16 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
   const inFlight = useRef<AbortController | null>(null);
   // Set when the first page of the current search has loaded; an error before that means we know nothing
   const [loaded, setLoaded] = useState(false);
+
+  // Totals, workflow steps and a calculator, on the modules that have them
+  const tools = getModuleTools(slug);
+  const [version, setVersion] = useState(0);
+  const summary = useModuleSummary(slug, !!tools, projectFilter, version);
+  const [step, setStep] = useState<{ action: ModuleAction; row: Row } | null>(null);
+  const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
+  const [stepBusy, setStepBusy] = useState(false);
+  const [stepError, setStepError] = useState('');
+  const [stepErrors, setStepErrors] = useState<Record<string, string>>({});
 
   /** Loads a page from `offset`. A newer request cancels the older one, so stale results can't overwrite it. */
   const fetchPage = useCallback(
@@ -172,8 +184,10 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
   }
 
   function filterByStatus(value: string) {
-    if (value === SEVERAL_STATUSES) return;
-    const next = value ? [value] : [];
+    if (value !== SEVERAL_STATUSES) filterByStatuses(value ? [value] : []);
+  }
+
+  function filterByStatuses(next: string[]) {
     setStatusFilter(next);
     const url = new URL(window.location.href);
     url.searchParams.delete('status');
@@ -194,14 +208,34 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
     if (!type) return;
     const { nameKey } = LINK_WORDS[type];
     const title = linkLists[type]?.options.find((o) => o.id === id)?.title;
-    setForm((f) => ({ ...f, [def.key]: id, ...(title && mod.fields.some((x) => x.key === nameKey) ? { [nameKey]: title } : {}) }));
+    const before = projectField && type === 'project' && !editingId && slug !== 'purchase-orders' ? nextNumberFor(String(form[projectField.key] ?? '')) : {};
+    // A suggested number nobody changed moves to the new job's own count
+    const renumber = Object.keys(before).every((k) => !form[k] || form[k] === before[k]) && Object.keys(before).length ? suggest(id) : {};
+    setForm((f) => ({ ...f, [def.key]: id, ...renumber, ...(title && mod.fields.some((x) => x.key === nameKey) ? { [nameKey]: title } : {}) }));
   }
 
-  function openCreate() {
+  /** The next RFI, submittal or PO number for a job, if this module numbers its records. */
+  function nextNumberFor(project: string): Record<string, string> {
+    const next = summary.data?.next;
+    if (!next) return {};
+    // A job with none yet starts from the first number, which is what "otherwise" is when nothing has been numbered
+    const number = next.field === 'title' ? next.otherwise : project ? (next.byProject[project] ?? tools?.numbering?.first ?? '') : next.otherwise;
+    return { [next.field]: number };
+  }
+
+  const suggested = useRef('');
+  function suggest(project: string): Record<string, string> {
+    const next = nextNumberFor(project);
+    suggested.current = Object.values(next)[0] ?? '';
+    return next;
+  }
+
+  function openCreate(fill: Record<string, string> = {}) {
     setEditingId(null);
+    setStep(null);
     const fresh = emptyForm(mod.fields, startStatus);
     if (projectField && projectFilter) fresh[projectField.key] = projectFilter;
-    setForm(fresh);
+    setForm({ ...fresh, ...suggest(projectFilter), ...fill });
     setFieldErrors({});
     setSaveError('');
     setNotice('');
@@ -221,7 +255,82 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startNew, canWrite]);
 
+  // The totals can land after a form opened from a link, and its number is still worth filling in
+  useEffect(() => {
+    const next = summary.data?.next;
+    if (!next || !formOpen || editingId) return;
+    // The last suggestion may be a number that was just used, so it moves on unless someone typed their own
+    const before = suggested.current;
+    const fresh = suggest(String((projectField && form[projectField.key]) ?? ''));
+    setForm((f) => (f[next.field] && f[next.field] !== before ? f : { ...f, ...fresh }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [summary.data]);
+
+  /** Puts a calculator's answer into the form that is open, or starts a new record with it. */
+  function putFigures(fill: Record<string, string>) {
+    if (!formOpen) return openCreate(fill);
+    setForm((f) => ({ ...f, ...fill, ...(fill.notes && f.notes ? { notes: `${f.notes}\n${fill.notes}` } : {}) }));
+    titleRef.current?.focus();
+  }
+
+  // The button a step was opened from, so the keyboard goes back there afterwards
+  const stepFrom = useRef<{ button: HTMLElement; row: HTMLElement | null } | null>(null);
+  const backToRow = () =>
+    setTimeout(() => {
+      const from = stepFrom.current;
+      // A step that has been taken is gone from the row, so the row's next button gets it
+      (from?.button.isConnected ? from.button : from?.row?.querySelector<HTMLElement>('button, a'))?.focus();
+    }, 60); // once the row has been drawn again and its buttons are back on
+
+  function openStep(action: ModuleAction, row: Row, button: HTMLElement) {
+    stepFrom.current = { button, row: button.closest('tr') };
+    setNotice('');
+    setLoadError('');
+    setRowError(null);
+    setStepError('');
+    setStepErrors({});
+    if (!action.ask) return takeStep(action, row, {});
+    setFormOpen(false);
+    setStep({ action, row });
+  }
+
+  async function takeStep(action: ModuleAction, row: Row, answers: Answers) {
+    setStepBusy(true);
+    setStepError('');
+    setStepErrors({});
+    const fail = (message: string) => (action.ask ? setStepError(message) : setRowError({ id: row.id, message }));
+    try {
+      const res = await fetch(`/api/modules/${slug}/${row.id}/action`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: action.id, answers, updated_at: row.updated_at ?? null }) });
+      if (redirectIfSignedOut(res)) return;
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (json.details && typeof json.details === 'object') setStepErrors(json.details);
+        if (res.status === 409 && json.data) {
+          const now = { ...row, ...json.data };
+          setRows((list) => list.map((x) => (x.id === row.id ? now : x)));
+          if (action.ask) setStep((s) => s && { ...s, row: now });
+        }
+        fail(json.error ?? 'Could not save');
+        return;
+      }
+      setStep(null);
+      setNotice(`${row.title}: ${json.done ?? 'Saved.'}`);
+      // It no longer belongs in a list filtered to another status, and keeping it would throw off "Load more"
+      if (statusFilter.length && !statusFilter.includes(String(json.data?.status))) {
+        setRows((list) => list.filter((x) => x.id !== row.id));
+        setCount((c) => Math.max(0, c - 1));
+      } else setRows((list) => list.map((x) => (x.id === row.id ? { ...x, ...json.data } : x)));
+      setVersion((v) => v + 1);
+      backToRow();
+    } catch {
+      fail('Network error. Check your connection and try again.');
+    } finally {
+      setStepBusy(false);
+    }
+  }
+
   function openEdit(row: Row) {
+    setStep(null);
     setEditingId(row.id);
     setForm(rowToForm(row, mod.fields));
     setFieldErrors({});
@@ -262,6 +371,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
       setNotice(editingId ? 'Changes saved.' : `${recordLabel} added.`);
       setFormOpen(false);
       setEditingId(null);
+      setVersion((v) => v + 1);
       load();
     } catch {
       setSaveError('Network error — check your connection and try again.');
@@ -285,6 +395,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
       setNotice('Deleted.');
       setRows((r) => r.filter((x) => x.id !== row.id));
       setCount((c) => Math.max(0, c - 1));
+      setVersion((v) => v + 1);
     } catch {
       setLoadError('Network error. Nothing was deleted; check your connection and try again.');
     }
@@ -308,6 +419,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
   const hasMore = loaded && rows.length < count;
   const today = deviceToday();
   const showActions = canWrite || canDelete || takesFiles;
+  const warnings = formOpen ? (tools?.check?.(form, today) ?? []) : [];
 
   return (
     <>
@@ -315,7 +427,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
         title={mod.label}
         subtitle={mod.description}
         back={{ href: '/', label: 'Back to Command Center' }}
-        actions={canWrite && !formOpen ? <Button onClick={openCreate}>+ New {recordLabel}</Button> : undefined}
+        actions={canWrite && !formOpen ? <Button onClick={() => openCreate()}>+ New {recordLabel}</Button> : undefined}
       />
 
       {notice && (
@@ -367,6 +479,15 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                 <Textarea id="f-notes" value={form.notes as string} onChange={(e) => set('notes', e.target.value)} rows={3} />
               </div>
             </div>
+            {warnings.length > 0 && (
+              <ul aria-live="polite" className="mt-4 space-y-1 text-sm text-amber-200">
+                {warnings.map((w) => (
+                  <li key={w} className="border-l-2 border-amber-500/60 pl-3">
+                    {w}
+                  </li>
+                ))}
+              </ul>
+            )}
             <div className="flex justify-end gap-3 mt-6">
               <Button variant="ghost" onClick={() => setFormOpen(false)} disabled={saving}>
                 Cancel
@@ -378,6 +499,11 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
           </form>
         </Panel>
       )}
+
+      {step && canWrite && <ActionForm key={`${step.action.id}-${step.row.id}`} action={step.action} row={step.row} today={today} busy={stepBusy} error={stepError} errors={stepErrors} onCancel={() => { setStep(null); backToRow(); }} onSubmit={(answers) => takeStep(step.action, step.row, answers)} />}
+
+      {tools && <ModuleSummary data={summary.data} failed={summary.failed} active={statusFilter} onFilter={filterByStatuses} />}
+      {tools?.calculator && <ModuleCalculator calculator={tools.calculator} today={today} onUse={canWrite ? putFigures : undefined} useLabel={formOpen ? 'Put this in the form' : 'Start a record with this'} />}
 
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
         <div className="flex items-center gap-2 sm:max-w-sm w-full">
@@ -492,10 +618,11 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                     <td className="p-4">
                       <Badge>{row.status}</Badge>
                       {late && late !== row.status && <span className="block sm:inline-block mt-1 sm:mt-0 sm:ml-2 text-xs font-semibold text-red-400 whitespace-nowrap">{late}</span>}
+                      {tools?.facts && <RowFacts facts={tools.facts({ ...row, created_at: localDay(row.created_at) }, today).filter((f) => !late || !/late|ago|past/i.test(f.text))} />}
                     </td>
                     <td className="p-4 text-slate-400">{new Date(row.created_at).toLocaleDateString('en-CA')}</td>
                     {showActions && (
-                      <td className="p-4 text-right whitespace-nowrap space-x-2">
+                      <td className={`p-4 text-right ${tools ? 'min-w-[16rem] space-x-2 space-y-2' : 'whitespace-nowrap space-x-2'}`}>
                         {files && (
                           <Link href={files} aria-label={`Files on ${row.title}`} className="inline-flex items-center min-h-[48px] lg:min-h-0 px-2 text-xs font-semibold text-amber-400 hover:underline">
                             Files
@@ -511,6 +638,12 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                             Open invoice
                           </Link>
                         )}
+                        {canWrite &&
+                          actionsFor(tools, row).map((a) => (
+                            <Button key={a.id} variant="ghost" size="sm" disabled={stepBusy || formOpen} title={formOpen ? 'Save or cancel the form first' : undefined} aria-label={`${a.label}: ${row.title}`} onClick={(e) => openStep(a, row, e.currentTarget)}>
+                              {a.label}
+                            </Button>
+                          ))}
                         {canWrite && !mod.editOnDetail && !followsInvoice && (
                           <Button variant="secondary" size="sm" onClick={() => openEdit(row)}>
                             Edit
@@ -520,6 +653,11 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                           <Button variant="danger" size="sm" onClick={() => remove(row)}>
                             Delete
                           </Button>
+                        )}
+                        {rowError?.id === row.id && (
+                          <p role="alert" className="text-left text-sm text-red-400">
+                            {rowError.message}
+                          </p>
                         )}
                       </td>
                     )}
@@ -541,6 +679,9 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
     </>
   );
 }
+
+/** The day a record was saved, where this person is. It is stored in UTC, where an evening's entry is already tomorrow. */
+const localDay = (at: string) => new Date(at).toLocaleDateString('en-CA');
 
 /** A project's name in a list row, linked when projects have a detail page. Unlinked old rows show their old text. */
 function ProjectCell({ id, oldText, list }: { id: string | null; oldText?: string | null; list?: LinkList }) {

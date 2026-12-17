@@ -33,8 +33,7 @@ export const env = {
   groqApiKey: () => required('GROQ_API_KEY'),
   groqModel: () => process.env.GROQ_MODEL || 'openai/gpt-oss-120b',
   cronSecret: () => required('CRON_SECRET'),
-  /** Brevo transactional email key. (Name kept so existing callers need no change.) */
-  resendApiKey: () => required('BREVO_API_KEY'),
+  /** Brevo transactional email key. */
   brevoApiKey: () => required('BREVO_API_KEY'),
   emailFrom: () => required('EMAIL_FROM'),
   emailReplyTo: () => process.env.EMAIL_REPLY_TO || undefined,

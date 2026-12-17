@@ -2,22 +2,23 @@ import Link from 'next/link';
 import { SiteFooter, SiteShell } from '@/components/marketing/site-footer';
 import { SiteHeader } from '@/components/marketing/site-header';
 import { pageMeta } from '@/components/marketing/seo';
+import { BuiltBy } from '@/components/marketing/built-by';
 import { BTN_GHOST, BTN_PRIMARY, H, WRAP } from '@/components/marketing/ui';
 
 const AREAS = [
-  ['Bidding', 'Clients, estimates, proposals from the same record, RFQs and bid opportunities'],
-  ['Project controls', 'A hub for each project, priced change orders with client sign-off, RFIs, submittals, drawings, documents'],
-  ['Field', 'Daily logs with photos and sign-off, timecards with foreman approval, LOTO permits, tailgate meetings and safety inspections with ordered sign-offs, punch list'],
-  ['AI assistant', 'Canadian code and construction questions answered with sources, plus search across your own records'],
-  ['Money', 'Invoices and progress draws with holdback, receivables, payables, and budget against actual cost on every job'],
-  ['Resources', 'Crew schedule, tool crib, fleet, equipment rentals, warehouse inventory, vendors'],
-  ['Close-out', 'Commissioning, cable testing, warranty, deficiencies, sub compliance'],
+  ['Quoting', 'Calculators that size the work, regional material prices, labour, markup and provincial tax, then a proposal your client signs on a phone'],
+  ['Billing', 'Progress draws with holdback and tax worked out, invoices, payments, bills to pay and who owes you'],
+  ['Job costing', 'Approved hours, bills, purchase orders and change orders counted against the budget while the job runs'],
+  ['Field', 'Timecards with foreman approval, daily logs with photos, lockout permits, tailgate meetings, inspections and the punch list'],
+  ['Testing and turnover', 'Cable and megger readings, commissioning, deficiencies, warranty dates and lien deadlines'],
+  ['Project paperwork', 'Change orders with client sign-off, RFIs, submittals, drawings and documents'],
+  ['Shop and crew', 'Crew schedule, tool crib, trucks, rentals, stock on the shelf, tickets and subtrade insurance'],
   ['Alerts', 'Overdue invoices, expiring insurance and open safety items flagged every day, in the app and by email'],
 ];
 
 export const metadata = pageMeta({
   title: 'About Scope Iron Pro',
-  description: 'Scope Iron Pro is one app for running an electrical, industrial or general contracting business in Canada, from the first client call to the final bill.',
+  description: 'Quoting, billing and job tracking for Canadian electrical, plumbing, HVAC and carpentry contractors, built by an electrician and carpenter who has had the same headaches.',
   path: '/about',
 });
 
@@ -25,16 +26,20 @@ export default function AboutPage() {
   return (
     <SiteShell>
       <SiteHeader />
-      <main className={`${WRAP} max-w-5xl py-12 sm:py-16`}>
+      <main className={`${WRAP} max-w-5xl pb-12 pt-12 sm:pb-16 sm:pt-16`}>
         <h1 className={`${H} text-5xl text-white sm:text-7xl`}>About Scope Iron Pro</h1>
-        <p className="mt-3 text-lg text-slate-400">Multi-Trade Contracting Operations Hub</p>
+        <p className="mt-3 text-lg text-slate-400">Quoting, billing and job tracking for Canadian electrical, plumbing, HVAC and general carpentry contractors</p>
 
         <div className="mt-8 max-w-3xl space-y-4 text-lg text-slate-300">
-          <p>Scope Iron Pro is one app for running a multi-trade or contracting business — from the first client call to the final bill.</p>
-          <p>It is built for Canadian contractors: estimators who are tired of re-typing spreadsheets, office staff chasing paperwork, and field crews who need big buttons that work with gloves on and in sunlight.</p>
+          <p>Scope Iron Pro (SIP) takes a job from the first quote to the last payment on one record. The estimate becomes the proposal, the proposal becomes the job, and the job becomes the invoice, so nothing gets typed twice.</p>
+          <p>Electrical is the deepest part today, with the most calculators and priced parts. Plumbing, HVAC and carpentry have priced starter jobs, and use the same proposals, change orders, billing and job costing.</p>
         </div>
+      </main>
 
-        <h2 className={`${H} mt-14 text-3xl text-white sm:text-4xl`}>What&apos;s inside</h2>
+      <BuiltBy />
+
+      <div className={`${WRAP} max-w-5xl py-12 sm:py-16`}>
+        <h2 className={`${H} text-3xl text-white sm:text-4xl`}>What&apos;s inside</h2>
         <dl className="mt-6 grid gap-x-12 sm:grid-cols-2">
           {AREAS.map(([t, d]) => (
             <div key={t} className="border-t border-slate-800 py-5">
@@ -55,7 +60,7 @@ export default function AboutPage() {
           <Link href="/demo" className={BTN_GHOST}>Try the live demo</Link>
           <Link href="/pricing" className={BTN_GHOST}>Pricing</Link>
         </div>
-      </main>
+      </div>
       <SiteFooter />
     </SiteShell>
   );

@@ -65,7 +65,7 @@ export default async function ToolPage({ params }: { params: Promise<{ id: strin
             ) : (
               <p className="mt-3 text-slate-300">The method is shown with every answer.</p>
             )}
-            <p className="mt-4 text-sm text-slate-500">Check results against the code and manufacturer data that apply to your job. Prices are dated baselines to confirm with a supplier.</p>
+            <p className="mt-4 text-sm text-slate-400">Check results against the code and manufacturer data that apply to your job. Prices are dated baselines to confirm with a supplier.</p>
           </div>
         </section>
 

@@ -298,10 +298,6 @@ export default function EstimateEditor({
 
   return (
     <>
-      <div className="mb-6 grid gap-4 md:grid-cols-2">
-        {canEditLines && <VoiceEstimateRecorder onLines={(lines) => editItems(insertLines(items, lines))} />}
-        <AiScopeUpload onExtracted={handleScopeExtracted} />
-      </div>
       <PageHeader
         title={header.title || 'Untitled estimate'}
         subtitle={header.client_name || undefined}
@@ -386,15 +382,15 @@ export default function EstimateEditor({
 
         <section className="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm min-w-[860px]">
+            <table className="w-full text-left text-sm min-w-[920px]">
               <thead>
                 <tr className="border-b border-slate-800 bg-slate-950/50 text-slate-400 text-xs uppercase tracking-wider">
                   {panel === 'save' && <th className="p-3">Use</th>}
-                  <th className="p-3 w-[34%]">Description</th>
-                  <th className="p-3">Qty</th>
-                  <th className="p-3">Unit</th>
-                  <th className="p-3">Material $/unit</th>
-                  <th className="p-3">Labour hrs/unit</th>
+                  <th className="p-3 w-[34%] min-w-[16rem]">Description</th>
+                  <th className="p-3 min-w-[6rem]">Qty</th>
+                  <th className="p-3 min-w-[5rem]">Unit</th>
+                  <th className="p-3 min-w-[7.5rem]">Material $/unit</th>
+                  <th className="p-3 min-w-[7rem]">Labour hrs/unit</th>
                   <th className="p-3 text-right">Material</th>
                   <th className="p-3 text-right">Hours</th>
                   <th className="p-3" />
@@ -604,6 +600,13 @@ export default function EstimateEditor({
             </div>
           )}
         </section>
+
+        {canEditLines && (
+          <div className="grid gap-4 md:grid-cols-2">
+            <VoiceEstimateRecorder onLines={(lines) => editItems(insertLines(items, lines))} />
+            <AiScopeUpload onExtracted={handleScopeExtracted} />
+          </div>
+        )}
 
         <div className="grid lg:grid-cols-2 gap-6">
           <Panel>

@@ -9,7 +9,7 @@ const { createClient } = require('@supabase/supabase-js');
 const { loadEnvLocal, parseCsv } = require('../scripts/import-leads-to-supabase.cjs');
 const { provinceTimezones } = require('./warmup-schedule.json');
 
-const COLUMNS = ['email', 'first_name', 'company_name', 'trade_category', 'province', 'city', 'website', 'source', 'casl_basis', 'status'];
+const COLUMNS = ['email', 'first_name', 'company_name', 'trade_category', 'province', 'city', 'website', 'source', 'found_on', 'casl_basis', 'relevance', 'refusal_checked', 'status'];
 const CASL_BASES = ['express_consent', 'existing_business_relationship', 'published_business_address', 'disclosed_business_address'];
 const CHUNK = 100;
 
@@ -28,10 +28,13 @@ function checkRows(rows) {
       : !Object.hasOwn(provinceTimezones, province) ? 'province is not a two-letter code'
       : !CASL_BASES.includes(r.casl_basis) ? `casl_basis is not one of ${CASL_BASES.join(', ')}`
       : !r.source ? 'source is empty'
+      : !/^\d{4}-\d{2}-\d{2}$/.test(r.found_on || '') || Number.isNaN(Date.parse(r.found_on)) || Date.parse(r.found_on) > Date.now() ? 'found_on is not a past date like 2027-01-15'
+      : !r.relevance ? 'relevance is empty: say why the email is about their work'
+      : (r.refusal_checked || '').toLowerCase() !== 'yes' ? 'refusal_checked is not "yes": look for a "no solicitation" note first'
       : null;
     if (reason) return refused.push({ row: i + 2, reason });
     seen.add(email);
-    leads.push({ email, contact_name: r.first_name || null, company_name: r.company_name || null, trade: r.trade_category || null, province, city: r.city || null, status: 'pending' });
+    leads.push({ email, contact_name: r.first_name || null, company_name: r.company_name || null, trade: r.trade_category || null, province, city: r.city || null, status: 'pending', consent_basis: r.casl_basis, consent_source: r.source, consent_found_on: r.found_on, relevance_note: r.relevance, refusal_checked: true });
   });
   return { leads, refused };
 }

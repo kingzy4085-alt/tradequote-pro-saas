@@ -568,10 +568,11 @@ describe('one plan, sold honestly', () => {
     }
   });
 
-  it('the trial email no longer promises a 30-day list', () => {
-    const step = TRIAL_STEPS.find((s) => s.id === 'compliance')!;
-    expect(step.subject).not.toMatch(/30 days/);
-    expect(step.body.join(' ')).toContain('Attention panel');
+  it('every trial email points at one page, and makes no promise about results', () => {
+    for (const step of TRIAL_STEPS) {
+      expect(step.cta.path, step.id).toMatch(/^\/[a-z-]+(\/[a-z-]+)?$/);
+      expect(`${step.subject} ${step.body.join(' ')}`, step.id).not.toMatch(/guarantee|30 days|% more|call us|book a/i);
+    }
   });
 });
 
@@ -587,6 +588,6 @@ describe('button words', () => {
 describe('.env.example', () => {
   it('lists every setting the scheduled jobs and emails read', () => {
     const example = readFileSync('.env.example', 'utf8');
-    for (const name of ['CRON_SECRET', 'UNSUBSCRIBE_SECRET', 'RESEND_API_KEY', 'EMAIL_FROM', 'EMAIL_REPLY_TO', 'BUSINESS_NAME', 'BUSINESS_MAILING_ADDRESS', 'OPERATOR_EMAIL']) expect(example, name).toContain(`${name}=`);
+    for (const name of ['CRON_SECRET', 'UNSUBSCRIBE_SECRET', 'EMAIL_FROM', 'EMAIL_REPLY_TO', 'BUSINESS_NAME', 'BUSINESS_MAILING_ADDRESS', 'OPERATOR_EMAIL']) expect(example, name).toContain(`${name}=`);
   });
 });

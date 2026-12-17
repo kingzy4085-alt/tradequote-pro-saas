@@ -8,9 +8,10 @@ import { createSupabaseAdminClient } from '@/lib/supabase/server';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
-const INTERNAL_PATHS = ['/api/cron/trial-emails', '/api/cron/digest', '/api/cron/status', '/api/cron/job-costs'];
+const INTERNAL_PATHS = ['/api/cron/trial-emails', '/api/cron/digest', '/api/cron/status', '/api/cron/job-costs', '/api/cron/events'];
 
-const outreachDryRun = () => ['1', 'true', 'yes'].includes((process.env.OUTREACH_DRY_RUN || '').trim().toLowerCase());
+/** A preview unless OUTREACH_DRY_RUN says plainly to send. The batch then checks its own two switches as well. */
+const outreachDryRun = () => (process.env.OUTREACH_DRY_RUN || '').trim().toLowerCase() !== 'false';
 
 /** The one daily job in vercel.json. `?dryRun=1` only previews the outreach batch: no emails, no writes, no other jobs. */
 export async function GET(request: Request) {
@@ -63,7 +64,7 @@ export async function GET(request: Request) {
     }
   }
 
-  // 3. Cold outreach, only when it is switched on in outreach_settings
+  // 3. Cold outreach: a preview unless OUTREACH_DRY_RUN, OUTREACH_ENABLED and outreach_settings all allow sending
   let outreach = null;
   try {
     outreach = await runOutreachBatch(admin, { dryRun: outreachDryRun() });

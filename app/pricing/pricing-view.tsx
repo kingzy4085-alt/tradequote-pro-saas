@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
 import { JOB_PAGES } from '@/app/free-calculators/jobs';
 import { BuiltBy } from '@/components/marketing/built-by';
+import { FaqList } from '@/components/marketing/faq-list';
 import { getTemplate } from '@/components/marketing/job-templates';
 import { TEMPLATE_ICONS } from '@/components/marketing/template-icons';
 import { buildQuote } from '@/components/marketing/quote-math';
@@ -10,7 +11,7 @@ import { SiteHeader } from '@/components/marketing/site-header';
 import { BTN_GHOST, BTN_PRIMARY, H, WRAP, money0 } from '@/components/marketing/ui';
 import { SupportEmailLink } from '@/components/support-contact';
 import { COSTBOOK_AS_OF } from '@/lib/costbook';
-import { FOUNDING_OFFER, PLAN_FEATURES, PLAN_NAME, foundingPriceLabel, planPriceLabel } from '@/lib/plan';
+import { FOUNDING_OFFER, PLAN_FEATURES, PLAN_NAME, WHOLE_CREW, foundingPriceLabel, planPriceLabel } from '@/lib/plan';
 
 const ROLES = [
   {
@@ -39,10 +40,12 @@ const COMPARE = [
   ['Works with gloves, in sunlight, on any phone', 'yes', 'partly', 'no'],
 ];
 
-const FAQ = [
+const FAQ: [q: string, a: string][] = [
   ['When do I pay?', 'Every account starts with a 7-day free trial and no credit card. Subscribe from Billing when you are ready. If you don’t, your records stay readable.'],
-  ['How many people can use it?', 'The price is for your company, not per person. Invite your crew from Settings and give each person a role.'],
-  ['Is it only for electricians?', 'It is built for electrical and industrial contractors first. The estimates, billing and field records also work for general trades such as drywall, roofing and carpentry.'],
+  ['How many people can use it?', 'As many as your company needs. The price is for the company, not per person. Invite your crew from Settings and give each person a role.'],
+  ['How do I cancel?', 'From Billing, any time, with no call. You keep access to the end of the month you paid for, and your records can still be read and downloaded after that.'],
+  ['Is there a setup fee, a contract or a yearly plan?', 'No. It is one monthly price, and no sales tax is added to it.'],
+  ['Is it only for electricians?', 'No. It is for electrical, plumbing, HVAC and general carpentry contractors. Electrical is the deepest today, with the most calculators and priced parts. The other three have priced starter jobs and fewer calculators.'],
   ['Is it built for Canada?', 'Yes. Prices are in Canadian dollars, tax follows the province, and progress billing carries holdback on every draw. Safety records are filled in inside the app, and WCB clearance dates for your subs are tracked.'],
   ['Why not just use Procore or another big platform?', 'They are excellent for large general contractors, and priced and built for them. Scope Iron Pro has one flat monthly price and the records an electrical crew fills in every day.'],
   ['Does it work on phones and tablets?', 'Yes. Crews can fill in lockout permits, timecards, tailgate meetings and safety checks on iPhone, Android or any browser. Estimators can also build estimate lines by voice.'],
@@ -51,7 +54,7 @@ const FAQ = [
 
 function Cell({ v }: { v: string }) {
   if (v === 'yes') return <span className="font-bold text-amber-400">✓ Yes</span>;
-  if (v === 'no') return <span className="text-slate-500">✕ No</span>;
+  if (v === 'no') return <span className="text-slate-400">✕ No</span>;
   return <span className="text-slate-400">{v}</span>;
 }
 
@@ -89,7 +92,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
               <div className="p-6 sm:p-8">
                 <h2 className="text-lg font-bold text-white">{PLAN_NAME}</h2>
                 <p className="mt-3 text-6xl font-extrabold text-white">{planPriceLabel()}</p>
-                <p className="mt-1 text-sm text-slate-400">CAD / month, plus applicable tax</p>
+                <p className="mt-1 text-sm text-slate-400">CAD / month</p>
                 <p className="mt-4 text-slate-200">One price for the company, not per person. Every module is included.</p>
                 <Link href="/signup" className={`${BTN_PRIMARY} mt-6 w-full`}>
                   Start my 7-day free trial <ArrowRight className="h-4 w-4" aria-hidden />
@@ -97,7 +100,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
                 <p className="mt-3 text-center text-sm font-semibold text-slate-300">7 days free. No credit card.</p>
                 {FOUNDING_OFFER.enabled && (
                   <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
-                    Founding offer for the first {FOUNDING_OFFER.spots} companies: {foundingPriceLabel()} CAD / month while you stay subscribed ({FOUNDING_OFFER.percentOff}% off), with a promo code to enter at checkout.
+                    Founding offer for the first {FOUNDING_OFFER.spots} companies: {foundingPriceLabel()} CAD / month while you stay subscribed ({FOUNDING_OFFER.percentOff}% off), with a promo code to enter at checkout. <Link href="/founding" className="font-semibold underline">Apply here</Link>.
                   </p>
                 )}
                 <Link href="/settings/billing" className="mt-3 flex min-h-[48px] items-center justify-center text-sm font-semibold text-amber-300 hover:text-amber-200 lg:min-h-0">
@@ -108,10 +111,10 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
           </div>
         </section>
 
-        {/* Electrical jobs */}
+        {/* Jobs */}
         <section className="border-b border-slate-800 bg-slate-900/40">
           <div className={`${WRAP} py-16 sm:py-20`}>
-            <h2 className={`${H} max-w-3xl text-4xl text-white sm:text-5xl`}>Electrical jobs, priced on day one.</h2>
+            <h2 className={`${H} max-w-3xl text-4xl text-white sm:text-5xl`}>Common jobs, ready to price.</h2>
             <p className="mt-4 max-w-2xl text-lg text-slate-400">Each one comes with its material list, labour hours, markup and tax. These are sample quotes. Open one to change the size, province or rate.</p>
             <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {jobs.map(({ page, template, quote }) => {
@@ -121,7 +124,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
                     <Link href={`/free-calculators/${page.slug}`} className="flex h-full flex-col rounded-2xl border border-slate-800 bg-slate-900 p-5 transition-colors hover:border-amber-500/60 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300">
                       <Icon className="h-6 w-6 text-amber-400" aria-hidden />
                       <span className="mt-4 font-bold text-white">{template.name}</span>
-                      <span className="mt-1 text-sm text-slate-400">{quote.size} {template.scale.unit}, {quote.totals.labourHours} labour hours, {quote.markupPct}% markup</span>
+                      <span className="mt-1 text-sm text-slate-400">{quote.size} {template.scale.unit}, about {Math.max(1, Math.round(quote.totals.labourHours))} labour hours, {quote.markupPct}% markup</span>
                       <span className="mt-auto pt-5 text-3xl font-extrabold tabular-nums text-white">{money0(quote.totals.total)}</span>
                       <span className="text-xs text-slate-400">to the client, with tax, {quote.regionName}</span>
                     </Link>
@@ -129,7 +132,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
                 );
               })}
             </ul>
-            <p className="mt-4 text-xs text-slate-500">Sample quotes from the {COSTBOOK_AS_OF} cost book, not customer jobs. Permit, inspection and utility fees are extra. Confirm prices with your supplier.</p>
+            <p className="mt-4 text-xs text-slate-400">Sample quotes from the {COSTBOOK_AS_OF} cost book, not customer jobs. Permit, inspection and utility fees are extra. Confirm prices with your supplier.</p>
           </div>
         </section>
 
@@ -138,6 +141,14 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
         {/* What is included */}
         <section className={`${WRAP} py-16 sm:py-24`}>
           <h2 className={`${H} max-w-3xl text-4xl text-white sm:text-5xl`}>One plan. Every module. Your whole crew.</h2>
+          <dl className="mt-8 border-b border-slate-800">
+            {WHOLE_CREW.map(([who, what]) => (
+              <div key={who} className="grid gap-1 border-t border-slate-800 py-4 sm:grid-cols-[18rem_1fr] sm:gap-6">
+                <dt className="font-semibold text-white">{who}</dt>
+                <dd className="text-slate-300">{what}</dd>
+              </div>
+            ))}
+          </dl>
           <ul className="mt-10 grid gap-x-10 gap-y-3 text-slate-300 sm:grid-cols-2">
             {PLAN_FEATURES.map((f) => (
               <li key={f} className="flex gap-3"><Check className="mt-1 h-4 w-4 shrink-0 text-amber-400" aria-hidden /><span>{f}</span></li>
@@ -193,17 +204,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
         <section className="border-t border-slate-800 bg-slate-900/40">
           <div className={`${WRAP} py-16 sm:py-24`}>
             <h2 className={`${H} text-4xl text-white sm:text-5xl`}>Questions</h2>
-            <div className="mt-10 max-w-3xl divide-y divide-slate-800 border-y border-slate-800">
-              {FAQ.map(([q, a]) => (
-                <details key={q} className="group py-1">
-                  <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-4 py-3 font-semibold text-white lg:min-h-0 [&::-webkit-details-marker]:hidden">
-                    {q}
-                    <span aria-hidden className="text-amber-400 transition-transform group-open:rotate-45">+</span>
-                  </summary>
-                  <p className="pb-4 text-slate-400">{a}</p>
-                </details>
-              ))}
-            </div>
+            <FaqList items={FAQ} />
             {supportEmail && (
               <p className="mt-8 flex flex-wrap items-center gap-x-2 text-sm text-slate-400">
                 {'Questions before you start? Email '}

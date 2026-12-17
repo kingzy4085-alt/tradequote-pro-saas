@@ -1144,7 +1144,7 @@ describe('the cron routes', () => {
   it('runs every company in batches, past a failing one, and skips locked ones', async () => {
     quiet();
     vi.stubEnv('CRON_SECRET', 'cron-secret');
-    vi.stubEnv('RESEND_API_KEY', '');
+    vi.stubEnv('BREVO_API_KEY', '');
     const called: string[] = [];
     const companies = Array.from({ length: 450 }, (_, i) => company(i));
     companies[3] = company(3, { subscription_status: 'canceled' });
@@ -1235,10 +1235,10 @@ describe('the cron routes', () => {
     expect(names).toEqual(['automation_housekeeping']);
   });
 
-  it('a missing RESEND_API_KEY skips the digest, logs and does not crash', async () => {
+  it('a missing BREVO_API_KEY skips the digest, logs and does not crash', async () => {
     quiet();
     vi.stubEnv('CRON_SECRET', 'cron-secret');
-    vi.stubEnv('RESEND_API_KEY', '');
+    vi.stubEnv('BREVO_API_KEY', '');
     mocks.admin = fakeSupabase({ companies: [company(1)], automation_runs: [] });
     const res = await digestRoute(req('digest'));
     expect(res.status).toBe(200);
@@ -1381,6 +1381,8 @@ describe('the bell and panel', () => {
 });
 
 describe('unsubscribe scopes', () => {
+  // A real secret set on this computer would win over the test's CRON_SECRET
+  beforeEach(() => void vi.stubEnv('UNSUBSCRIBE_SECRET', ''));
   afterEach(() => vi.unstubAllEnvs());
   const page = (query: string, method = 'POST') => new Request(`https://app.test/api/email/unsubscribe?${query}`, { method });
 
@@ -1501,6 +1503,10 @@ describe('the service role stays where it belongs', () => {
       'app/api/cron/status/route.ts',
       'app/api/cron/trial-emails/route.ts',
       'app/api/email/unsubscribe/route.ts',
+      // Counts visits to the public pages: one table, no names or addresses (tests/growth-events.test.ts)
+      'app/api/events/route.ts',
+      // Emails a visitor their own calculator result and keeps the consent record
+      'app/api/leads/breakdown/route.ts',
       'app/api/leads/route.ts',
       'app/api/stripe/webhook/route.ts',
       'app/api/team/route.ts',

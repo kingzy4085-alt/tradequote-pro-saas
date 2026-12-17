@@ -3,12 +3,12 @@ export default function TermsPage() {
   return (
     <>
       <h1>Terms of Service</h1>
-<p>Last updated: November 30, 2026</p>
+<p>Last updated: December 17, 2026</p>
       <p>These terms are an agreement between your company and Ingzys Automation for the use of Scope Iron Pro.</p>
       <h2>Subscription and trial</h2>
       <p>
         New companies get a 7-day free trial. After that, the subscription is billed monthly in Canadian dollars until cancelled. You can cancel at any time from the Billing
-        page; access continues to the end of the paid period. Prices exclude applicable taxes.
+        page; access continues to the end of the paid period. We do not currently add sales tax to the subscription price.
       </p>
       <h2>Your data</h2>
       <p>Your company owns the records it enters. You grant us permission to host and process them only to provide the service. You can export or request deletion of your data.</p>

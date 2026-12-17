@@ -28,7 +28,7 @@ function describe(status: ShareStatus, share: ShareRow | null): string {
 }
 
 /** Makes, shows and turns off the client's link to this proposal, and reports what the client did with it. */
-export default function ShareWithClient({ proposalId, status, canWrite }: { proposalId: string; status: string; canWrite: boolean }) {
+export default function ShareWithClient({ proposalId, status, canWrite, markSent }: { proposalId: string; status: string; canWrite: boolean; markSent: () => Promise<void> }) {
   const router = useRouter();
   const [state, setState] = useState<{ status: ShareStatus; share: ShareRow | null } | null>(null);
   const [url, setUrl] = useState('');
@@ -57,6 +57,8 @@ export default function ShareWithClient({ proposalId, status, canWrite }: { prop
     setError('');
     setCopied(false);
     try {
+      // Only a sent proposal can have a link, so sharing a draft saves it as Sent first
+      if (method === 'POST') await markSent();
       const res = await fetch(`/api/proposals/${proposalId}/share`, { method, cache: 'no-store' });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? 'Could not update the client link');
@@ -81,7 +83,7 @@ export default function ShareWithClient({ proposalId, status, canWrite }: { prop
 
   const live = state?.status === 'live' || state?.status === 'viewed';
   const decided = state?.status === 'accepted' || state?.status === 'declined';
-  const shareable = status === 'Sent';
+  const shareable = status === 'Sent' || status === 'Draft';
 
   return (
     <Panel title="Client link">
@@ -104,7 +106,7 @@ export default function ShareWithClient({ proposalId, status, canWrite }: { prop
 
         {canWrite && !decided && (
           <div className="flex flex-wrap items-center gap-3">
-            <Button variant={live ? 'secondary' : 'primary'} onClick={() => call('POST')} disabled={!!busy || !shareable} title={shareable ? undefined : 'Set the status to Sent and save first'}>
+            <Button variant={live ? 'secondary' : 'primary'} onClick={() => call('POST')} disabled={!!busy || !shareable} title={shareable ? undefined : 'This proposal has been answered'}>
               {busy === 'POST' ? 'Working…' : live ? 'Make a new link' : 'Share with client'}
             </Button>
             {live && (
@@ -112,7 +114,7 @@ export default function ShareWithClient({ proposalId, status, canWrite }: { prop
                 {busy === 'DELETE' ? 'Working…' : 'Turn off link'}
               </Button>
             )}
-            {!shareable && <span className="text-sm text-slate-400">Set the status to Sent and save to share it.</span>}
+            {status === 'Draft' && <span className="text-sm text-slate-400">This saves the proposal, marks it Sent and makes a private link. Nothing is emailed for you.</span>}
             {live && <span className="text-sm text-slate-400">Making a new link turns the old one off.</span>}
           </div>
         )}

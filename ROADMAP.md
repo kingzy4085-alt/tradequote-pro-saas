@@ -39,7 +39,7 @@ The scope decision was the core money loop first: estimate, proposal, job, timec
 
 ## Not verified at all
 
-- Anything against real Supabase hosting, Stripe, Resend, Anthropic or Vercel cron.
+- Anything against real Supabase hosting, Stripe, Brevo, Anthropic or Vercel cron.
 - The pages by hand on an actual phone: installing the app, the camera, drawing a signature. The end-to-end page check loads pages over HTTP, and doesn't drive a browser.
 - Upgrading a database with real customer data. Try it on a copy first.
 - Gitleaks, on this repo's history or on our test fixtures. It may need allowlist entries for false positives.

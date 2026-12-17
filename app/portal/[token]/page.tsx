@@ -109,7 +109,7 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
       )}
 
       {lines.length > 0 && (
-        <table className="w-full border-collapse mb-5">
+        <table className="doc-table w-full border-collapse mb-5">
           <thead>
             <tr className="border-b border-black text-left text-black text-xs uppercase">
               <th scope="col" className="py-2">Description</th>

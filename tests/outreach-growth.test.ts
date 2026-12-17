@@ -89,23 +89,23 @@ describe('email templates', () => {
 });
 
 describe('lead import', () => {
-  const row = (extra = {}) => ({ email: 'Info@Shop.ca', first_name: '', company_name: 'Shop', trade_category: 'electrical', province: 'sk', city: 'Regina', website: '', source: 'https://shop.ca', casl_basis: 'published_business_address', status: 'pending', ...extra });
+  const row = (extra = {}) => ({ email: 'Info@Shop.ca', first_name: '', company_name: 'Shop', trade_category: 'electrical', province: 'sk', city: 'Regina', website: '', source: 'https://shop.ca', found_on: '2026-12-01', casl_basis: 'published_business_address', relevance: 'They quote service upgrades', refusal_checked: 'yes', status: 'pending', ...extra });
 
   it('the template has the agreed columns, and its examples never import', () => {
     const csv = read('outreach/leads-template.csv');
-    expect(csv.split(/\r?\n/)[0]).toBe('email,first_name,company_name,trade_category,province,city,website,source,casl_basis,status');
+    expect(csv.split(/\r?\n/)[0]).toBe('email,first_name,company_name,trade_category,province,city,website,source,found_on,casl_basis,relevance,refusal_checked,status');
     const rows = parseCsv(csv);
     expect(Object.keys(rows[0])).toEqual(COLUMNS);
-    expect(rows.map((r: { province: string }) => r.province)).toEqual(['SK', 'ON']);
+    expect(rows.map((r: { province: string }) => r.province)).toEqual(['SK', 'AB']);
     expect(checkRows(rows).leads).toEqual([]);
     // Set to pending, they would pass every other check
     expect(checkRows(rows.map((r: object) => ({ ...r, status: 'pending' }))).refused).toEqual([]);
   });
 
   it('refuses a row with no consent basis, source, province or valid email, and repeats', () => {
-    const { leads, refused } = checkRows([row(), row(), row({ email: 'nope' }), row({ email: 'b@c.ca', casl_basis: '' }), row({ email: 'b@c.ca', source: '' }), row({ email: 'b@c.ca', province: 'Ontario' }), row({ email: 'b@c.ca', province: 'constructor' })]);
-    expect(leads).toEqual([{ email: 'info@shop.ca', contact_name: null, company_name: 'Shop', trade: 'electrical', province: 'SK', city: 'Regina', status: 'pending' }]);
-    expect(refused.map((r: { row: number }) => r.row)).toEqual([3, 4, 5, 6, 7, 8]);
+    const { leads, refused } = checkRows([row(), row(), row({ email: 'nope' }), row({ email: 'b@c.ca', casl_basis: '' }), row({ email: 'b@c.ca', source: '' }), row({ email: 'b@c.ca', province: 'Ontario' }), row({ email: 'b@c.ca', province: 'constructor' }), row({ email: 'b@c.ca', found_on: '' }), row({ email: 'b@c.ca', found_on: '2999-01-01' }), row({ email: 'b@c.ca', relevance: '' }), row({ email: 'b@c.ca', refusal_checked: 'no' })]);
+    expect(leads).toEqual([{ email: 'info@shop.ca', contact_name: null, company_name: 'Shop', trade: 'electrical', province: 'SK', city: 'Regina', status: 'pending', consent_basis: 'published_business_address', consent_source: 'https://shop.ca', consent_found_on: '2026-12-01', relevance_note: 'They quote service upgrades', refusal_checked: true }]);
+    expect(refused.map((r: { row: number }) => r.row)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     expect(JSON.stringify(refused)).not.toContain('@');
   });
 
@@ -141,14 +141,14 @@ describe('lead import', () => {
 
   it('the SQL in the README applies the same filters', async () => {
     const db = new PGlite();
-    await db.exec(`create table outreach_leads (email text unique not null, contact_name text, company_name text, trade text, province text, city text, status text);
+    await db.exec(`create table outreach_leads (email text unique not null, contact_name text, company_name text, trade text, province text, city text, status text, consent_basis text, consent_source text, consent_found_on date, relevance_note text, refusal_checked boolean);
       create table email_unsubscribes (email text, scope text); create table outreach_suppressions (email text, domain text);
       insert into outreach_leads values ('known@e.ca', null, null, null, 'SK', null, 'sent');
       insert into email_unsubscribes values ('Out@b.ca', 'marketing'), ('trial-only@c.ca', 'trial');
       insert into outreach_suppressions values ('sup@d.ca', null), (null, 'blocked.ca');`);
     const sql = read('outreach/README.md').match(/```sql\n([\s\S]*?)```/)![1];
-    const value = (email: string, { province = ' sk ', source = 'their site', basis = 'published_business_address' } = {}) => `('${email}', ' ', '', '', '${province}', '', '${source}', '${basis}')`;
-    const refused = [value('bad', {}), value('p@x.ca', { province: 'Ontario' }), value('s@x.ca', { source: ' ' }), value('b@x.ca', { basis: '' })];
+    const value = (email: string, { province = ' sk ', source = 'their site', basis = 'published_business_address', relevance = 'their work', checked = 'yes' } = {}) => `('${email}', ' ', '', '', '${province}', '', '${source}', '2026-12-01', '${basis}', '${relevance}', '${checked}')`;
+    const refused = [value('bad', {}), value('p@x.ca', { province: 'Ontario' }), value('s@x.ca', { source: ' ' }), value('b@x.ca', { basis: '' }), value('r@x.ca', { relevance: ' ' }), value('c@x.ca', { checked: 'no' })];
     const values = [...leads.map((l) => value(l.email)), value('NEW@a.ca'), ...refused].join(',\n');
     await db.exec(sql.replace(/\(values\n[\s\S]*?\n\) as v/, `(values\n${values}\n) as v`));
     const { rows } = await db.query('select email, province, status from outreach_leads order by email');
@@ -170,13 +170,13 @@ describe('job calculator pages', () => {
     expect(new Set(metas.map((m) => m.description)).size).toBe(metas.length);
   });
 
-  it('cover the four electrical jobs, for Canada, at lengths search results show in full', () => {
-    expect(JOB_PAGES.map((j) => j.slug)).toEqual(['200a-service-upgrade', 'ev-charger-installation', 'panel-change', 'pot-light-retrofit']);
+  it('cover the eight jobs with checked prices, for Canada, at lengths search results show in full', () => {
+    expect(JOB_PAGES.map((j) => j.slug)).toEqual(['200a-service-upgrade', 'ev-charger-installation', 'panel-change', 'pot-light-retrofit', 'furnace-replacement', 'heat-pump-installation', 'water-heater-replacement', 'basement-finishing']);
     for (const j of JOB_PAGES) {
       expect(JOB_TEMPLATES.map((t) => t.id)).toContain(j.templateId);
       expect(j.title).toMatch(/Canada/);
       expect(j.title.length).toBeLessThanOrEqual(60);
-      expect(j.description).toMatch(/Canadian (electrical contractors|electricians|contractors)/);
+      expect(j.description).toMatch(/Canadian (electrical contractors|electricians|plumbers|HVAC contractors|contractors)/);
       expect(j.description.length, j.slug).toBeLessThanOrEqual(180);
       for (const id of j.related) expect(CALCULATORS.map((c) => c.id), id).toContain(id);
     }
@@ -184,7 +184,7 @@ describe('job calculator pages', () => {
 
   it('charge Manitoba RST on the whole price of electrical work, but not on a basement finish', () => {
     const tax = (templateId: string) => buildQuote({ templateId, region: 'MB', markupPct: 15 });
-    for (const j of JOB_PAGES) expect(tax(j.templateId), j.slug).toMatchObject({ taxPct: 12, taxNote: undefined });
+    for (const j of JOB_PAGES.slice(0, 4)) expect(tax(j.templateId), j.slug).toMatchObject({ taxPct: 12, taxNote: undefined });
     expect(tax('basement-finish').taxPct).toBe(5);
     expect(buildQuote({ templateId: 'panel-change', region: 'BC', markupPct: 15 }).taxNote).toMatch(/already include/);
   });

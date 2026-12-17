@@ -6,10 +6,11 @@ import { getTemplate } from '@/components/marketing/job-templates';
 import QuoteBuilder from '@/components/marketing/quote-builder';
 import { buildQuote } from '@/components/marketing/quote-math';
 import { pageMeta } from '@/components/marketing/seo';
+import Faq from '@/components/marketing/faq';
 import { H, WRAP, money0 } from '@/components/marketing/ui';
 import { getCalculator } from '@/lib/calc/registry';
 import { COSTBOOK_AS_OF, REGIONS } from '@/lib/costbook';
-import { JOB_PAGES } from '../jobs';
+import { JOB_PAGES, MONEY_PAGES } from '../jobs';
 
 export const dynamicParams = false;
 
@@ -35,6 +36,20 @@ export default async function JobCalculatorPage({ params }: Props) {
   const template = getTemplate(page.templateId);
   // Whole provinces and territories only; cities are in the calculator itself
   const quotes = REGIONS.filter((r) => r.code === r.province).map((r) => buildQuote({ templateId: template.id, region: r.code, markupPct: template.defaultMarkup }));
+  const at = (province: string) => quotes.find((q) => q.province === province)!;
+  const [sk, ab] = [at('SK'), at('AB')];
+  // The ten provinces: freight to the territories would stretch the range past anything useful
+  const south = quotes.filter((q) => !['YT', 'NT', 'NU'].includes(q.province)).map((q) => q.totals.beforeTax);
+  const scope = `${template.option ? `${template.option.choices.find((c) => c.id === template.option!.default)!.name}, ` : ''}${template.scale.default} ${template.scale.unit} (${template.scale.label.toLowerCase()})`;
+  const faqs = [
+    {
+      q: `How much does this job cost in Saskatchewan and Alberta?`,
+      a: `At the starting settings (${scope}) it prices at about ${money0(sk.totals.beforeTax)} before tax in Saskatchewan and ${money0(ab.totals.beforeTax)} in Alberta, with ${template.defaultMarkup}% markup. With sales tax that is ${money0(sk.totals.total)} and ${money0(ab.totals.total)}. Across the ten provinces it runs from ${money0(Math.min(...south))} to ${money0(Math.max(...south))} before tax.`,
+    },
+    { q: 'How many labour hours does it take?', a: `About ${Math.round(sk.totals.labourHours)} hours at the starting settings. The hours are our own estimates for each line, so change any quantity or the labour rate to match how your crew works.` },
+    ...page.faqs,
+    { q: 'Where do the prices come from?', a: `From our own reference cost book, dated ${COSTBOOK_AS_OF}. They are planning figures. Confirm them with your supplier before you quote.` },
+  ];
   const related = page.related.flatMap((id) => getCalculator(id) ?? []);
   return (
     <SiteShell>
@@ -59,6 +74,14 @@ export default async function JobCalculatorPage({ params }: Props) {
               <h2 className={h2}>What is not included</h2>
               <ul className={list}>{page.leftOut.map((f) => <li key={f}>{f}</li>)}</ul>
             </section>
+            <section>
+              <h2 className={h2}>Get paid for all of it</h2>
+              <ul className="mt-3 space-y-2">
+                {MONEY_PAGES.map((m) => (
+                  <li key={m.slug}><Link href={`/free-calculators/${m.slug}`} className="inline-flex min-h-[48px] items-center font-semibold text-amber-300 hover:text-amber-200 lg:min-h-0">{m.heading}</Link></li>
+                ))}
+              </ul>
+            </section>
             {related.length > 0 && (
               <section>
                 <h2 className={h2}>Size it first</h2>
@@ -74,7 +97,7 @@ export default async function JobCalculatorPage({ params }: Props) {
 
         <section className="mt-14">
           <h2 className={h2}>{template.name}: example price by province</h2>
-          <p className="mt-3 max-w-3xl text-slate-300">The same job everywhere: {template.scale.default} {template.scale.unit}, {template.defaultMarkup}% markup and {quotes[0].totals.labourHours} labour hours. These are planning figures from reference prices dated {COSTBOOK_AS_OF}, not a quote.</p>
+          <p className="mt-3 max-w-3xl text-slate-300">The same job everywhere: {scope}, {template.defaultMarkup}% markup and about {Math.round(sk.totals.labourHours)} labour hours. These are planning figures from reference prices dated {COSTBOOK_AS_OF}, not a quote.</p>
           <div className="mt-5 overflow-x-auto rounded-xl border border-slate-800">
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-900 text-slate-400">
@@ -97,8 +120,9 @@ export default async function JobCalculatorPage({ params }: Props) {
               </tbody>
             </table>
           </div>
-          <p className="mt-3 text-sm text-slate-500">Check every job against the code, utility and permit rules that apply where you work.</p>
+          <p className="mt-3 text-sm text-slate-400">Check every job against the code, utility and permit rules that apply where you work.</p>
         </section>
+        <Faq items={faqs} />
       </main>
       <SiteFooter />
     </SiteShell>

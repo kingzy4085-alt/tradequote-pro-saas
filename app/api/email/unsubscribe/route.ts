@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { env } from '@/lib/env';
+import { isOptedOut } from '@/lib/outreach';
+import { blockInBrevo } from '@/lib/suppressions';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { verifyUnsubscribeToken } from '@/lib/trial-emails';
 
@@ -35,12 +37,20 @@ export async function GET(request: Request) {
   if (new URL(request.url).searchParams.get('status') === '1') {
     const reply = (body: object, status = 200) => NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
     if (!params) return reply({ error: 'Link not valid' }, 400);
-    const { data, error } = await createSupabaseAdminClient().from('email_unsubscribes').select('email').eq('email', params.e).eq('scope', params.s).limit(1);
-    if (error || !data) {
-      console.error('Could not read unsubscribes', error);
+    const admin = createSupabaseAdminClient();
+    let optedOut: boolean | null;
+    if (params.s === 'marketing') optedOut = await isOptedOut(admin, params.e);
+    else {
+      const { data, error } = await admin.from('email_unsubscribes').select('email').eq('email', params.e).eq('scope', params.s).limit(1);
+      optedOut = error || !data ? null : data.length > 0;
+    }
+    if (optedOut === null) {
+      console.error('Could not read unsubscribes');
       return reply({ error: 'Could not read unsubscribes' }, 500);
     }
-    return reply({ optedOut: data.length > 0 });
+    // The kill switch, for the same script. Unreadable counts as off.
+    const { data: settings } = await admin.from('outreach_settings').select('sending_enabled').limit(1).maybeSingle();
+    return reply({ optedOut, sendingEnabled: settings?.sending_enabled === true });
   }
   if (!params) return page('Link not valid', 'This unsubscribe link is incomplete or has been changed. Reply to any of our emails and we will remove you by hand.', undefined, 400);
   if (params.s === 'alerts') return page('Stop alert emails?', `We'll stop emailing daily summaries and safety alerts to ${params.e}. They will still show in the app. Trial and account emails are separate.`, params);
@@ -59,6 +69,8 @@ export async function POST(request: Request) {
     console.error('Unsubscribe failed', error);
     return page('Something went wrong', 'We could not save that. Please try again, or reply to any of our emails and we will remove you by hand.', undefined, 500);
   }
+  // Saved here first. Brevo only gets a copy, so its own campaigns skip this person too.
+  if (params.s === 'marketing') await blockInBrevo(params.e);
   if (params.s === 'alerts') return page('Alert emails are off', `${params.e} won't get alert emails from Scope Iron Pro. Alerts still show in the app.`);
   return page("You're unsubscribed", `${params.e} won't get any more trial or product emails from Scope Iron Pro.`);
 }

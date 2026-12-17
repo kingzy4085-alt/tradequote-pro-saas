@@ -37,3 +37,9 @@
 @keyframes tq-fill { from { width: 0; } to { width: 100%; } }
 .tq-fill { animation: tq-fill var(--tq-dur, 3s) linear both; }
 @media (prefers-reduced-motion: reduce) { .tq-fill { animation: none; width: 100%; } }
+/* Printing a change order prints only the form */
+@media print {
+  body:has(.tq-print) * { visibility: hidden; }
+  body:has(.tq-print) .tq-print, body:has(.tq-print) .tq-print * { visibility: visible; }
+  body:has(.tq-print) .tq-print { position: absolute; inset: 0 0 auto 0; margin: 0; border-radius: 0; }
+}

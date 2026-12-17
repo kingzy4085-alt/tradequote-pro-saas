@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import AppShell, { type NavGroup } from '@/components/app-shell';
 import { getPageContext } from '@/lib/context';
+import { FIRST_MODULES, menuIsSettled } from '@/lib/first-win';
 import { MODULE_GROUPS, MODULES, getModule } from '@/lib/modules';
 import { ROLE_LABEL, hasRank, type Role } from '@/lib/roles';
 import { quickActions } from '@/lib/search';
@@ -26,6 +27,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const { ctx } = result;
 
   const seesPipeline = canOpen(ctx.role, 'estimates') && canOpen(ctx.role, 'proposals');
+  // A new company sees the path one job takes first. Every other tool is under More tools, and in search.
+  const starting = seesPipeline && ctx.canWrite && !(await menuIsSettled(ctx.supabase, ctx.company.id));
   const groups: NavGroup[] = [
     {
       label: 'Workspace',
@@ -40,9 +43,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: '/help', label: 'How to Use' },
       ],
     },
+    ...(starting ? [{ label: 'Quote to paid', items: FIRST_MODULES.filter((s) => canOpen(ctx.role, s)).map((s) => ({ href: `/${s}`, label: getModule(s)!.label })) }] : []),
     ...MODULE_GROUPS.map((group) => ({
       label: group,
-      items: MODULES.filter((m) => m.group === group && hasRank(ctx.role, m.read)).map((m) => ({ href: `/${m.slug}`, label: m.label })),
+      more: starting,
+      items: MODULES.filter((m) => m.group === group && hasRank(ctx.role, m.read) && !(starting && FIRST_MODULES.includes(m.slug))).map((m) => ({ href: `/${m.slug}`, label: m.label })),
     })).filter((g) => g.items.length > 0),
     {
       label: 'Company',

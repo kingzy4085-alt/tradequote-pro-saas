@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Alert, Button, ButtonLink, FieldError, Input, Label, PageHeader, Panel, Select, StatCard } from '@/components/ui';
@@ -7,9 +8,9 @@ import { formatMoney, formatValue } from '@/lib/format';
 import { ENTRY_CATEGORIES, apiCall, statusTone, type CostEntry, type JobCost } from '@/lib/job-cost';
 
 const asText = (v: unknown) => (v === null || v === undefined ? '' : String(v));
-const hours = (v: unknown) => `${Number(v ?? 0)} h`;
+const hours = (v: unknown) => `${Math.round(Number(v ?? 0) * 10) / 10} h`;
 
-export default function JobEditor({ job, entries, today, canWrite }: { job: JobCost; entries: CostEntry[]; today: string; canWrite: boolean }) {
+export default function JobEditor({ job, entries, today, canWrite, unpricedCards = 0, canEditRates = false }: { job: JobCost; entries: CostEntry[]; today: string; canWrite: boolean; /** Approved timecards with no pay rate. */ unpricedCards?: number; canEditRates?: boolean }) {
   const router = useRouter();
   const blankEntry = { category: 'Material', description: '', amount: '', entry_date: today };
   const [budget, setBudget] = useState({ hours: asText(job.budget_labour_hours), labour: asText(job.budget_labour), material: asText(job.budget_material), other: asText(job.budget_other) });
@@ -108,6 +109,12 @@ export default function JobEditor({ job, entries, today, canWrite }: { job: JobC
         {!canWrite && <Alert tone="info">You can view this job but not change it.</Alert>}
         {closed && <Alert tone="info">This job is closed, so its status stays Closed. Costs that come in late still count in the numbers.</Alert>}
 
+        {unpricedCards > 0 && (
+          <Alert tone="info">
+            Labour is missing from this margin. {unpricedCards} approved {unpricedCards === 1 ? 'timecard has' : 'timecards have'} no pay rate, so {unpricedCards === 1 ? 'it counts' : 'they count'} as $0.{' '}
+            {canEditRates ? <>Set the rate in <Link className="underline font-semibold" href="/employees">Employees</Link> or a default in <Link className="underline font-semibold" href="/settings/company">Company settings</Link>, then un-approve and approve again.</> : 'Ask an owner or admin to set the rate.'}
+          </Alert>
+        )}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <StatCard label="Budget" value={formatMoney(job.budget)} caption={job.cost_used_pct === null ? 'No budget set' : `${Number(job.cost_used_pct)}% used`} />
           <StatCard label="Actual cost" value={formatMoney(job.actual_cost)} caption={`${formatMoney(job.committed)} more committed on POs`} />

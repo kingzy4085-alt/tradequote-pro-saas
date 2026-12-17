@@ -109,7 +109,7 @@ export function StatCard({ label, value, caption, href, meter }: { label: string
   const body = (
     <>
       <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">{label}</p>
-      <p className="text-3xl sm:text-4xl font-extrabold text-white break-words">{value}</p>
+      <p className="text-2xl xl:text-3xl font-extrabold text-white break-words">{value}</p>
       {meter !== undefined && (
         <div aria-hidden="true" className="mt-3 h-1.5 rounded-full bg-slate-800 overflow-hidden">
           <div className="h-full bg-amber-500" style={{ width: `${meter}%` }} />

@@ -254,7 +254,7 @@ export const MODULES: ModuleDef[] = [
   },
   {
     slug: 'estimates', table: 'estimates', label: 'Estimates', group: 'Estimating & Sales',
-    description: 'Bids for multi-trade projects, site work and service calls.',
+    description: 'Bids for electrical jobs, service calls and larger projects.',
     titleLabel: 'Project', titlePlaceholder: 'e.g. Commercial Fit-Out & Service Package', recordLabel: 'Estimate',
     statuses: ['Draft', 'Submitted', 'Won', 'Lost'],
     fields: [
@@ -617,7 +617,7 @@ export const MODULES: ModuleDef[] = [
     titleLabel: 'Name', titlePlaceholder: 'e.g. Tessa Nguyen', recordLabel: 'Employee',
     statuses: ['Active', 'On Leave', 'Terminated'],
     fields: [
-      field('trade', 'Trade', 'select', { options: ['Journeyperson Electrician', 'Apprentice', 'Instrumentation', 'Foreman', 'Labourer', 'Office'] }),
+      field('trade', 'Trade', 'select', { options: ['Journeyperson Electrician', 'Plumber', 'HVAC Technician', 'Carpenter', 'Apprentice', 'Instrumentation', 'Foreman', 'Labourer', 'Office'] }),
       field('phone', 'Phone', 'tel'),
       field('email', 'Email', 'email'),
       field('ticket_expiry', 'Tickets Expire', 'date'),

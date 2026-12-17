@@ -100,7 +100,7 @@ describe('POST /api/cron/vendor-prices', () => {
 
 describe('POST /api/cron/outreach', () => {
   const queue = (enabled: boolean) =>
-    fakeSupabase({ outreach_settings: [{ sending_enabled: enabled, daily_cap: 50 }], outreach_leads: [{ id: 'l1', email: 'a@b.ca', province: 'SK', status: 'pending', created_at: '1', sent_at: '' }], outreach_suppressions: [], email_unsubscribes: [] });
+    fakeSupabase({ outreach_settings: [{ sending_enabled: enabled, daily_cap: 50 }], outreach_leads: [{ id: 'l1', email: 'a@b.ca', province: 'SK', status: 'pending', created_at: '1', sent_at: '', consent_basis: 'express_consent', consent_source: 'Asked by email', refusal_checked: true }], outreach_suppressions: [], email_unsubscribes: [] });
 
   it('previews by default, even with sending on', async () => {
     const admin = queue(true);

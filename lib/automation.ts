@@ -45,7 +45,7 @@ export const IMMEDIATE_MODULES = new Set(AUTOMATION_RULES.filter((r) => r.immedi
 export function emailSettings(): EmailSettings | null {
   try {
     return {
-      config: { apiKey: env.resendApiKey(), from: env.emailFrom(), replyTo: env.emailReplyTo() },
+      config: { apiKey: env.brevoApiKey(), from: env.emailFrom(), replyTo: env.emailReplyTo() },
       sender: { business: env.businessName(), address: env.businessAddress() },
       secret: env.unsubscribeSecret(),
       siteUrl: env.siteUrl(),

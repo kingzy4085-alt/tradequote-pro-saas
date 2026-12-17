@@ -1,5 +1,5 @@
 // Kept out of the quote builder so server pages can use them too
-import { BatteryCharging, Hammer, Home, LayoutGrid, Lightbulb, PlugZap } from 'lucide-react';
+import { BatteryCharging, Droplets, Flame, Home, LayoutGrid, Lightbulb, PlugZap, Snowflake } from 'lucide-react';
 import type { JobTemplate } from './job-templates';
 
 export const TEMPLATE_ICONS: Record<JobTemplate['icon'], typeof PlugZap> = {
@@ -8,5 +8,7 @@ export const TEMPLATE_ICONS: Record<JobTemplate['icon'], typeof PlugZap> = {
   home: Home,
   bulb: Lightbulb,
   panel: LayoutGrid,
-  roof: Hammer,
+  flame: Flame,
+  snow: Snowflake,
+  drop: Droplets,
 };

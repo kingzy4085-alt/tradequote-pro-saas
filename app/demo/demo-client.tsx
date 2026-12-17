@@ -1,7 +1,7 @@
 'use client';
 
 // The guided demo. Manual mode lets a visitor click through and edit; /demo?autoplay=1 plays the same
-// six steps by itself in about 26 seconds for screen recording, with big captions and a cursor.
+// seven steps by itself in about 30 seconds for screen recording, with big captions and a cursor.
 // Every figure is buildQuote, which is the real cost engine and estimateTotals.
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -13,8 +13,9 @@ import { JOB_TEMPLATES, getTemplate } from '@/components/marketing/job-templates
 import { buildQuote } from '@/components/marketing/quote-math';
 import { Logo } from '@/components/marketing/site-header';
 import { BTN_GHOST, BTN_PRIMARY, H, money } from '@/components/marketing/ui';
+import { quoteFromParams, quoteToParams } from '@/lib/quote-link';
 import { COSTBOOK_AS_OF, REGIONS, labourCost } from '@/lib/costbook';
-import { estimateTotals } from '@/lib/estimate-math';
+import { track } from '@/lib/track';
 
 declare global {
   interface Window {
@@ -28,13 +29,14 @@ const STEPS = [
   { id: 'price', title: 'Regional prices and labour', caption: 'Regional prices and your labour rate are applied.' },
   { id: 'estimate', title: 'Priced estimate', caption: 'Markup and tax are worked out. Edit anything.' },
   { id: 'proposal', title: 'Client proposal', caption: 'The client reads it and signs on their phone.' },
-  { id: 'next', title: 'What happens next', caption: 'Change orders, invoices and job costing follow on the same record.' },
+  { id: 'invoice', title: 'Progress invoice', caption: 'Holdback and tax are worked out. Nothing is typed twice.' },
+  { id: 'paid', title: 'Payment recorded', caption: 'The balance clears, and costs land against the budget.' },
 ] as const;
 
-/** When each step starts in autoplay, and when the closing card appears, in ms. Total about 26 s. */
-const SCENE_START = [0, 3200, 7000, 10400, 14600, 18800];
-const CTA_AT = 22000;
-const DONE_AT = 26000;
+/** When each step starts in autoplay, and when the closing card appears, in ms. Total about 30 s. */
+const SCENE_START = [0, 3200, 7000, 10400, 14600, 18800, 22400];
+const CTA_AT = 26200;
+const DONE_AT = 28600;
 const CTA = STEPS.length;
 
 const field = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white focus:outline-none focus:border-amber-500 min-h-[48px] lg:min-h-0';
@@ -52,21 +54,30 @@ export default function DemoClient() {
   const autoplay = params.get('autoplay') === '1';
 
   const [step, setStep] = useState(0);
-  const [templateId, setTemplateId] = useState(JOB_TEMPLATES[0].id);
+  // A quote built in a calculator opens here as it was
+  const [linked] = useState(() => quoteFromParams(new URLSearchParams(params.toString())));
+  const [templateId, setTemplateId] = useState(linked?.job ?? JOB_TEMPLATES[0].id);
   const template = getTemplate(templateId);
-  const [region, setRegion] = useState(template.defaultRegion);
-  const [markup, setMarkup] = useState(template.defaultMarkup);
-  const [size, setSize] = useState(template.scale.default);
-  const [rate, setRate] = useState<number | null>(null);
+  const [region, setRegion] = useState(linked?.region ?? template.defaultRegion);
+  const [markup, setMarkup] = useState(linked?.markup ?? template.defaultMarkup);
+  const [size, setSize] = useState(linked?.size ?? template.scale.default);
+  const [option, setOption] = useState(linked?.option);
+  const [qty, setQty] = useState<Record<number, number>>(() => Object.fromEntries(Object.entries(linked?.qty ?? {}).map(([i, n]) => [Number(i), n])));
+  const [rate, setRate] = useState<number | null>(linked?.rate ?? null);
   const [signName, setSignName] = useState('');
   const [signed, setSigned] = useState(false);
+  const [paid, setPaid] = useState(false);
   const [target, setTarget] = useState<Target | null>(null);
   const [clicking, setClicking] = useState(0);
   const [done, setDone] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
-  const quote = useMemo(() => buildQuote({ templateId, region, markupPct: markup, size, labourRate: rate ?? undefined }), [templateId, region, markup, size, rate]);
+  const quote = useMemo(() => buildQuote({ templateId, region, markupPct: markup, size, option, labourRate: rate ?? undefined, qty }), [templateId, region, markup, size, option, rate, qty]);
+  const signupHref = `/signup?${quoteToParams({ job: templateId, region, markup, size, option, rate: rate ?? undefined, qty: Object.keys(qty).length ? Object.fromEntries(Object.entries(qty)) : undefined })}`;
   const t = quote.totals;
+  useEffect(() => {
+    if (step === CTA && !autoplay) track('demo_completed', { tool: templateId, trade: template.trade, province: quote.province });
+  }, [step, autoplay, templateId, template.trade, quote.province]);
 
   const pick = useCallback((id: string) => {
     const next = getTemplate(id);
@@ -74,6 +85,8 @@ export default function DemoClient() {
     setRegion(next.defaultRegion);
     setMarkup(next.defaultMarkup);
     setSize(next.scale.default);
+    setOption(undefined);
+    setQty({});
     setRate(null);
   }, []);
 
@@ -81,6 +94,7 @@ export default function DemoClient() {
     pick(JOB_TEMPLATES[0].id);
     setSigned(false);
     setSignName('');
+    setPaid(false);
     setStep(0);
   }, [pick]);
 
@@ -112,24 +126,27 @@ export default function DemoClient() {
     go(1500, () => move('[data-cur="job-ev-charger"]', true));
     go(1700, () => pick('ev-charger'));
 
-    SCENE_START.slice(1).forEach((ms, i) => go(ms, () => setStep(i + 1)));
+    // The highlight comes off with each new scene and goes on again once that scene has stopped moving
+    SCENE_START.slice(1).forEach((ms, i) => go(ms, () => { setTarget(null); setStep(i + 1); }));
     const ev = getTemplate('ev-charger').scale;
-    go(SCENE_START[1] + 600, () => move('[data-cur="size"]'));
-    [0.4, 0.65, 0.9].forEach((f, i) => go(SCENE_START[1] + 1100 + i * 450, () => setSize(Math.round(ev.min + (ev.max - ev.min) * f))));
-    go(SCENE_START[2] + 600, () => move('[data-cur="region"]'));
+    go(SCENE_START[1] + 850, () => move('[data-cur="size"]'));
+    [0.3, 0.45, 0.38].forEach((f, i) => go(SCENE_START[1] + 1100 + i * 450, () => setSize(Math.round(ev.min + (ev.max - ev.min) * f))));
+    go(SCENE_START[2] + 850, () => move('[data-cur="region"]'));
     go(SCENE_START[2] + 1200, () => { move('[data-cur="region"]', true); setRegion(abroad.code); });
     go(SCENE_START[2] + 2300, () => move('[data-cur="rate"]'));
-    go(SCENE_START[3] + 600, () => move('[data-cur="markup"]'));
-    go(SCENE_START[3] + 1200, () => setMarkup(25));
-    go(SCENE_START[3] + 1800, () => setMarkup(30));
+    go(SCENE_START[3] + 850, () => move('[data-cur="markup"]'));
+    go(SCENE_START[3] + 1400, () => setMarkup(22));
+    go(SCENE_START[3] + 1900, () => setMarkup(25));
     go(SCENE_START[3] + 2600, () => move('[data-cur="total"]'));
-    go(SCENE_START[4] + 600, () => move('[data-cur="sign-name"]', true));
+    go(SCENE_START[4] + 850, () => move('[data-cur="sign-name"]', true));
     'Sample Client'.split('').forEach((_, i, all) => go(SCENE_START[4] + 1000 + i * 90, () => setSignName(all.slice(0, i + 1).join(''))));
     go(SCENE_START[4] + 2500, () => move('[data-cur="sign-btn"]'));
     go(SCENE_START[4] + 3000, () => { move('[data-cur="sign-btn"]', true); setSigned(true); });
-    go(SCENE_START[5] + 500, () => move('[data-cur="next-0"]'));
-    go(SCENE_START[5] + 1400, () => move('[data-cur="next-1"]'));
-    go(SCENE_START[5] + 2300, () => move('[data-cur="next-2"]'));
+    go(SCENE_START[5] + 850, () => move('[data-cur="holdback"]'));
+    go(SCENE_START[5] + 1900, () => move('[data-cur="due"]'));
+    go(SCENE_START[6] + 850, () => move('[data-cur="pay-btn"]'));
+    go(SCENE_START[6] + 1200, () => { move('[data-cur="pay-btn"]', true); setPaid(true); });
+    go(SCENE_START[6] + 2400, () => move('[data-cur="job-cost"]'));
     go(CTA_AT, () => { setTarget(null); setStep(CTA); });
     go(DONE_AT, () => { setDone(true); window.__demoDone = true; });
 
@@ -170,7 +187,7 @@ export default function DemoClient() {
           ))}
         </ol>
         {!autoplay && (
-          <Link href="/signup" className={`${BTN_PRIMARY} !px-4 !py-2.5 text-sm`}>Start free trial</Link>
+          <Link href={signupHref} className={`${BTN_PRIMARY} !px-4 !py-2.5 text-sm`}>Start free trial</Link>
         )}
       </header>
 
@@ -204,7 +221,7 @@ export default function DemoClient() {
         <div className={`min-w-0 ${autoplay ? 'min-h-0 overflow-hidden' : 'min-h-[26rem]'} flex flex-col justify-center ${autoplay ? 'portrait:justify-start portrait:pt-[3vmin]' : ''}`}>
           <div key={step} className="tq-rise">
             {step === 0 && (
-              <div className="grid grid-cols-2 gap-3 landscape:lg:grid-cols-3" data-step-panel="job">
+              <div className="grid grid-cols-2 gap-3 landscape:lg:grid-cols-4" data-step-panel="job">
                 {JOB_TEMPLATES.map((j) => {
                   const Icon = TEMPLATE_ICONS[j.icon];
                   const on = j.id === templateId;
@@ -232,11 +249,11 @@ export default function DemoClient() {
                   {quote.rows.slice(0, 8).map(({ line }, i) => (
                     <li key={`${line.code}-${i}`} className="flex items-center justify-between gap-3 px-3 py-1.5 text-sm">
                       <span className="min-w-0 truncate text-slate-200">{line.description}</span>
-                      <span className="shrink-0 font-semibold tabular-nums text-white">{line.quantity} <span className="font-normal text-slate-500">{line.unit}</span></span>
+                      <span className="shrink-0 font-semibold tabular-nums text-white">{line.quantity} <span className="font-normal text-slate-400">{line.unit}</span></span>
                     </li>
                   ))}
                 </ul>
-                {quote.rows.length > 8 && <p className="mt-2 text-xs text-slate-500">and {quote.rows.length - 8} more lines</p>}
+                {quote.rows.length > 8 && <p className="mt-2 text-xs text-slate-400">and {quote.rows.length - 8} more lines</p>}
               </div>
             )}
 
@@ -267,8 +284,8 @@ export default function DemoClient() {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-xs text-slate-500">Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {quote.regionName}. Confirm with your supplier.</p>
-                {quote.taxNote && <p className="mt-1 text-xs text-slate-500">{quote.taxNote}</p>}
+                <p className="mt-2 text-xs text-slate-400">Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {quote.regionName}. Confirm with your supplier.</p>
+                {quote.taxNote && <p className="mt-1 text-xs text-slate-400">{quote.taxNote}</p>}
               </div>
             )}
 
@@ -283,7 +300,7 @@ export default function DemoClient() {
                     </li>
                   ))}
                 </ul>
-                {quote.rows.length > 6 && <p className="mt-1.5 text-xs text-slate-500">and {quote.rows.length - 6} more lines ({money(quote.rows.slice(6).reduce((s, r) => s + r.material, 0))})</p>}
+                {quote.rows.length > 6 && <p className="mt-1.5 text-xs text-slate-400">and {quote.rows.length - 6} more lines ({money(quote.rows.slice(6).reduce((s, r) => s + r.material, 0))})</p>}
                 <div className="mt-4">
                   <label htmlFor="demo-markup" className="flex items-baseline justify-between text-sm font-semibold text-slate-300">
                     Markup <span className="text-xl font-extrabold tabular-nums text-amber-400">{markup}%</span>
@@ -292,7 +309,7 @@ export default function DemoClient() {
                 </div>
                 <dl className="mt-3 grid grid-cols-[1fr_auto] gap-y-1 text-sm">
                   <dt className="text-slate-400">Materials</dt><dd className="text-right tabular-nums text-slate-200">{money(t.material)}</dd>
-                  <dt className="text-slate-400">Labour, {t.labourHours} h at {money(quote.labourRate)}</dt><dd className="text-right tabular-nums text-slate-200">{money(t.labour)}</dd>
+                  <dt className="text-slate-400">Labour, about {Math.max(1, Math.round(t.labourHours))} h at {money(quote.labourRate)}</dt><dd className="text-right tabular-nums text-slate-200">{money(t.labour)}</dd>
                   <dt className="text-slate-400">Markup {quote.markupPct}% on materials and labour</dt><dd className="text-right tabular-nums text-slate-200">{money(t.markup)}</dd>
                   <dt className="border-t border-slate-800 pt-1 text-slate-300">Subtotal before tax</dt><dd className="border-t border-slate-800 pt-1 text-right tabular-nums text-slate-100">{money(t.beforeTax)}</dd>
                   <dt className="text-slate-400">Tax {quote.taxPct}%</dt><dd className="text-right tabular-nums text-slate-200">{money(t.tax)}</dd>
@@ -340,17 +357,19 @@ export default function DemoClient() {
               </div>
             )}
 
-            {step === 5 && <NextStep quote={quote} />}
+            {step === 5 && <InvoiceStep quote={quote} />}
+
+            {step === 6 && <PaidStep quote={quote} paid={paid} onPay={() => setPaid(true)} />}
 
             {step >= CTA && (
               <div className="rounded-2xl border border-amber-500 bg-slate-900 p-6 shadow-2xl sm:p-8" data-step-panel="cta">
                 <p className={`${H} text-4xl text-white sm:text-5xl`}>Start your 7-day free trial.</p>
                 <p className="mt-3 text-slate-300">Seven days free. No credit card. Prices in CAD.</p>
                 <div className="mt-6 flex flex-col gap-3">
-                  <Link href="/signup" className={`${BTN_PRIMARY} text-lg`}>Start free trial <ArrowRight className="h-5 w-5" aria-hidden /></Link>
+                  <Link href={signupHref} className={`${BTN_PRIMARY} text-lg`}>Start free trial <ArrowRight className="h-5 w-5" aria-hidden /></Link>
                   {!autoplay && (
                     <>
-                      <Link href="/tools" className={BTN_GHOST}>Open the free calculators</Link>
+                      <Link href="/free-calculators" className={BTN_GHOST}>Open the free calculators</Link>
                       <button type="button" onClick={restart} className={BTN_GHOST}><RotateCcw className="h-4 w-4" aria-hidden /> Run the demo again</button>
                     </>
                   )}
@@ -384,38 +403,66 @@ export default function DemoClient() {
   );
 }
 
-/** Step 6: what the same record does next, worked out from this quote. */
-function NextStep({ quote }: { quote: ReturnType<typeof buildQuote> }) {
-  const t = quote.totals;
-  const first = quote.estimateLines[0];
-  const change = first ? estimateTotals([{ ...first, quantity: 1 }], quote.labourRate, quote.markupPct, quote.taxPct).total : 0;
-  const draw = cents(t.beforeTax * 0.4);
-  const bill = invoiceTotals([{ amount: draw }], quote.taxPct, 10);
-  const tiles = [
-    {
-      title: 'Change order',
-      lines: [first ? `Client adds one more: ${first.description}` : 'Client adds work', `${money(change)} with tax`, 'Signed the same way, contract total updates'],
-    },
-    {
-      title: 'Progress invoice',
-      lines: [`Draw 1, 40% of the contract: ${money(draw)}`, `Holdback held back: ${money(bill.holdback)} (10%, sample)`, `Due with tax: ${money(bill.total)}`],
-    },
-    {
-      title: 'Job costing',
-      lines: [`Budget starts at ${money(t.subtotal)} of cost`, 'Approved timecards and costs land against it', 'Margin shown while the job runs'],
-    },
-  ];
+type Quote = ReturnType<typeof buildQuote>;
+
+/** The first draw on this quote: 40% of the contract, less a 10% holdback. Both are samples a contractor sets. */
+function firstDraw(quote: Quote) {
+  const draw = cents(quote.totals.beforeTax * 0.4);
+  return { draw, bill: invoiceTotals([{ amount: draw }], quote.taxPct, 10) };
+}
+
+/** Step 6: a progress invoice from the signed proposal. */
+function InvoiceStep({ quote }: { quote: Quote }) {
+  const { draw, bill } = firstDraw(quote);
   return (
-    <div className="grid gap-3" data-step-panel="next">
-      {tiles.map((tile, i) => (
-        <div key={tile.title} data-cur={`next-${i}`} className={panel}>
-          <p className="font-bold text-white">{tile.title}</p>
-          <ul className="mt-1.5 space-y-0.5 text-sm text-slate-300">
-            {tile.lines.map((l) => <li key={l} className="flex gap-2"><Check className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" aria-hidden />{l}</li>)}
-          </ul>
+    <div className={panel} data-step-panel="invoice">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-xs text-slate-400">Sample invoice to Sample Client</p>
+          <p className="text-xl font-bold text-white">Progress draw 1</p>
         </div>
-      ))}
-      <p className="text-xs text-slate-500">Figures come from the quote you just built. Holdback and the draw split are samples you set per contract.</p>
+        <span className="rounded-md border border-slate-600 px-2 py-0.5 text-sm font-semibold text-slate-300">Sent</span>
+      </div>
+      <dl className="mt-4 grid grid-cols-[1fr_auto] gap-y-2 text-sm">
+        <dt className="text-slate-400">Contract before tax</dt><dd className="text-right tabular-nums text-slate-200">{money(quote.totals.beforeTax)}</dd>
+        <dt className="text-slate-400">This draw, 40%</dt><dd className="text-right tabular-nums text-slate-200">{money(draw)}</dd>
+        <div data-cur="holdback" className="col-span-2 flex justify-between"><dt className="text-slate-400">Holdback kept back, 10%</dt><dd className="tabular-nums text-slate-200">-{money(bill.holdback)}</dd></div>
+        <dt className="text-slate-400">Tax {quote.taxPct}%</dt><dd className="text-right tabular-nums text-slate-200">{money(bill.tax)}</dd>
+      </dl>
+      <div data-cur="due" className="mt-4 flex items-end justify-between border-t border-slate-700 pt-3">
+        <span className="font-semibold text-slate-300">Due now</span>
+        <span className="text-4xl font-extrabold tabular-nums text-amber-400">{money(bill.total)}</span>
+      </div>
+      <p className="mt-3 text-xs text-slate-400">Figures come from the quote you just built. The draw and holdback percentages are samples you set per contract.</p>
+    </div>
+  );
+}
+
+/** Step 7: the payment goes in, the balance clears, and the job starts tracking against its budget. */
+function PaidStep({ quote, paid, onPay }: { quote: Quote; paid: boolean; onPay: () => void }) {
+  const { bill } = firstDraw(quote);
+  return (
+    <div className="grid gap-3" data-step-panel="paid">
+      <div className={panel}>
+        <div className="flex items-start justify-between gap-3">
+          <p className="text-xl font-bold text-white">Progress draw 1</p>
+          <span className={`rounded-md border px-2 py-0.5 text-sm font-semibold ${paid ? 'border-emerald-500 text-emerald-400' : 'border-slate-600 text-slate-300'}`}>{paid ? 'Paid' : 'Sent'}</span>
+        </div>
+        <dl className="mt-4 grid grid-cols-[1fr_auto] gap-y-2 text-sm">
+          <dt className="text-slate-400">Invoice total</dt><dd className="text-right tabular-nums text-slate-200">{money(bill.total)}</dd>
+          <dt className="text-slate-400">Payment received</dt><dd className="text-right tabular-nums text-slate-200">{money(paid ? bill.total : 0)}</dd>
+        </dl>
+        <div className="mt-4 flex items-end justify-between border-t border-slate-700 pt-3">
+          <span className="font-semibold text-slate-300">Balance</span>
+          <span key={String(paid)} className={`tq-flash text-4xl font-extrabold tabular-nums ${paid ? 'text-emerald-400' : 'text-amber-400'}`} data-testid="demo-balance">{money(paid ? 0 : bill.total)}</span>
+        </div>
+        <button type="button" data-cur="pay-btn" disabled={paid} onClick={onPay} className={`${BTN_PRIMARY} mt-4 w-full disabled:opacity-60`}>{paid ? 'Payment recorded' : 'Record payment'}</button>
+      </div>
+      <div className={panel} data-cur="job-cost">
+        <p className="font-bold text-white">Job costing</p>
+        <p className="mt-1 text-sm text-slate-300">Budget: {money(quote.totals.subtotal)} of cost. Approved timecards and bills land against it while the job runs.</p>
+      </div>
+      <p className="text-xs text-slate-400">Sample figures from the quote you just built. Nothing is saved or charged.</p>
     </div>
   );
 }

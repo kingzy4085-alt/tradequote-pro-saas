@@ -83,7 +83,7 @@ Time budget: about 2.5 hours a day. Counts are targets, not guarantees.
 | Step | Automate? | Concrete tool choice |
 |---|---|---|
 | Lead capture (calculator opt-in, founding list, demo requests) | Yes | The app's existing lead form writes to the `leads` table and emails `OPERATOR_EMAIL` (README). Add a consent checkbox and a source field |
-| Welcome and nurture emails (sequence a) | Yes | Resend (already in the stack) or a mailing tool such as MailerLite or Mailchimp; the tool must hold the unsubscribe list. Verify pricing yourself |
+| Welcome and nurture emails (sequence a) | Yes | Brevo (already in the stack) or a mailing tool such as MailerLite or Mailchimp; the tool must hold the unsubscribe list. Verify pricing yourself |
 | Trial emails (sequence b) | Already automated | `/api/cron/trial-emails` (days 0, 2, 5, 10, 13); update copy in `lib/trial-emails.ts` |
 | Follow-up reminders | Yes | A CRM task: HubSpot free CRM or Google Sheets plus Google Calendar reminders. Create a task "follow up" 4 days after each send, 9 days, 16 days |
 | Meeting booking | Yes | Google Calendar appointment schedule or Cal.com (free tier; verify) |

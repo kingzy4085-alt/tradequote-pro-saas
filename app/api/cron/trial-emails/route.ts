@@ -3,6 +3,7 @@ import { jsonError } from '@/lib/api';
 import { requireCron } from '@/lib/cron';
 import { sendEmail, type EmailConfig } from '@/lib/email';
 import { env } from '@/lib/env';
+import { loadProgress, type Milestone } from '@/lib/first-win';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { dueStep, renderTrialEmail, unsubscribeUrl } from '@/lib/trial-emails';
 
@@ -10,8 +11,9 @@ export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
 
 const BATCH_SIZE = 200;
+const NOTHING_DONE: ReadonlySet<Milestone> = new Set();
 // Sending is one request at a time, so stop in time to answer. Vercel runs this
-// once a day and dueStep skips a missed step rather than sending a backlog.
+// once a day and dueStep sends at most one step, so a missed day never becomes a backlog.
 const TIME_BUDGET_MS = 50_000;
 
 type Member = { email?: string | null; full_name?: string | null; role?: string | null };
@@ -43,7 +45,7 @@ export async function GET(request: Request) {
   let sender: { business: string; address: string };
   let secret: string;
   try {
-    config = { apiKey: env.resendApiKey(), from: env.emailFrom(), replyTo: env.emailReplyTo() };
+    config = { apiKey: env.brevoApiKey(), from: env.emailFrom(), replyTo: env.emailReplyTo() };
     sender = { business: env.businessName(), address: env.businessAddress() };
     secret = env.unsubscribeSecret();
   } catch (err) {
@@ -110,7 +112,19 @@ export async function GET(request: Request) {
       const to = owner?.email?.toLowerCase();
       const sent = new Set(c.trial_emails.map((s) => s.step));
       if (!c.trial_ends_at) continue;
-      const step = dueStep(new Date(c.created_at), new Date(c.trial_ends_at), sent);
+      const created = new Date(c.created_at);
+      const ends = new Date(c.trial_ends_at);
+      let step = dueStep(created, ends, sent, NOTHING_DONE);
+      if (!step && Date.now() - created.getTime() < 86_400_000) continue;
+      if (step?.asks || !step) {
+        // Only ask for what they have not done. If that can't be read, wait for tomorrow
+        const progress = await loadProgress(admin, c.id);
+        if (!progress) {
+          summary.failed++;
+          continue;
+        }
+        step = dueStep(created, ends, sent, progress.done);
+      }
       if (!step) continue;
       if (!to || optedOut.has(to)) {
         summary.skipped++;

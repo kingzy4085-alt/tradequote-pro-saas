@@ -30,7 +30,7 @@ export function CalculatorFields({ calcId, input, onChange, disabled }: { calcId
             <label key={f.key} htmlFor={id} className="flex items-center gap-3 min-h-[48px] lg:min-h-0 text-sm text-slate-300 cursor-pointer sm:col-span-2">
               <input id={id} type="checkbox" className="h-5 w-5 accent-amber-500" checked={Boolean(input[f.key])} disabled={disabled} onChange={(e) => set(f.key, e.target.checked)} />
               <span>{f.label}</span>
-              {f.help && <span className="text-xs text-slate-500">{f.help}</span>}
+              {f.help && <span className="text-xs text-slate-400">{f.help}</span>}
             </label>
           );
         }
@@ -52,7 +52,7 @@ export function CalculatorFields({ calcId, input, onChange, disabled }: { calcId
                 onChange={(e) => set(f.key, e.target.value === '' ? '' : Number(e.target.value))}
               />
             )}
-            {f.help && <p className="text-xs text-slate-500 mt-1">{f.help}</p>}
+            {f.help && <p className="text-xs text-slate-400 mt-1">{f.help}</p>}
           </div>
         );
       })}
@@ -82,7 +82,7 @@ export function CalcResultView({ result, showTakeoff = true }: { result: CalcRes
         <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
             <thead>
-              <tr className="text-xs uppercase tracking-wider text-slate-500 border-b border-slate-800">
+              <tr className="text-xs uppercase tracking-wider text-slate-400 border-b border-slate-800">
                 <th className="py-2 pr-3">Material and labour</th>
                 <th className="py-2 pr-3 text-right">Qty</th>
                 <th className="py-2">Unit</th>
@@ -100,7 +100,7 @@ export function CalcResultView({ result, showTakeoff = true }: { result: CalcRes
           </table>
         </div>
       )}
-      {result.references.length > 0 && <p className="text-xs text-slate-500">Method: {result.references.join('; ')}</p>}
+      {result.references.length > 0 && <p className="text-xs text-slate-400">Method: {result.references.join('; ')}</p>}
       <p className="text-xs text-slate-400 leading-relaxed border-t border-slate-800 pt-3">
         Estimating aid based on a summary of the CEC. Provinces adopt different editions and amendments. Confirm with the authority having jurisdiction, and the engineer of record where one is involved.
       </p>

@@ -12,6 +12,9 @@ const PUBLIC_PATHS = [
   '/api/stripe/webhook',
   '/pricing',
   '/about',
+  '/electrical',
+  '/support',
+  '/founding',
   '/welcome',
   '/demo',
   '/tools',
@@ -20,6 +23,8 @@ const PUBLIC_PATHS = [
   '/free-calculators/',
   '/opengraph-image',
   '/api/leads',
+  '/api/leads/breakdown',
+  '/api/events',
   '/api/health',
   '/api/cron/',
   '/api/email/unsubscribe',
@@ -35,11 +40,11 @@ const PUBLIC_PATHS = [
 // These carry their own authentication (or none) and never read a session, so
 // they must keep working even when Supabase is unset or down. The price list is also cached
 // for everyone, so it must never carry a visitor's session cookies.
-const NO_SESSION_PATHS = ['/api/health', '/api/tools/vendor-prices','/api/stripe/webhook', '/robots.txt', '/sitemap.xml'];
+const NO_SESSION_PATHS = ['/api/health', '/api/events', '/api/tools/vendor-prices','/api/stripe/webhook', '/robots.txt', '/sitemap.xml'];
 
 // The public marketing site. These pages never read a session, so they render even when
 // Supabase is unset or down and the site can be deployed on its own.
-const MARKETING_PATHS = ['/welcome', '/demo', '/tools', '/free-calculators', '/pricing', '/about', '/opengraph-image'];
+const MARKETING_PATHS = ['/welcome', '/demo', '/tools', '/free-calculators', '/pricing', '/about', '/electrical', '/support', '/founding', '/opengraph-image'];
 
 export function isMarketingPath(pathname: string): boolean {
   return MARKETING_PATHS.includes(pathname) || pathname.startsWith('/tools/') || pathname.startsWith('/free-calculators/') || pathname.startsWith('/demo/');
@@ -137,6 +142,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  // Skip static assets, the PWA files and Next internals
-  matcher: ['/((?!_next/static|favicon.ico|icons/|icon.png|apple-icon.png|manifest.webmanifest|sw.js|.*\\.(?:png|jpg|jpeg|svg|ico|webp)$).*)'],
+  // Skip static assets, the PWA files and Next internals. Videos only from the top folder, so nothing under /api is let past
+  matcher: ['/((?!_next/static|favicon.ico|icons/|icon.png|apple-icon.png|manifest.webmanifest|sw.js|[^/]+\\.mp4$|.*\\.(?:png|jpg|jpeg|svg|ico|webp)$).*)'],
 };

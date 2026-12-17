@@ -47,10 +47,10 @@ export function AiScopeUpload({ onExtracted }: AiScopeUploadProps) {
     <div className="p-4 border border-slate-700 rounded-lg bg-slate-900/50 space-y-3">
       <div className="flex items-center gap-2 text-amber-400 font-medium">
         <Sparkles className="w-5 h-5" />
-        <span>AI Scope & Estimate Assistant (Gemini)</span>
+        <span>Read a scope document</span>
       </div>
       <p className="text-xs text-slate-400">
-        Upload a client scope document or PDF to automatically extract labor hours, CAD material costs, and description.
+        Upload a client scope document or PDF to extract labour hours, CAD material costs, and description.
       </p>
 
       <label className="flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold rounded-md cursor-pointer transition-colors text-sm">

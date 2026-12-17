@@ -28,6 +28,16 @@ export const PLAN_FEATURES = [
   'Desktop, Android and iPhone install',
 ] as const;
 
+/** What "your whole crew" means. Checked against the app: there is no seat count in the code or the billing. */
+export const WHOLE_CREW: readonly [who: string, what: string][] = [
+  ['Office, estimators and project managers', 'Included. No per-person fee and no cap on how many you invite.'],
+  ['Foremen and field crew', 'Included, on their own phones. Each person sees only what their role allows. Field workers cannot open estimates, invoices or job costing.'],
+  ['Subtrades', 'Tracked as records, with insurance and WCB expiry dates. They do not need a login.'],
+  ['Your clients', 'Read and sign proposals from a private link, with no account.'],
+  ['One price covers', 'One company. A second company is a second subscription.'],
+  ['Limits', 'A daily fair-use limit on the AI tools, and files up to 25 MB each.'],
+];
+
 /** "$299", for the page's own wording around it. */
 export const planPriceLabel = () => `$${PLAN_PRICE_MONTHLY_CAD.toLocaleString('en-CA')}`;
 
