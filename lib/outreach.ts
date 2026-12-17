@@ -3,6 +3,7 @@
 import { OUTREACH_SENDER } from './brevo-sender';
 import type { Db } from '@/lib/automation';
 import { env } from '@/lib/env';
+import { pullFromBrevo, type SuppressReason } from '@/lib/suppressions';
 import { loadTemplate, renderTemplate, type OutreachTemplate } from '@/lib/outreach-email';
 import { COUNT_SENDS_FROM, capDay, openProvinces, perRun, warmup } from '@/lib/outreach-schedule';
 import { unsubscribeUrl } from '@/lib/trial-emails';
@@ -35,7 +36,7 @@ export interface OutreachSummary {
 const anyCase = (s: string) => s.replace(/[\\%_]/g, '\\$&');
 
 /** True or false when the lists give a clear answer, null when one can't be read. */
-async function isOptedOut(admin: Db, email: string): Promise<boolean | null> {
+export async function isOptedOut(admin: Db, email: string): Promise<boolean | null> {
   const domain = email.split('@')[1] ?? '';
   const [unsubscribed, byEmail, byDomain] = await Promise.all([
     admin.from('email_unsubscribes').select('email').ilike('email', anyCase(email)).eq('scope', 'marketing').limit(1),
@@ -65,38 +66,15 @@ async function countToday(admin: Db, now: Date): Promise<number | null> {
   return data.filter((r: { sent_at: string }) => capDay(new Date(String(r.sent_at))) === capDay(now)).length;
 }
 
-/** Addresses Brevo reports as hard bounced or marked as spam in the last 90 days. Throws if it can't say. */
-async function brevoRefusals(apiKey: string): Promise<{ bounced: Set<string>; complained: Set<string> }> {
-  const read = async (event: string) => {
-    const emails = new Set<string>();
-    for (let offset = 0; ; offset += PAGE) {
-      const res = await fetch(`https://api.brevo.com/v3/smtp/statistics/events?event=${event}&days=90&limit=${PAGE}&offset=${offset}`, {
-        headers: { 'api-key': apiKey, accept: 'application/json' },
-        signal: AbortSignal.timeout(BREVO_TIMEOUT_MS),
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      // Brevo leaves `events` out when there are none
-      const { events = [] } = (await res.json()) as { events?: { email: string }[] };
-      for (const e of events) emails.add(e.email.trim().toLowerCase());
-      if (events.length < PAGE) return emails;
-    }
-  };
-  const [bounced, complained] = await Promise.all([read('hardBounces'), read('spam')]);
-  return { bounced, complained };
-}
+/** Only a plain yes turns sending on. Missing, blank or anything else leaves it off. */
+export const outreachEnabled = () => ['1', 'true', 'yes', 'on'].includes((process.env.OUTREACH_ENABLED || '').trim().toLowerCase());
 
-/** Records bounces and complaints on the leads themselves, so they are never queued again. */
-async function markRefused(admin: Db, emails: Set<string>, status: 'bounced' | 'unsubscribed'): Promise<boolean> {
-  const list = [...emails];
-  for (let i = 0; i < list.length; i += 100) {
-    const { error } = await admin.from('outreach_leads').update({ status }).in('email', list.slice(i, i + 100)).in('status', ['pending', 'sent', 'uncertain']);
-    if (error) return false;
-  }
-  return true;
-}
-
-/** A dry run reads the same queue and opt-out lists but never writes and never calls Brevo. */
-export async function runOutreachBatch(admin: Db, { dryRun = false } = {}): Promise<OutreachSummary> {
+/**
+ * A dry run unless dryRun is exactly false. A real run also needs sending_enabled in outreach_settings (the kill
+ * switch) and OUTREACH_ENABLED. A dry run reads the same queue and opt-out lists but never writes and never calls Brevo.
+ */
+export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } = {}): Promise<OutreachSummary> {
+  const dryRun = options.dryRun !== false;
   const apiKey = (process.env.BREVO_API_KEY || '').trim();
   const summary: OutreachSummary = { dryRun, sendingEnabled: false, brevoConfigured: !!apiKey, addressConfigured: !!(process.env.BUSINESS_MAILING_ADDRESS || '').trim(), processed: 0, sent: 0, wouldSend: 0, suppressed: 0, uncertain: 0 };
   const stop = (reason: string) => ({ ...summary, reason });
@@ -105,8 +83,7 @@ export async function runOutreachBatch(admin: Db, { dryRun = false } = {}): Prom
   if (settingsError || !settings) return stop('outreach_settings could not be read');
   summary.sendingEnabled = settings.sending_enabled === true;
   if (!dryRun && !summary.sendingEnabled) return stop('sending is switched off in outreach_settings');
-  const flag = (process.env.OUTREACH_ENABLED || '').trim().toLowerCase();
-  if (!dryRun && ['0', 'false', 'no', 'off'].includes(flag)) return stop('OUTREACH_ENABLED switches sending off');
+  if (!dryRun && !outreachEnabled()) return stop('OUTREACH_ENABLED is not set to true');
   if (!dryRun && !apiKey) return stop('BREVO_API_KEY is not set');
   if (!dryRun && !summary.addressConfigured) return stop('BUSINESS_MAILING_ADDRESS is not set');
 
@@ -129,15 +106,16 @@ export async function runOutreachBatch(admin: Db, { dryRun = false } = {}): Prom
   const limit = Math.min(BATCH_LIMIT, perRun(dailyCap), dailyCap - sentToday);
   if (!(limit > 0)) return stop('daily cap reached');
 
-  let refusals = { bounced: new Set<string>(), complained: new Set<string>() };
+  let refusals = new Map<string, SuppressReason>();
   if (!dryRun) {
     try {
-      refusals = await brevoRefusals(apiKey);
+      const pulled = await pullFromBrevo(admin, apiKey);
+      if (!pulled.ok) return stop('bounces could not be recorded');
+      refusals = pulled.refused;
     } catch (err) {
       console.error('Brevo bounces could not be read', err);
       return stop(`Brevo's bounce list could not be read (${err instanceof Error ? err.message : 'network error'})`);
     }
-    if (!(await markRefused(admin, refusals.bounced, 'bounced')) || !(await markRefused(admin, refusals.complained, 'unsubscribed'))) return stop('bounces could not be recorded');
   }
 
   const { data: leads, error: leadsError } = await admin
@@ -158,8 +136,9 @@ export async function runOutreachBatch(admin: Db, { dryRun = false } = {}): Prom
     summary.processed++;
     const email = String(lead.email).trim().toLowerCase();
     // Saved in mixed case, so the update above missed it
-    if (refusals.bounced.has(email) || refusals.complained.has(email)) {
-      await admin.from('outreach_leads').update({ status: refusals.bounced.has(email) ? 'bounced' : 'unsubscribed' }).eq('id', lead.id);
+    const refused = refusals.get(email);
+    if (refused) {
+      await admin.from('outreach_leads').update({ status: refused === 'bounce' ? 'bounced' : 'unsubscribed' }).eq('id', lead.id);
       summary.suppressed++;
       continue;
     }
@@ -195,6 +174,10 @@ export async function runOutreachBatch(admin: Db, { dryRun = false } = {}): Prom
       htmlContent: message.html,
       textContent: message.text,
     });
+
+    // Switching sending off stops a batch that is already running
+    const { data: still, error: stillError } = await admin.from('outreach_settings').select('sending_enabled').limit(1).maybeSingle();
+    if (stillError || still?.sending_enabled !== true) return stop('sending was switched off during the batch');
 
     // n8n and the daily cron can overlap, so count again right before each send
     const sentNow = await countToday(admin, now);

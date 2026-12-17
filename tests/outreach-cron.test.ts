@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({ admin: null as unknown }));
 vi.mock('@/lib/supabase/server', () => ({ createSupabaseAdminClient: () => mocks.admin }));
 
 import { POST as batch } from '@/app/api/cron/outreach/route';
+import { POST as suppressions } from '@/app/api/cron/suppressions/route';
 import { GET as daily } from '@/app/api/cron/daily/route';
 import { POST as unsubscribe } from '@/app/api/email/unsubscribe/route';
 import { runOutreachBatch } from '@/lib/outreach';
@@ -17,7 +18,7 @@ type Row = Record<string, unknown>;
 const lead = (n: number, extra: Row = {}): Row => ({ id: `l${n}`, email: `shop${n}@co${n}.ca`, company_name: `Shop ${n}`, contact_name: null, personalized_line: null, province: 'SK', status: 'pending', created_at: `2026-12-0${n}`, sent_at: '', ...extra });
 const db = (leads: Row[], extra: Record<string, Row[]> = {}, options = {}) =>
   fakeSupabase({ outreach_settings: [{ id: true, sending_enabled: true, daily_cap: 50 }], outreach_leads: leads, outreach_suppressions: [], email_unsubscribes: [], ...extra }, options);
-const run = (admin: unknown, opts = {}) => runOutreachBatch(admin as Parameters<typeof runOutreachBatch>[0], opts);
+const run = (admin: unknown, opts: { dryRun?: boolean } = { dryRun: false }) => runOutreachBatch(admin as Parameters<typeof runOutreachBatch>[0], opts);
 
 // A Thursday, noon in Saskatchewan: inside sending hours in every province
 const NOW = new Date('2026-12-17T18:00:00Z');
@@ -27,8 +28,8 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: NOW });
   events = vi.fn(async () => Response.json({}));
   brevo = vi.fn(async () => Response.json({ messageId: 'm1' }, { status: 201 }));
-  vi.stubGlobal('fetch', (url: string, init: unknown) => (url.includes('/statistics/events') ? events(url, init) : brevo(url, init)));
-  for (const [k, v] of Object.entries({ BREVO_API_KEY: 'test-key', UNSUBSCRIBE_SECRET: SECRET, CRON_SECRET: CRON, BUSINESS_NAME: 'ScopeIron', BUSINESS_MAILING_ADDRESS: '1 Test St', OUTREACH_SITE_URL: 'https://site.test', OUTREACH_DRY_RUN: '' })) vi.stubEnv(k, v);
+  vi.stubGlobal('fetch', (url: string, init: unknown) => (/statistics\/events|blockedContacts/.test(url) ? events(url, init) : brevo(url, init)));
+  for (const [k, v] of Object.entries({ BREVO_API_KEY: 'test-key', UNSUBSCRIBE_SECRET: SECRET, CRON_SECRET: CRON, BUSINESS_NAME: 'ScopeIron', BUSINESS_MAILING_ADDRESS: '1 Test St', OUTREACH_SITE_URL: 'https://site.test', OUTREACH_ENABLED: 'true', OUTREACH_DRY_RUN: '' })) vi.stubEnv(k, v);
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -221,4 +222,91 @@ it('unsubscribing saves without needing a unique index, and twice is fine', asyn
   expect((await post()).status).toBe(200);
   expect((await post()).status).toBe(200);
   expect(admin.tables.email_unsubscribes).toEqual([{ email: 'shop1@co1.ca', scope: 'marketing' }]);
+});
+
+describe('sending has to be asked for', () => {
+  it('left out, undefined or anything but false is a dry run', async () => {
+    for (const opts of [undefined, {}, { dryRun: undefined }, { dryRun: true }, { dryRun: 'false' as unknown as boolean }, { dryRun: 0 as unknown as boolean }]) {
+      const admin = db([lead(1)]);
+      const result = await runOutreachBatch(admin as unknown as Parameters<typeof runOutreachBatch>[0], opts);
+      expect(result, JSON.stringify(opts)).toMatchObject({ dryRun: true, sent: 0, wouldSend: 1 });
+      expect(admin.log.every((c) => c.op === 'select')).toBe(true);
+    }
+    expect(brevo).not.toHaveBeenCalled();
+    expect(events).not.toHaveBeenCalled();
+  });
+
+  it('the n8n route previews on an empty body', async () => {
+    mocks.admin = db([lead(1)]);
+    for (const body of [undefined, '{}', '{"dryRun":null}', '{"dryRun":"no"}', 'junk']) {
+      const res = await batch(new Request('https://site.test/api/cron/outreach', { method: 'POST', headers: { authorization: `Bearer ${CRON}` }, body }));
+      expect((await res.json()).outreach).toMatchObject({ dryRun: true, sent: 0 });
+    }
+    expect(brevo).not.toHaveBeenCalled();
+  });
+
+  it('a live run needs OUTREACH_ENABLED to say yes, not just be missing', async () => {
+    for (const value of ['', ' ', 'false', '0', 'maybe']) {
+      vi.stubEnv('OUTREACH_ENABLED', value);
+      expect((await run(db([lead(1)]))).reason, value).toMatch(/OUTREACH_ENABLED/);
+    }
+    expect(brevo).not.toHaveBeenCalled();
+  });
+
+  it('the kill switch stops a batch that is already running', async () => {
+    const admin = db([lead(1), lead(2), lead(3)]);
+    brevo.mockImplementation(async () => {
+      admin.tables.outreach_settings[0].sending_enabled = false;
+      return Response.json({ messageId: 'm1' }, { status: 201 });
+    });
+    expect(await run(admin)).toMatchObject({ sent: 1, reason: expect.stringMatching(/switched off/) });
+    expect(admin.tables.outreach_leads.map((l) => l.status)).toEqual(['sent', 'pending', 'pending']);
+  });
+});
+
+describe('one suppression list', () => {
+  const tell = (body: object, auth = `Bearer ${CRON}`) => suppressions(new Request('https://site.test/api/cron/suppressions', { method: 'POST', headers: { authorization: auth }, body: JSON.stringify(body) }));
+
+  it('needs the cron secret and a clear instruction', async () => {
+    mocks.admin = db([]);
+    expect((await tell({ email: 'a@b.ca', reason: 'unsubscribe' }, 'Bearer wrong')).status).toBe(401);
+    for (const bad of [{}, { email: 'a@b.ca' }, { email: 'nope', reason: 'bounce' }, { email: 'a@b.ca', reason: 'other' }, { sync: 'yes' }]) expect((await tell(bad)).status).toBe(400);
+  });
+
+  it.each([['not_interested', 'dnc', 'unsubscribed'], ['unsubscribe', 'unsubscribe', 'unsubscribed'], ['bounce', 'hard_bounce', 'bounced'], ['complaint', 'complaint', 'unsubscribed']])('%s from n8n stops every later send and reaches Brevo', async (reason, stored, status) => {
+    const admin = db([lead(1), lead(2)]);
+    mocks.admin = admin;
+    for (let i = 0; i < 2; i++) expect(await (await tell({ email: 'Shop1@CO1.ca', reason })).json()).toEqual({ ok: true, brevo: true });
+    expect(admin.tables.outreach_suppressions).toEqual([{ email: 'shop1@co1.ca', reason: stored, source: 'n8n' }]);
+    expect(admin.tables.outreach_leads[0].status).toBe(status);
+    expect(brevo.mock.calls[0][0]).toBe('https://api.brevo.com/v3/contacts');
+    expect(JSON.parse(brevo.mock.calls[0][1].body)).toEqual({ email: 'shop1@co1.ca', emailBlacklisted: true, updateEnabled: true });
+    brevo.mockClear();
+    admin.tables.outreach_leads[0].status = 'pending'; // even if it is queued again by an import
+    expect(await run(admin, { dryRun: true })).toMatchObject({ suppressed: 1, wouldSend: 1 });
+    expect(await run(admin)).toMatchObject({ suppressed: 1, sent: 1 });
+    expect(JSON.parse(brevo.mock.calls[0][1].body).to[0].email).toBe('shop2@co2.ca');
+  });
+
+  it("copies Brevo's blocked list, bounces and complaints into ours", async () => {
+    events.mockImplementation(async (url: string) => {
+      if (url.includes('blockedContacts')) return Response.json({ contacts: [{ email: 'Gone@a.ca', reason: { code: 'unsubscribedViaEmail' } }, { email: 'dead@a.ca', reason: { code: 'hardBounce' } }] });
+      return Response.json(url.includes('spam') ? { events: [{ email: 'cross@a.ca' }] } : {});
+    });
+    const admin = db([]);
+    mocks.admin = admin;
+    expect(await (await tell({ sync: true })).json()).toEqual({ ok: true, refused: 3 });
+    expect(admin.tables.outreach_suppressions.map((r) => [r.email, r.reason]).sort()).toEqual([['cross@a.ca', 'complaint'], ['dead@a.ca', 'hard_bounce'], ['gone@a.ca', 'unsubscribe']]);
+    events.mockImplementation(async () => new Response('no', { status: 500 }));
+    expect((await tell({ sync: true })).status).toBe(502);
+    expect(brevo).not.toHaveBeenCalled();
+  });
+
+  it('the unsubscribe link still works when Brevo is down', async () => {
+    brevo.mockImplementation(async () => { throw new Error('down'); });
+    const admin = db([]);
+    mocks.admin = admin;
+    expect((await unsubscribe(new Request(unsubscribeUrl('https://site.test', 'a@b.ca', SECRET), { method: 'POST' }))).status).toBe(200);
+    expect(admin.tables.email_unsubscribes).toHaveLength(1);
+  });
 });

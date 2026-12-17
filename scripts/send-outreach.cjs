@@ -3,13 +3,16 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const dryRun = process.argv.includes('--dry-run');
+// A preview unless asked plainly to send. Real sending also needs OUTREACH_ENABLED=true here and the site's kill switch on.
+const dryRun = !process.argv.includes('--send') || process.argv.includes('--dry-run');
+const outreachEnabled = ['1', 'true', 'yes', 'on'].includes((process.env.OUTREACH_ENABLED || '').trim().toLowerCase());
+const mailingAddress = (process.env.BUSINESS_MAILING_ADDRESS || '').trim();
 const brevoKey = (process.env.BREVO_API_KEY || '').trim();
 // Must be the value the live site signs with: its UNSUBSCRIBE_SECRET, or its CRON_SECRET if that isn't set
 const unsubscribeSecret = (process.env.UNSUBSCRIBE_SECRET || '').trim();
 
 if (!dryRun) {
-    const missing = Object.entries({ BREVO_API_KEY: brevoKey, UNSUBSCRIBE_SECRET: unsubscribeSecret }).filter(([, v]) => !v).map(([name]) => name);
+    const missing = Object.entries({ BREVO_API_KEY: brevoKey, UNSUBSCRIBE_SECRET: unsubscribeSecret, BUSINESS_MAILING_ADDRESS: mailingAddress, 'OUTREACH_ENABLED=true': outreachEnabled }).filter(([, v]) => !v).map(([name]) => name);
     if (missing.length > 0) {
         console.error(`ERROR: not set in your environment variables: ${missing.join(', ')}. Nothing was sent.`);
         process.exit(1);
@@ -49,6 +52,7 @@ async function hasOptedOut(link) {
     const res = await fetch(`${link}&status=1`, { signal: AbortSignal.timeout(15000) });
     const data = await res.json().catch(() => null);
     if (!res.ok || typeof data?.optedOut !== 'boolean') throw new Error(`opt-out check failed (HTTP ${res.status})`);
+    if (data.sendingEnabled !== true) throw Object.assign(new Error('sending is switched off in outreach_settings'), { killSwitch: true });
     return data.optedOut;
 }
 
@@ -332,7 +336,7 @@ async function runOutreach() {
                 `https://scopeiron.ca`,
                 ``,
                 `---`,
-                `Sent by Kyle Ingalls | Ingzys Automation (ScopeIron) • 965 Grace Street, Moose Jaw, SK S6H 3B9 • https://scopeiron.ca`,
+                `Sent by Kyle Ingalls | Ingzys Automation (ScopeIron) • ${mailingAddress} • https://scopeiron.ca`,
                 `Don't want to hear from me again? Unsubscribe: ${unsubscribeUrl} or just reply "unsubscribe".`
             ].join('\n');
 
@@ -348,7 +352,7 @@ async function runOutreach() {
                     <p>That's why I built <strong>ScopeIron</strong> (<a href="${ctaUrl}">scopeiron.ca</a>)—a straightforward estimating and job-costing tool built specifically for trade contractors to price jobs accurately, send clean proposals, and track actual job costs without the admin headache.</p>
                     <p>Worth a quick look this week, or are you pretty happy with how you're quoting right now?</p>
                     <p>Best,<br>Kyle Ingalls<br>Founder, ScopeIron | Ingzys Automation<br><a href="https://scopeiron.ca">https://scopeiron.ca</a></p>
-                    <p style="font-size:11px;color:#666;margin-top:24px;border-top:1px solid #eee;padding-top:12px;">Sent by Kyle Ingalls | Ingzys Automation (ScopeIron) &bull; 965 Grace Street, Moose Jaw, SK S6H 3B9 &bull; <a href="https://scopeiron.ca">scopeiron.ca</a><br>Don't want to hear from me again? <a href="${escapeHtml(unsubscribeUrl)}">Unsubscribe</a> or just reply "unsubscribe".</p>
+                    <p style="font-size:11px;color:#666;margin-top:24px;border-top:1px solid #eee;padding-top:12px;">Sent by Kyle Ingalls | Ingzys Automation (ScopeIron) &bull; ${escapeHtml(mailingAddress)} &bull; <a href="https://scopeiron.ca">scopeiron.ca</a><br>Don't want to hear from me again? <a href="${escapeHtml(unsubscribeUrl)}">Unsubscribe</a> or just reply "unsubscribe".</p>
                 `
             });
 
@@ -373,7 +377,10 @@ async function runOutreach() {
         } catch (err) {
             failedCount++;
             console.error(`Error sending to ${email}:`, err.message);
-            if (err?.uncertainSend) {
+            if (err?.killSwitch) {
+                stopped = true;
+                remaining.push(line);
+            } else if (err?.uncertainSend) {
                 console.warn(`UNCERTAIN SEND for ${email}: holding out of active queue and recording Uncertain status. Check Brevo logs before re-queuing.`);
                 alreadySent.add(normEmail);
                 try {

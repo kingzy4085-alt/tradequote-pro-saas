@@ -18,7 +18,7 @@ You are finishing **ScopeIron**, a Next.js 14 + Supabase + Stripe SaaS for Canad
    - Commit that one feature with a message that says why. Mark the task `[done]` in this file and update `STATUS.md` in the same commit.
    - Go to the next task.
 5. **If a task is blocked** (it needs an owner decision, an account or a key): write why under a "Blocked" heading at the top of `STATUS.md`, skip it, and continue with the next one.
-6. **Never** push, deploy, force anything, switch branches, or touch real Stripe, Resend or Supabase production. Publishing is `pwsh scripts/ship-to-master.ps1`, run by the owner.
+6. **Never** push, deploy, force anything, switch branches, or touch real Stripe, Brevo or Supabase production. Publishing is `pwsh scripts/ship-to-master.ps1`, run by the owner.
 
 ## Rules the test suite enforces
 

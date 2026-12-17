@@ -19,7 +19,7 @@ export async function notifyOperatorOfLead(lead: LeadDetails): Promise<void> {
   const to = env.operatorEmail();
   let config: EmailConfig;
   try {
-    config = { apiKey: env.resendApiKey(), from: env.emailFrom(), replyTo: lead.email };
+    config = { apiKey: env.brevoApiKey(), from: env.emailFrom(), replyTo: lead.email };
   } catch {
     config = { apiKey: '', from: '' };
   }

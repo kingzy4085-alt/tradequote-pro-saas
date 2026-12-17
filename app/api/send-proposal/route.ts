@@ -39,7 +39,7 @@ export async function POST(request: Request) {
 
     const result = await sendEmail(
       {
-        apiKey: env.resendApiKey(),
+        apiKey: env.brevoApiKey(),
         from: env.emailFrom(),
         replyTo: env.emailReplyTo ? env.emailReplyTo() : undefined,
       },

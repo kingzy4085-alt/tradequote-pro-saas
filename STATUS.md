@@ -22,7 +22,7 @@ Last updated 2026-11-11. Written so that you, another developer, or another AI t
 | `npm run build` | passes |
 | `npm run e2e:local` (real sign-ins, HTTP and database on a local Supabase) | 247 pass, 0 fail |
 | New pages opened in a browser | see "Browser check" at the bottom |
-| Real Stripe, Resend and Claude keys; a production deploy | **not done** |
+| Real Stripe, Brevo and Claude keys; a production deploy | **not done** |
 
 ## How to run it
 
@@ -46,7 +46,7 @@ The local Supabase stack on this computer is the Docker project `localdb`. Its c
 
 ## What is built
 
-Stack: Next.js 14.2 (App Router), Supabase (Postgres with row level security, Auth), Stripe subscriptions, Resend email, Claude API. One registry, `lib/modules.ts`, defines all 45 modules.
+Stack: Next.js 14.2 (App Router), Supabase (Postgres with row level security, Auth), Stripe subscriptions, Brevo email, Claude API. One registry, `lib/modules.ts`, defines all 45 modules.
 
 **App-wide**
 
@@ -126,8 +126,8 @@ The full list is in `README.md` under "Before you sell it". In short:
 - Run one real paid journey on the deployed site (sign up, pay with a Stripe test card, cancel in the portal), and try the app by hand on a phone: install, camera, signature.
 - Supabase production project: run every file in `supabase/migrations/` in name order, set the auth URLs and email templates from the README table, set up custom SMTP, turn on backups.
 - Stripe: product and monthly CAD price, webhook to `/api/stripe/webhook`, customer portal, tax.
-- Resend account with a verified domain. Claude API key.
-- Vercel project, the domain, and these variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`, `STRIPE_AUTOMATIC_TAX`, `ANTHROPIC_API_KEY`, `CRON_SECRET`, `UNSUBSCRIBE_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `BUSINESS_NAME`, `BUSINESS_MAILING_ADDRESS`, `OPERATOR_EMAIL`.
+- Brevo account with a verified domain. Claude API key.
+- Vercel project, the domain, and these variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID`, `STRIPE_AUTOMATIC_TAX`, `ANTHROPIC_API_KEY`, `CRON_SECRET`, `UNSUBSCRIBE_SECRET`, `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO`, `BUSINESS_NAME`, `BUSINESS_MAILING_ADDRESS`, `OPERATOR_EMAIL`.
 - Privacy Policy and Terms finished with a Canadian lawyer (both are draft templates today).
 - Business entity, GST/HST registration, an independent security review.
 

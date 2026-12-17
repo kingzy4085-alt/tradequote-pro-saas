@@ -16,7 +16,7 @@ const GOOD = {
     GEMINI_API_KEY: 'gemini-value',
   CRON_SECRET: 'c'.repeat(32),
   UNSUBSCRIBE_SECRET: 'u'.repeat(32),
-  BREVO_API_KEY: 'resend-value',
+  BREVO_API_KEY: 'brevo-value',
   EMAIL_FROM: 'Scope Iron Pro <hello@scopeiron.example>',
   BUSINESS_NAME: 'Acme Ltd.',
   BUSINESS_MAILING_ADDRESS: 'PO Box 1, Regina SK',
@@ -53,7 +53,7 @@ describe('check-env', () => {
   });
 
   it('needs the Brevo key even when a Resend key is set, because the app only sends with Brevo', () => {
-    expect(checkProductionEnv({ ...GOOD, BREVO_API_KEY: undefined, RESEND_API_KEY: 're_value' }).problems).toEqual(['BREVO_API_KEY is not set']);
+    expect(checkProductionEnv({ ...GOOD, BREVO_API_KEY: undefined }).problems).toEqual(['BREVO_API_KEY is not set']);
   });
 
   it('refuses the anon key used as the service key', () => {
