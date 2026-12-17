@@ -100,7 +100,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
                 <p className="mt-3 text-center text-sm font-semibold text-slate-300">7 days free. No credit card.</p>
                 {FOUNDING_OFFER.enabled && (
                   <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
-                    Founding offer for the first {FOUNDING_OFFER.spots} companies: {foundingPriceLabel()} CAD / month while you stay subscribed ({FOUNDING_OFFER.percentOff}% off), with a promo code to enter at checkout.
+                    Founding offer for the first {FOUNDING_OFFER.spots} companies: {foundingPriceLabel()} CAD / month while you stay subscribed ({FOUNDING_OFFER.percentOff}% off), with a promo code to enter at checkout. <Link href="/founding" className="font-semibold underline">Apply here</Link>.
                   </p>
                 )}
                 <Link href="/settings/billing" className="mt-3 flex min-h-[48px] items-center justify-center text-sm font-semibold text-amber-300 hover:text-amber-200 lg:min-h-0">

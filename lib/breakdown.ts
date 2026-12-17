@@ -2,11 +2,14 @@
 // figure and every word is worked out here, so the form can't be used to send someone else's text.
 import { z } from 'zod';
 import { JOB_PAGES } from '@/app/free-calculators/jobs';
+import { JOB_TEMPLATES, getTemplate } from '@/components/marketing/job-templates';
 import { buildQuote } from '@/components/marketing/quote-math';
 import { money } from '@/components/marketing/ui';
 import { changeOrderTotals } from '@/lib/billing-math';
 import { COSTBOOK_AS_OF, getRegion } from '@/lib/costbook';
 import { holdbackBreakdown, hourlyBreakdown, markupBreakdown, markupForMargin, progressClaim } from '@/lib/money-tools';
+import { PROVINCES } from '@/lib/provinces';
+import { PART_GROUP_IDS, checkQuote, partLabel } from '@/lib/quote-check';
 import { QuoteChoiceSchema, quoteOptions, quoteToParams } from '@/lib/quote-link';
 
 const n = (max = 1e9) => z.coerce.number().finite().min(0).max(max);
@@ -19,6 +22,14 @@ export const BreakdownSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('hourly'), wage: n(1000), burdenPct: pct(300), billablePct: pct(), overheadPct: pct(500), profitPct: pct(500) }),
   z.object({ kind: z.literal('progress'), contract: n(), changeOrders: z.coerce.number().finite().min(-1e9).max(1e9), percentComplete: pct(), previouslyBilled: n(), holdbackPct: pct(), taxPct: pct(), taxHoldbackNow: z.boolean() }),
   z.object({ kind: z.literal('change-order'), material_cost: n(), labour_hours: n(1e5), labour_rate: n(1000), markup_pct: pct(1000), tax_pct: pct() }),
+  z.object({
+    kind: z.literal('quote-check'),
+    job: z.string().refine((id) => JOB_TEMPLATES.some((t) => t.id === id)),
+    province: z.string().refine((p) => PROVINCES.some((x) => x.code === p)),
+    materials: n(), hours: n(1e5), hourCost: n(1000), price: n(), tax: n(), wantMarginPct: pct(95),
+    /** Ids only. The list someone pasted never leaves their device. */
+    missing: z.array(z.enum(PART_GROUP_IDS)).max(30).default([]),
+  }),
 ]);
 export type BreakdownRequest = z.infer<typeof BreakdownSchema>;
 
@@ -60,6 +71,18 @@ export function buildBreakdown(b: BreakdownRequest): Breakdown {
           ['Total to the client', money(q.totals.total)],
         ],
         notes: [`Prices are reference prices dated ${COSTBOOK_AS_OF}. Confirm them with your supplier before you quote.`, ...(q.taxNote ? [q.taxNote] : [])],
+      };
+    }
+    case 'quote-check': {
+      const template = getTemplate(b.job);
+      const r = checkQuote({ ...b, trade: template.trade });
+      return {
+        title: 'Your quote check',
+        path: '/free-calculators/quote-check',
+        trade: template.trade,
+        province: b.province,
+        rows: [['Materials', money(b.materials)], [`Labour, ${b.hours} h at ${money(b.hourCost)}`, money(r.labour)], ['Your cost', money(r.cost)], ['Your price before tax', money(b.price)], ['Left after materials and labour', money(r.left)], ['Margin before overhead', one(r.marginPct)], [`Price for a ${one(b.wantMarginPct)} margin`, money(r.priceNeeded)], ['Tax on your quote', money(b.tax)], ['Tax at the usual rate', money(r.taxDue)]],
+        notes: [...r.findings.map((f) => `${f.title}. ${f.detail}`), ...(b.missing.length ? [`Usual parts not seen in your list: ${b.missing.map(partLabel).join(', ')}.`] : []), 'General information, not tax or legal advice.'],
       };
     }
     case 'holdback': {

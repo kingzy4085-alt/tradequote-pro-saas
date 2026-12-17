@@ -11,6 +11,7 @@ import { SCREENS, Screen } from '@/components/marketing/screen';
 import { pageMeta } from '@/components/marketing/seo';
 import { SiteFooter, SiteShell } from '@/components/marketing/site-footer';
 import { SiteHeader } from '@/components/marketing/site-header';
+import { Testimonials } from '@/components/marketing/testimonials';
 import { Trust } from '@/components/marketing/trust';
 import { BTN_GHOST, BTN_PRIMARY, H, WRAP } from '@/components/marketing/ui';
 import { COSTBOOK_AS_OF } from '@/lib/costbook';
@@ -139,6 +140,8 @@ export default function WelcomePage() {
           </div>
           <Screen {...SCREENS.timecards} phone />
         </section>
+
+        <Testimonials />
 
         <Trust />
 

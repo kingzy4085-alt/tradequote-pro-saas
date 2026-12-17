@@ -167,6 +167,13 @@ export const JOB_PAGES: readonly JobPage[] = [
 /** The money calculators that aren't about one job. Each has its own page under /free-calculators. */
 export const MONEY_PAGES = [
   {
+    slug: 'quote-check',
+    title: 'Free quote check for Canadian contractors',
+    description: 'Check a quote before you send it: margin after materials and labour, sales tax for your province, holdback, and the usual parts missing from your list. No login, no upload.',
+    heading: 'Free quote check',
+    intro: 'Type in a quote you sent or are about to send. You see what it leaves you, whether the tax is right and which usual parts are missing.',
+  },
+  {
     slug: 'holdback',
     title: 'Holdback calculator for Canadian contractors',
     description: 'Work out the holdback on a progress bill, the tax on it and what is due now and later. Holdback rules for Saskatchewan, Alberta, BC and Ontario, with the Act cited.',

@@ -2,9 +2,10 @@ import type { MetadataRoute } from 'next';
 import { JOB_PAGES, MONEY_PAGES } from '@/app/free-calculators/jobs';
 import { CALCULATORS } from '@/lib/calc/registry';
 import { env } from '@/lib/env';
+import { FOUNDING_OFFER } from '@/lib/plan';
 
 // Only the public marketing, tool and legal pages; everything else is behind sign-in.
-const PUBLIC_PAGES = ['/', '/demo', '/tools', '/free-calculators', '/electrical', '/pricing', '/about', '/support', '/legal/terms', '/legal/privacy'];
+const PUBLIC_PAGES = ['/', '/demo', '/tools', '/free-calculators', '/electrical', '/pricing', '/about', '/support', '/legal/terms', '/legal/privacy', ...(FOUNDING_OFFER.enabled ? ['/founding'] : [])];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const site = env.siteUrl();
