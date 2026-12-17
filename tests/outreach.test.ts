@@ -14,6 +14,8 @@ import { unsubscribeUrl } from '@/lib/trial-emails';
 
 const SECRET = 'u'.repeat(40);
 const SITE = 'https://site.test';
+const HEADER = 'ShopName,Email,casl_basis,source,refusal_checked';
+const row = (lead: string) => `${lead},published_business_address,https://x.ca/contact,yes`;
 
 // FAKE_NET: addresses the site says opted out, ones it can't answer for, and ones Brevo refuses
 const FAKE_NETWORK = `
@@ -74,7 +76,7 @@ function baseEnv(over: Record<string, string | undefined> = {}) {
 }
 
 function send(leads: string[], net: object = {}, over: Record<string, string> = {}, args: string[] = ['--send']) {
-  writeFileSync(file('leads.csv'), `${['ShopName,Email', ...leads].join('\n')}\n`);
+  writeFileSync(file('leads.csv'), `${[HEADER, ...leads.map(row)].join('\n')}\n`);
   const result = spawnSync(process.execPath, ['--require', file('net.cjs'), 'scripts/send-outreach.cjs', '--leads', file('leads.csv'), ...args], {
     encoding: 'utf8',
     env: baseEnv({ FAKE_NET: JSON.stringify(net), ...over }),
@@ -100,7 +102,7 @@ describe('send-outreach', () => {
     const { emails, status } = send(['One,one@x.ca', 'Two,two@x.ca', 'Three,three@x.ca'], { refused: ['two@x.ca'] });
     expect(emails).toHaveLength(3);
     expect(status).toBe(1);
-    expect(read('leads.csv')).toBe('ShopName,Email\nTwo,two@x.ca\n');
+    expect(read('leads.csv')).toBe(`${HEADER}\n${row('Two,two@x.ca')}\n`);
     expect(read('tracker.csv')).toContain('"one@x.ca","Sent"');
     expect(read('tracker.csv')).not.toContain('two@x.ca');
   });
@@ -108,7 +110,7 @@ describe('send-outreach', () => {
   it('never emails someone who unsubscribed', () => {
     const { emails } = send(['One,one@x.ca', 'Two,two@x.ca'], { optedOut: ['one@x.ca'] });
     expect(emails.map((e) => e.to[0].email)).toEqual(['two@x.ca']);
-    expect(read('leads.csv')).toBe('ShopName,Email\n');
+    expect(read('leads.csv')).toBe(`${HEADER}\n`);
     expect(read('tracker.csv')).toContain('"one@x.ca","Unsubscribed"');
   });
 
@@ -139,7 +141,7 @@ describe('send-outreach', () => {
     const { emails, status } = send(['One,one@x.ca', 'Two,two@x.ca'], { lockTracker: file('tracker.csv') });
     expect(emails).toHaveLength(1);
     expect(status).toBe(1);
-    expect(read('leads.csv')).toBe('ShopName,Email\nTwo,two@x.ca\n');
+    expect(read('leads.csv')).toBe(`${HEADER}\n${row('Two,two@x.ca')}\n`);
     expect(read('suppressed.txt')).toContain('one@x.ca');
   });
 
@@ -161,13 +163,13 @@ describe('send-outreach', () => {
     const first = send(['One,one@x.ca', 'Two,two@x.ca'], { timeout: ['one@x.ca'] });
     expect(first.emails.map((e) => e.to[0].email)).toEqual(['one@x.ca', 'two@x.ca']);
     expect(first.status).toBe(1);
-    expect(read('leads.csv')).toBe('ShopName,Email\n');
+    expect(read('leads.csv')).toBe(`${HEADER}\n`);
     expect(read('tracker.csv')).toContain('"one@x.ca","Uncertain"');
     expect(read('tracker.csv')).toContain('"two@x.ca","Sent"');
 
     // Re-running with the same tracker file must not resend one@x.ca
     writeFileSync(file('requests.log'), '');
-    writeFileSync(file('leads.csv'), 'ShopName,Email\nOne,one@x.ca\n');
+    writeFileSync(file('leads.csv'), `${HEADER}\n${row('One,one@x.ca')}\n`);
     const second = spawnSync(process.execPath, ['--require', file('net.cjs'), 'scripts/send-outreach.cjs', '--send', '--leads', file('leads.csv')], {
       encoding: 'utf8',
       env: baseEnv({ FAKE_NET: JSON.stringify({}) }),
@@ -178,7 +180,7 @@ describe('send-outreach', () => {
     const secondEmails = secondRequests.filter((r) => r.url.includes('brevo')).map((r) => r.body);
     expect(secondEmails).toEqual([]);
     expect(second.status).toBe(0);
-    expect(read('leads.csv')).toBe('ShopName,Email\n');
+    expect(read('leads.csv')).toBe(`${HEADER}\n`);
   });
   it('stops, and keeps the queue, when the kill switch is off', () => {
     const { emails, requests, status, stderr } = send(['One,one@x.ca', 'Two,two@x.ca'], { killSwitch: true });
@@ -186,7 +188,7 @@ describe('send-outreach', () => {
     expect(requests).toHaveLength(1);
     expect(status).toBe(1);
     expect(stderr).toContain('switched off');
-    expect(read('leads.csv')).toBe('ShopName,Email\nOne,one@x.ca\nTwo,two@x.ca\n');
+    expect(read('leads.csv')).toBe(`${HEADER}\n${row('One,one@x.ca')}\n${row('Two,two@x.ca')}\n`);
   });
 
   it.each([[[]], [['--dry-run']], [['--send', '--dry-run']]])('previews unless told plainly to send: %j', (args) => {
@@ -194,8 +196,23 @@ describe('send-outreach', () => {
     expect(status).toBe(0);
     expect(stdout).toContain('Would send pitch to One');
     expect(requests).toEqual([]);
-    expect(read('leads.csv')).toBe('ShopName,Email\nOne,one@x.ca\n');
+    expect(read('leads.csv')).toBe(`${HEADER}\n${row('One,one@x.ca')}\n`);
     expect(existsSync(file('tracker.csv'))).toBe(false);
+  });
+});
+
+describe('proof of consent in the by-hand script', () => {
+  it.each([
+    ['no consent columns', 'ShopName,Email', 'One,one@x.ca'],
+    ['an unknown basis', HEADER, 'One,one@x.ca,bought_list,https://x.ca,yes'],
+    ['no source', HEADER, 'One,one@x.ca,express_consent,,yes'],
+    ['no check for a refusal notice', HEADER, 'One,one@x.ca,express_consent,https://x.ca,'],
+  ])('sends nothing and keeps the lead with %s', (_, header, line) => {
+    writeFileSync(file('leads.csv'), `${header}\n${line}\n`);
+    const result = spawnSync(process.execPath, ['--require', file('net.cjs'), 'scripts/send-outreach.cjs', '--send', '--leads', file('leads.csv')], { encoding: 'utf8', env: baseEnv() });
+    expect(existsSync(file('requests.log'))).toBe(false);
+    expect(result.stderr).toContain('1 left in the queue: no proof of consent');
+    expect(read('leads.csv')).toBe(`${header}\n${line}\n`);
   });
 });
 
@@ -264,6 +281,6 @@ describe.skipIf(!hasPwsh)('run-outreach-autopilot', () => {
     expect(result.status, result.stderr).toBe(0);
     expect(['leads.csv', 'overflow.csv', 'batch.csv'].map(read)).toEqual(before);
     expect(existsSync(file('rejected.csv'))).toBe(false);
-    expect(read('run.log')).toContain('Would send pitch to N1');
+    expect(read('run.log')).toContain('2 left in the queue: no proof of consent');
   }, 60_000);
 });

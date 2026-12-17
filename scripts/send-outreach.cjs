@@ -56,6 +56,15 @@ async function hasOptedOut(link) {
     return data.optedOut;
 }
 
+// The same list as outreach/import-leads.cjs
+const CONSENT_BASES = ['express_consent', 'existing_business_relationship', 'published_business_address', 'disclosed_business_address'];
+
+/** True if the row says why the email is allowed, where the address came from, and that nobody asked not to be emailed. */
+function hasConsentProof(headers, cols) {
+    const value = (name) => (headers.includes(name) ? cols[headers.indexOf(name)] || '' : '').trim();
+    return CONSENT_BASES.includes(value('casl_basis')) && value('source') !== '' && value('refusal_checked').toLowerCase() === 'yes';
+}
+
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 function parseSender(from) {
@@ -271,6 +280,7 @@ async function runOutreach() {
 
     let sentCount = 0;
     let failedCount = 0;
+    let noConsent = 0;
     const remaining = [];
     let stopped = false;
 
@@ -292,6 +302,12 @@ async function runOutreach() {
         }
         if (alreadySent.has(normEmail)) {
             console.log(`Skipping already-sent lead: ${email}`);
+            continue;
+        }
+
+        if (!hasConsentProof(headersRow, cols)) {
+            noConsent++;
+            remaining.push(line);
             continue;
         }
 
@@ -399,6 +415,7 @@ async function runOutreach() {
         if (!stopped) await new Promise(resolve => setTimeout(resolve, 2000));
     }
 
+    if (noConsent) console.warn(`${noConsent} left in the queue: no proof of consent. Each row needs casl_basis, source and refusal_checked=yes (see outreach/README.md).`);
     if (!dryRun) saveQueue(csvPath, original, lines[0], remaining);
     await notifyN8nBatch({ provider: 'brevo', sent: sentCount, failed: failedCount });
     console.log(`=== OUTREACH BATCH COMPLETE (sent=${sentCount}, failed=${failedCount}, still queued=${dryRun ? lines.length - 1 : remaining.length}) ===`);

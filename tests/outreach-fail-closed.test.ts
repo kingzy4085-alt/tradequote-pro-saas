@@ -24,7 +24,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-17T18:00:00Z') });
   admin = fakeSupabase({
     outreach_settings: [{ id: true, sending_enabled: true, daily_cap: 50 }],
-    outreach_leads: [{ id: 'l1', email: 'a@shop.ca', province: 'SK', status: 'pending', created_at: '2026-12-01', sent_at: '' }],
+    outreach_leads: [{ id: 'l1', email: 'a@shop.ca', province: 'SK', status: 'pending', created_at: '2026-12-01', sent_at: '', consent_basis: 'express_consent', consent_source: 'Asked by email', refusal_checked: true }],
     outreach_suppressions: [],
     email_unsubscribes: [],
   });
@@ -108,7 +108,7 @@ describe('the command-line script', () => {
   function run(args: string[], over: Record<string, string> = {}) {
     const file = (n: string) => path.join(dir, n);
     writeFileSync(file('net.cjs'), `globalThis.fetch = async (url) => { require('node:fs').appendFileSync(${JSON.stringify(file('net.log'))}, url + '\\n'); return Response.json({ optedOut: false, sendingEnabled: true, messageId: 'm' }); };`);
-    writeFileSync(file('leads.csv'), 'ShopName,Email\nOne,one@x.ca\n');
+    writeFileSync(file('leads.csv'), 'ShopName,Email,casl_basis,source,refusal_checked\nOne,one@x.ca,express_consent,Asked by email,yes\n');
     // A bare environment: only what Windows and Node need, plus keys. No switches.
     const env = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, TEMP: process.env.TEMP, USERPROFILE: dir, HOME: dir, OUTREACH_TRACKER_PATH: file('tracker.csv'), SUPPRESSION_PATH: file('suppressed.txt'), BREVO_API_KEY: 'k', UNSUBSCRIBE_SECRET: 'u'.repeat(40), BUSINESS_MAILING_ADDRESS: '1 Test St', ...over };
     const result = spawnSync(process.execPath, ['--require', file('net.cjs'), 'scripts/send-outreach.cjs', '--leads', file('leads.csv'), ...args], { encoding: 'utf8', env: env as unknown as NodeJS.ProcessEnv });

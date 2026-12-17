@@ -15,7 +15,7 @@ import { unsubscribeUrl } from '@/lib/trial-emails';
 const SECRET = 'u'.repeat(40);
 const CRON = 'c'.repeat(40);
 type Row = Record<string, unknown>;
-const lead = (n: number, extra: Row = {}): Row => ({ id: `l${n}`, email: `shop${n}@co${n}.ca`, company_name: `Shop ${n}`, contact_name: null, personalized_line: null, province: 'SK', status: 'pending', created_at: `2026-12-0${n}`, sent_at: '', ...extra });
+const lead = (n: number, extra: Row = {}): Row => ({ id: `l${n}`, email: `shop${n}@co${n}.ca`, company_name: `Shop ${n}`, contact_name: null, personalized_line: null, province: 'SK', status: 'pending', created_at: `2026-12-0${n}`, sent_at: '', consent_basis: 'published_business_address', consent_source: 'https://co.ca/contact', refusal_checked: true, ...extra });
 const db = (leads: Row[], extra: Record<string, Row[]> = {}, options = {}) =>
   fakeSupabase({ outreach_settings: [{ id: true, sending_enabled: true, daily_cap: 50 }], outreach_leads: leads, outreach_suppressions: [], email_unsubscribes: [], ...extra }, options);
 const run = (admin: unknown, opts: { dryRun?: boolean } = { dryRun: false }) => runOutreachBatch(admin as Parameters<typeof runOutreachBatch>[0], opts);
@@ -183,8 +183,50 @@ describe('warm-up limits', () => {
     expect((await run(db([lead(1)]))).reason).toMatch(/bounce list/);
     events.mockImplementation(async () => Response.json({}));
     const failing = db([lead(1)], {}, { failOn: ({ table, filters }: { table: string; filters: [string, string, unknown][] }) => (table === 'outreach_leads' && filters.some((f) => f[1] === 'sent_at') ? { message: 'down' } : null) });
-    expect((await run(failing)).reason).toMatch(/could not be counted/);
+    expect((await run(failing)).reason).toMatch(/could not be (counted|read)/);
     expect(brevo).not.toHaveBeenCalled();
+  });
+});
+
+describe('proof of consent, the send log and the stop rules', () => {
+  it('never picks a lead without a basis, a source and a checked refusal notice', async () => {
+    const admin = db([lead(1, { consent_basis: null }), lead(2, { consent_basis: 'bought_list' }), lead(3, { refusal_checked: false }), lead(4, { consent_source: ' ' })]);
+    expect(await run(admin)).toMatchObject({ sent: 0, noConsent: 1 });
+    expect(await run(admin, { dryRun: true })).toMatchObject({ wouldSend: 0 });
+    expect(brevo).not.toHaveBeenCalled();
+  });
+
+  it('sends nothing before the consent columns exist', async () => {
+    const admin = db([lead(1)], {}, { failOn: ({ table, filters }: { table: string; filters: [string, string, unknown][] }) => (table === 'outreach_leads' && filters.some((f) => f[1] === 'consent_basis') ? { code: '42703', message: 'column does not exist' } : null) });
+    expect((await run(admin)).reason).toMatch(/proof of consent/);
+    expect(brevo).not.toHaveBeenCalled();
+  });
+
+  it('logs the template, consent and outcome of every send', async () => {
+    const admin = db([lead(1), lead(2)]);
+    await run(admin);
+    expect(admin.tables.outreach_send_log).toHaveLength(2);
+    expect(admin.tables.outreach_send_log[0]).toMatchObject({ lead_id: 'l1', email: 'shop1@co1.ca', template: 'step-1-intro', consent_basis: 'published_business_address', consent_source: 'https://co.ca/contact', outcome: 'sent', provider_message_id: 'm1' });
+    brevo.mockImplementation(async () => { throw new Error('timeout'); });
+    const lost = db([lead(1)]);
+    await run(lost);
+    expect(lost.tables.outreach_send_log[0]).toMatchObject({ outcome: 'uncertain', detail: 'timeout' });
+  });
+
+  it('does not send if the log cannot be written, and puts the lead back', async () => {
+    const admin = db([lead(1)], {}, { failOn: ({ table }: { table: string }) => (table === 'outreach_send_log' ? { message: 'down' } : null) });
+    expect((await run(admin)).reason).toMatch(/send log/);
+    expect(brevo).not.toHaveBeenCalled();
+    expect(admin.tables.outreach_leads[0].status).toBe('pending');
+  });
+
+  it('stops for review when more than 3% bounced in the last 7 days, but not for a single bounce', async () => {
+    const past = (bounced: number, total: number) => Array.from({ length: total }, (_, i) => lead(i + 10, { status: i < bounced ? 'bounced' : 'sent', sent_at: '2026-12-15T18:00:00Z' }));
+    const settings = { outreach_settings: [{ sending_enabled: true, daily_cap: 50 }] };
+    expect((await run(db([lead(1), ...past(2, 50)], settings))).reason).toMatch(/2 of 50 emails bounced/);
+    expect(brevo).not.toHaveBeenCalled();
+    expect(await run(db([lead(1), ...past(1, 10)], settings))).toMatchObject({ sent: 1 });
+    expect(await run(db([lead(1), ...past(2, 100)], settings))).toMatchObject({ sent: 1 });
   });
 });
 
@@ -283,6 +325,13 @@ describe('one suppression list', () => {
     expect(JSON.parse(brevo.mock.calls[0][1].body)).toEqual({ email: 'shop1@co1.ca', emailBlacklisted: true, updateEnabled: true });
     brevo.mockClear();
     admin.tables.outreach_leads[0].status = 'pending'; // even if it is queued again by an import
+    if (reason === 'complaint') {
+      // One complaint stops everyone's email, not only that person's
+      admin.tables.outreach_suppressions[0].created_at = NOW.toISOString();
+      expect(await run(admin)).toMatchObject({ sent: 0, reason: expect.stringContaining('reported spam') });
+      expect(brevo).not.toHaveBeenCalled();
+      vi.setSystemTime('2026-12-29T18:00:00Z');
+    }
     expect(await run(admin, { dryRun: true })).toMatchObject({ suppressed: 1, wouldSend: 1 });
     expect(await run(admin)).toMatchObject({ suppressed: 1, sent: 1 });
     expect(JSON.parse(brevo.mock.calls[0][1].body).to[0].email).toBe('shop2@co2.ca');

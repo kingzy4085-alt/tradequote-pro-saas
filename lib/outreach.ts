@@ -1,5 +1,6 @@
 // Cold outreach, run by n8n and the daily cron. Fails closed: if a switch, cap, opt-out list, bounce list or template
 // can't be read, nothing is sent.
+import { randomUUID } from 'node:crypto';
 import { OUTREACH_SENDER } from './brevo-sender';
 import type { Db } from '@/lib/automation';
 import { env } from '@/lib/env';
@@ -12,6 +13,9 @@ const BATCH_LIMIT = 25;
 const BREVO_TIMEOUT_MS = 15_000;
 const PAGE = 1000;
 const DAY_MS = 86_400_000;
+const TEMPLATE = 'step-1-intro';
+/** Why the law allows the email. The same list as outreach/import-leads.cjs. A lead without one is never picked. */
+export const CONSENT_BASES = ['express_consent', 'existing_business_relationship', 'published_business_address', 'disclosed_business_address'];
 
 export interface OutreachSummary {
   dryRun: boolean;
@@ -30,6 +34,8 @@ export interface OutreachSummary {
   wouldSend: number;
   suppressed: number;
   uncertain: number;
+  /** Left alone because nothing says where the address came from. */
+  noConsent: number;
 }
 
 /** Matches whatever the case, with LIKE's wildcards (an address may hold `_`) taken literally. */
@@ -66,6 +72,22 @@ async function countToday(admin: Db, now: Date): Promise<number | null> {
   return data.filter((r: { sent_at: string }) => capDay(new Date(String(r.sent_at))) === capDay(now)).length;
 }
 
+/**
+ * Why the last 7 days say to stop, null if they look fine, undefined if they can't be read. One spam complaint is enough:
+ * at this volume it is already past the 0.3% where mail providers start blocking. So are two bounces over 3% of sends.
+ */
+async function trouble(admin: Db, now: Date): Promise<string | null | undefined> {
+  const since = new Date(now.getTime() - 7 * DAY_MS).toISOString();
+  const [sends, complaints] = await Promise.all([
+    admin.from('outreach_leads').select('status').gt('sent_at', since),
+    admin.from('outreach_suppressions').select('id').eq('reason', 'complaint').gt('created_at', since).limit(1),
+  ]);
+  if (sends.error || !sends.data || complaints.error || !complaints.data) return undefined;
+  if (complaints.data.length) return 'someone reported spam in the last 7 days';
+  const bounced = sends.data.filter((r: { status: string }) => r.status === 'bounced').length;
+  return bounced >= 2 && bounced / sends.data.length > 0.03 ? `${bounced} of ${sends.data.length} emails bounced in the last 7 days` : null;
+}
+
 /** Only the word true turns sending on. Missing, blank or anything else leaves it off. */
 export const outreachEnabled = () => (process.env.OUTREACH_ENABLED || '').trim().toLowerCase() === 'true';
 
@@ -76,7 +98,7 @@ export const outreachEnabled = () => (process.env.OUTREACH_ENABLED || '').trim()
 export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } = {}): Promise<OutreachSummary> {
   const dryRun = options.dryRun !== false;
   const apiKey = (process.env.BREVO_API_KEY || '').trim();
-  const summary: OutreachSummary = { dryRun, sendingEnabled: false, brevoConfigured: !!apiKey, addressConfigured: !!(process.env.BUSINESS_MAILING_ADDRESS || '').trim(), processed: 0, sent: 0, wouldSend: 0, suppressed: 0, uncertain: 0 };
+  const summary: OutreachSummary = { dryRun, sendingEnabled: false, brevoConfigured: !!apiKey, addressConfigured: !!(process.env.BUSINESS_MAILING_ADDRESS || '').trim(), processed: 0, sent: 0, wouldSend: 0, suppressed: 0, uncertain: 0, noConsent: 0 };
   const stop = (reason: string) => ({ ...summary, reason });
 
   const { data: settings, error: settingsError } = await admin.from('outreach_settings').select('sending_enabled, daily_cap').limit(1).maybeSingle();
@@ -89,7 +111,7 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
 
   let template: OutreachTemplate;
   try {
-    template = loadTemplate('step-1-intro');
+    template = loadTemplate(TEMPLATE);
   } catch (err) {
     console.error('Outreach template could not be loaded', err);
     return stop('the email template could not be loaded');
@@ -118,16 +140,23 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
     }
   }
 
+  const problem = await trouble(admin, now);
+  if (problem === undefined) return stop('the opt-out list, or recent bounces, could not be read');
+  if (problem) return stop(`stopped for review: ${problem}`);
+
   const { data: leads, error: leadsError } = await admin
     .from('outreach_leads')
-    .select('id, email, company_name, contact_name, personalized_line')
+    .select('id, email, company_name, contact_name, personalized_line, consent_basis, consent_source')
     .eq('status', 'pending')
+    .in('consent_basis', CONSENT_BASES)
+    .eq('refusal_checked', true)
     .in('province', provinces)
     .order('created_at', { ascending: true })
     // An import gives every row the same time. A fixed order keeps overlapping runs on the same leads, where claiming stops them.
     .order('id', { ascending: true })
     .limit(limit);
-  if (leadsError || !leads) return stop('the lead queue could not be read');
+  // Also where this stops if the consent columns have not been added to the table
+  if (leadsError || !leads) return stop('the lead queue, or its proof of consent, could not be read');
 
   const siteUrl = (process.env.OUTREACH_SITE_URL || 'https://scopeiron.ca').replace(/\/$/, '');
   const replyTo = env.emailReplyTo() || 'hello@scopeiron.ca';
@@ -140,6 +169,10 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
     if (refused) {
       await admin.from('outreach_leads').update({ status: refused === 'bounce' ? 'bounced' : 'unsubscribed' }).eq('id', lead.id);
       summary.suppressed++;
+      continue;
+    }
+    if (!lead.consent_source?.trim()) {
+      summary.noConsent++;
       continue;
     }
     const optedOut = await isOptedOut(admin, email);
@@ -190,6 +223,18 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
     if (claimError) return stop('a lead could not be claimed');
     if (!claimed?.length) continue;
 
+    // Written before the email goes, so there is never a send without a record of why it was allowed
+    const logId = randomUUID();
+    const { error: logError } = await admin.from('outreach_send_log').insert({ id: logId, lead_id: lead.id, email, template: TEMPLATE, subject: message.subject, consent_basis: lead.consent_basis, consent_source: lead.consent_source });
+    if (logError) {
+      await admin.from('outreach_leads').update({ status: 'pending', sent_at: null }).eq('id', lead.id);
+      return stop('the send log could not be written');
+    }
+    const finish = async (outcome: 'sent' | 'refused' | 'uncertain', more: { detail?: string; provider_message_id?: string | null } = {}) => {
+      const { error } = await admin.from('outreach_send_log').update({ outcome, finished_at: new Date().toISOString(), ...more }).eq('id', logId);
+      if (error) console.error('Outreach send log not updated; the entry stays as attempted', error);
+    };
+
     try {
       const res = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
@@ -204,6 +249,7 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
         const status = [401, 402, 403, 429].includes(res.status) ? 'pending' : 'uncertain';
         const detail = `HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`;
         await admin.from('outreach_leads').update({ status, sent_at: null, last_error: detail }).eq('id', lead.id);
+        await finish('refused', { detail });
         return stop(`Brevo refused the email (HTTP ${res.status})`);
       }
       if (!res.ok) throw new Error(`HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`);
@@ -213,10 +259,12 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
         .update({ status: 'sent', brevo_message_id: payload.messageId ?? null, sent_at: new Date().toISOString(), last_error: null })
         .eq('id', lead.id);
       if (error) console.error('Outreach email sent but not recorded; the lead stays claimed', error);
+      await finish('sent', { provider_message_id: payload.messageId ?? null });
       summary.sent++;
     } catch (err) {
       // It may have gone out, so it is never retried automatically
       await admin.from('outreach_leads').update({ status: 'uncertain', last_error: err instanceof Error ? err.message : 'Network error' }).eq('id', lead.id);
+      await finish('uncertain', { detail: err instanceof Error ? err.message : 'Network error' });
       summary.uncertain++;
     }
   }

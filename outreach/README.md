@@ -21,7 +21,10 @@ Everything the cold email sender uses. This repository is public, so keep real l
 | `province` | yes | Two letters, such as `SK` or `ON`. It sets the recipient's time zone. |
 | `city`, `website` | no | `website` stays in your CSV |
 | `source` | yes | Where you got the address: the page URL or how you met |
+| `found_on` | yes | The day you found it, such as `2027-01-15` |
 | `casl_basis` | yes | One of the values below |
+| `relevance` | yes | Why this email is about their work |
+| `refusal_checked` | yes | `yes` once you have looked for a "no solicitation" note and found none |
 | `status` | yes | `pending` to import. Anything else is skipped, so the two example rows never load. |
 
 `casl_basis` is your reason the email is allowed under Canada's anti-spam law:
@@ -33,7 +36,7 @@ Everything the cold email sender uses. This repository is public, so keep real l
 | `existing_business_relationship` | They bought from you in the last 2 years or asked about buying in the last 6 months |
 | `express_consent` | They said yes to marketing email |
 
-A bought or scraped list is not a reason by itself. `source`, `casl_basis` and `website` are not saved in the database, so **keep each CSV**: it is your proof of consent.
+A bought or scraped list is not a reason by itself. The source, date, basis, relevance and check are saved with the lead. **The sender never picks a lead without them**, and that includes every lead imported before `20261217130000_outreach_consent_and_log.sql`. Until that file is applied, the sender can't read the proof of consent and sends nothing. Keep each CSV as well.
 
 ## Import with the script
 
@@ -49,16 +52,16 @@ The first line only previews. The script needs `.env.local` and prints counts an
 Run this in the Supabase SQL editor, or in an n8n Postgres node after a "Read CSV" step. It applies the same checks, except one: **it can't see the desktop tracker**, so use the script for any list that may include people you emailed by hand. Rows that fail a check are left out without a message.
 
 ```sql
-insert into public.outreach_leads (email, contact_name, company_name, trade, province, city, status)
+insert into public.outreach_leads (email, contact_name, company_name, trade, province, city, status, consent_basis, consent_source, consent_found_on, relevance_note, refusal_checked)
 select distinct on (lower(btrim(v.email)))
-       lower(btrim(v.email)), nullif(btrim(v.first_name), ''), nullif(btrim(v.company_name), ''), nullif(btrim(v.trade_category), ''), upper(btrim(v.province)), nullif(btrim(v.city), ''), 'pending'
+       lower(btrim(v.email)), nullif(btrim(v.first_name), ''), nullif(btrim(v.company_name), ''), nullif(btrim(v.trade_category), ''), upper(btrim(v.province)), nullif(btrim(v.city), ''), 'pending', v.casl_basis, btrim(v.source), v.found_on::date, btrim(v.relevance), true
 from (values
-  ('info@example-electric.ca', '', 'Example Electric Ltd.', 'electrical', 'SK', 'Saskatoon', 'https://example-electric.ca/contact', 'published_business_address')
-) as v (email, first_name, company_name, trade_category, province, city, source, casl_basis)
+  ('info@example-electric.ca', '', 'Example Electric Ltd.', 'electrical', 'SK', 'Saskatoon', 'https://example-electric.ca/contact', '2026-12-01', 'published_business_address', 'They quote residential service upgrades', 'yes')
+) as v (email, first_name, company_name, trade_category, province, city, source, found_on, casl_basis, relevance, refusal_checked)
 where lower(btrim(v.email)) ~ '^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$'
   and upper(btrim(v.province)) in ('BC', 'YT', 'AB', 'NT', 'SK', 'MB', 'NU', 'ON', 'QC', 'NB', 'NS', 'PE', 'NL')
   and v.casl_basis in ('express_consent', 'existing_business_relationship', 'published_business_address', 'disclosed_business_address')
-  and btrim(v.source) <> ''
+  and btrim(v.source) <> '' and btrim(v.relevance) <> '' and v.refusal_checked = 'yes'
   and not exists (select 1 from public.email_unsubscribes u where lower(btrim(u.email)) = lower(btrim(v.email)) and u.scope = 'marketing')
   and not exists (select 1 from public.outreach_suppressions s where s.email = lower(btrim(v.email)) or s.domain = split_part(lower(btrim(v.email)), '@', 2))
 on conflict (email) do nothing;
@@ -81,6 +84,8 @@ The sender checks the opt-out lists again right before every email, so someone w
 - **Weeks move on sending, not the calendar:** a week is 5 days that each reached at least half the cap. Pausing doesn't jump you to a bigger cap. Sends before `countSendsFrom` don't count.
 - **Skipped automatically:** marketing opt-outs, suppressed addresses and domains, and anyone Brevo reports as a hard bounce or spam complaint in the last 90 days.
 - **If Brevo refuses an email:** the run stops. A problem with the key, credits or rate limit puts the lead back in the queue; anything else marks that lead `uncertain` with the reason in `last_error`. Neither counts toward the cap.
+- **Stops for review:** one spam complaint in the last 7 days, or two or more bounces that are over 3% of the last 7 days' sends. It starts again by itself once they are 7 days old, so switch `sending_enabled` off if you want it to stay stopped.
+- **Every send is logged:** `outreach_send_log` has the template, subject, consent basis, source and outcome. If the log can't be written, the email doesn't go.
 - **Fails safe:** if a list, the cap, the template or Brevo's bounce report can't be read, the run stops and sends nothing.
 
 Sending needs all of these: `dryRun` false in n8n, `sending_enabled` true in `outreach_settings`, `OUTREACH_ENABLED` set to exactly `true` (missing or anything else blocks sending), `BREVO_API_KEY`, `BUSINESS_MAILING_ADDRESS`, and `outreach@scopeiron.ca` verified as a sender in Brevo. The site's daily job has its own preview switch, `OUTREACH_DRY_RUN`. **Once `sending_enabled` is true, the daily job sends even if n8n is still on dry run.**
