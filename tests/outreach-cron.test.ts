@@ -15,7 +15,7 @@ import { unsubscribeUrl } from '@/lib/trial-emails';
 const SECRET = 'u'.repeat(40);
 const CRON = 'c'.repeat(40);
 type Row = Record<string, unknown>;
-const lead = (n: number, extra: Row = {}): Row => ({ id: `l${n}`, email: `shop${n}@co${n}.ca`, company_name: `Shop ${n}`, contact_name: null, personalized_line: null, province: 'SK', status: 'pending', created_at: `2026-12-0${n}`, sent_at: '', consent_basis: 'published_business_address', consent_source: 'https://co.ca/contact', refusal_checked: true, ...extra });
+const lead = (n: number, extra: Row = {}): Row => ({ id: `l${n}`, email: `shop${n}@co${n}.ca`, company_name: `Shop ${n}`, contact_name: null, personalized_line: null, province: 'SK', status: 'pending', created_at: `2026-12-0${n}`, sent_at: '', consent_basis: 'published_business_address', consent_source: 'https://co.ca/contact', consent_found_on: '2026-12-01', relevance_note: 'They quote service upgrades', refusal_checked: true, ...extra });
 const db = (leads: Row[], extra: Record<string, Row[]> = {}, options = {}) =>
   fakeSupabase({ outreach_settings: [{ id: true, sending_enabled: true, daily_cap: 50 }], outreach_leads: leads, outreach_suppressions: [], email_unsubscribes: [], ...extra }, options);
 const run = (admin: unknown, opts: { dryRun?: boolean } = { dryRun: false }) => runOutreachBatch(admin as Parameters<typeof runOutreachBatch>[0], opts);
@@ -194,6 +194,14 @@ describe('proof of consent, the send log and the stop rules', () => {
     expect(await run(admin)).toMatchObject({ sent: 0, noConsent: 1 });
     expect(await run(admin, { dryRun: true })).toMatchObject({ wouldSend: 0 });
     expect(brevo).not.toHaveBeenCalled();
+  });
+
+  it('needs a reason it is relevant and a real, past date, and lets a business relationship run out', async () => {
+    const relationship = { consent_basis: 'existing_business_relationship' };
+    const bad = [{ relevance_note: ' ' }, { relevance_note: null }, { consent_found_on: null }, { consent_found_on: 'last week' }, { consent_found_on: '2999-01-01' }, { ...relationship, consent_found_on: '2026-06-19' }];
+    for (const extra of bad) expect(await run(db([lead(1, extra)])), JSON.stringify(extra)).toMatchObject({ sent: 0 });
+    expect(brevo).not.toHaveBeenCalled();
+    expect(await run(db([lead(1, { ...relationship, consent_found_on: '2026-06-21' })]))).toMatchObject({ sent: 1 });
   });
 
   it('sends nothing before the consent columns exist', async () => {

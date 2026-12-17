@@ -59,10 +59,13 @@ async function hasOptedOut(link) {
 // The same list as outreach/import-leads.cjs
 const CONSENT_BASES = ['express_consent', 'existing_business_relationship', 'published_business_address', 'disclosed_business_address'];
 
-/** True if the row says why the email is allowed, where the address came from, and that nobody asked not to be emailed. */
+/** True if the row says why the email is allowed and is about their work, where and when the address was found, and that nobody asked not to be emailed. */
 function hasConsentProof(headers, cols) {
     const value = (name) => (headers.includes(name) ? cols[headers.indexOf(name)] || '' : '').trim();
-    return CONSENT_BASES.includes(value('casl_basis')) && value('source') !== '' && value('refusal_checked').toLowerCase() === 'yes';
+    const found = /^\d{4}-\d{2}-\d{2}$/.test(value('found_on')) ? Date.parse(value('found_on')) : NaN;
+    // The same rules as lib/outreach.ts. A date that can't be read fails both comparisons
+    const current = found <= Date.now() && (value('casl_basis') !== 'existing_business_relationship' || Date.now() - found <= 180 * 86400000);
+    return current && CONSENT_BASES.includes(value('casl_basis')) && value('source') !== '' && value('relevance') !== '' && value('refusal_checked').toLowerCase() === 'yes';
 }
 
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

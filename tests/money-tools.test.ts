@@ -236,6 +236,17 @@ describe('email me this breakdown', () => {
     expect(to('brevo')).toHaveLength(1);
   });
 
+  it('never emails an address that opted out or is suppressed, or when that cannot be checked', async () => {
+    admin.tables.email_unsubscribes = [{ email: 'ann@shop.ca', scope: 'marketing' }];
+    admin.tables.outreach_suppressions = [{ id: 's1', email: 'bounced@shop.ca', domain: null }];
+    expect((await post({ email: 'Ann@Shop.ca', breakdown: job })).status).toBe(409);
+    expect((await post({ email: 'bounced@shop.ca', breakdown: job })).status).toBe(409);
+    expect(admin.tables.leads ?? []).toHaveLength(0);
+    mocks.admin = fakeSupabase({}, { failOn: ({ table }) => (table === 'outreach_suppressions' ? { message: 'down' } : null) });
+    expect((await post({ email: 'new@shop.ca', breakdown: job })).status).toBe(503);
+    expect(sent).toEqual([]);
+  });
+
   it('every kind of breakdown builds, with figures in it', () => {
     const tax = { holdbackPct: 10, taxPct: 11, taxHoldbackNow: false };
     for (const b of [
@@ -268,7 +279,7 @@ describe('email me this breakdown', () => {
     expect(limits).toHaveLength(2);
     expect(limits.join()).not.toMatch(/ann@|203\.0/);
     sent.length = 0;
-    mocks.admin = { rpc: async () => ({ data: true, error: null }), from: () => ({ insert: async () => ({ error: { message: 'down' } }) }) };
+    mocks.admin = fakeSupabase({}, { failOn: ({ table }) => (table === 'leads' ? { message: 'down' } : null) });
     expect((await post({ email: 'ann@shop.ca', breakdown: job })).status).toBe(500);
     expect(sent).toEqual([]);
   });

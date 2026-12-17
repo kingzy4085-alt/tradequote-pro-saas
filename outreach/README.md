@@ -33,7 +33,7 @@ Everything the cold email sender uses. This repository is public, so keep real l
 | --- | --- |
 | `published_business_address` | They publish the address themselves, with no "no solicitation" note, and the email is about their work |
 | `disclosed_business_address` | They gave you the address, such as on a business card, without asking for no marketing |
-| `existing_business_relationship` | They bought from you in the last 2 years or asked about buying in the last 6 months |
+| `existing_business_relationship` | They bought from you or asked about buying. The law allows 2 years after a purchase and 6 months after an inquiry. The sender can't tell which it was, so it stops 180 days after `found_on`. Use the date they bought or asked |
 | `express_consent` | They said yes to marketing email |
 
 A bought or scraped list is not a reason by itself. The source, date, basis, relevance and check are saved with the lead. **The sender never picks a lead without them**, and that includes every lead imported before `20261217130000_outreach_consent_and_log.sql`. Until that file is applied, the sender can't read the proof of consent and sends nothing. Keep each CSV as well.
