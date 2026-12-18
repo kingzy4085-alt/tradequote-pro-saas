@@ -93,7 +93,7 @@ export default function AppShell({ groups, companyName, userLabel, canWrite, tri
     <div className="min-h-screen bg-slate-950 text-slate-100 lg:flex print:block print:bg-white print:text-black">
       {/* Mobile top bar */}
       <header className="print:hidden lg:hidden sticky top-0 z-40 flex items-center justify-between bg-slate-950/95 backdrop-blur border-b border-slate-800 px-4 py-3">
-        <Link href="/" className="inline-flex items-center min-h-[48px] font-extrabold tracking-tight text-white">
+        <Link href="/" className="inline-flex items-center gap-1.5 min-h-[48px] font-extrabold tracking-normal [word-spacing:0.18em] text-white whitespace-nowrap">
           Scope Iron <span className="text-amber-500">Pro</span>
         </Link>
         <div className="flex items-center gap-2">
@@ -114,7 +114,7 @@ export default function AppShell({ groups, companyName, userLabel, canWrite, tri
       <aside className="hidden print:!hidden lg:flex lg:flex-col w-64 shrink-0 h-screen sticky top-0 border-r border-slate-800 bg-slate-950">
         <div className="px-6 py-5 border-b border-slate-800 flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <Link href="/" className="inline-flex items-center min-h-[48px] lg:min-h-0 text-lg font-extrabold tracking-tight text-white">
+            <Link href="/" className="inline-flex items-center gap-1.5 min-h-[48px] lg:min-h-0 text-lg font-extrabold tracking-normal [word-spacing:0.18em] text-white whitespace-nowrap">
               Scope Iron <span className="text-amber-500">Pro</span>
             </Link>
             <p className="text-xs text-slate-400 mt-1 truncate" title={companyName}>

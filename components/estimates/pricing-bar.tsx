@@ -71,12 +71,12 @@ export default function PricingBar({
         </div>
         <div className="min-w-0">
           <Label htmlFor={`${id}-region`}>Price for</Label>
-          <Select
+          <Select className="w-full min-w-0 max-w-full"
             id={`${id}-region`}
             value={current.code}
             onChange={(e) => onRegion(e.target.value)}
             disabled={cities.length < 2}
-            options={cities.map((r) => ({ value: r.code, label: r.code === province ? `${r.name} (province-wide)` : r.name }))}
+            options={cities.map((r) => ({ value: r.code, label: r.code === province ? `${r.name} (all)` : r.name }))}
           />
         </div>
         <div className="min-w-0">
