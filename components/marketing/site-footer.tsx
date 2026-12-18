@@ -1,11 +1,12 @@
 import Link from 'next/link';
 import { COSTBOOK_AS_OF } from '@/lib/costbook';
 import CaptureAttribution from './capture-attribution';
+import { FOUNDER } from './built-by';
 import { Logo } from './site-header';
 import './marketing.css';
 import { WRAP } from './ui';
 
-const link = 'inline-flex items-center min-h-[48px] lg:min-h-0 text-sm text-slate-400 hover:text-white';
+const link = 'inline-flex items-center min-h-[48px] lg:min-h-0 text-sm text-slate-300 hover:text-white';
 
 export function SiteFooter() {
   return (
@@ -13,7 +14,16 @@ export function SiteFooter() {
       <div className={`${WRAP} py-12 grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]`}>
         <div>
           <Logo />
-          <p className="mt-3 max-w-xs text-sm text-slate-400">Estimates, signed proposals, billing and job costing for Canadian contractors.</p>
+          <p className="mt-3 max-w-xs text-sm text-slate-300">Estimates, signed proposals, billing and job costing for Canadian contractors.</p>
+          <div className="mt-5 max-w-xs rounded-xl border border-slate-700 bg-slate-900 p-4" data-testid="founder-contact">
+            <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">Talk to a person</p>
+            <p className="mt-1 font-semibold text-white">{FOUNDER.name}</p>
+            <p className="text-sm text-slate-300">{FOUNDER.role}, {FOUNDER.company}</p>
+            {FOUNDER.phone && (
+              <a href={`tel:${FOUNDER.phone.replace(/[^\d+]/g, '')}`} className="mt-1 inline-flex min-h-[48px] items-center font-semibold text-amber-300 hover:text-amber-200 lg:min-h-0">{FOUNDER.phone}</a>
+            )}
+            <Link href="/support" className="mt-1 block text-sm text-slate-200 underline underline-offset-4 hover:text-white">Send a question</Link>
+          </div>
         </div>
         <nav aria-label="Product" className="flex flex-col">
           <p className="text-sm font-semibold text-white mb-1">Product</p>
@@ -36,7 +46,7 @@ export function SiteFooter() {
           <Link href="/legal/terms" className={link}>Terms of service</Link>
         </nav>
       </div>
-      <div className={`${WRAP} border-t border-slate-800/70 py-6 text-xs text-slate-400 space-y-1`}>
+      <div className={`${WRAP} border-t border-slate-800/70 py-6 text-xs text-slate-300 space-y-1`}>
         <p>Reference prices on this site are dated baselines (cost book {COSTBOOK_AS_OF}). Confirm every price with your supplier before you quote. Sales tax and labour rates are starting points you can edit.</p>
         <p>Scope Iron Pro. Prices in Canadian dollars.</p>
       </div>

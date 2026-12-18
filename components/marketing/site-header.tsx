@@ -14,7 +14,8 @@ export function Logo({ className = '' }: { className?: string }) {
   return (
     <Link href="/" className={`inline-flex items-center gap-2 min-h-[48px] lg:min-h-0 font-extrabold tracking-tight text-white whitespace-nowrap ${className}`} aria-label="Scope Iron Pro home">
       <span aria-hidden className="grid h-7 w-7 place-items-center rounded-md bg-amber-500 text-slate-950 text-[11px] font-black">SIP</span>
-      <span className="text-base sm:text-lg">
+      {/* Capitals and word gaps, so it never reads as one word ("Scopelron") */}
+      <span className="text-[0.95rem] uppercase tracking-[0.08em] [word-spacing:0.18em] sm:text-[1.05rem]" data-testid="wordmark">
         Scope Iron <span className="text-amber-400">Pro</span>
       </span>
     </Link>

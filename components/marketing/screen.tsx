@@ -7,7 +7,7 @@ export function Screen({ src, alt, width, height, phone = false, small }: { src:
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt={alt} width={width} height={height} loading="lazy" decoding="async" className={`h-auto w-full border border-slate-700 shadow-xl shadow-black/40 ${phone ? 'rounded-[1.75rem]' : 'rounded-2xl'}`} />
       </picture>
-      <figcaption className="mt-3 text-xs text-slate-400">Screenshot of the app with a sample company and a sample job.</figcaption>
+      <figcaption className="mt-3 text-xs text-slate-300">Screenshot of the app with a sample company and a sample job.</figcaption>
     </figure>
   );
 }

@@ -1,7 +1,7 @@
 // Small product pictures for the landing page. They are drawn from the real engine (the same
 // buildQuote the quote builder uses), so a figure here is a figure the product would show.
 // Where a picture needs numbers the engine cannot know (progress to date), it says "sample".
-import { FileSignature } from 'lucide-react';
+import { CheckCircle2, Circle, FileSignature, Lock } from 'lucide-react';
 import { cents, invoiceTotals } from '@/lib/billing-math';
 import { buildQuote } from './quote-math';
 import { money, money0 } from './ui';
@@ -81,6 +81,44 @@ export function HoldbackLedger() {
         </tbody>
       </table>
       <p className="mt-3 text-xs text-slate-400">Holdback you are owed stays on the books until it is released, so it is never forgotten.</p>
+    </div>
+  );
+}
+
+/** A LOTO permit on a phone, part-way through: locked on and verified, waiting for lock-off. A sample, not a real permit. */
+export function LotoSignoff() {
+  const steps = [
+    { label: 'Lock-on', who: 'D. Ruiz', when: '7:04 AM', done: true },
+    { label: 'Zero energy verified', who: 'D. Ruiz', when: '7:11 AM', done: true },
+    { label: 'Lock-off', who: 'Waiting for work complete', when: '', done: false },
+  ];
+  return (
+    <div className="mx-auto w-full max-w-[19rem] rounded-[2.2rem] border-[6px] border-slate-700 bg-slate-950 p-2 shadow-2xl shadow-black/50" data-testid="loto-mockup">
+      <div className="rounded-[1.7rem] bg-slate-900 px-4 pb-5 pt-6">
+        <div className="flex items-center justify-between">
+          <span className={tag}>Sample permit</span>
+          <span className="inline-flex items-center gap-1 rounded-full border border-red-500/50 bg-red-500/10 px-2 py-0.5 text-[11px] font-bold text-red-200">
+            <Lock className="h-3 w-3" aria-hidden /> Locked out
+          </span>
+        </div>
+        <p className="mt-3 text-base font-bold text-white">LOTO-0412 · Conveyor 7 drive</p>
+        <p className="text-xs text-slate-300">Breaker 14, MCC-2 · Lock L-22 · Electrical, gravity</p>
+        <ol className="mt-4 space-y-2">
+          {steps.map((s) => (
+            <li key={s.label} className={`flex items-start gap-2 rounded-lg border px-3 py-2 ${s.done ? 'border-emerald-500/40 bg-emerald-500/10' : 'border-slate-700 bg-slate-950'}`}>
+              {s.done ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" aria-hidden /> : <Circle className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden />}
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-white">{s.label}</p>
+                <p className="text-[11px] text-slate-300">{s.who}{s.when ? ` · ${s.when}` : ''}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <div className="mt-4 rounded-lg border border-dashed border-slate-600 bg-slate-950 px-3 py-3">
+          <p className="font-[cursive] text-lg text-slate-200">D. Ruiz</p>
+          <p className="text-[11px] text-slate-300">Signed on the phone, in order, with the time recorded</p>
+        </div>
+      </div>
     </div>
   );
 }

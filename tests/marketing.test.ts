@@ -170,10 +170,26 @@ describe('what a visitor sees adds up', () => {
   it('the homepage and pricing page say who built it, and claim no customers', () => {
     for (const page of [WelcomePage, PricingView]) {
       const html = renderToStaticMarkup(createElement(page)).replace(/<!-- -->/g, '');
-      expect(html).toContain('built by an electrician and carpenter who has personally stressed over quoting, billing');
+      expect(html).toContain('Built by a journeyman electrician who has worked across every sector the trade has to offer');
+      expect(html).toContain('Kyle Ingalls');
       expect(html).not.toMatch(/testimonial|trusted by|contractors love|<blockquote|\d+ (customers|companies|contractors)/i);
       expect(html).not.toMatch(/founding offer|when open|0% off|multi-trade/i);
     }
+  });
+
+  it('the homepage has one primary button above the fold, a true offer strip and the price anchored', () => {
+    const html = renderToStaticMarkup(createElement(WelcomePage)).replace(/<!-- -->/g, '');
+    const hero = html.slice(0, html.indexOf('data-testid="start-steps"'));
+    expect(hero.match(/data-testid="hero-primary"/g)).toHaveLength(1);
+    expect(hero).toContain('Bid in the morning. Get paid faster.');
+    expect(hero).toContain('voice note');
+    const strip = hero.slice(hero.indexOf('data-testid="offer-strip"'));
+    expect(strip).toContain('No per-user fees');
+    expect(strip).not.toMatch(/founding|locked|12 months|onboarding/i);
+    expect(html).toContain('data-testid="price-anchor"');
+    expect(html).toContain('44 minutes a week');
+    for (const id of ['replaces', 'device-mockups', 'loto-mockup', 'founder-contact']) expect(html).toContain(`data-testid="${id}"`);
+    expect(html).not.toMatch(/1-on-1|one-on-one|locked for 12 months/i);
   });
 
   it('the pricing page sells electrical work, with the price and the trial beside each other', () => {

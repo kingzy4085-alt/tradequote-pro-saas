@@ -1,27 +1,49 @@
 import { H, WRAP } from './ui';
 
-const REASONS = [
-  ['Quoting', 'Material lists, small parts, labour hours, markup and provincial tax worked out together, so the price isn’t a late-night guess.'],
-  ['Billing', 'Progress draws with the holdback and tax already calculated, and overdue invoices flagged every day.'],
-  ['Job tracking', 'Hours and costs land against the budget while the job is running, not months after it ends.'],
+/** Who built it. Only what the founder has said about himself: no years, customers, licence numbers or invented figures. */
+export const FOUNDER: { name: string; role: string; company: string; phone: string } = {
+  name: 'Kyle Ingalls',
+  role: 'Journeyman electrician and founder',
+  company: 'Ingzys Automation',
+  /** Shown in the footer once the founder has given one. Leave empty to hide it. */
+  phone: '',
+};
+
+/** The founder's own line, used as the headline of this section and near the top of the homepage. */
+export const FOUNDER_LINE =
+  'Built by a journeyman electrician who has worked across every sector the trade has to offer, from industrial shutdowns and power stations to hospitals, airports and commercial builds, where every job still runs into the same wall: the paperwork.';
+
+const WALLS = [
+  ['Lockout', 'LOTO permits on a clipboard that nobody can find when the shift changes.'],
+  ['Time', 'Timecards written up in the truck at the end of the week, from memory.'],
+  ['Extras', 'Extra work done on a handshake, then argued about at billing.'],
+  ['Compliance', 'WCB reports, sub clearances and tickets chased after the fact.'],
 ] as const;
 
-/** Who made it and why. Keep this to what the owner has said about himself: no names, years, licences or customers. */
 export function BuiltBy() {
   return (
     <section className="border-b border-slate-800 bg-slate-900/40" data-testid="built-by">
-      <div className={`${WRAP} grid gap-10 py-16 sm:py-24 lg:grid-cols-2 lg:gap-16`}>
+      <div className={`${WRAP} grid gap-10 py-16 sm:py-24 lg:grid-cols-[1.1fr_1fr] lg:gap-16`}>
         <div>
-          <h2 className={`${H} text-4xl text-white sm:text-6xl`}>Built by a tradesman who has had the same headaches.</h2>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-300">
-            Scope Iron Pro was built by an electrician and carpenter who has personally stressed over quoting, billing and keeping track of jobs. He built it to make life easier for himself, and for other tradespeople.
-          </p>
+          <p className="text-sm font-bold uppercase tracking-[0.2em] text-amber-400">Built on the tools, not in an office</p>
+          <h2 className={`${H} mt-3 text-3xl text-white sm:text-[2.6rem]`}>{FOUNDER_LINE}</h2>
+          <figure className="mt-8 max-w-xl border-l-4 border-amber-500 pl-5">
+            <div className="space-y-3 text-lg leading-relaxed text-slate-200">
+              <p>
+                I&apos;ve worked industrial and commercial electrical across Saskatchewan and Western Canada: shutdowns, capital projects, LOTO on live plants and WCB paperwork on every site.
+              </p>
+              <p>The work was never the problem. The paper was. Scope Iron Pro is the app I wanted on those jobs, so the paperwork gets done on the job instead of after it.</p>
+            </div>
+            <figcaption className="mt-4 text-sm text-slate-300">
+              <span className="font-semibold text-white">{FOUNDER.name}</span>, {FOUNDER.role}, {FOUNDER.company}
+            </figcaption>
+          </figure>
         </div>
         <dl className="self-center border-b border-slate-800">
-          {REASONS.map(([t, d]) => (
+          {WALLS.map(([t, d]) => (
             <div key={t} className="grid gap-1 border-t border-slate-800 py-5 sm:grid-cols-[8rem_1fr] sm:gap-6">
               <dt className="font-bold text-amber-300">{t}</dt>
-              <dd className="text-slate-300">{d}</dd>
+              <dd className="text-slate-200">{d}</dd>
             </div>
           ))}
         </dl>
