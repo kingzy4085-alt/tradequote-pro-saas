@@ -151,7 +151,7 @@ describe('lead import', () => {
     const value = (email: string, { province = ' sk ', source = 'their site', basis = 'published_business_address', relevance = 'their work', checked = 'yes' } = {}) => `('${email}', ' ', '', '', '${province}', '', '${source}', '2026-12-01', '${basis}', '${relevance}', '${checked}')`;
     const refused = [value('bad', {}), value('p@x.ca', { province: 'Ontario' }), value('s@x.ca', { source: ' ' }), value('b@x.ca', { basis: '' }), value('r@x.ca', { relevance: ' ' }), value('c@x.ca', { checked: 'no' })];
     const values = [...leads.map((l) => value(l.email)), value('NEW@a.ca'), ...refused].join(',\n');
-    await db.exec(sql.replace(/public\./g, '').replace(/\(values\n[\s\S]*?\n\) as v/, `(values\n${values}\n) as v`));
+    await db.exec(sql.replace(/\r\n/g, '\n').replace(/public\./g, '').replace(/\(values\n[\s\S]*?\n\) as v/, `(values\n${values}\n) as v`));
     const { rows } = await db.query('select email, province, status from outreach_leads order by email');
     expect([...rows].sort((a, b) => a.email.localeCompare(b.email, 'en'))).toEqual([
     { email: 'known@e.ca', province: 'SK', status: 'sent' },
