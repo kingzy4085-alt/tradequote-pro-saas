@@ -6,4 +6,6 @@ export const display = Archivo({
   axes: ['wdth'],
   variable: '--font-display',
   display: 'swap',
+  // Not preloaded: app pages prefetch marketing links, and the preload hint made Chrome warn about an unused font there
+  preload: false,
 });
