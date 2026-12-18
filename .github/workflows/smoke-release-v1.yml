@@ -1,0 +1,154 @@
+name: Post-Deploy Smoke (release/v1)
+
+on:
+  schedule:
+    - cron: "0 13 * * *"
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Target base URL to probe"
+        required: false
+        default: "https://scopeiron.ca"
+      run_cron_dry_run:
+        description: "Run authenticated /api/cron/outreach?dryRun=1 check"
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: smoke-release-v1
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: release/v1
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Run scopeiron.ca smoke checks
+        env:
+          BASE_URL: ${{ inputs.base_url || 'https://scopeiron.ca' }}
+          RUN_CRON_DRY_RUN: ${{ inputs.run_cron_dry_run }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          RESULTS_FILE="$(mktemp)"
+          FAIL_COUNT=0
+          TOTAL_COUNT=0
+
+          record() {
+            local group="$1" check="$2" status="$3" detail="$4"
+            TOTAL_COUNT=$((TOTAL_COUNT + 1))
+            if [[ "$status" != "PASS" ]]; then
+              FAIL_COUNT=$((FAIL_COUNT + 1))
+            fi
+            printf "%-8s | %-42s | %-4s | %s\n" "$group" "$check" "$status" "$detail" >> "$RESULTS_FILE"
+          }
+
+          probe_code() {
+            local method="$1" path="$2"
+            curl -sS -o /dev/null -w "%{http_code}" --max-time 15 -X "$method" "${BASE_URL}${path}" || echo "000"
+          }
+
+          HEADERS_FILE="$(mktemp)"
+          HOME_CODE="$(curl -sS -D "$HEADERS_FILE" -o /dev/null -w "%{http_code}" --max-time 15 "${BASE_URL}/" || echo "000")"
+          if [[ "$HOME_CODE" == "200" ]]; then
+            record "HTTP" "GET /" "PASS" "status=$HOME_CODE"
+          else
+            record "HTTP" "GET /" "FAIL" "status=$HOME_CODE"
+          fi
+
+          CSP="$(grep -i '^content-security-policy:' "$HEADERS_FILE" | tr -d '\r' || true)"
+          HSTS="$(grep -i '^strict-transport-security:' "$HEADERS_FILE" | tr -d '\r' || true)"
+          XFO="$(grep -i '^x-frame-options:' "$HEADERS_FILE" | tr -d '\r' || true)"
+
+          if [[ "$CSP" == *"frame-ancestors 'none'"* && "$CSP" == *"object-src 'none'"* ]]; then
+            record "Headers" "CSP frame-ancestors & object-src" "PASS" "present"
+          else
+            record "Headers" "CSP frame-ancestors & object-src" "FAIL" "missing directive"
+          fi
+
+          if [[ "$HSTS" == *"max-age="* && "${XFO,,}" == *"deny"* ]]; then
+            record "Headers" "HSTS & X-Frame-Options" "PASS" "DENY + HSTS"
+          else
+            record "Headers" "HSTS & X-Frame-Options" "FAIL" "xfo='$XFO' hsts='$HSTS'"
+          fi
+
+          for route in "/calculators" "/pricing" "/privacy"; do
+            CODE="$(probe_code "GET" "$route")"
+            if [[ "$CODE" == "200" || "$CODE" == "307" || "$CODE" == "308" ]]; then
+              record "HTTP" "GET $route" "PASS" "status=$CODE"
+            else
+              record "HTTP" "GET $route" "FAIL" "status=$CODE"
+            fi
+          done
+
+          for spec in \
+            "HEAD|/api/cron/outreach|401 405|HEAD /api/cron/outreach guardrail" \
+            "GET|/api/cron/outreach|401 403 405|GET /api/cron/outreach auth gate" \
+            "HEAD|/api/email/unsubscribe|400 404 405|HEAD /api/email/unsubscribe guardrail" \
+            "GET|/api/email/unsubscribe?token=invalid-smoke-check|400 401 404|GET /api/email/unsubscribe invalid token"
+          do
+            IFS='|' read -r method path allowed label <<< "$spec"
+            CODE="$(probe_code "$method" "$path")"
+            if [[ " $allowed " == *" $CODE "* ]]; then
+              record "API" "$label" "PASS" "status=$CODE"
+            else
+              record "API" "$label" "FAIL" "status=$CODE (expected: $allowed)"
+            fi
+          done
+
+          if [[ "${RUN_CRON_DRY_RUN:-true}" == "true" && -n "${CRON_SECRET:-}" ]]; then
+            DRY_CODE="$(curl -sS -o /dev/null -w "%{http_code}" --max-time 20 \
+              -H "Authorization: Bearer ${CRON_SECRET}" \
+              "${BASE_URL}/api/cron/outreach?dryRun=1" || echo "000")"
+            if [[ "$DRY_CODE" == "200" ]]; then
+              record "Cron" "Auth dry-run GET /api/cron/outreach?dryRun=1" "PASS" "status=$DRY_CODE"
+            else
+              record "Cron" "Auth dry-run GET /api/cron/outreach?dryRun=1" "FAIL" "status=$DRY_CODE"
+            fi
+          else
+            record "Cron" "Auth dry-run GET /api/cron/outreach?dryRun=1" "PASS" "skipped (no CRON_SECRET or disabled)"
+          fi
+
+          echo "GROUP    | CHECK                                      | STAT | DETAIL"
+          echo "---------+--------------------------------------------+------+--------------------------------"
+          cat "$RESULTS_FILE"
+
+          {
+            echo "### ScopeIron \`release/v1\` Smoke Results"
+            echo ""
+            echo "| Group | Check | Status | Detail |"
+            echo "| --- | --- | --- | --- |"
+            while IFS='|' read -r g c s d; do
+              g="$(echo "$g" | xargs)"
+              c="$(echo "$c" | xargs)"
+              s="$(echo "$s" | xargs)"
+              d="$(echo "$d" | xargs)"
+              echo "| $g | $c | $s | $d |"
+            done < "$RESULTS_FILE"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          rm -f "$RESULTS_FILE" "$HEADERS_FILE"
+
+          if (( FAIL_COUNT > 0 )); then
+            echo "::error::Smoke check failed ($FAIL_COUNT/$TOTAL_COUNT failed)."
+            exit 1
+          fi
+          echo "Smoke check PASSED ($TOTAL_COUNT/$TOTAL_COUNT)."
