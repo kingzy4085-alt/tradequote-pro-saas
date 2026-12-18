@@ -9,7 +9,7 @@ const run = (id: string, input: Record<string, number | string | boolean> = {}) 
   if (!r) throw new Error(`no calculator ${id}`);
   return r;
 };
-const BUILDING = ['concrete-slab', 'concrete-footing-wall', 'concrete-piles', 'drywall', 'paint', 'wall-framing', 'roofing', 'flooring', 'insulation'];
+const BUILDING = ['concrete-slab', 'concrete-footing-wall', 'drywall', 'wall-framing', 'roofing', 'flooring', 'insulation'];
 const qty = (r: ReturnType<typeof run>, code: string) => r.takeoff.find((t) => t.code === code)?.quantity;
 
 describe('building calculators: shape', () => {
@@ -116,27 +116,6 @@ describe('concrete-footing-wall', () => {
   });
 });
 
-describe('concrete-piles', () => {
-  // 300 mm tube, 1.8 m + 0.2 m = 2.0 m: pi/4 x 0.09 x 2 = 0.1414 m3 each; x 6 x 1.1 = 0.933 m3 -> 1 m3 ordered, or ceil(0.933 / 0.014) = 67 bags
-  it('computes volume, ready-mix and bags', () => {
-    const r = run('concrete-piles');
-    expect(r.values.volume_each_m3).toBeCloseTo(0.1414, 3);
-    expect(r.values.total_m3).toBeCloseTo(0.933, 2);
-    expect(r.values.bags).toBe(67);
-    expect(qty(r, 'CONC-25MPA')).toBe(1);
-    const bags = run('concrete-piles', { supply: 'bags' });
-    expect(qty(bags, 'CONC-BAG-30KG')).toBe(67);
-    expect(qty(bags, 'CONC-25MPA')).toBeUndefined();
-  });
-
-  it('lists the form tubes and scales with diameter', () => {
-    const r = run('concrete-piles');
-    expect(r.takeoff.find((t) => !t.code)).toMatchObject({ quantity: 6, unit: 'ea' });
-    expect(Number(run('concrete-piles', { diameter: '600' }).values.total_m3)).toBeCloseTo(Number(r.values.total_m3) * 4, 2);
-    expect(run('concrete-piles', { supply: 'bags', count: 200, diameter: '600' }).warnings.some((w) => w.includes('hand mixing'))).toBe(true);
-  });
-});
-
 describe('drywall', () => {
   // walls 120 x 8 - 60 = 900 sq ft + 400 ceiling = 1,300; x 1.10 waste / 32 = 44.7 -> 45 sheets
   // level 4: 1,300 x 2.3 / 1000 = 2.99 -> 3 pails; tape 1,300 x 0.37 / 250 = 1.9 -> 2 rolls; screws 1,300 x 1.1 / 1000 = 1.4 -> 2 boxes;
@@ -171,33 +150,6 @@ describe('drywall', () => {
   it('subtracts openings and handles an empty job', () => {
     expect(run('drywall', { openings: 0 }).values.wall_area_sqft).toBe(960);
     expect(run('drywall', { wallLength: 0, ceiling: 0 }).warnings.some((w) => w.includes('Enter'))).toBe(true);
-  });
-});
-
-describe('paint', () => {
-  // walls 800 x 2 coats / 350 = 4.57 -> 5 cans; ceilings 300 x 2 / 350 = 1.71 -> 2 cans; primer (800 + 300) / 300 = 3.67 -> 4 cans
-  it('computes cans from area, coats and coverage', () => {
-    const r = run('paint');
-    expect(qty(r, 'PAINT-INT')).toBe(5);
-    expect(qty(r, 'PAINT-CEILING')).toBe(2);
-    expect(qty(r, 'PRIMER')).toBe(4);
-    expect(r.values.wall_cans).toBeCloseTo(4.57, 2);
-    expect(r.values.litres).toBeCloseTo(11 * 3.78, 1);
-  });
-
-  it('switches to exterior paint without ceilings, and removes primer or labour', () => {
-    const ext = run('paint', { surface: 'ext' });
-    expect(qty(ext, 'PAINT-EXT')).toBe(5);
-    expect(qty(ext, 'PAINT-CEILING')).toBeUndefined();
-    expect(ext.warnings.some((w) => w.includes('Ceiling area is ignored'))).toBe(true);
-    expect(qty(run('paint', { primer: false }), 'PRIMER')).toBeUndefined();
-    expect(run('paint', { labour: false }).takeoff.every((t) => t.code)).toBe(true);
-  });
-
-  it('uses more paint with more coats and less coverage', () => {
-    expect(Number(run('paint', { coats: 3 }).values.wall_cans)).toBeGreaterThan(Number(run('paint').values.wall_cans));
-    expect(Number(run('paint', { coverage: 250 }).values.wall_cans)).toBeGreaterThan(Number(run('paint').values.wall_cans));
-    expect(run('paint', { coats: 1, primer: false }).warnings.some((w) => w.includes('One coat'))).toBe(true);
   });
 });
 

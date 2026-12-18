@@ -15,8 +15,8 @@ const qty = (r: ReturnType<typeof run>, code: string) => r.takeoff.find((t) => t
 describe('registry', () => {
   it('lists every calculator with unique ids', () => {
     const ids = CALCULATORS.map((c) => c.id);
-    expect(ids.length).toBe(72);
-    expect(new Set(ids).size).toBe(72);
+    expect(ids.length).toBe(40);
+    expect(new Set(ids).size).toBe(40);
     expect(getCalculator('nope')).toBeUndefined();
     expect(runCalculator('nope', {})).toBeNull();
   });

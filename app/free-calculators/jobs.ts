@@ -121,7 +121,7 @@ export const JOB_PAGES: readonly JobPage[] = [
       'Backup heat. This assumes the existing furnace stays and does that job.',
     ],
     leftOut: ['A new furnace or air handler', 'Electric backup heat', 'A service upgrade if the panel has no room', 'Permit and inspection fees', 'Wall brackets, snow stand and line covers'],
-    related: ['heat-pump-backup', 'cooling-load', 'dwelling-load'],
+    related: ['heat-pump-backup', 'furnace-sizing', 'dwelling-load'],
     faqs: [
       { q: 'Is the circuit always 40 A?', a: 'No. This page prices a 40 A two-pole breaker with 8/3 cable as a typical case. Use the minimum circuit ampacity and maximum breaker size on the unit’s nameplate for the real job.' },
     ],

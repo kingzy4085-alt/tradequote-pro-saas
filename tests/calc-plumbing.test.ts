@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CALCULATORS, defaultInput, runCalculator } from '@/lib/calc/registry';
 
-const IDS = ['water-heater-sizing', 'pex-water-supply', 'copper-water-supply', 'abs-dwv-takeoff', 'toilet-replacement', 'vanity-faucet-replacement', 'kitchen-faucet-replacement', 'sump-pump-installation', 'backwater-valve-installation', 'laundry-outdoor-rough-in'];
+const IDS = ['water-heater-sizing', 'pex-water-supply', 'copper-water-supply', 'abs-dwv-takeoff', 'toilet-replacement', 'plumbing-pipe-takeoff', 'radiant-loop', 'sump-pump-installation', 'backwater-valve-installation', 'laundry-outdoor-rough-in'];
 
 describe('Plumbing calculator batch', () => {
   it('registers the Plumbing calculators', () => {

@@ -12,6 +12,9 @@ import { ActionForm, ModuleCalculator, ModuleSummary, RowFacts, useModuleSummary
 import { actionsFor, getModuleTools, type Answers, type ModuleAction } from '@/lib/module-tools';
 import { VoiceSearchButton } from '@/components/voice-search-button';
 import ToolCribStocker from '@/components/tool-crib-stocker';
+import CalculatorHub from '@/components/estimates/calculator-hub';
+import { applyTemplate, templatesFor, type ModuleTemplate } from '@/lib/module-templates';
+import { blanksLeft } from '@/lib/record-wording';
 import { getModule, pickableStatuses, type FieldDef, type ModuleDef } from '@/lib/modules';
 import { recordIdSchema } from '@/lib/validation';
 import { PAGE_SIZE, mergePages } from '@/lib/pagination';
@@ -61,7 +64,7 @@ function redirectIfSignedOut(res: Response): boolean {
 // The status picker's value when a link from the Command Center asked for several at once
 const SEVERAL_STATUSES = '__several';
 
-export default function ModulePage({ slug, canWrite, canDelete, initialProject, initialStatuses, initialView, initialQuery, startNew }: { slug: string; canWrite: boolean; canDelete: boolean; initialProject?: string; initialStatuses?: string[]; initialView?: string; /** Text already in the search box, when a search result opened this list. */ initialQuery?: string; startNew?: boolean }) {
+export default function ModulePage({ slug, canWrite, canDelete, initialProject, initialStatuses, initialView, initialQuery, startNew, province }: { slug: string; /** The company's province: where the Estimates page calculators start. */ province?: string | null; canWrite: boolean; canDelete: boolean; initialProject?: string; initialStatuses?: string[]; initialView?: string; /** Text already in the search box, when a search result opened this list. */ initialQuery?: string; startNew?: boolean }) {
   const mod = getModule(slug)!;
   const listColumns = useMemo(() => pickListColumns(mod), [mod]);
   const recordLabel = mod.recordLabel ?? mod.titleLabel;
@@ -89,6 +92,8 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
   const titleRef = useRef<HTMLInputElement>(null);
+  /** The template last picked on this form, so picking another replaces its text and not the user's. */
+  const lastTemplate = useRef<ModuleTemplate | undefined>(undefined);
   const inFlight = useRef<AbortController | null>(null);
   // Set when the first page of the current search has loaded; an error before that means we know nothing
   const [loaded, setLoaded] = useState(false);
@@ -237,6 +242,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
     const fresh = emptyForm(mod.fields, startStatus);
     if (projectField && projectFilter) fresh[projectField.key] = projectFilter;
     setForm({ ...fresh, ...suggest(projectFilter), ...fill });
+    lastTemplate.current = undefined;
     setFieldErrors({});
     setSaveError('');
     setNotice('');
@@ -344,6 +350,12 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    // A form started from a template can't be saved with its blanks still in it
+    const blanks = !editingId && lastTemplate.current ? blanksLeft(form, { title: mod.titleLabel, notes: 'Notes' }) : [];
+    if (blanks.length) {
+      setSaveError(`Fill in or remove the blanks (__) in: ${blanks.join(', ')}.`);
+      return;
+    }
     setSaving(true);
     setSaveError('');
     setFieldErrors({});
@@ -403,6 +415,14 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
   }
 
   const set = (key: string, value: string | boolean) => setForm((f) => ({ ...f, [key]: value }));
+  const templates = templatesFor(slug);
+  function pickTemplate(index: string) {
+    const t = templates[Number(index)];
+    if (!t) return;
+    setForm((f) => applyTemplate(f, t, lastTemplate.current));
+    lastTemplate.current = t;
+    titleRef.current?.focus();
+  }
 
   const statusIsSystem = !!mod.systemStatuses?.includes(form.status as string);
   const editingRow = editingId ? rows.find((r) => r.id === editingId) : undefined;
@@ -437,6 +457,8 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
         </div>
       )}
 
+      {slug === 'estimates' && !formOpen && <CalculatorHub province={province ?? null} canWrite={canWrite} />}
+
       {formOpen && canWrite && (
         <Panel title={editingId ? `Edit ${recordLabel}` : `New ${recordLabel}`} className="mb-8">
           <form onSubmit={save} noValidate>
@@ -446,6 +468,24 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
               </div>
             )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {!editingId && templates.length > 0 && (
+                <div className="md:col-span-2">
+                  <Label htmlFor="f-template">Start from a common one</Label>
+                  <select
+                    id="f-template"
+                    data-testid="module-template"
+                    className="w-full min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-amber-200"
+                    value=""
+                    onChange={(e) => pickTemplate(e.target.value)}
+                  >
+                    <option value="">Pick one to fill in the form, then edit it to fit…</option>
+                    {templates.map((t, i) => (
+                      <option key={t.title} value={i}>{t.label ?? t.title}</option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-xs text-slate-400">Fill in the blanks (__) before you save.</p>
+                </div>
+              )}
               <div className="md:col-span-2">
                 <Label htmlFor="f-title">{mod.titleLabel} *</Label>
                 <Input

@@ -18,7 +18,7 @@ import { LabourRateHelper, TaxHelper } from '@/components/estimates/rate-helpers
 import { usePriceBook } from '@/components/estimates/use-price-book';
 import { getRegion, type Trade } from '@/lib/costbook';
 import { isCalcTradeGroup, type CalcTradeGroup } from '@/lib/calc/registry';
-import { REGION_STORAGE_KEY, SUPPLIER_STORAGE_KEY, TRADE_STORAGE_KEY, appendExclusions, resolveJobRegion } from '@/lib/estimate-helpers';
+import { REGION_STORAGE_KEY, SUPPLIER_STORAGE_KEY, TRADE_STORAGE_KEY, appendExclusions, calcHandoffKey, resolveJobRegion } from '@/lib/estimate-helpers';
 import { getSupplier, isSupplierId, type SupplierId } from '@/lib/suppliers';
 
 /** Saved in the browser so the next estimate starts where this one left off. Private mode just forgets. */
@@ -149,6 +149,19 @@ export default function EstimateEditor({
     editItems(insertLines(items, lines));
     setToolNote(note);
   };
+  // Lines a calculator on the Estimates page worked out, for the estimate it just started
+  useEffect(() => {
+    try {
+      const key = calcHandoffKey(estimate.id);
+      const raw = window.sessionStorage.getItem(key);
+      if (!raw) return;
+      window.sessionStorage.removeItem(key);
+      const handed = JSON.parse(raw) as { lines?: EstimateLine[]; note?: string };
+      if (Array.isArray(handed.lines) && handed.lines.length) addPricedLines(handed.lines, `${handed.note ?? 'Calculator lines added.'} Save to keep them.`);
+    } catch {
+      // Nothing usable was handed over
+    }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Warn before leaving with unsaved changes
   useEffect(() => {

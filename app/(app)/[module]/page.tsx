@@ -49,6 +49,7 @@ export default async function ModuleRoute({
       initialView={typeof resolvedSearchParams.view === 'string' ? resolvedSearchParams.view : undefined}
       initialQuery={typeof resolvedSearchParams.q === 'string' ? resolvedSearchParams.q.slice(0, 100) : undefined}
       startNew={resolvedSearchParams.new === '1'}
+      province={ctx.company.province}
     />
   );
 }

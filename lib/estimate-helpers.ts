@@ -24,6 +24,8 @@ import type { EstimateLine } from '@/lib/estimate-math';
 
 export const REGION_STORAGE_KEY = 'tq-estimate-region';
 export const TRADE_STORAGE_KEY = 'tq-estimate-trade';
+/** Session storage for lines a calculator on the Estimates page hands to the new estimate it starts. */
+export const calcHandoffKey = (estimateId: string) => `sip-calc-handoff:${estimateId}`;
 export const SUPPLIER_STORAGE_KEY = 'tq-estimate-supplier';
 
 export const TRADE_LABEL: Record<Trade, string> = {

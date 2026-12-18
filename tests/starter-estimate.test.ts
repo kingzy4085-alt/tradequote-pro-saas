@@ -121,7 +121,8 @@ describe('positioning on the public pages', () => {
   const pages: [string, string][] = [['home', html(createElement(WelcomePage))], ['electrical', html(createElement(ElectricalPage))], ['pricing', html(createElement(PricingView))], ['about', html(createElement(AboutPage))], ['support', html(createElement(SupportPage))]];
 
   it.each(pages)('%s: four trades, no sales calls, nothing we cannot back up', (_name, page) => {
-    expect(page).not.toMatch(/industrial|roofing|site &(amp;)? maintenance/i);
+    // Industrial work is the founder's background, not a trade the app is sold for
+    expect(page).not.toMatch(/industrial (maintenance|contractors?|trades?)|roofing|site &(amp;)? maintenance/i);
     expect(page).not.toMatch(/book a|schedule a (call|demo)|tel:|talk to sales/i);
     expect(page).not.toMatch(/backed up|daily backup|SOC ?2|bank-level|guarantee/i);
   });

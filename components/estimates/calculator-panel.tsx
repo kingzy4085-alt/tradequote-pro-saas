@@ -24,6 +24,8 @@ function CalculatorBody({
   prices,
   onAdd,
   onCalculated,
+  addLabel,
+  readOnly,
 }: {
   calcId: string;
   region: string;
@@ -31,6 +33,8 @@ function CalculatorBody({
   prices: CompanyPrice[];
   onAdd: (lines: EstimateLine[], note: string) => void;
   onCalculated?: (result: CalculatedResult) => void;
+  addLabel?: (count: number) => string;
+  readOnly?: boolean;
 }) {
   const { calc, input, setInput, result } = useCalculator(calcId);
   const vendorPrices = useVendorPrices(region, supplier);
@@ -89,15 +93,17 @@ function CalculatorBody({
         </div>
       )}
 
-      <Button
-        disabled={built.lines.length === 0}
-        onClick={() => {
-          onAdd(built.lines, addedNote(built, regionName, calc.name));
-          onCalculated?.({ calculator: calc.name, results: result.summary.map((s) => `${s.label}: ${s.value}`) });
-        }}
-      >
-        Add {built.lines.length} {built.lines.length === 1 ? 'line' : 'lines'} to the estimate
-      </Button>
+      {!readOnly && (
+        <Button
+          disabled={built.lines.length === 0}
+          onClick={() => {
+            onAdd(built.lines, addedNote(built, regionName, calc.name));
+            onCalculated?.({ calculator: calc.name, results: result.summary.map((s) => `${s.label}: ${s.value}`) });
+          }}
+        >
+          {addLabel ? addLabel(built.lines.length) : `Add ${built.lines.length} ${built.lines.length === 1 ? 'line' : 'lines'} to the estimate`}
+        </Button>
+      )}
     </div>
   );
 }
@@ -110,6 +116,8 @@ export default function CalculatorPanel({
   onNeedPrices,
   onAdd,
   onCalculated,
+  addLabel,
+  readOnly,
 }: {
   region: string;
   /** Only this trade group's calculators are offered. The parent remounts the panel when it changes. */
@@ -119,6 +127,10 @@ export default function CalculatorPanel({
   onNeedPrices: () => void;
   onAdd: (lines: EstimateLine[], note: string) => void;
   onCalculated?: (result: CalculatedResult) => void;
+  /** What the add button says, given the number of lines. */
+  addLabel?: (count: number) => string;
+  /** Work it out without adding: for people who can't write estimates. */
+  readOnly?: boolean;
 }) {
   const [calcId, setCalcId] = useState('');
   const list = useMemo(() => calculatorsForGroup(trade), [trade]);
@@ -140,6 +152,7 @@ export default function CalculatorPanel({
             setCalcId(e.target.value);
             if (e.target.value) onNeedPrices();
           }}
+          data-testid="calc-pick"
           className="w-full min-h-[48px] lg:min-h-0 bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-amber-500 outline-none"
         >
           <option value="">Choose a calculator</option>
@@ -161,7 +174,7 @@ export default function CalculatorPanel({
         </select>
       </div>
       {calcId ? (
-        <CalculatorBody key={calcId} calcId={calcId} region={region} supplier={supplier} prices={prices} onAdd={onAdd} onCalculated={onCalculated} />
+        <CalculatorBody key={calcId} calcId={calcId} region={region} supplier={supplier} prices={prices} onAdd={onAdd} onCalculated={onCalculated} addLabel={addLabel} readOnly={readOnly} />
       ) : (
         <Alert tone="info">Pick a calculator to work out quantities, then add them as priced lines.</Alert>
       )}

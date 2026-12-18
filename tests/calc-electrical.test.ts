@@ -10,7 +10,8 @@ const run = (id: string, input: Record<string, number | string | boolean> = {}) 
   if (!r) throw new Error(`no calculator ${id}`);
   return r;
 };
-const ELECTRICAL = ['voltage-drop', 'conductor-size', 'conduit-fill', 'box-fill', 'motor-circuit', 'dwelling-load', 'residential-wiring-takeoff', 'ev-charger-circuit', 'transformer-sizing', 'lighting-layout'];
+// In calculators/catalog.ts order: the takeoffs that price a job first
+const ELECTRICAL = ['residential-wiring-takeoff', 'dwelling-load', 'ev-charger-circuit', 'voltage-drop', 'conductor-size', 'conduit-fill', 'box-fill', 'motor-circuit', 'transformer-sizing', 'lighting-layout'];
 
 describe('electrical calculators: shape', () => {
   it('are registered in order with fully described fields', () => {
