@@ -36,6 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         { href: '/', label: 'Command Center' },
         ...(seesPipeline ? [{ href: '/pipeline', label: 'Quote Pipeline' }] : []),
         { href: '/calendar', label: 'Calendar' },
+        ...(canOpen(ctx.role, 'sub-compliance') ? [{ href: '/compliance', label: 'WCB & Compliance' }] : []),
         ...(canOpen(ctx.role, 'estimates') ? [{ href: '/assemblies', label: 'Assemblies' }] : []),
         ...(canOpen(ctx.role, 'estimates') ? [{ href: '/price-book', label: 'Price Book' }] : []),
         ...(canOpen(ctx.role, 'invoices') ? [{ href: '/exports', label: 'Exports' }] : []),

@@ -7,7 +7,7 @@ import { detailHref } from '@/lib/detail-pages';
 import { formatValue } from '@/lib/format';
 import { getModule } from '@/lib/modules';
 import { Letterhead, loadLetterhead } from '@/lib/print';
-import { checklistChoices, formatSignedAt, isLocked, recordConfig, type RecordRow } from '@/lib/records';
+import { checklistChoices, formatSignedAt, isLocked, recordConfig, recordRef, type RecordRow } from '@/lib/records';
 import { hasRank } from '@/lib/roles';
 import { recordIdSchema } from '@/lib/validation';
 
@@ -19,6 +19,13 @@ const DOCUMENT_NAMES: Record<string, string> = {
   'loto-permits': 'LOTO Permit',
   'tailgate-logs': 'Tailgate Meeting',
   'safety-inspections': 'Safety Inspection',
+};
+
+// Printed at the foot of each record type: what the record is and what it does not replace.
+const FOOTNOTES: Record<string, string> = {
+  'loto-permits': 'This permit records one lockout. It does not replace the company\'s written lockout procedure, the equipment maker\'s instructions or the province\'s occupational health and safety requirements.',
+  'tailgate-logs': 'This record shows who attended the meeting and what was discussed. Keep it with the site\'s safety records. It does not replace the company\'s safety program or the province\'s occupational health and safety requirements.',
+  'safety-inspections': 'This record shows what was checked on the date above and what was found. Keep it with the site\'s safety records. It does not replace the company\'s safety program or the province\'s occupational health and safety requirements.',
 };
 
 export default async function PrintRecord({ params }: { params: Promise<{ module: string; id: string }> }) {
@@ -63,6 +70,31 @@ export default async function PrintRecord({ params }: { params: Promise<{ module
 
         <h2 className="text-xl font-bold mt-6">{record.title}</h2>
         {!locked && <p className="text-sm mt-1">Not final: this {config.noun} has not had its last sign-off.</p>}
+
+        <table className="w-full mt-4 text-sm border border-gray-400 break-inside-avoid" data-testid="sign-off-sequence">
+          <caption className="text-left font-bold mb-1">Sign-off sequence</caption>
+          <thead className="bg-gray-100">
+            <tr>
+              <th scope="col" className="border border-gray-400 px-2 py-1 text-left w-8">#</th>
+              <th scope="col" className="border border-gray-400 px-2 py-1 text-left">Step</th>
+              <th scope="col" className="border border-gray-400 px-2 py-1 text-left">Signed by</th>
+              <th scope="col" className="border border-gray-400 px-2 py-1 text-left">Last signed</th>
+            </tr>
+          </thead>
+          <tbody>
+            {config.slots.map((slot, i) => {
+              const signed = signatures.filter((s) => s.slot === slot.key);
+              return (
+                <tr key={slot.key}>
+                  <td className="border border-gray-400 px-2 py-1">{i + 1}</td>
+                  <td className="border border-gray-400 px-2 py-1 font-semibold">{slot.label}</td>
+                  <td className="border border-gray-400 px-2 py-1">{signed.length ? signed.map((s) => s.name).join(', ') : 'Not signed'}</td>
+                  <td className="border border-gray-400 px-2 py-1">{signed.length ? formatSignedAt(signed[signed.length - 1].signed_at) : '—'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
 
         <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2 mt-4">
           {rows.map((f) => (
@@ -164,6 +196,16 @@ export default async function PrintRecord({ params }: { params: Promise<{ module
             </div>
           </section>
         )}
+
+        <footer className="mt-8 border-t border-gray-400 pt-2 text-xs text-gray-600 space-y-1 break-inside-avoid" data-testid="record-footer">
+          <p>
+            {DOCUMENT_NAMES[config.slug]} ref. {recordRef(record.id)} · Printed {formatSignedAt(new Date().toISOString())}
+          </p>
+          {signatures.length > 0 && (
+            <p>Signed electronically in Scope Iron Pro. Each signature shows the name the signer typed and the time the server recorded it. Scope Iron Pro does not verify the signer&apos;s identity.</p>
+          )}
+          {FOOTNOTES[config.slug] && <p>{FOOTNOTES[config.slug]}</p>}
+        </footer>
 
         <div className="mt-10 flex items-center justify-between gap-4 print:hidden">
           <Link href={detailHref(mod.slug, resolvedParams.id) ?? `/${mod.slug}`} className="underline">Back to the record</Link>

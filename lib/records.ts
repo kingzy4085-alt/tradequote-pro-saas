@@ -252,6 +252,9 @@ export function formatSignedAt(iso: string | undefined): string {
   return when.toLocaleString('en-CA', { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
 }
 
+/** A short, stable reference for a printed record, from its id. */
+export const recordRef = (id: string) => id.replace(/-/g, '').slice(0, 8).toUpperCase();
+
 /** Storage folder for one record's photos. The database only accepts photo paths inside it. */
 export const recordPhotoFolder = (companyId: string, slug: string, id: string) => `${companyId}/${slug}/${id}/`;
 

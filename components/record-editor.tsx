@@ -8,6 +8,7 @@ import { JOB_PHOTOS_BUCKET } from '@/lib/daily-log';
 import { getModule, type FieldDef } from '@/lib/modules';
 import { MAX_RECORD_PHOTOS, attestedKeys, checklistChoices, cleanText, deleteBlock, formatSignedAt, isLocked, missingFor, nextSlots, recordConfig, recordPhotoFolder, type RecordRow, type RecordSignature, type RecordSlot } from '@/lib/records';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { WORDING_NOTE, addWording, blanksLeft, wordingFor } from '@/lib/record-wording';
 
 type Fields = Record<string, string>;
 type Checklists = Record<string, string[]>;
@@ -89,6 +90,8 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
   const outranked = nextUp.filter((s) => (s.minRank ?? 0) > userRank);
   const slot: RecordSlot | undefined = options.find((s) => s.key === slotKey) ?? options[0];
   const missing = slot ? missingFor(config, slot, { ...fields, ...checklists }) : [];
+  // Wording blanks (__) still to fill in, on the boxes that can still change. Checked here only: the database rules stay as they are.
+  const blanks = blanksLeft(fields, Object.fromEntries(longDefs.filter((d) => !attested.has(d.key)).map((d) => [d.key, d.label])));
   const lastSlot = config.slots.find((s) => s.key === signatures[signatures.length - 1]?.slot);
 
   const loadProjects = useCallback(async () => {
@@ -265,7 +268,30 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
       <div key={def.key} className={def.type === 'textarea' ? 'sm:col-span-2' : undefined}>
         <Label htmlFor={id}>{label}</Label>
         {def.type === 'textarea' ? (
-          <Textarea id={id} rows={3} value={value} disabled={!open(def.key)} aria-invalid={invalid} placeholder={def.placeholder} onChange={(e) => edit(def.key, e.target.value)} />
+          <>
+            <Textarea id={id} rows={wordingFor(slug, def.key).length ? 4 : 3} value={value} disabled={!open(def.key)} aria-invalid={invalid} placeholder={def.placeholder} onChange={(e) => edit(def.key, e.target.value)} />
+            {wordingFor(slug, def.key).length > 0 && open(def.key) && (
+              <select
+                aria-label={`Add common wording to ${def.label}`}
+                data-testid={`wording-${def.key}`}
+                className="mt-2 w-full min-h-[44px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-sm text-amber-200"
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) edit(def.key, addWording(value, e.target.value));
+                }}
+              >
+                <option value="">+ Add common wording (edit to fit this job)…</option>
+                {wordingFor(slug, def.key).map((g) => (
+                  <optgroup key={g.label} label={g.label}>
+                    {g.lines.map((line) => (
+                      <option key={line} value={line}>{line}</option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            )}
+            {wordingFor(slug, def.key).length > 0 && open(def.key) && <p className="mt-1 text-xs text-slate-500">{WORDING_NOTE}</p>}
+          </>
         ) : def.type === 'select' ? (
           <Select id={id} value={value} disabled={!open(def.key)} aria-invalid={invalid} options={def.options ?? []} placeholder="Select..." onChange={(e) => edit(def.key, e.target.value)} />
         ) : (
@@ -434,6 +460,11 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
                   <Alert tone="info">Fill these in before signing: {missing.join(', ')}.</Alert>
                 </div>
               )}
+              {blanks.length > 0 && (
+                <div className="mb-4" data-testid="blanks-left">
+                  <Alert tone="info">Fill in or remove the blanks (__) in: {blanks.join(', ')} before signing.</Alert>
+                </div>
+              )}
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="signer">Name of person signing</Label>
@@ -441,7 +472,7 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
                 </div>
                 <SignaturePad key={padKey} onChange={setSignature} />
               </div>
-              <Button size="lg" className="mt-4 w-full sm:w-auto" onClick={() => sign(slot)} disabled={!cleanText(signer) || !signature || missing.length > 0 || !!busy}>
+              <Button size="lg" className="mt-4 w-full sm:w-auto" onClick={() => sign(slot)} disabled={!cleanText(signer) || !signature || missing.length > 0 || blanks.length > 0 || !!busy}>
                 {busy === 'Signing…' ? busy : `Sign: ${slot.label}`}
               </Button>
               {slot.key === config.slots[config.slots.length - 1].key && <p className="text-xs text-slate-500 mt-2">This is the last sign-off. Signing locks the {config.noun}.</p>}

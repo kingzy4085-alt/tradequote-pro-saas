@@ -11,6 +11,7 @@ import { listViewLabel } from '@/lib/list-views';
 import { ActionForm, ModuleCalculator, ModuleSummary, RowFacts, useModuleSummary } from '@/components/module-tools';
 import { actionsFor, getModuleTools, type Answers, type ModuleAction } from '@/lib/module-tools';
 import { VoiceSearchButton } from '@/components/voice-search-button';
+import ToolCribStocker from '@/components/tool-crib-stocker';
 import { getModule, pickableStatuses, type FieldDef, type ModuleDef } from '@/lib/modules';
 import { recordIdSchema } from '@/lib/validation';
 import { PAGE_SIZE, mergePages } from '@/lib/pagination';
@@ -503,6 +504,15 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
       {step && canWrite && <ActionForm key={`${step.action.id}-${step.row.id}`} action={step.action} row={step.row} today={today} busy={stepBusy} error={stepError} errors={stepErrors} onCancel={() => { setStep(null); backToRow(); }} onSubmit={(answers) => takeStep(step.action, step.row, answers)} />}
 
       {tools && <ModuleSummary data={summary.data} failed={summary.failed} active={statusFilter} onFilter={filterByStatuses} />}
+      {slug === 'tool-crib' && canWrite && (
+        <ToolCribStocker
+          onDone={(added) => {
+            setNotice(`${added} ${added === 1 ? 'tool' : 'tools'} added to the crib.`);
+            setVersion((v) => v + 1);
+            load();
+          }}
+        />
+      )}
       {tools?.calculator && <ModuleCalculator calculator={tools.calculator} today={today} onUse={canWrite ? putFigures : undefined} useLabel={formOpen ? 'Put this in the form' : 'Start a record with this'} />}
 
       <div className="flex flex-col sm:flex-row gap-3 mb-6">
