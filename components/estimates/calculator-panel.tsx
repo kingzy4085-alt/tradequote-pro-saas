@@ -4,25 +4,37 @@ import { useMemo, useState } from 'react';
 import { Alert, Button, Label } from '@/components/ui';
 import { CalcResultView, CalculatorFields, useCalculator } from '@/components/calc/calculator-form';
 import { useVendorPrices } from '@/components/calc/use-vendor-prices';
-import { CALCULATORS } from '@/lib/calc/registry';
+import { CALC_TRADE_GROUP_LABEL, calculatorsForGroup, type CalcTradeGroup } from '@/lib/calc/registry';
 import { COSTBOOK_AS_OF, getRegion, type CompanyPrice } from '@/lib/costbook';
 import type { EstimateLine } from '@/lib/estimate-math';
 import { money } from '@/components/marketing/ui';
 import { TRADE_LABEL, addedNote, buildEstimateLines, priceSourceLabel } from '@/lib/estimate-helpers';
+import { getSupplier, type SupplierId } from '@/lib/suppliers';
+
+/** A calculator's answer in a few words, for the AI draft to build on. */
+export interface CalculatedResult {
+  calculator: string;
+  results: string[];
+}
 
 function CalculatorBody({
   calcId,
   region,
+  supplier,
   prices,
   onAdd,
+  onCalculated,
 }: {
   calcId: string;
   region: string;
+  supplier: SupplierId | null;
   prices: CompanyPrice[];
   onAdd: (lines: EstimateLine[], note: string) => void;
+  onCalculated?: (result: CalculatedResult) => void;
 }) {
   const { calc, input, setInput, result } = useCalculator(calcId);
-  const vendorPrices = useVendorPrices(region);
+  const vendorPrices = useVendorPrices(region, supplier);
+  const supplierName = getSupplier(supplier)?.name;
   if (!calc || !result) return null;
 
   const built = buildEstimateLines(result.takeoff, region, prices, vendorPrices);
@@ -61,7 +73,7 @@ function CalculatorBody({
                   <span className="text-xs text-slate-500">
                     {l.quantity} {l.unit}
                     {l.materialUnitCost > 0 ? ` @ ${money(l.materialUnitCost)}` : ''}
-                    {` · ${priceSourceLabel(l.priceSource)}`}
+                    {` · ${l.priceSource === 'vendor' && supplierName ? `${supplierName} price` : priceSourceLabel(l.priceSource)}`}
                   </span>
                   <span className="text-right text-xs text-slate-500 tabular-nums">
                     {extHrs > 0 ? `${extHrs} h` : ''}
@@ -79,7 +91,10 @@ function CalculatorBody({
 
       <Button
         disabled={built.lines.length === 0}
-        onClick={() => onAdd(built.lines, addedNote(built, regionName, calc.name))}
+        onClick={() => {
+          onAdd(built.lines, addedNote(built, regionName, calc.name));
+          onCalculated?.({ calculator: calc.name, results: result.summary.map((s) => `${s.label}: ${s.value}`) });
+        }}
       >
         Add {built.lines.length} {built.lines.length === 1 ? 'line' : 'lines'} to the estimate
       </Button>
@@ -89,26 +104,35 @@ function CalculatorBody({
 
 export default function CalculatorPanel({
   region,
+  trade,
+  supplier,
   prices,
   onNeedPrices,
   onAdd,
+  onCalculated,
 }: {
   region: string;
+  /** Only this trade group's calculators are offered. The parent remounts the panel when it changes. */
+  trade: CalcTradeGroup;
+  supplier: SupplierId | null;
   prices: CompanyPrice[];
   onNeedPrices: () => void;
   onAdd: (lines: EstimateLine[], note: string) => void;
+  onCalculated?: (result: CalculatedResult) => void;
 }) {
   const [calcId, setCalcId] = useState('');
+  const list = useMemo(() => calculatorsForGroup(trade), [trade]);
+  // General covers several building trades, so it keeps a heading per trade
   const groups = useMemo(() => {
-    const by = new Map<string, typeof CALCULATORS[number][]>();
-    for (const c of CALCULATORS) by.set(c.trade, [...(by.get(c.trade) ?? []), c]);
+    const by = new Map<string, typeof list>();
+    for (const c of list) by.set(c.trade, [...(by.get(c.trade) ?? []), c]);
     return [...by.entries()];
-  }, []);
+  }, [list]);
 
   return (
     <div className="space-y-4">
       <div>
-        <Label htmlFor="calc-pick">Calculator</Label>
+        <Label htmlFor="calc-pick">{CALC_TRADE_GROUP_LABEL[trade]} calculator ({list.length})</Label>
         <select
           id="calc-pick"
           value={calcId}
@@ -119,19 +143,25 @@ export default function CalculatorPanel({
           className="w-full min-h-[48px] lg:min-h-0 bg-slate-950 border border-slate-800 rounded-lg px-4 py-3 text-white focus:ring-2 focus:ring-amber-500 outline-none"
         >
           <option value="">Choose a calculator</option>
-          {groups.map(([trade, list]) => (
-            <optgroup key={trade} label={TRADE_LABEL[trade as keyof typeof TRADE_LABEL] ?? trade}>
-              {list.map((c) => (
+          {groups.length === 1
+            ? list.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.name}
                 </option>
+              ))
+            : groups.map(([t, calcs]) => (
+                <optgroup key={t} label={TRADE_LABEL[t as keyof typeof TRADE_LABEL] ?? t}>
+                  {calcs.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
-            </optgroup>
-          ))}
         </select>
       </div>
       {calcId ? (
-        <CalculatorBody key={calcId} calcId={calcId} region={region} prices={prices} onAdd={onAdd} />
+        <CalculatorBody key={calcId} calcId={calcId} region={region} supplier={supplier} prices={prices} onAdd={onAdd} onCalculated={onCalculated} />
       ) : (
         <Alert tone="info">Pick a calculator to work out quantities, then add them as priced lines.</Alert>
       )}

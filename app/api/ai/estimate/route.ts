@@ -3,12 +3,14 @@ import { MAX_REQUEST_BYTES, InputError, friendlyError, generateDraft, priceDraft
 import { loadCompanyPrices } from '@/lib/company-prices';
 import { getModule } from '@/lib/modules';
 import { consumeUserRateLimit } from '@/lib/rate-limit';
+import { getRegion } from '@/lib/costbook';
 import { loadVendorPrices } from '@/lib/vendor-price-store';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
-// POST multipart: scope (text, optional) and files (up to 3 PDFs or images).
+// POST multipart: scope (text, optional) and files (up to 3 PDFs or images). Optional: region, trade, supplier and
+// calculations (JSON) from the estimate editor, so the draft is priced for the job's region and supplier.
 // Returns { draft, lines, estimateLines }. A draft only: nothing is saved.
 export async function POST(request: Request) {
   const ctx = await requireApi({ minRank: getModule('estimates')?.write ?? 3, write: true });
@@ -40,9 +42,14 @@ export async function POST(request: Request) {
   }
 
   try {
-    const draft = await generateDraft(scopeInput, ctx.company.province, request.signal);
-    const [companyPrices, vendorPrices] = await Promise.all([loadCompanyPrices(ctx.supabase, ctx.company.id), loadVendorPrices(ctx.company.province)]);
-    return Response.json(priceDraft(draft, { province: ctx.company.province, companyPrices, vendorPrices }), { headers: { 'Cache-Control': 'no-store' } });
+    // The region the estimate is priced for; the company's own province when the editor sent none
+    const region = scopeInput.context?.region ?? ctx.company.province;
+    const draft = await generateDraft(scopeInput, getRegion(region).province, request.signal);
+    const [companyPrices, vendorPrices] = await Promise.all([
+      loadCompanyPrices(ctx.supabase, ctx.company.id),
+      loadVendorPrices(region, { supplier: scopeInput.context?.supplier ?? null }),
+    ]);
+    return Response.json(priceDraft(draft, { province: region, companyPrices, vendorPrices }), { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     if (request.signal.aborted) return new Response(null, { status: 499 });
     console.error('AI estimate failed', err);

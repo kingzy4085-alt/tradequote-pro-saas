@@ -1,6 +1,7 @@
 // Server only: reads synced supplier prices for the calculators and estimates.
 import { getItem, getRegion, referenceCost, type VendorQuote } from '@/lib/costbook';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
+import { type SupplierId, vendorIsSupplier } from '@/lib/suppliers';
 import { BASELINE_VENDOR, OUTLIER_LIMIT_PCT } from '@/lib/vendor-prices';
 
 /** Three missed 14-day syncs, and a price is too old to quote from. */
@@ -19,8 +20,9 @@ const median = (xs: number[]) => {
 /**
  * One price per item for a region: the middle of what its suppliers charge. A city with no price of its own uses
  * its province's. Supplier names stay on the server. Any failure means no supplier prices, so the reference is used.
+ * With a supplier, only that supplier's prices count: an item it has no price for keeps the reference.
  */
-export async function loadVendorPrices(regionCode: string | null | undefined): Promise<VendorQuote[]> {
+export async function loadVendorPrices(regionCode: string | null | undefined, opts: { supplier?: SupplierId | null } = {}): Promise<VendorQuote[]> {
   if (!vendorPricesEnabled()) return [];
   const region = getRegion(regionCode);
   try {
@@ -40,6 +42,7 @@ export async function loadVendorPrices(regionCode: string | null | undefined): P
       // Checked again here, because the cost book may have moved since the price was saved
       const reference = referenceCost(row.item_code, row.region_code);
       if (row.vendor === BASELINE_VENDOR || !reference || getItem(row.item_code)?.unit !== row.unit) continue;
+      if (opts.supplier && !vendorIsSupplier(String(row.vendor ?? ''), opts.supplier)) continue;
       if (!(cost > 0) || Math.abs(cost / reference - 1) * 100 > OUTLIER_LIMIT_PCT + 1e-9) continue;
       const entry = found.get(row.item_code);
       const asOf = new Date(row.observed_at).toISOString().slice(0, 10);

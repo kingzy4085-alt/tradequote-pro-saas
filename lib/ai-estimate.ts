@@ -1,5 +1,9 @@
 import { z } from 'zod';
-import { CORE_ITEMS, getItem, getRegion, priceTakeoff, toEstimateLines } from '@/lib/costbook';
+import { CORE_ITEMS, REGIONS, getItem, getRegion, priceTakeoff, toEstimateLines } from '@/lib/costbook';
+import { headlineTax } from '@/lib/costbook/tax';
+import { CALC_TRADE_GROUP_LABEL, isCalcTradeGroup, type CalcTradeGroup } from '@/lib/calc/registry';
+import { provinceName } from '@/lib/provinces';
+import { getSupplier, isSupplierId, type SupplierId } from '@/lib/suppliers';
 import type { CompanyPrice, LabourClass, PricedLine, TakeoffLine, VendorQuote } from '@/lib/costbook';
 import { TRADES } from '@/lib/costbook/types';
 import type { EstimateLine } from '@/lib/estimate-math';
@@ -98,9 +102,63 @@ export interface ScopeFile {
   type: AllowedType;
   data: Buffer;
 }
+/** One calculator result already worked out in the estimate editor. */
+export interface CalcContext {
+  calculator: string;
+  results: string[];
+}
+
+/** What the estimate editor has chosen for this job. Every part is optional and checked. */
+export interface DraftContext {
+  region?: string;
+  trade?: CalcTradeGroup;
+  supplier?: SupplierId;
+  calculations?: CalcContext[];
+}
+
+export const MAX_CALCULATIONS = 10;
+const MAX_CALC_RESULTS = 8;
+
 export interface ScopeInput {
   scope: string;
   files: ScopeFile[];
+  context?: DraftContext;
+}
+
+const clip = (v: unknown, max: number) => (typeof v === 'string' ? v.replace(/[\r\n]+/g, ' ').trim().slice(0, max) : '');
+
+/** Reads the editor's choices from the form. Unknown values are dropped rather than refused: the draft still works without them. */
+export function readDraftContext(form: FormData): DraftContext | undefined {
+  const field = (k: string) => {
+    const v = form.get(k);
+    return typeof v === 'string' ? v.trim() : '';
+  };
+  const context: DraftContext = {};
+  const region = field('region').toUpperCase();
+  if (REGIONS.some((r) => r.code === region)) context.region = region;
+  const trade = field('trade');
+  if (isCalcTradeGroup(trade)) context.trade = trade;
+  const supplier = field('supplier');
+  if (isSupplierId(supplier)) context.supplier = supplier;
+  const raw = field('calculations');
+  if (raw && raw.length <= 20_000) {
+    try {
+      const list = JSON.parse(raw);
+      if (Array.isArray(list)) {
+        const calcs = list
+          .slice(0, MAX_CALCULATIONS)
+          .map((c): CalcContext => ({
+            calculator: clip(c?.calculator, 80),
+            results: Array.isArray(c?.results) ? c.results.slice(0, MAX_CALC_RESULTS).map((r: unknown) => clip(r, 160)).filter(Boolean) : [],
+          }))
+          .filter((c) => c.calculator && c.results.length);
+        if (calcs.length) context.calculations = calcs;
+      }
+    } catch {
+      // Not JSON: drafted without the calculator results
+    }
+  }
+  return Object.keys(context).length ? context : undefined;
 }
 
 const startsWith = (b: Buffer, bytes: number[], at = 0) => bytes.every((x, i) => b[at + i] === x);
@@ -134,14 +192,34 @@ export async function readScopeForm(form: FormData): Promise<ScopeInput> {
     if (!looksLike(f.type as AllowedType, data)) throw new InputError(`"${f.name.slice(0, 80)}" is not a valid ${f.type.split('/')[1].toUpperCase()} file.`);
     files.push({ name: f.name, type: f.type as AllowedType, data });
   }
-  return { scope, files };
+  return { scope, files, context: readDraftContext(form) };
 }
 
 type GeminiPart = { text: string } | { inline_data: { mime_type: string; data: string } };
 
+/** The editor's choices as plain sentences for the model. Empty when the editor sent none. */
+export function contextLines(context: DraftContext | undefined): string[] {
+  if (!context) return [];
+  const out: string[] = [];
+  if (context.region) {
+    const r = getRegion(context.region);
+    out.push(`Pricing region: ${r.name} (${provinceName(r.province)}). Sales tax there: ${headlineTax(r.province).label}; the app applies the contract rules, so do not add tax lines.`);
+  }
+  if (context.trade) out.push(`Trade selected in the estimate: ${CALC_TRADE_GROUP_LABEL[context.trade]}. Draft for that trade unless the scope clearly covers others.`);
+  const s = getSupplier(context.supplier);
+  if (s) out.push(`The contractor buys from ${s.name}. Describe materials the way a ${s.kind === 'electrical' ? 'electrical distributor' : 'building supply store'} lists them. Do not put prices in the draft: the app prices each line.`);
+  if (context.calculations?.length) {
+    out.push(
+      'Calculator results already worked out on this estimate (their lines are already added: do not add them again, and use these figures instead of re-deriving them):\n' +
+        context.calculations.map((c) => `- ${c.calculator}: ${c.results.join('; ')}`).join('\n')
+    );
+  }
+  return out;
+}
+
 export function buildUserContent(input: ScopeInput, province: string): GeminiPart[] {
   const parts: GeminiPart[] = input.files.map((f) => ({ inline_data: { mime_type: f.type, data: f.data.toString('base64') } }));
-  const text = [`Job location: ${province}, Canada.`, input.scope ? `Scope of work:\n${input.scope}` : 'No typed scope: use the attached material.', 'Draft the estimate.'].join('\n\n');
+  const text = [`Job location: ${province}, Canada.`, ...contextLines(input.context), input.scope ? `Scope of work:\n${input.scope}` : 'No typed scope: use the attached material.', 'Draft the estimate.'].join('\n\n');
   parts.push({ text });
   return parts;
 }
@@ -249,7 +327,7 @@ function reconcileUnit(line: EstimateDraft['lines'][number], expected: string): 
   return { code: false, quantity: line.quantity, unit: line.unit, note: `Counted in ${line.unit}, but the catalog prices this per ${expected}: price it by hand.` };
 }
 
-/** Prices the draft's lines for the company's region with its own prices. Unknown codes are dropped, not trusted. */
+/** Prices the draft's lines for the job's region (a province or city code) with the company's own prices. Unknown codes are dropped, not trusted. */
 export function priceDraft(draft: EstimateDraft, opts: { province: string; companyPrices?: readonly CompanyPrice[]; vendorPrices?: readonly VendorQuote[] }): DraftResult {
   const companyByCode = new Map((opts.companyPrices ?? []).map((p) => [p.itemCode, p]));
   const takeoff: TakeoffLine[] = draft.lines.map((l) => {

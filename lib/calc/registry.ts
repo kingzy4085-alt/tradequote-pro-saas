@@ -1,7 +1,9 @@
 // Every calculator, in the order the tools page shows them. Consumers use only the exports below:
-// CALCULATORS, getCalculator, defaultInput, runCalculator, inputSchema and numberInput.
+// CALCULATORS, getCalculator, defaultInput, runCalculator, inputSchema, numberInput, and the trade groups
+// (CALC_TRADE_GROUPS, tradeGroupOf, calculatorsForGroup) the estimate editor filters by.
 //
 // Order: electrical, building takeoff, mechanical, plumbing, then site and rentals.
+import type { Trade } from '@/lib/costbook/types';
 import type { CalcInput, CalcValue, Calculator } from './types';
 import { boxFill } from './calculators/box-fill';
 import { concreteFootingWall } from './calculators/concrete-footing-wall';
@@ -125,6 +127,23 @@ export const CALCULATORS: readonly Calculator[] = [
   exteriorAccessPackage,
   demolitionSitePackage,
 ];
+
+/**
+ * The four trades a contractor picks between in the estimate editor. Electrical, plumbing and HVAC are
+ * their own groups; every building trade (carpentry, concrete, drywall and the rest) and site work is General.
+ */
+export const CALC_TRADE_GROUPS = ['electrical', 'plumbing', 'hvac', 'general'] as const;
+export type CalcTradeGroup = (typeof CALC_TRADE_GROUPS)[number];
+export const CALC_TRADE_GROUP_LABEL: Record<CalcTradeGroup, string> = { electrical: 'Electrical', plumbing: 'Plumbing', hvac: 'HVAC', general: 'General' };
+
+export const tradeGroupOf = (trade: Trade): CalcTradeGroup => (trade === 'electrical' || trade === 'plumbing' || trade === 'hvac' ? trade : 'general');
+
+export const isCalcTradeGroup = (x: unknown): x is CalcTradeGroup => typeof x === 'string' && (CALC_TRADE_GROUPS as readonly string[]).includes(x);
+
+/** The calculators of one trade group, in registry order. */
+export function calculatorsForGroup(group: CalcTradeGroup): Calculator[] {
+  return CALCULATORS.filter((c) => tradeGroupOf(c.trade) === group);
+}
 
 export function getCalculator(id: string): Calculator | undefined {
   return CALCULATORS.find((c) => c.id === id);

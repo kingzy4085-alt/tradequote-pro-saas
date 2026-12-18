@@ -3,6 +3,17 @@
 import { useRef, useState } from 'react';
 import { Alert, Badge, Button, Label, Panel, Textarea } from '@/components/ui';
 import type { EstimateLine } from '@/lib/estimate-math';
+import { CALC_TRADE_GROUP_LABEL, type CalcTradeGroup } from '@/lib/calc/registry';
+import { getRegion } from '@/lib/costbook';
+import { getSupplier, type SupplierId } from '@/lib/suppliers';
+
+/** What the estimate editor has chosen, sent with the draft so it is priced and worded for this job. */
+export interface DraftJobContext {
+  region: string;
+  trade: CalcTradeGroup;
+  supplier: SupplierId | null;
+  calculations: { calculator: string; results: string[] }[];
+}
 
 // Mirrors lib/ai-estimate.ts and lib/costbook/types.ts. Kept local so this client file pulls in no server code.
 interface PricedLine {
@@ -56,9 +67,11 @@ const fileSize = (n: number) => (n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed
 
 export default function AiEstimatePanel({
   canWrite,
+  context,
   onAddLines,
 }: {
   canWrite: boolean;
+  context?: DraftJobContext;
   onAddLines: (lines: EstimateLine[], extras: { scopeText?: string; exclusions?: string[] }) => void;
 }) {
   const [scope, setScope] = useState('');
@@ -100,6 +113,12 @@ export default function AiEstimatePanel({
       const form = new FormData();
       if (scope.trim()) form.append('scope', scope.trim());
       for (const f of files) form.append('files', f);
+      if (context) {
+        form.append('region', context.region);
+        form.append('trade', context.trade);
+        if (context.supplier) form.append('supplier', context.supplier);
+        if (context.calculations.length) form.append('calculations', JSON.stringify(context.calculations));
+      }
       const res = await fetch('/api/ai/estimate', { method: 'POST', body: form, signal: controller.signal });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? 'The draft could not be made.');
@@ -137,6 +156,13 @@ export default function AiEstimatePanel({
   return (
     <Panel title="Draft with AI" description="Describe the job or attach drawings and photos. You get a draft to review. Nothing is added until you say so.">
       {!canWrite && <Alert tone="info">Your trial or subscription has ended. Update billing to draft estimates with AI.</Alert>}
+      {context && (
+        <p className="mb-4 text-sm text-slate-400" data-testid="ai-draft-context">
+          Drafting {CALC_TRADE_GROUP_LABEL[context.trade]} work, priced for {getRegion(context.region).name}
+          {getSupplier(context.supplier) ? ` from ${getSupplier(context.supplier)!.name} where synced prices exist` : ''}
+          {context.calculations.length ? `, using ${context.calculations.length} calculator ${context.calculations.length === 1 ? 'result' : 'results'} already on this estimate` : ''}.
+        </p>
+      )}
 
       <div className="space-y-4">
         <div>

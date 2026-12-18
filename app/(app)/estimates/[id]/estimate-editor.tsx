@@ -11,12 +11,25 @@ import { estimateTotals, type EstimateLine } from '@/lib/estimate-math';
 import { DEFAULT_NPT_PERCENT, isPermitLine, nptLine, parseNptPercent, permitDescription, productiveHours, withNptAllowance, withPermitLine } from '@/lib/industrial';
 import { formatMoney } from '@/lib/format';
 import AiEstimatePanel from '@/components/estimates/ai-estimate-panel';
-import CalculatorPanel from '@/components/estimates/calculator-panel';
+import CalculatorPanel, { type CalculatedResult } from '@/components/estimates/calculator-panel';
+import PricingBar from '@/components/estimates/pricing-bar';
 import PriceBookPanel from '@/components/estimates/price-book-panel';
 import { LabourRateHelper, TaxHelper } from '@/components/estimates/rate-helpers';
 import { usePriceBook } from '@/components/estimates/use-price-book';
-import { getRegion, regionsForProvince, type Trade } from '@/lib/costbook';
-import { REGION_STORAGE_KEY, appendExclusions, hasMetros, resolveRegion } from '@/lib/estimate-helpers';
+import { getRegion, type Trade } from '@/lib/costbook';
+import { isCalcTradeGroup, type CalcTradeGroup } from '@/lib/calc/registry';
+import { REGION_STORAGE_KEY, SUPPLIER_STORAGE_KEY, TRADE_STORAGE_KEY, appendExclusions, resolveJobRegion } from '@/lib/estimate-helpers';
+import { getSupplier, isSupplierId, type SupplierId } from '@/lib/suppliers';
+
+/** Saved in the browser so the next estimate starts where this one left off. Private mode just forgets. */
+function remember(key: string, value: string) {
+  try {
+    if (value) window.localStorage.setItem(key, value);
+    else window.localStorage.removeItem(key);
+  } catch {
+    // Not remembered, still used for this visit
+  }
+}
 
 const BLANK: EstimateLine = { description: '', quantity: 1, unit: 'ea', material_unit_cost: 0, labour_hours_per_unit: 0 };
 const HEADER_KEYS = ['title', 'status', 'client_name', 'client_address', 'labour_rate', 'markup_percentage', 'tax_percentage', 'scope', 'terms'] as const;
@@ -81,10 +94,14 @@ export default function EstimateEditor({
   const [asmBusy, setAsmBusy] = useState(false);
   const [asmError, setAsmError] = useState('');
   const [asmNote, setAsmNote] = useState('');
-  // Pricing tools: region, company prices, and which tool is open (each stays mounted once opened, so typing is not lost)
-  const [region, setRegion] = useState(() => resolveRegion(null, province));
-  const [tool, setTool] = useState<'ai' | 'book' | 'calc' | null>(null);
-  const [opened, setOpened] = useState<Set<string>>(new Set());
+  // Pricing tools: the job's region, trade and supplier, company prices, and which tool is open. The calculators
+  // are open from the start; each tool stays mounted once opened, so typing is not lost.
+  const [region, setRegion] = useState(() => resolveJobRegion(null, province));
+  const [tradeGroup, setTradeGroup] = useState<CalcTradeGroup>('electrical');
+  const [supplier, setSupplier] = useState<SupplierId | null>(null);
+  const [calculations, setCalculations] = useState<CalculatedResult[]>([]);
+  const [tool, setTool] = useState<'ai' | 'book' | 'calc'>('calc');
+  const [opened, setOpened] = useState<Set<string>>(() => new Set(['calc']));
   const [toolNote, setToolNote] = useState('');
   // Most customers are electrical contractors: start there, so the labour class is an electrician and
   // Manitoba's RST on electrical systems applies. A general-trades job switches it in one click.
@@ -95,22 +112,37 @@ export default function EstimateEditor({
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(REGION_STORAGE_KEY);
-      if (saved) setRegion(resolveRegion(saved, province));
+      if (saved) setRegion(resolveJobRegion(saved, province));
+      const savedTrade = window.localStorage.getItem(TRADE_STORAGE_KEY);
+      if (isCalcTradeGroup(savedTrade)) {
+        setTradeGroup(savedTrade);
+        setWorkTrade(savedTrade);
+      }
+      const savedSupplier = window.localStorage.getItem(SUPPLIER_STORAGE_KEY);
+      if (isSupplierId(savedSupplier) && (!isCalcTradeGroup(savedTrade) || getSupplier(savedSupplier)!.trades.includes(savedTrade))) setSupplier(savedSupplier);
     } catch {
       // Private mode or blocked storage: the province's own region stays
     }
   }, [province]);
   const pickRegion = (code: string) => {
     setRegion(code);
-    try {
-      window.localStorage.setItem(REGION_STORAGE_KEY, code);
-    } catch {
-      // Not remembered, still used for this visit
-    }
+    remember(REGION_STORAGE_KEY, code);
   };
+  // The trade picks the calculators, the labour class and the tax rules; a supplier that does not sell it is cleared
+  const pickTrade = (group: CalcTradeGroup) => {
+    setTradeGroup(group);
+    setWorkTrade(group);
+    remember(TRADE_STORAGE_KEY, group);
+    if (supplier && !getSupplier(supplier)!.trades.includes(group)) pickSupplier(null);
+  };
+  const pickSupplier = (id: SupplierId | null) => {
+    setSupplier(id);
+    remember(SUPPLIER_STORAGE_KEY, id ?? '');
+  };
+  const noteCalculation = (c: CalculatedResult) => setCalculations((list) => [...list.filter((x) => x.calculator !== c.calculator), c].slice(-10));
   const openTool = (next: 'ai' | 'book' | 'calc') => {
     setToolNote('');
-    setTool((cur) => (cur === next ? null : next));
+    setTool(next);
     setOpened((o) => new Set(o).add(next));
   };
   const addPricedLines = (lines: EstimateLine[], note: string) => {
@@ -278,6 +310,8 @@ export default function EstimateEditor({
 
   const canEditLines = canWrite && !withClient;
   const provinceCode = getRegion(province).province;
+  // Tax follows where the job is, which the pricing bar can set outside the company's own province
+  const jobProvince = getRegion(region).province;
   const onAiLines = (lines: EstimateLine[], extras: { scopeText?: string; exclusions?: string[] }) => {
     editItems(insertLines(items, lines));
     const filled = !header.scope.trim() && extras.scopeText?.trim();
@@ -375,7 +409,7 @@ export default function EstimateEditor({
           {canWrite && !withClient && (
             <div className="grid sm:grid-cols-2 gap-4 mt-4">
               <LabourRateHelper province={provinceCode} trade={workTrade} onUse={(rate) => editHeader('labour_rate', String(rate))} />
-              <TaxHelper province={provinceCode} trade={workTrade} onTradeChange={setWorkTrade} onUse={(pct) => editHeader('tax_percentage', String(pct))} />
+              <TaxHelper province={jobProvince} trade={workTrade} onTradeChange={setWorkTrade} onUse={(pct) => editHeader('tax_percentage', String(pct))} />
             </div>
           )}
         </Panel>
@@ -474,20 +508,13 @@ export default function EstimateEditor({
           )}
           {canEditLines && (
             <div className="p-3 border-t border-slate-800 space-y-3">
+              <PricingBar region={region} onRegion={pickRegion} trade={tradeGroup} onTrade={pickTrade} supplier={supplier} onSupplier={pickSupplier} />
               <div className="flex flex-wrap items-center gap-3">
-                {([['ai', 'Draft with AI'], ['book', 'Add from price book'], ['calc', 'Calculators']] as const).map(([k, label]) => (
-                  <Button key={k} variant={tool === k ? 'primary' : 'secondary'} aria-expanded={tool === k} onClick={() => openTool(k)}>
+                {([['calc', 'Calculators'], ['book', 'Add from price book'], ['ai', 'Draft with AI']] as const).map(([k, label]) => (
+                  <Button key={k} variant={tool === k ? 'primary' : 'secondary'} aria-pressed={tool === k} onClick={() => openTool(k)}>
                     {label}
                   </Button>
                 ))}
-                {hasMetros(province) && (
-                  <div className="flex items-center gap-2 ml-auto">
-                    <Label htmlFor="price-region">Price for</Label>
-                    <div className="w-56">
-                      <Select id="price-region" value={region} onChange={(e) => pickRegion(e.target.value)} options={regionsForProvince(provinceCode).map((r) => ({ value: r.code, label: r.name }))} />
-                    </div>
-                  </div>
-                )}
               </div>
               {toolNote && <Alert tone="success">{toolNote}</Alert>}
               {pendingExclusions.length > 0 && (
@@ -510,17 +537,17 @@ export default function EstimateEditor({
               )}
               {opened.has('ai') && (
                 <div className={tool === 'ai' ? '' : 'hidden'}>
-                  <AiEstimatePanel canWrite={canEditLines} onAddLines={onAiLines} />
+                  <AiEstimatePanel canWrite={canEditLines} context={{ region, trade: tradeGroup, supplier, calculations }} onAddLines={onAiLines} />
                 </div>
               )}
               {opened.has('book') && (
                 <div className={tool === 'book' ? '' : 'hidden'}>
-                  <PriceBookPanel region={region} prices={priceBook.prices} pricesState={priceBook.state} onNeedPrices={needPrices} onAdd={addPricedLines} />
+                  <PriceBookPanel region={region} supplier={supplier} prices={priceBook.prices} pricesState={priceBook.state} onNeedPrices={needPrices} onAdd={addPricedLines} />
                 </div>
               )}
               {opened.has('calc') && (
                 <div className={tool === 'calc' ? '' : 'hidden'}>
-                  <CalculatorPanel region={region} prices={priceBook.prices} onNeedPrices={needPrices} onAdd={addPricedLines} />
+                  <CalculatorPanel key={tradeGroup} region={region} trade={tradeGroup} supplier={supplier} prices={priceBook.prices} onNeedPrices={needPrices} onAdd={addPricedLines} onCalculated={noteCalculation} />
                 </div>
               )}
             </div>

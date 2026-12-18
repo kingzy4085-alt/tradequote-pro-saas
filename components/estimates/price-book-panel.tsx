@@ -8,6 +8,7 @@ import { TRADES } from '@/lib/costbook/types';
 import type { EstimateLine } from '@/lib/estimate-math';
 import { TRADE_LABEL, addedNote, buildEstimateLines, confidenceHint, parseQuantity, priceCatalogRows, priceSourceLabel } from '@/lib/estimate-helpers';
 import { formatMoney } from '@/lib/format';
+import { getSupplier, type SupplierId } from '@/lib/suppliers';
 
 const SOURCE_STYLE = {
   company: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
@@ -19,12 +20,14 @@ const SOURCE_STYLE = {
 
 export default function PriceBookPanel({
   region,
+  supplier = null,
   prices,
   pricesState,
   onNeedPrices,
   onAdd,
 }: {
   region: string;
+  supplier?: SupplierId | null;
   prices: CompanyPrice[];
   pricesState: 'idle' | 'loading' | 'ready' | 'unavailable';
   onNeedPrices: () => void;
@@ -39,7 +42,8 @@ export default function PriceBookPanel({
     onNeedPrices();
   }, [onNeedPrices]);
 
-  const vendorPrices = useVendorPrices(region);
+  const vendorPrices = useVendorPrices(region, supplier);
+  const supplierName = getSupplier(supplier)?.name;
   const regionName = getRegion(region).name;
   const rows = useMemo(() => {
     const items = searchCatalog(query, { trade: trade || undefined, limit: 30 });
@@ -97,7 +101,7 @@ export default function PriceBookPanel({
                   {formatMoney(priced.materialUnitCost)} per {priced.unit} · {priced.labourHoursPerUnit} labour h per {priced.unit}
                 </p>
                 <p className="text-xs text-slate-500 mt-1">
-                  <span className={`inline-block border px-2 py-0.5 rounded-full font-semibold mr-2 ${SOURCE_STYLE[priced.priceSource]}`}>{priceSourceLabel(priced.priceSource)}</span>
+                  <span className={`inline-block border px-2 py-0.5 rounded-full font-semibold mr-2 ${SOURCE_STYLE[priced.priceSource]}`}>{priced.priceSource === 'vendor' && supplierName ? `${supplierName} price` : priceSourceLabel(priced.priceSource)}</span>
                   {confidenceHint(priced.priceSource, priced.confidence)}
                 </p>
               </div>

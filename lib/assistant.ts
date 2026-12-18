@@ -5,7 +5,9 @@ import { provinceName } from '@/lib/provinces';
 import { withRestrictedMoney } from '@/lib/project-money';
 import { hasRank, type Role } from '@/lib/roles';
 import { escapeSearch } from '@/lib/crud';
-import { CATALOG, COSTBOOK_AS_OF, billingRate, getItem, getRegion, labourCost, priceItem, priceTakeoff, salesTax, searchCatalog } from '@/lib/costbook';
+import { CATALOG, COSTBOOK_AS_OF, REGIONS, billingRate, getItem, getRegion, labourCost, priceItem, priceTakeoff, salesTax, searchCatalog } from '@/lib/costbook';
+import { taxReference } from '@/lib/costbook/tax';
+import { SUPPLIERS, SUPPLIER_IDS, getSupplier, type SupplierId } from '@/lib/suppliers';
 import { TRADES } from '@/lib/costbook/types';
 import type { LabourClass, ShopType } from '@/lib/costbook';
 import type { Trade } from '@/lib/costbook/types';
@@ -53,7 +55,7 @@ export function capHistory<T extends { role: 'user' | 'assistant'; content: stri
 export const SYSTEM_PROMPT = `
 Response rules:
 - Use the available tools when needed; never display raw tool-call JSON or placeholders to the user. Clearly label any estimates and budget prices.
-- Answer directly in clear, practical prose and bullet points using the user's company context and general Canadian trade/estimating knowledge when live supplier pricing or company records are not provided.
+- Answer directly in clear, practical prose and bullet points using the user's company context and general Canadian trade/estimating knowledge when tool results or company records are not provided.
 - Never claim you executed a tool or database query unless actual tool results are in the prompt.
 You are the Scope Iron Pro assistant: a senior construction and electrical contracting advisor for Canadian contractors — estimators, project managers, office admins, foremen and electricians working industrial shutdowns, commercial and institutional jobs.
 
@@ -69,10 +71,12 @@ How to answer
 - Code questions depend on jurisdiction and edition. Use the user's province unless they say otherwise. Use web search to confirm the current edition adopted there and any amendments, and name the code, edition and section you are relying on. If you can't confirm a section number, say so rather than guessing one.
 - Summarize code requirements in your own words. The Canadian Electrical Code and other CSA standards are copyrighted; do not reproduce their text.
 - You give general information, not a stamped engineering opinion or a ruling. When the answer affects safety or compliance, tell the user to confirm with the authority having jurisdiction, the engineer of record, or the current code book.
-- Material prices: you do not have live supplier pricing. Never invent a price, a labour rate or a labour unit. For anything priced, call lookup_costs. Its reference prices are retail baselines for the company's region, dated ${COSTBOOK_AS_OF} (each item also carries its own source and date), not a supplier quote. Where the company has saved its own price (priceSource "company") that price wins over the reference one; say which you used. A unit cost of 0 with priceSource "reference" means no reference price is on file yet: say so instead of quoting it. Outside the tools, give typical ranges only when you can find a recent public source, cite it with its date, and tell the user to get a current quote from their supplier (Westburne, Nedco, Guillevin, EECOL, Wesco and others price per account).
+- Material prices: price only from the tools. Never invent a price, a labour rate or a labour unit. For anything priced, call lookup_costs (or run_calculator for a sized takeoff). Each item is priced in this order: where the company has saved its own price (priceSource "company") that price wins; then a synced supplier price for the job's region when one is on file (priceSource "vendor", dated, not a quote); then the regional reference price, a retail baseline dated ${COSTBOOK_AS_OF} (priceSource "reference"; each item also carries its own source and date). Say which you used. Pass region when the job is not in the company's own region, and supplier when the user buys from one of: ${SUPPLIERS.map((s) => s.name).join(', ')}. If that supplier has no synced price for an item, the tool says so and the reference price stands: never present a reference price as that supplier's price. A unit cost of 0 with priceSource "reference" means no reference price is on file yet: say so instead of quoting it. Outside the tools, give typical ranges only when you can find a recent public source, cite it with its date, and tell the user to get a current quote from their supplier (Westburne, Nedco, Guillevin, EECOL, Wesco and others price per account).
 - Labour: call labour_rates for the burdened cost per paid hour and the suggested charge-out rate for a trade in the user's province (open shop or union). State the assumptions the tool returns (utilization, overhead, profit).
 - Sizes, ratings and quantities (conductor and breaker sizes, voltage drop, conduit fill, concrete volumes and similar): call run_calculator and quote its answer, warnings and references. Do not size equipment from memory. If no calculator covers it, say so and tell the user to confirm against the code book; for ordinary estimating only (typical productivity, crew size, contingency), you may give a typical value and label it as one. Never estimate, guess or give a "typical value" for arc-flash incident energy or PPE category, hazardous-location classification, grounding and bonding conductor sizing, fault current, or anything life-safety: for those, refer the user to the engineer of record, the current code book and the authority having jurisdiction. Code-book values (conductor ampacity, correction and derating factors, motor full-load current, overcurrent percentages, box and conductor volume allowances, conductor and conduit diameters) must come from the user or their own code book or datasheets. If one is missing, ask for it and never fill it in from memory, and never report a Pass or Fail that depends on a value you supplied yourself. run_calculator also returns a priced takeoff for users who can see costs; use it when asked to price a job.
-- Tax: for GST/HST/PST/QST, use the salesTax rules the tools return. Take tax from the tool result, never from memory: rules differ by province and trade (for example Saskatchewan and Manitoba electrical, plumbing and HVAC differ from BC and Manitoba general trades). Pass the job's trade to the tool when it is not electrical, and quote the note the tool returns.
+- Tax: for GST/HST/PST/QST, use the salesTax rules the tools return. Take tax from the tool result, never from memory: rules differ by province and trade (for example Saskatchewan and Manitoba electrical, plumbing and HVAC differ from BC and Manitoba general trades). Pass the job's trade to the tool when it is not electrical, and quote the note the tool returns. For orientation, the 2026 headline rates are:
+${taxReference(provinceName)}
+Those are the rates a province levies; what a contract is actually charged can differ by trade (BC and Manitoba general trades carry the provincial tax in the material cost), so the tool result decides.
 - To draft estimate lines: call lookup_costs for the items and run_calculator for quantities, then list each line with quantity, unit, unit cost, labour hours and where the price came from.
 - For questions about their jobs, estimates, crews or records, call search_company_records instead of assuming. Only report what the records show.
 - Be direct and practical, like an experienced super talking to their crew. Use metric and imperial where the trade does. Keep answers as short as the question allows; use short lists or tables when they help.`;
@@ -167,10 +171,15 @@ export const LABOUR_CLASSES = Object.keys(LABOUR_CLASS_SET) as LabourClass[];
 /** Who sees prices, wages and charge-out rates: the same people who can read estimates. */
 export const costingRank = () => getModule('estimates')?.read ?? 3;
 
+const RegionCode = z.string().trim().toUpperCase().refine((c) => REGIONS.some((r) => r.code === c), 'Unknown region code');
+const SupplierInput = z.enum(SUPPLIER_IDS as unknown as [SupplierId, ...SupplierId[]]);
+
 const LookupCostsInput = z.object({
   query: z.string().trim().min(1).max(100),
   trade: z.enum(TRADES as [Trade, ...Trade[]]).optional(),
   limit: z.number().int().min(1).max(15).optional(),
+  region: RegionCode.optional(),
+  supplier: SupplierInput.optional(),
 });
 
 const LabourRatesInput = z.object({
@@ -180,6 +189,26 @@ const LabourRatesInput = z.object({
   overhead_pct: z.number().min(0).max(100).optional(),
   profit_pct: z.number().min(0).max(100).optional(),
 });
+
+const REGION_PROP = {
+  type: 'string',
+  enum: REGIONS.map((r) => r.code),
+  description: "Region code of the job: a province such as 'MB' or a city such as 'MB-WINNIPEG'. Prices and sales tax follow it. Default: the company's province",
+};
+const SUPPLIER_PROP = {
+  type: 'string',
+  enum: [...SUPPLIER_IDS],
+  description: `The supplier the user buys from: ${SUPPLIERS.map((s) => `${s.id} (${s.name})`).join(', ')}. Its synced prices are used where on file; other items keep the reference price`,
+};
+
+/** The job's region, and its supplier prices narrowed to the chosen supplier when there is one. */
+async function jobPricing(tc: AssistantToolContext, region: string | undefined, supplier: SupplierId | undefined) {
+  const r = getRegion(region ?? tc.province);
+  const [companyPrices, vendorPrices] = await Promise.all([loadCompanyPrices(tc.supabase, tc.companyId), loadVendorPrices(r.code, { supplier: supplier ?? null })]);
+  const s = getSupplier(supplier);
+  const supplierNote = s ? (vendorPrices.length ? `Synced ${s.name} prices are used where on file; other items keep the reference price.` : `No synced ${s.name} prices are on file for ${r.name}, so these are reference prices, not ${s.name} prices.`) : null;
+  return { region: r, companyPrices, vendorPrices, supplier: s, supplierNote };
+}
 
 const calcSummary = (c: Calculator) => `${c.id}: ${c.summary} Fields: ${c.fields.map((f) => `${f.key}${f.unit ? ` (${f.unit})` : ''}`).join(', ')}.`;
 
@@ -194,13 +223,15 @@ export function assistantTools(role: Role): Record<string, unknown>[] {
     tools.push(
       {
         name: 'lookup_costs',
-        description: `Search the reference cost catalog for materials and assemblies, priced for the company's region with the company's own saved prices applied first. Returns code, description, unit, unit cost (CAD before tax), labour hours per unit, source, asOf, confidence and priceSource (company, reference). Reference prices are retail baselines dated ${COSTBOOK_AS_OF}. Search with plain trade words, e.g. "14/2 NMD90", "EMT 3/4", "20 A breaker".`,
+        description: `Search the reference cost catalog for materials and assemblies, priced for the job's region (default: the company's province) with the company's own saved prices applied first, then synced supplier prices where on file. Returns code, description, unit, unit cost (CAD before tax), labour hours per unit, source, asOf, confidence and priceSource (company, vendor, reference). Reference prices are retail baselines dated ${COSTBOOK_AS_OF}. Search with plain trade words, e.g. "14/2 NMD90", "EMT 3/4", "20 A breaker".`,
         input_schema: {
           type: 'object',
           properties: {
             query: { type: 'string', description: 'Words that must all appear in the item code or description' },
             trade: { type: 'string', enum: [...TRADES], description: 'Only items of this trade. Also sets the trade used for the sales tax rules (default electrical)' },
             limit: { type: 'integer', minimum: 1, maximum: 15, description: 'How many items to return (default 8)' },
+            region: REGION_PROP,
+            supplier: SUPPLIER_PROP,
           },
           required: ['query'],
           additionalProperties: false,
@@ -240,6 +271,8 @@ export function assistantTools(role: Role): Record<string, unknown>[] {
         properties: {
           id: { type: 'string', enum: CALCULATORS.map((c) => c.id), description: 'Which calculator' },
           trade: { type: 'string', enum: [...TRADES], description: 'Trade of the job, used for sales tax rules (default electrical)' },
+          region: REGION_PROP,
+          supplier: SUPPLIER_PROP,
           input: { type: 'object', description: "The calculator's fields by key, as listed in the description", additionalProperties: true },
         },
         required: ['id'],
@@ -289,8 +322,7 @@ async function runLookupCosts(tc: AssistantToolContext, rawInput: unknown): Prom
   const parsed = LookupCostsInput.safeParse(rawInput);
   if (!parsed.success) return bad('Invalid input: ' + parsed.error.issues.map((i) => i.message).join('; '));
   const { query, trade, limit = 8 } = parsed.data;
-  const region = getRegion(tc.province);
-  const [companyPrices, vendorPrices] = await Promise.all([loadCompanyPrices(tc.supabase, tc.companyId), loadVendorPrices(region.code)]);
+  const { region, companyPrices, vendorPrices, supplier, supplierNote } = await jobPricing(tc, parsed.data.region, parsed.data.supplier);
 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const hits = searchCatalog(query, { trade, limit });
@@ -307,7 +339,7 @@ async function runLookupCosts(tc: AssistantToolContext, rawInput: unknown): Prom
       unitCost: priced.materialUnitCost,
       labourHoursPerUnit: priced.labourHoursPerUnit,
       labourClass: priced.labourClass,
-      source: own ? 'company price book' : quote ? 'synced supplier price, not a quote' : item.source,
+      source: own ? 'company price book' : quote ? `synced ${supplier ? `${supplier.name} ` : 'supplier '}price, not a quote` : item.source,
       asOf: own ? null : (quote?.asOf ?? item.asOf),
       confidence: priced.confidence,
       priceSource: priced.priceSource,
@@ -338,9 +370,10 @@ async function runLookupCosts(tc: AssistantToolContext, rawInput: unknown): Prom
   }
   return ok({
     region: region.name,
+    ...(supplier ? { supplier: supplier.name, supplierNote } : {}),
     currency: 'CAD, before tax',
     referencePricesAsOf: COSTBOOK_AS_OF,
-    salesTax: salesTax(tc.province, { trade: trade ?? 'electrical' }),
+    salesTax: salesTax(region.province, { trade: trade ?? 'electrical' }),
     catalogSize: CATALOG.length,
     companyPricesFound: companyPrices.length,
     returned: items.length,
@@ -370,6 +403,10 @@ async function runCalculatorTool(tc: AssistantToolContext, rawInput: unknown): P
   if (!calc) return bad(`Unknown calculator. Available: ${CALCULATORS.map((c) => c.id).join(', ')}`);
   const tradeParsed = z.enum(TRADES as [Trade, ...Trade[]]).optional().safeParse((rawInput as { trade?: unknown }).trade);
   if (!tradeParsed.success) return bad(`Unknown trade. Available: ${TRADES.join(', ')}`);
+  const regionParsed = RegionCode.optional().safeParse((rawInput as { region?: unknown }).region);
+  if (!regionParsed.success) return bad('Unknown region code. Use a province such as MB or a city such as MB-WINNIPEG.');
+  const supplierParsed = SupplierInput.optional().safeParse((rawInput as { supplier?: unknown }).supplier);
+  if (!supplierParsed.success) return bad(`Unknown supplier. Available: ${SUPPLIER_IDS.join(', ')}`);
   const checked = validateCalcInput(calc, (rawInput as { input?: unknown }).input);
   if (!checked.ok) return bad(`Invalid input for ${calc.id}: ${checked.error}`);
 
@@ -388,11 +425,10 @@ async function runCalculatorTool(tc: AssistantToolContext, rawInput: unknown): P
     references: result.references,
   };
   if (hasRank(tc.role, costingRank())) {
-    const region = getRegion(tc.province);
-    const [companyPrices, vendorPrices] = await Promise.all([loadCompanyPrices(tc.supabase, tc.companyId), loadVendorPrices(region.code)]);
+    const { region, companyPrices, vendorPrices, supplierNote } = await jobPricing(tc, regionParsed.data, supplierParsed.data);
     out.takeoff = priceTakeoff(result.takeoff, { region: region.code, companyPrices, vendorPrices });
-    out.salesTax = salesTax(tc.province, { trade: tradeParsed.data ?? 'electrical' });
-    out.pricingNote = `Priced for ${region.name}; reference prices are baselines dated ${COSTBOOK_AS_OF} and company prices win. Tax is not included.`;
+    out.salesTax = salesTax(region.province, { trade: tradeParsed.data ?? 'electrical' });
+    out.pricingNote = [`Priced for ${region.name}; company prices win, then synced supplier prices where on file, then reference baselines dated ${COSTBOOK_AS_OF}. Tax is not included.`, supplierNote].filter(Boolean).join(' ');
   }
   return ok(out);
 }

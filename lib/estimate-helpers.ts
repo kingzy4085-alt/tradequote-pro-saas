@@ -2,6 +2,7 @@
 // No React and no network, so every rule here is tested on its own.
 import {
   COSTBOOK_AS_OF,
+  REGIONS,
   billingRate,
   getRegion,
   labourCost,
@@ -22,6 +23,8 @@ import {
 import type { EstimateLine } from '@/lib/estimate-math';
 
 export const REGION_STORAGE_KEY = 'tq-estimate-region';
+export const TRADE_STORAGE_KEY = 'tq-estimate-trade';
+export const SUPPLIER_STORAGE_KEY = 'tq-estimate-supplier';
 
 export const TRADE_LABEL: Record<Trade, string> = {
   electrical: 'Electrical',
@@ -80,6 +83,15 @@ export function resolveRegion(stored: string | null | undefined, province: strin
   const wanted = String(stored).toUpperCase();
   const allowed = regionsForProvince(getRegion(province).province);
   return allowed.some((r) => r.code === wanted) ? wanted : own;
+}
+
+/**
+ * The saved region for the job being priced: any known province or city, because a job can be outside the
+ * company's own province. Anything unknown falls back to the company's own region.
+ */
+export function resolveJobRegion(stored: string | null | undefined, province: string | null | undefined): string {
+  const wanted = String(stored ?? '').toUpperCase();
+  return REGIONS.some((r) => r.code === wanted) ? wanted : getRegion(province).code;
 }
 
 /** Metros only make a selector worthwhile when the province has more than itself. */
