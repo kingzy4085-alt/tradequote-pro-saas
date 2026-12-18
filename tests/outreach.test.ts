@@ -74,7 +74,7 @@ function baseEnv(over: Record<string, string | undefined> = {}) {
 }
 
 function send(leads: string[], net: object = {}, over: Record<string, string> = {}, args: string[] = ['--send']) {
-  writeFileSync(file('leads.csv'), `${['ShopName,Email', ...leads].join('\n')}\n`);
+  writeFileSync(file('leads.csv'), `${['ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked', ...leads.map((l) => `${l},published_business_address,directory,2026-12-01,electrical contractor,yes`)].join('\n')}\n`);
   const result = spawnSync(process.execPath, ['--require', file('net.cjs'), 'scripts/send-outreach.cjs', '--leads', file('leads.csv'), ...args], {
     encoding: 'utf8',
     env: baseEnv({ FAKE_NET: JSON.stringify(net), ...over }),
@@ -100,7 +100,7 @@ describe('send-outreach', () => {
     const { emails, status } = send(['One,one@x.ca', 'Two,two@x.ca', 'Three,three@x.ca'], { refused: ['two@x.ca'] });
     expect(emails).toHaveLength(3);
     expect(status).toBe(1);
-    expect(read('leads.csv')).toBe('ShopName,Email\nTwo,two@x.ca\n');
+    expect(read('leads.csv')).toBe('ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\nTwo,two@x.ca,published_business_address,directory,2026-12-01,electrical contractor,yes\n');
     expect(read('tracker.csv')).toContain('"one@x.ca","Sent"');
     expect(read('tracker.csv')).not.toContain('two@x.ca');
   });
@@ -108,7 +108,7 @@ describe('send-outreach', () => {
   it('never emails someone who unsubscribed', () => {
     const { emails } = send(['One,one@x.ca', 'Two,two@x.ca'], { optedOut: ['one@x.ca'] });
     expect(emails.map((e) => e.to[0].email)).toEqual(['two@x.ca']);
-    expect(read('leads.csv')).toBe('ShopName,Email\n');
+    expect(read('leads.csv')).toBe('ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\n');
     expect(read('tracker.csv')).toContain('"one@x.ca","Unsubscribed"');
   });
 
@@ -139,7 +139,7 @@ describe('send-outreach', () => {
     const { emails, status } = send(['One,one@x.ca', 'Two,two@x.ca'], { lockTracker: file('tracker.csv') });
     expect(emails).toHaveLength(1);
     expect(status).toBe(1);
-    expect(read('leads.csv')).toBe('ShopName,Email\nTwo,two@x.ca\n');
+    expect(read('leads.csv')).toBe('ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\nTwo,two@x.ca,published_business_address,directory,2026-12-01,electrical contractor,yes\n');
     expect(read('suppressed.txt')).toContain('one@x.ca');
   });
 
@@ -161,13 +161,13 @@ describe('send-outreach', () => {
     const first = send(['One,one@x.ca', 'Two,two@x.ca'], { timeout: ['one@x.ca'] });
     expect(first.emails.map((e) => e.to[0].email)).toEqual(['one@x.ca', 'two@x.ca']);
     expect(first.status).toBe(1);
-    expect(read('leads.csv')).toBe('ShopName,Email\n');
+    expect(read('leads.csv')).toBe('ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\n');
     expect(read('tracker.csv')).toContain('"one@x.ca","Uncertain"');
     expect(read('tracker.csv')).toContain('"two@x.ca","Sent"');
 
     // Re-running with the same tracker file must not resend one@x.ca
     writeFileSync(file('requests.log'), '');
-    writeFileSync(file('leads.csv'), 'ShopName,Email\nOne,one@x.ca\n');
+    writeFileSync(file('leads.csv'), 'ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\nOne,one@x.ca,published_business_address,directory,2026-12-01,electrical contractor,yes\n');
     const second = spawnSync(process.execPath, ['--require', file('net.cjs'), 'scripts/send-outreach.cjs', '--send', '--leads', file('leads.csv')], {
       encoding: 'utf8',
       env: baseEnv({ FAKE_NET: JSON.stringify({}) }),
@@ -178,7 +178,7 @@ describe('send-outreach', () => {
     const secondEmails = secondRequests.filter((r) => r.url.includes('brevo')).map((r) => r.body);
     expect(secondEmails).toEqual([]);
     expect(second.status).toBe(0);
-    expect(read('leads.csv')).toBe('ShopName,Email\n');
+    expect(read('leads.csv')).toBe('ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\n');
   });
   it('stops, and keeps the queue, when the kill switch is off', () => {
     const { emails, requests, status, stderr } = send(['One,one@x.ca', 'Two,two@x.ca'], { killSwitch: true });
@@ -186,7 +186,7 @@ describe('send-outreach', () => {
     expect(requests).toHaveLength(1);
     expect(status).toBe(1);
     expect(stderr).toContain('switched off');
-    expect(read('leads.csv')).toBe('ShopName,Email\nOne,one@x.ca\nTwo,two@x.ca\n');
+    expect(read('leads.csv')).toBe('ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\nOne,one@x.ca,published_business_address,directory,2026-12-01,electrical contractor,yes\nTwo,two@x.ca,published_business_address,directory,2026-12-01,electrical contractor,yes\n');
   });
 
   it.each([[[]], [['--dry-run']], [['--send', '--dry-run']]])('previews unless told plainly to send: %j', (args) => {
@@ -194,7 +194,7 @@ describe('send-outreach', () => {
     expect(status).toBe(0);
     expect(stdout).toContain('Would send pitch to One');
     expect(requests).toEqual([]);
-    expect(read('leads.csv')).toBe('ShopName,Email\nOne,one@x.ca\n');
+    expect(read('leads.csv')).toBe('ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\nOne,one@x.ca,published_business_address,directory,2026-12-01,electrical contractor,yes\n');
     expect(existsSync(file('tracker.csv'))).toBe(false);
   });
 });
@@ -212,7 +212,7 @@ describe('opt-out lookup on the unsubscribe route', () => {
     for (const [email, optedOut] of [['Out@x.ca', true], ['alerts@x.ca', false], ['new@x.ca', false]] as const) {
       const res = await ask(unsubscribeUrl(SITE, email, SECRET));
       expect(res.status).toBe(200);
-      expect(await res.json()).toEqual({ optedOut });
+      expect(await res.json()).toEqual({ optedOut, sendingEnabled: false });
     }
   });
 
@@ -256,9 +256,9 @@ describe.skipIf(!hasPwsh)('run-outreach-autopilot', () => {
   }, 60_000);
 
   it('a dry run previews the queue and leaves every queue file as it was', () => {
-    writeFileSync(file('leads.csv'), 'ShopName,Email\nQ,queued@x.ca\n');
+    writeFileSync(file('leads.csv'), 'ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\nQ,queued@x.ca,published_business_address,directory,2026-12-01,electrical contractor,yes\n');
     writeFileSync(file('overflow.csv'), '');
-    writeFileSync(file('batch.csv'), 'ShopName,Email\nN1,new1@x.ca\n');
+    writeFileSync(file('batch.csv'), 'ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\nN1,new1@x.ca,published_business_address,directory,2026-12-01,electrical contractor,yes\n');
     const before = ['leads.csv', 'overflow.csv', 'batch.csv'].map(read);
     const result = autopilot(); // no switches: a preview
     expect(result.status, result.stderr).toBe(0);

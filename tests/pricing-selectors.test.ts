@@ -73,7 +73,7 @@ describe('the pricing bar', () => {
     for (const label of ['Electrical', 'Plumbing', 'HVAC', 'General']) expect(html).toContain(label);
     expect(html).toContain('aria-pressed="true"');
     for (const p of ['Alberta', 'Quebec', 'Nunavut']) expect(html).toContain(p);
-    expect(html).toContain('Manitoba (province-wide)');
+    expect(html).toContain('Manitoba (all)');
     expect(html).toContain('Winnipeg');
     for (const s of SUPPLIERS) expect(html).toContain(s.name);
     expect(html).toContain('5% GST + 7% RST = 12%');

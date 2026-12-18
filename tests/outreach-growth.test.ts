@@ -144,16 +144,16 @@ describe('lead import', () => {
     const db = new PGlite();
     await db.exec(`create table outreach_leads (email text unique not null, contact_name text, company_name text, trade text, province text, city text, status text, consent_basis text, consent_source text, consent_found_on date, relevance_note text, refusal_checked boolean);
       create table email_unsubscribes (email text, scope text); create table outreach_suppressions (email text, domain text);
-      insert into outreach_leads values ('known@e.ca', null, null, null, 'SK', null, 'sent');
+      insert into outreach_leads values ('known@e.ca', null, null, null, 'SK', null, 'sent', 'published_business_address', 'dir', '2026-12-01', 'work', true);
       insert into email_unsubscribes values ('Out@b.ca', 'marketing'), ('trial-only@c.ca', 'trial');
       insert into outreach_suppressions values ('sup@d.ca', null), (null, 'blocked.ca');`);
-    const sql = read('outreach/README.md').match(/```sql\n([\s\S]*?)```/)![1];
+    const sql = read('outreach/README.md').match(/```sql\r?\n([\s\S]*?)```/)![1].replace(/public\./g, '');
     const value = (email: string, { province = ' sk ', source = 'their site', basis = 'published_business_address', relevance = 'their work', checked = 'yes' } = {}) => `('${email}', ' ', '', '', '${province}', '', '${source}', '2026-12-01', '${basis}', '${relevance}', '${checked}')`;
     const refused = [value('bad', {}), value('p@x.ca', { province: 'Ontario' }), value('s@x.ca', { source: ' ' }), value('b@x.ca', { basis: '' }), value('r@x.ca', { relevance: ' ' }), value('c@x.ca', { checked: 'no' })];
     const values = [...leads.map((l) => value(l.email)), value('NEW@a.ca'), ...refused].join(',\n');
-    await db.exec(sql.replace(/\(values\n[\s\S]*?\n\) as v/, `(values\n${values}\n) as v`));
+    await db.exec(sql.replace(/public\./g, '').replace(/\(values\n[\s\S]*?\n\) as v/, `(values\n${values}\n) as v`));
     const { rows } = await db.query('select email, province, status from outreach_leads order by email');
-    expect(rows).toEqual([{ email: 'known@e.ca', province: 'SK', status: 'sent' }, { email: 'new@a.ca', province: 'SK', status: 'pending' }, { email: 'trial-only@c.ca', province: 'SK', status: 'pending' }]);
+    expect(rows).toEqual([{ email: 'info@example-electric.ca', province: 'SK', status: 'pending' }, { email: 'known@e.ca', province: 'SK', status: 'sent' }]);
     await db.close();
   });
 

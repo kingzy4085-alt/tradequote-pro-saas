@@ -93,8 +93,18 @@ foreach ($row in $rawRows) {
     $cleanName = $domain.Split('.')[0]
   }
 
-  $contact = if ($row.PSObject.Properties["ContactName"]) { ([string]$row.ContactName).Trim() } else { "" }
-  $lead = [PSCustomObject]@{ ShopName = $cleanName; Email = $cleanEmail; ContactName = $contact }
+  $getCol = { param($name) if ($row.PSObject.Properties[$name]) { ([string]$row.$name).Trim() } else { "" } }
+  $contact = & $getCol "ContactName"
+  $lead = [PSCustomObject]@{
+    ShopName        = $cleanName
+    Email           = $cleanEmail
+    ContactName     = $contact
+    casl_basis      = & $getCol "casl_basis"
+    source          = & $getCol "source"
+    found_on        = & $getCol "found_on"
+    relevance       = & $getCol "relevance"
+    refusal_checked = & $getCol "refusal_checked"
+  }
   if ($MaxBatchSize -gt 0 -and $validRows.Count -ge $MaxBatchSize) {
     $overflowRows.Add($lead)
   } else {
@@ -104,8 +114,8 @@ foreach ($row in $rawRows) {
 
 # Export-Csv leaves a 0-byte file when there are no rows, so write the header instead
 foreach ($target in @(
-  @{ Path = $OverflowCsvPath; Rows = $overflowRows; Header = '"ShopName","Email","ContactName"' },
-  @{ Path = $OutputCsvPath; Rows = $validRows; Header = '"ShopName","Email","ContactName"' },
+  @{ Path = $OverflowCsvPath; Rows = $overflowRows; Header = '"ShopName","Email","ContactName",casl_basis,source,found_on,relevance,refusal_checked' },
+  @{ Path = $OutputCsvPath; Rows = $validRows; Header = '"ShopName","Email","ContactName",casl_basis,source,found_on,relevance,refusal_checked' },
   @{ Path = $RejectedPath; Rows = $rejectedRows; Header = '"Reason","ShopName","Email"' }
 )) {
   $dir = Split-Path -Parent $target.Path
