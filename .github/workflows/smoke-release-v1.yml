@@ -116,15 +116,18 @@ jobs:
 
           if [[ "${RUN_CRON_DRY_RUN:-true}" == "true" && -n "${CRON_SECRET:-}" ]]; then
             DRY_CODE="$(curl -sS -o /dev/null -w "%{http_code}" --max-time 20 \
+              -X POST \
               -H "Authorization: Bearer ${CRON_SECRET}" \
+              -H "Content-Type: application/json" \
+              --data-raw '{"dryRun":true}' \
               "${BASE_URL}/api/cron/outreach?dryRun=1" || echo "000")"
             if [[ "$DRY_CODE" == "200" ]]; then
-              record "Cron" "Auth dry-run GET /api/cron/outreach?dryRun=1" "PASS" "status=$DRY_CODE"
+              record "Cron" "Auth dry-run POST /api/cron/outreach" "PASS" "status=$DRY_CODE"
             else
-              record "Cron" "Auth dry-run GET /api/cron/outreach?dryRun=1" "FAIL" "status=$DRY_CODE"
+              record "Cron" "Auth dry-run POST /api/cron/outreach" "FAIL" "status=$DRY_CODE"
             fi
           else
-            record "Cron" "Auth dry-run GET /api/cron/outreach?dryRun=1" "PASS" "skipped (no CRON_SECRET or disabled)"
+            record "Cron" "Auth dry-run POST /api/cron/outreach" "PASS" "skipped (no CRON_SECRET or disabled)"
           fi
 
           echo "GROUP    | CHECK                                      | STAT | DETAIL"
