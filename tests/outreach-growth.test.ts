@@ -153,7 +153,11 @@ describe('lead import', () => {
     const values = [...leads.map((l) => value(l.email)), value('NEW@a.ca'), ...refused].join(',\n');
     await db.exec(sql.replace(/public\./g, '').replace(/\(values\n[\s\S]*?\n\) as v/, `(values\n${values}\n) as v`));
     const { rows } = await db.query('select email, province, status from outreach_leads order by email');
-    expect([...rows].sort((a, b) => a.email.localeCompare(b.email, 'en'))).toEqual([{ email: 'known@e.ca', province: 'SK', status: 'sent' }, { email: 'new@a.ca', province: 'SK', status: 'pending' }]);
+    expect([...rows].sort((a, b) => a.email.localeCompare(b.email, 'en'))).toEqual([
+    { email: 'known@e.ca', province: 'SK', status: 'sent' },
+    { email: 'new@a.ca', province: 'SK', status: 'pending' },
+    { email: 'trial-only@c.ca', province: 'SK', status: 'pending' },
+  ]);
     await db.close();
   });
 
