@@ -3,6 +3,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { csvCell, csvResponse, toCsv } from '@/lib/csv';
 import { invoiceExportRows, paymentExportRows } from '@/lib/exports';
+import { lessPartPayments, type DashboardFigures } from '@/lib/dashboard';
 import { parsePayment, paymentTotals } from '@/lib/payments';
 import { bootDb, type TestDb } from './helpers/db';
 
@@ -150,6 +151,49 @@ describe('payments in the database', () => {
     await t.as('ownerA', `update public.invoices set status = 'Paid' where id = $1`, [byHand]);
     await t.as('ownerA', 'delete from public.invoice_payments where id = $1', [part.id]);
     expect((await invoice(byHand)).status).toBe('Paid');
+  });
+
+  it('an id sent twice is recorded once, whether or not the first one paid the invoice off', async () => {
+    const insert = `insert into public.invoice_payments (id, invoice_id, amount, paid_on, method) values ($1, $2, $3, $4, 'Cheque')`;
+    const part = await sentInvoice();
+    const first = '00000000-0000-4000-8000-00000000f001';
+    await t.as('ownerA', insert, [first, part, 400, TODAY]);
+    expect(await t.fails('ownerA', insert, [first, part, 400, TODAY])).toMatch(/duplicate key/);
+    const full = await sentInvoice();
+    const last = '00000000-0000-4000-8000-00000000f002';
+    await t.as('ownerA', insert, [last, full, 1000, TODAY]);
+    expect(await t.fails('ownerA', insert, [last, full, 1000, TODAY])).toMatch(/Nothing is left to pay/);
+    expect(await t.asSystem('select id from public.invoice_payments where invoice_id = any($1)', [[part, full]])).toHaveLength(2);
+    // Another company can't learn anything from the id
+    expect(await t.as('ownerB', 'select id from public.invoice_payments where id = $1', [first])).toEqual([]);
+  });
+
+  it('the Command Center figure, less part payments, is what the invoices still owe', async () => {
+    const figures = async () => (await t.as<{ f: NonNullable<DashboardFigures['receivables']> }>('ownerA', `select public.dashboard_figures($1::date, 'America/Regina') -> 'receivables' as f`, [TODAY]))[0].f;
+    const before = await figures();
+    const late = async (days: number, paid: number) => {
+      const [{ id }] = await t.as<{ id: string }>('ownerA', `insert into public.invoices (title, status, tax_pct, holdback_pct, issue_date, due_date, lines) values ('INV', 'Draft', 0, 0, $1::date - 100, $1::date - $2::int, $3) returning id`, [TODAY, days, JSON.stringify([{ type: 'free', description: 'Work', amount: 1000 }])]);
+      await t.as('ownerA', `update public.invoices set status = 'Sent' where id = $1`, [id]);
+      if (paid) await pay('ownerA', id, paid);
+      return id;
+    };
+    const ids = [await late(-5, 100), await late(0, 50), await late(1, 200), await late(30, 300), await late(90, 400.4), await late(61, 0)];
+    const open = await t.as<{ due_date: string; invoice_payments: { amount: string }[] }>(
+      'ownerA',
+      `select i.due_date::text as due_date, jsonb_agg(jsonb_build_object('amount', p.amount)) as invoice_payments from public.invoices i join public.invoice_payments p on p.invoice_id = i.id where i.status in ('Sent', 'Overdue') and i.id = any($1) group by i.id`,
+      [ids]
+    );
+    const after = lessPartPayments(await figures(), open, TODAY);
+    const added = (k: 'outstanding' | 'overdue' | 'over_30' | 'over_60' | 'over_90') => Math.round((after[k] - before[k]) * 100) / 100;
+    expect({ outstanding: added('outstanding'), overdue: added('overdue'), over_30: added('over_30'), over_60: added('over_60'), over_90: added('over_90') }).toEqual({ outstanding: 4949.6, overdue: 3099.6, over_30: 2299.6, over_60: 1599.6, over_90: 599.6 });
+  });
+
+  it('the holdback release date can be saved along with a status change once an invoice is out', async () => {
+    const id = await sentInvoice();
+    for (const [status, date] of [['Paid', '2027-01-10'], ['Sent', '2027-01-11'], ['Void', '2027-01-12']]) {
+      await t.as('ownerA', 'update public.invoices set status = $2, holdback_release_date = $3 where id = $1', [id, status, date]);
+      expect((await t.asSystem<{ status: string; d: string }>('select status, holdback_release_date::text as d from public.invoices where id = $1', [id]))[0]).toEqual({ status, d: date });
+    }
   });
 
   it('an invoice with payments cannot go back to draft or be voided, and a paid-up one cannot be reopened by hand', async () => {

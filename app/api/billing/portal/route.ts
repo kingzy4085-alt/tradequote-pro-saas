@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { jsonError, requireApi } from '@/lib/api';
-import { getStripe, withBillingIds } from '@/lib/billing';
+import { customerMissing, getStripe, withBillingIds } from '@/lib/billing';
 import { env } from '@/lib/env';
 
 export const dynamic = 'force-dynamic';
@@ -20,6 +20,7 @@ export async function POST() {
     return NextResponse.json({ url: session.url });
   } catch (err) {
     console.error('Billing portal failed', err);
+    if (customerMissing(err)) return jsonError(409, 'Stripe no longer has your billing account. Subscribe again to set it up.');
     return jsonError(502, 'Could not open billing. Try again shortly.');
   }
 }

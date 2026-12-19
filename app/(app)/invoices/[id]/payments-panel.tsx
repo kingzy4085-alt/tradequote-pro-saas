@@ -1,8 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Button, Input, Label, Panel, Select } from '@/components/ui';
+import { newFileId } from '@/lib/attachments';
 import { formatMoney, formatValue } from '@/lib/format';
 import { PAYMENT_METHODS, paymentTotals, type InvoicePayment, type PaymentInvoice, type PaymentState } from '@/lib/payments';
 
@@ -50,6 +51,9 @@ export default function PaymentsPanel({
   const [method, setMethod] = useState<string>(PAYMENT_METHODS[0]);
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
+  // Names the payment being recorded. Kept until the server says it has it, so trying again after a lost
+  // connection can't record it twice.
+  const paymentId = useRef('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -75,7 +79,9 @@ export default function PaymentsPanel({
     setError('');
     setNotice('');
     try {
-      const json = await call(`/api/invoices/${invoice.id}/payments`, 'POST', { amount, paid_on: paidOn, method, reference, note });
+      paymentId.current ||= newFileId();
+      const json = await call(`/api/invoices/${invoice.id}/payments`, 'POST', { id: paymentId.current, amount, paid_on: paidOn, method, reference, note });
+      paymentId.current = '';
       const state = await settle(json);
       setTypedAmount(null);
       setReference('');

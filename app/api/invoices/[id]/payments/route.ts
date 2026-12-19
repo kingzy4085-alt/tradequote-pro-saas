@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { dbError, jsonError, readJson, requireApi } from '@/lib/api';
 import { getModule } from '@/lib/modules';
-import { PAYMENT_COLUMNS, loadPaymentState, parsePayment } from '@/lib/payments';
+import { PAYMENT_COLUMNS, loadPaymentState, parsePayment, samePayment, type InvoicePayment } from '@/lib/payments';
 import { recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
@@ -46,10 +46,22 @@ export async function POST(request: Request, { params }: Params) {
 
   // The company and who recorded it are the database's defaults, never the client's
   const { data, error } = await ctx.supabase.from('invoice_payments').insert({ ...parsed.data, invoice_id: resolvedParams.id }).select(PAYMENT_COLUMNS).single();
-  if (error) return dbError(error, 'recording the payment');
+  let recorded = data as InvoicePayment | null;
+  let status = 201;
+  if (error) {
+    // Sent again because the first answer never arrived? Then it is already there. The refusal can be any of
+    // them: a duplicate id, or "nothing is left to pay" when that payment was the last one.
+    const { data: earlier } = parsed.data.id
+      ? await ctx.supabase.from('invoice_payments').select(PAYMENT_COLUMNS).eq('id', parsed.data.id).eq('invoice_id', resolvedParams.id).maybeSingle()
+      : { data: null };
+    if (!earlier) return dbError(error, 'recording the payment');
+    if (!samePayment(earlier as InvoicePayment, parsed.data)) return jsonError(409, 'This payment was already recorded with other details. Reload the page to see it.');
+    recorded = earlier as InvoicePayment;
+    status = 200;
+  }
 
   const loaded = await loadPaymentState(ctx.supabase, resolvedParams.id);
   // The payment itself was recorded: a failed re-read only means the page reloads to show it
-  if ('error' in loaded || !loaded.state) return NextResponse.json({ data }, { status: 201 });
-  return NextResponse.json({ data, ...loaded.state }, { status: 201 });
+  if ('error' in loaded || !loaded.state) return NextResponse.json({ data: recorded }, { status });
+  return NextResponse.json({ data: recorded, ...loaded.state }, { status });
 }

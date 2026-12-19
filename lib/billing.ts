@@ -77,6 +77,12 @@ export function companyHasLiveSubscription(company: { subscription_status: strin
   return !!company.stripe_subscription_id && company.subscription_status !== 'canceled' && company.subscription_status !== 'incomplete';
 }
 
+/** Stripe has no such customer: deleted there, or made under another key. Retrying can't help; a new one can. */
+export function customerMissing(err: unknown): boolean {
+  const { code, param } = (err ?? {}) as { code?: string; param?: string };
+  return code === 'resource_missing' && param === 'customer';
+}
+
 /** The newest live subscription for a customer, other than `exceptId`. */
 export async function findLiveSubscription(client: Stripe, customerId: string, exceptId?: string): Promise<Stripe.Subscription | null> {
   const { data } = await client.subscriptions.list({ customer: customerId, status: 'all', limit: 100 });

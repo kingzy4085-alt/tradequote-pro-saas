@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Input, Label, PageHeader, Panel, Select, Textarea } from '@/components/ui';
 import { drawNet } from '@/lib/billing-math';
 import { formatMoney } from '@/lib/format';
@@ -51,6 +51,8 @@ export default function DrawEditor({
   const [draw, setDraw] = useState(initial);
   const [fields, setFields] = useState<Fields>(() => toFields(initial));
   const [dirty, setDirty] = useState(false);
+  // Counts edits, so a save only clears "unsaved" when nothing was typed while it ran
+  const edits = useRef(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -78,22 +80,25 @@ export default function DrawEditor({
     }
   }
 
-  async function saveFields() {
+  /** False when something was typed while it ran, which is still unsaved. */
+  async function saveFields(): Promise<boolean> {
+    const started = edits.current;
     const data: Draw = await call(`/api/modules/progress-billing/${draw.id}`, 'PUT', fields);
     setDraw(data);
+    if (edits.current !== started) return false;
     setFields(toFields(data));
     setDirty(false);
+    return true;
   }
 
   const save = () =>
     run(async () => {
-      await saveFields();
-      setNotice('Saved.');
+      setNotice((await saveFields()) ? 'Saved.' : 'Saved, except what you typed while it was saving. Save again to keep that.');
     });
 
   const createInvoice = () =>
     run(async () => {
-      if (dirty) await saveFields();
+      if (dirty && !(await saveFields())) throw new Error('You made a change while this was saving. Check it, then press the button again.');
       const data: { invoice_id: string } = await call(`/api/progress-billing/${draw.id}/invoice`, 'POST');
       window.location.href = `/invoices/${data.invoice_id}`;
     });
@@ -120,6 +125,7 @@ export default function DrawEditor({
 
   const edit = (k: keyof Fields, v: string) => {
     setFields((f) => ({ ...f, [k]: v }));
+    edits.current += 1;
     setDirty(true);
   };
 

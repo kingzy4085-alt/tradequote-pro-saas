@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, ButtonLink, Input, Label, PageHeader, Panel, Select, Textarea } from '@/components/ui';
 import { invoiceTaxLabel, invoiceTotals, lineKind, percentLeft, pricePercentLines, type InvoiceLine } from '@/lib/billing-math';
 import { formatMoney, formatValue } from '@/lib/format';
@@ -76,6 +76,14 @@ export default function InvoiceEditor({
   const [options, setOptions] = useState(initialOptions);
   const [percent, setPercent] = useState('');
   const [dirty, setDirty] = useState(false);
+  // Counts edits, so a save only clears "unsaved" when nothing was typed while it ran
+  const edits = useRef(0);
+  const touch = () => {
+    edits.current += 1;
+    setDirty(true);
+  };
+  // Counts project picks, so a slow answer about an earlier project can't replace a later one's
+  const picks = useRef(0);
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -114,19 +122,29 @@ export default function InvoiceEditor({
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
 
-  async function run(label: string, done: string, fn: () => Promise<void>) {
+  /** `fn` can hand back its own message in place of `done`. */
+  async function run(label: string, done: string, fn: () => Promise<string | void>) {
     setBusy(label);
     setError('');
     setNotice('');
     try {
-      await fn();
-      setNotice(done);
+      setNotice((await fn()) || done);
     } catch (err) {
       setError(err instanceof TypeError ? 'Network error — check your connection and try again.' : err instanceof Error ? err.message : 'Could not complete the invoice action.');
     } finally {
       setBusy('');
     }
   }
+
+  /** Shows what was stored. False, leaving the form alone, if it was edited since `started`. */
+  const acceptSaved = (data: Invoice, started: number): boolean => {
+    if (edits.current !== started) {
+      setInvoice(data);
+      return false;
+    }
+    accept(data);
+    return true;
+  };
 
   const accept = (data: Invoice) => {
     setInvoice(data);
@@ -141,7 +159,9 @@ export default function InvoiceEditor({
     setInvoice((i) => ({ ...i, status: state.invoice.status, paid_at: state.invoice.paid_at }));
   };
 
-  async function saveAll() {
+  /** False when something was typed while it ran, which is still unsaved. */
+  async function saveAll(): Promise<boolean> {
+    const started = edits.current;
     // Only what the database needs to price each line
     const payload = lines.map((l) => {
       if (l.type === 'free') return { type: l.type, description: l.description, amount: l.amount };
@@ -150,25 +170,35 @@ export default function InvoiceEditor({
       return { type: l.type, description: l.description, progress_billing_id: l.progress_billing_id };
     });
     const json = await call(`/api/invoices/${invoice.id}`, 'PUT', { ...fields, lines: payload });
-    accept(json.data);
-    if (json.options) setOptions(json.options);
+    const kept = acceptSaved(json.data, started);
+    if (kept && json.options) setOptions(json.options);
+    return kept;
   }
 
-  const save = () => run('Saving...', 'Saved.', saveAll);
+  const TYPED_DURING = 'Saved, except what you typed while it was saving. Save again to keep that.';
+  const save = () =>
+    run('Saving...', 'Saved.', async () => {
+      if (!(await saveAll())) return TYPED_DURING;
+    });
 
   const move = (status: string, done: string, ask?: string) => {
     if (ask && !window.confirm(ask)) return;
     run('Saving...', done, async () => {
-      if (dirty && draft) await saveAll();
-      const json = await call(`/api/modules/invoices/${invoice.id}`, 'PUT', { status });
+      if (dirty && draft && !(await saveAll())) throw new Error('You made a change while this was saving. Check it, then press the button again.');
+      const started = edits.current;
+      // Past Draft the release date is the one thing that can be unsaved, so it goes along
+      const json = await call(`/api/modules/invoices/${invoice.id}`, 'PUT', dirty && !draft ? { status, holdback_release_date: fields.holdback_release_date } : { status });
+      const typed = edits.current !== started;
       accept(json.data);
+      if (typed) return `${done} What you typed while that was saving was not kept.`;
     });
   };
 
   const saveReleaseDate = () =>
     run('Saving...', 'Saved.', async () => {
+      const started = edits.current;
       const json = await call(`/api/modules/invoices/${invoice.id}`, 'PUT', { holdback_release_date: fields.holdback_release_date });
-      accept(json.data);
+      if (!acceptSaved(json.data, started)) return TYPED_DURING;
     });
 
   function remove() {
@@ -182,7 +212,7 @@ export default function InvoiceEditor({
 
   const edit = (k: keyof Fields, v: string) => {
     setFields((f) => ({ ...f, [k]: v }));
-    setDirty(true);
+    touch();
   };
 
   function pickProject(id: string) {
@@ -193,25 +223,30 @@ export default function InvoiceEditor({
       client_id: f.client_id || project?.client_id || '',
       client_name: f.client_name || project?.client_name || '',
     }));
-    setDirty(true);
+    touch();
+    const pick = ++picks.current;
     if (!id) {
       setOptions(NO_OPTIONS);
       return;
     }
     call(`/api/invoices/${invoice.id}?project=${id}`, 'GET')
-      .then((json) => setOptions(json.options))
-      .catch(() => setError('Could not load that project. Check your connection and try again.'));
+      .then((json) => {
+        if (pick === picks.current) setOptions(json.options);
+      })
+      .catch(() => {
+        if (pick === picks.current) setError('Could not load that project. Check your connection and try again.');
+      });
   }
 
   function pickClient(id: string) {
     const client = clients.find((c) => c.id === id);
     setFields((f) => ({ ...f, client_id: id, client_name: client?.title ?? f.client_name }));
-    setDirty(true);
+    touch();
   }
 
   const setLineList = (next: InvoiceLine[]) => {
     setLines(next);
-    setDirty(true);
+    touch();
   };
   const setLine = (i: number, patch: Partial<InvoiceLine>) => setLineList(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 

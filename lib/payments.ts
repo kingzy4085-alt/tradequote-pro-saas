@@ -6,7 +6,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { cents } from './billing-math';
-import { isCalendarDate } from './validation';
+import { isCalendarDate, uuidSchema } from './validation';
 
 export const PAYMENT_METHODS = ['Cheque', 'EFT', 'Credit card', 'Cash', 'Other'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
@@ -48,6 +48,8 @@ const optionalText = (max: number, label: string) =>
 
 /** What the Record payment form sends. Anything else in the body, such as a company or an invoice, is dropped. */
 export const PaymentSchema = z.object({
+  /** Made by the form, one per payment, so sending the same payment again can't record it twice. */
+  id: uuidSchema.optional(),
   amount: z.preprocess(
     toAmount,
     z
@@ -70,6 +72,11 @@ export function parsePayment(input: unknown): { ok: true; data: PaymentInput } |
   const parsed = PaymentSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? 'Some values were not valid.' };
   return { ok: true, data: parsed.data };
+}
+
+/** Whether a recorded payment is the one being sent, rather than a different one under the same id. */
+export function samePayment(recorded: InvoicePayment, sent: PaymentInput): boolean {
+  return cents(recorded.amount) === sent.amount && recorded.paid_on === sent.paid_on && recorded.method === sent.method && (recorded.reference ?? null) === sent.reference && (recorded.note ?? null) === sent.note;
 }
 
 export interface PaymentTotals {

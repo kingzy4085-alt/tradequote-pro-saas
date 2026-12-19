@@ -17,23 +17,24 @@ export default async function DrawPage({ params }: { params: Promise<{ id: strin
   const mod = getModule('progress-billing')!;
   if (!hasRank(ctx.role, mod.read)) notFound();
 
-  const [{ data: draw, error }, { data: projects }] = await Promise.all([
+  const [{ data: draw, error }, projects] = await Promise.all([
     ctx.supabase.from(mod.table).select('*').eq('id', resolvedParams.id).maybeSingle(),
     ctx.supabase.from('projects').select('id, title').order('title'),
   ]);
-  if (error) throw new Error('Could not load this draw.');
+  if (error || projects.error) throw new Error('Could not load this draw.');
   if (!draw) notFound();
 
   const invoices = getModule('invoices')!;
-  const { data: invoice } =
+  const { data: invoice, error: invoiceError } =
     draw.invoice_id && hasRank(ctx.role, invoices.read)
       ? await ctx.supabase.from(invoices.table).select('id, invoice_number, status').eq('id', draw.invoice_id).maybeSingle()
-      : { data: null };
+      : { data: null, error: null };
+  if (invoiceError) throw new Error('Could not load this draw.');
 
   return (
     <DrawEditor
       initial={draw as Draw}
-      projects={projects ?? []}
+      projects={projects.data ?? []}
       invoice={invoice}
       canWrite={ctx.canWrite && hasRank(ctx.role, mod.write)}
       canInvoice={ctx.canWrite && hasRank(ctx.role, invoices.write)}

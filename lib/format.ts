@@ -18,8 +18,8 @@ export function formatValue(type: FieldType, value: unknown): string {
     case 'boolean':
       return value ? 'Yes' : 'No';
     case 'date': {
-      // Dates are stored as YYYY-MM-DD; format without shifting time zones
-      const [y, m, d] = String(value).split('-').map(Number);
+      // Dates are stored as YYYY-MM-DD, or as a timestamp at midnight in older tables; format without shifting time zones
+      const [y, m, d] = String(value).slice(0, 10).split('-').map(Number);
       return y && m && d ? new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-CA', { timeZone: 'UTC', year: 'numeric', month: 'short', day: 'numeric' }) : String(value);
     }
     case 'datetime': {
