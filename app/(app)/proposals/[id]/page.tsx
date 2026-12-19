@@ -25,5 +25,9 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
   const { data: made, error: madeError } = await ctx.supabase.from('projects').select('id').eq('proposal_id', resolvedParams.id).maybeSingle();
   if (madeError) throw new Error('Could not load this proposal.');
 
-  return <ProposalEditor initial={data as Proposal} madeProject={!!made} statuses={mod.statuses} canWrite={ctx.canWrite && hasRank(ctx.role, mod.write)} canCreateProject={ctx.canWrite && hasRank(ctx.role, getModule('projects')!.write)} />;
+  // Only fills in the email box, so a failed read leaves it blank rather than failing the page
+  const clientId = (data as Proposal).client_id;
+  const { data: client } = clientId ? await ctx.supabase.from('crm').select('email').eq('id', clientId).maybeSingle() : { data: null };
+
+  return <ProposalEditor initial={data as Proposal} clientEmail={client?.email?.trim() ?? ''} madeProject={!!made} statuses={mod.statuses} canWrite={ctx.canWrite && hasRank(ctx.role, mod.write)} canCreateProject={ctx.canWrite && hasRank(ctx.role, getModule('projects')!.write)} />;
 }
