@@ -12,6 +12,12 @@ const toggle = 'inline-flex items-center min-h-[48px] lg:min-h-0 lg:py-1 text-am
 export function LabourRateHelper({ province, trade, onUse }: { province: string; trade: Trade; onUse: (rate: number) => void }) {
   const [open, setOpen] = useState(false);
   const [labourClass, setLabourClass] = useState<LabourClass>(defaultLabourClass(trade));
+  // A new trade brings its own labour class, until another is picked here
+  const [forTrade, setForTrade] = useState(trade);
+  if (forTrade !== trade) {
+    setForTrade(trade);
+    setLabourClass(defaultLabourClass(trade));
+  }
   const [shop, setShop] = useState<ShopType>('open');
   const s = labourSuggestion(labourClass, province, shop);
   return (

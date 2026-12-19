@@ -25,11 +25,15 @@ export default async function PrintEstimate({ params }: { params: Promise<{ id: 
   const { ctx } = result;
   if (!hasRank(ctx.role, getModule('estimates')!.read)) notFound();
 
-  const [{ data: est }, { data: items }, company] = await Promise.all([
+  const [{ data: est, error }, { data: items, error: itemsError }, company] = await Promise.all([
     ctx.supabase.from('estimates').select('*').eq('id', resolvedParams.id).maybeSingle(),
     ctx.supabase.from('estimate_items').select('*').eq('estimate_id', resolvedParams.id).order('sort'),
     loadLetterhead(ctx),
   ]);
+  if (error ?? itemsError) {
+    console.error('Estimate preview could not be loaded', error ?? itemsError);
+    throw new Error('This estimate could not be loaded');
+  }
   if (!est) notFound();
 
   const lines = items ?? [];

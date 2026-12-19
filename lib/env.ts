@@ -29,6 +29,8 @@ export const env = {
   geminiApiKey: () => required('GEMINI_API_KEY'),
   /** Model for the assistant and AI estimates. Confirm the exact ID in Google AI Studio. */
   geminiModel: () => process.env.AI_MODEL || 'gemini-4-hydrogen',
+  /** Reads voice notes and scope documents. Must accept audio, PDF and images. */
+  geminiMediaModel: () => process.env.AI_MEDIA_MODEL || 'gemini-3.5-flash-lite',
   /** Optional backup when Gemini's free tier is busy. */
   groqApiKey: () => required('GROQ_API_KEY'),
   groqModel: () => process.env.GROQ_MODEL || 'openai/gpt-oss-120b',

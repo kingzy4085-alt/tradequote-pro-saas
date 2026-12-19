@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { GoogleGenerativeAI, SchemaType, type ResponseSchema } from '@google/generative-ai';
 import { jsonError, requireApi } from '@/lib/api';
 import { ASSEMBLY_COLUMNS, ASSEMBLY_LIST_LIMIT } from '@/lib/assemblies';
+import { env } from '@/lib/env';
 import { getModule } from '@/lib/modules';
 import { consumeUserRateLimit } from '@/lib/rate-limit';
 import { MAX_VOICE_BYTES, normalizeAudioType, parseVoiceResult, PRICE_SOURCES, referenceCatalog, voicePrompt } from '@/lib/voice-estimate';
@@ -11,7 +12,6 @@ export const maxDuration = 60;
 
 // Voice lines go into an estimate, so whoever may write estimates may use this
 const estimates = getModule('estimates')!;
-const MODEL = 'gemini-2.5-flash';
 
 const RESPONSE_SCHEMA: ResponseSchema = {
   type: SchemaType.OBJECT,
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
   let raw: string;
   try {
     const model = new GoogleGenerativeAI(key).getGenerativeModel({
-      model: MODEL,
+      model: env.geminiMediaModel(),
       generationConfig: { responseMimeType: 'application/json', responseSchema: RESPONSE_SCHEMA, temperature: 0.1 },
     });
     const base64 = Buffer.from(await audio.arrayBuffer()).toString('base64');

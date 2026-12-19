@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Loader2, Sparkles, Upload } from 'lucide-react';
+import { tooBigToUpload } from '@/lib/upload-limits';
 
 interface AiScopeUploadProps {
   onExtracted?: (data: { estimatedLabor: number; estimatedMaterials: number; description: string }) => void;
@@ -13,7 +14,10 @@ export function AiScopeUpload({ onExtracted }: AiScopeUploadProps) {
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Cleared so the same file can be tried again
+    e.target.value = '';
     if (!file) return;
+    if (tooBigToUpload([file])) return setError('That file is over 4 MB. Use a smaller file or a lower-resolution photo.');
 
     setLoading(true);
     setError(null);
@@ -27,17 +31,14 @@ export function AiScopeUpload({ onExtracted }: AiScopeUploadProps) {
         body: formData,
       });
 
-      const json = await res.json();
-
-      if (!json.success) {
-        throw new Error(json.error || 'Failed to extract scope from document.');
-      }
+      const json = await res.json().catch(() => ({}));
+      if (!json.success) throw new Error(json.error || 'We could not read that document. Try again in a moment.');
 
       if (onExtracted) {
         onExtracted(json.data);
       }
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      setError(err instanceof TypeError ? 'Network error. Check your connection and try again.' : err instanceof Error ? err.message : 'We could not read that document.');
     } finally {
       setLoading(false);
     }
@@ -50,10 +51,10 @@ export function AiScopeUpload({ onExtracted }: AiScopeUploadProps) {
         <span>Read a scope document</span>
       </div>
       <p className="text-xs text-slate-400">
-        Upload a client scope document or PDF to extract labour hours, CAD material costs, and description.
+        Upload a PDF or photo of the client&apos;s scope, up to 4 MB, to extract labour hours, CAD material costs, and description.
       </p>
 
-      <label className="flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold rounded-md cursor-pointer transition-colors text-sm">
+      <label className="flex items-center justify-center gap-2 px-4 py-2.5 min-h-[48px] bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold rounded-md cursor-pointer focus-within:ring-2 focus-within:ring-amber-300 transition-colors text-sm">
         {loading ? (
           <>
             <Loader2 className="w-4 h-4 animate-spin" />
@@ -67,8 +68,8 @@ export function AiScopeUpload({ onExtracted }: AiScopeUploadProps) {
         )}
         <input
           type="file"
-          accept=".pdf,.png,.jpg,.jpeg,.txt,.doc,.docx"
-          className="hidden"
+          accept=".pdf,.png,.jpg,.jpeg,.webp"
+          className="sr-only"
           onChange={handleFileChange}
           disabled={loading}
         />

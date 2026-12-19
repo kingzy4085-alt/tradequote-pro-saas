@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { cents } from './billing-math';
+import { cents, thousandths } from './billing-math';
 
 export interface EstimateLine {
   description: string;
@@ -13,6 +13,14 @@ const n = (v: unknown) => {
   const x = Number(v);
   return Number.isFinite(x) ? x : 0;
 };
+
+/** A line as it is stored: the cost to the cent, the quantity and hours to three places. */
+export const roundedLine = (it: EstimateLine) => ({
+  ...it,
+  quantity: thousandths(it.quantity),
+  material_unit_cost: cents(it.material_unit_cost),
+  labour_hours_per_unit: thousandths(it.labour_hours_per_unit),
+});
 
 /**
  * Shares `target` across lines in proportion to their cost, in whole cents, so the shares add up to
@@ -36,9 +44,9 @@ function shareByCost(costs: number[], target: number): number[] {
  * The database does the same sums for the stored total (public.estimate_totals) and must agree to the cent.
  */
 export function estimateTotals(items: EstimateLine[], labourRate: unknown, markupPct: unknown, taxPct: unknown) {
-  const lines = items.map((it) => ({
-    material: cents(n(it.quantity) * n(it.material_unit_cost)),
-    hours: n(it.quantity) * n(it.labour_hours_per_unit),
+  const lines = items.map(roundedLine).map((it) => ({
+    material: cents(it.quantity * it.material_unit_cost),
+    hours: it.quantity * it.labour_hours_per_unit,
   }));
   const material = cents(lines.reduce((s, l) => s + l.material, 0));
   const labourHours = cents(lines.reduce((s, l) => s + l.hours, 0));
@@ -60,14 +68,14 @@ export function lineSellPrice(totals: ReturnType<typeof estimateTotals>, index: 
 }
 
 const amount = (max: number) =>
-  z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? 0 : v), z.coerce.number().finite().min(0, 'Must be 0 or more').max(max));
+  z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? 0 : v), z.coerce.number().finite().min(0, 'Must be 0 or more').max(max, 'That number is too large'));
 
 export const EstimateLineSchema = z.object({
   description: z.string().trim().max(500).default(''),
-  quantity: amount(1e9),
+  quantity: amount(1e9).transform(thousandths),
   unit: z.string().trim().max(20).default('ea'),
   material_unit_cost: amount(1e9).transform(cents),
-  labour_hours_per_unit: amount(1e6),
+  labour_hours_per_unit: amount(1e6).transform(thousandths),
 });
 
 export const EstimateLinesSchema = z.object({ items: z.array(EstimateLineSchema).max(1000, 'An estimate can have up to 1000 lines') });

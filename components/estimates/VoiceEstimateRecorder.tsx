@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Loader2, Mic, Square, Upload, X } from 'lucide-react';
 import type { EstimateLine } from '@/lib/estimate-math';
 import { formatMoney } from '@/lib/format';
-import { MAX_VOICE_BYTES, MAX_VOICE_SECONDS, toEstimateLines, VOICE_ACCEPT, type VoiceEstimate, type VoiceLine } from '@/lib/voice-estimate';
+import { tooBigToUpload } from '@/lib/upload-limits';
+import { MAX_VOICE_SECONDS, toEstimateLines, VOICE_ACCEPT, type VoiceEstimate, type VoiceLine } from '@/lib/voice-estimate';
 
 type Phase = 'idle' | 'recording' | 'processing' | 'review';
 
@@ -65,9 +66,9 @@ export function VoiceEstimateRecorder({ onLines, disabled = false }: { onLines: 
   }, []);
 
   async function send(audio: Blob) {
-    if (audio.size > MAX_VOICE_BYTES) {
+    if (tooBigToUpload([audio])) {
       setPhase('idle');
-      return setError('That recording is too long. Keep it under 5 minutes.');
+      return setError('That recording is over 4 MB. Use a shorter one, or record it here.');
     }
     setPhase('processing');
     try {
@@ -94,7 +95,7 @@ export function VoiceEstimateRecorder({ onLines, disabled = false }: { onLines: 
       const media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
       stream.current = media;
       const mimeType = RECORDER_TYPES.find((t) => MediaRecorder.isTypeSupported?.(t));
-      const rec = new MediaRecorder(media, mimeType ? { mimeType } : undefined);
+      const rec = new MediaRecorder(media, { ...(mimeType ? { mimeType } : {}), audioBitsPerSecond: 32_000 });
       chunks.current = [];
       rec.ondataavailable = (e) => e.data.size && chunks.current.push(e.data);
       rec.onstop = () => {

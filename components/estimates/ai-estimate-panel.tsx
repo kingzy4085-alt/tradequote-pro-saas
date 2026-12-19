@@ -6,6 +6,7 @@ import type { EstimateLine } from '@/lib/estimate-math';
 import { CALC_TRADE_GROUP_LABEL, type CalcTradeGroup } from '@/lib/calc/registry';
 import { getRegion } from '@/lib/costbook';
 import { getSupplier, type SupplierId } from '@/lib/suppliers';
+import { tooBigToUpload } from '@/lib/upload-limits';
 
 /** What the estimate editor has chosen, sent with the draft so it is priced and worded for this job. */
 export interface DraftJobContext {
@@ -42,7 +43,6 @@ interface DraftResponse {
 }
 
 const MAX_FILES = 3;
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
 const TYPES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'];
 const MAX_SCOPE = 20_000;
 
@@ -93,8 +93,8 @@ export default function AiEstimatePanel({
     const next = [...files];
     for (const f of Array.from(incoming)) {
       if (!TYPES.includes(f.type)) return setError('Only PDF, PNG, JPEG and WebP files can be used.');
-      if (f.size > MAX_FILE_BYTES) return setError(`"${f.name}" is over 10 MB. Use a smaller file or a lower-resolution photo.`);
       if (next.length >= MAX_FILES) return setError(`Attach up to ${MAX_FILES} files.`);
+      if (tooBigToUpload([...next, f])) return setError(`"${f.name}" would take the upload over 4 MB. Use a smaller file or a lower-resolution photo.`);
       next.push(f);
     }
     setFiles(next);
@@ -194,7 +194,7 @@ export default function AiEstimatePanel({
             }}
             className={`rounded-xl border-2 border-dashed p-4 text-center text-sm ${dragging ? 'border-amber-500 bg-amber-500/5' : 'border-slate-700 bg-slate-900/40'} text-slate-400`}
           >
-            <p>Drop up to {MAX_FILES} files here. PDF, PNG, JPEG or WebP, 10 MB each.</p>
+            <p>Drop up to {MAX_FILES} files here. PDF, PNG, JPEG or WebP, 4 MB in total.</p>
             <input
               ref={inputRef}
               id="ai-files"

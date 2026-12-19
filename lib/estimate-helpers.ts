@@ -28,6 +28,16 @@ export const TRADE_STORAGE_KEY = 'tq-estimate-trade';
 export const calcHandoffKey = (estimateId: string) => `sip-calc-handoff:${estimateId}`;
 export const SUPPLIER_STORAGE_KEY = 'tq-estimate-supplier';
 
+/**
+ * What the editor sends for an estimate's details. A cleared rate goes as 0: sent blank, the database works the
+ * total out without it and then puts the old rate back.
+ */
+export function headerForSave<T extends Record<string, string>>(header: T): T {
+  const out: Record<string, string> = { ...header };
+  for (const k of ['labour_rate', 'markup_percentage', 'tax_percentage']) if (k in out && !out[k].trim()) out[k] = '0';
+  return out as T;
+}
+
 export const TRADE_LABEL: Record<Trade, string> = {
   electrical: 'Electrical',
   plumbing: 'Plumbing',

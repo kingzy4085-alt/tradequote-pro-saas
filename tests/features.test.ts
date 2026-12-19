@@ -22,8 +22,9 @@ describe('estimate totals', () => {
 
   it('treats blanks and junk as zero and rounds to cents', () => {
     const t = estimateTotals([{ description: '', unit: '', quantity: '3', material_unit_cost: '0.333', labour_hours_per_unit: 'abc' }], '', null, undefined);
-    expect(t.material).toBe(1);
-    expect(t.total).toBe(1);
+    // The cost is stored to the cent, so 0.333 is saved and priced as 0.33
+    expect(t.material).toBe(0.99);
+    expect(t.total).toBe(0.99);
     expect(estimateTotals([], 100, 10, 5).total).toBe(0);
   });
 

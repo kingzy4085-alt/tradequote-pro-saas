@@ -42,10 +42,10 @@ function fieldSchema(def: FieldDef, mode: 'create' | 'update'): z.ZodTypeAny {
       base = z.string().trim().max(40);
       break;
     case 'number':
-      base = z.coerce.number().finite().min(def.min ?? -1e9).max(1e9);
+      base = z.coerce.number().finite().min(def.min ?? -1e9).max(def.max ?? 1e9);
       break;
     case 'money':
-      base = z.coerce.number().finite().min(def.min ?? -1e11).max(1e11).transform((n) => Math.round(n * 100) / 100);
+      base = z.coerce.number().finite().min(def.min ?? -1e11).max(def.max ?? 1e11).transform((n) => Math.round(n * 100) / 100);
       break;
     case 'project':
     case 'client':
