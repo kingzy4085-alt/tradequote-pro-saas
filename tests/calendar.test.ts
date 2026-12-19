@@ -1,21 +1,26 @@
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import CalendarView from '@/app/(app)/calendar/calendar-view';
+import CalendarView, { type CalendarViewProps } from '@/app/(app)/calendar/calendar-view';
 import {
   CALENDAR_SOURCES,
   addDays,
   addMonths,
   calendarHref,
   dateOnly,
+  daysBetween,
   isDate,
   itemsOnDay,
   monthWeeks,
+  newRecordFill,
   parseCalendarParams,
+  parseOnly,
+  quickAdds,
   rangeLabel,
   startOfWeek,
   stepDate,
   toItems,
+  toggleOnly,
   viewRange,
   visibleSources,
   weekDays,
@@ -65,6 +70,11 @@ describe('calendar date math', () => {
     expect(weeks.every((week) => week.length === 7 && weekday(week[0]) === 0)).toBe(true);
     expect(viewRange('month', '2026-11-11')).toEqual({ from: '2026-11-01', to: '2026-12-05' });
     expect(viewRange('week', '2026-11-11')).toEqual({ from: '2026-11-08', to: '2026-11-14' });
+    expect(viewRange('agenda', '2026-11-11')).toEqual({ from: '2026-11-01', to: '2026-11-30' });
+    expect(viewRange('agenda', '2026-12-31')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+    expect(stepDate('agenda', '2026-01-31', 1)).toBe('2026-02-28');
+    expect(daysBetween('2026-10-31', '2026-11-02')).toEqual(['2026-10-31', '2026-11-01', '2026-11-02']);
+    expect(rangeLabel('agenda', '2026-11-11')).toBe('November 2026');
     expect(rangeLabel('month', '2026-11-11')).toBe('November 2026');
     expect(rangeLabel('week', '2026-11-11')).toBe('Nov 8 to Nov 14, 2026');
     expect(rangeLabel('week', '2026-12-30')).toBe('Dec 27, 2026 to Jan 2, 2027');
@@ -75,7 +85,29 @@ describe('calendar date math', () => {
     expect(parseCalendarParams({ view: 'week', date: '2026-12-01' }, '2026-11-11')).toEqual({ view: 'week', date: '2026-12-01' });
     expect(parseCalendarParams({ view: 'year', date: '2026-13-01' }, '2026-11-11')).toEqual({ view: 'month', date: '2026-11-11' });
     expect(parseCalendarParams({ view: ['week', 'month'], date: ['2026-12-01'] }, '2026-11-11')).toEqual({ view: 'week', date: '2026-12-01' });
+    expect(parseCalendarParams({ view: 'agenda' }, '2026-11-11').view).toBe('agenda');
     expect(calendarHref('week', '2026-12-01')).toBe('/calendar?view=week&date=2026-12-01');
+    expect(calendarHref('week', '2026-12-01', ['tasks', 'rfis'])).toBe('/calendar?view=week&date=2026-12-01&only=tasks,rfis');
+  });
+
+  it('filters to modules this person can see, and to nothing made up', () => {
+    const owner = visibleSources('owner');
+    expect(parseOnly(undefined, owner)).toEqual([]);
+    expect(parseOnly('rfis,tasks,nope,__proto__', owner).sort()).toEqual(['rfis', 'tasks']);
+    expect(parseOnly('invoices,tasks', visibleSources('electrician'))).toEqual(['tasks']);
+    expect(toggleOnly([], 'tasks')).toEqual(['tasks']);
+    expect(toggleOnly(['tasks', 'rfis'], 'tasks')).toEqual(['rfis']);
+  });
+
+  it('opens a new record on the picked day, only for people who can save one', () => {
+    expect(quickAdds('owner', true, '2026-12-14').map((a) => a.href)).toEqual(['/crew-schedule?new=1&date=2026-12-14', '/tasks?new=1&date=2026-12-14', '/inspections?new=1&date=2026-12-14']);
+    expect(quickAdds('electrician', true, '2026-12-14').map((a) => a.label)).toEqual(['Add task']);
+    expect(quickAdds('owner', false, '2026-12-14')).toEqual([]);
+    expect(newRecordFill('crew-schedule', '2026-12-14')).toEqual({ start_date: '2026-12-14' });
+    expect(newRecordFill('tasks', '2026-12-14')).toEqual({ due_date: '2026-12-14' });
+    expect(newRecordFill('tasks', 'soon')).toEqual({});
+    expect(newRecordFill('tasks', ['2026-12-14'])).toEqual({});
+    expect(newRecordFill('invoices', '2026-12-14')).toEqual({});
   });
 });
 
@@ -87,7 +119,7 @@ describe('calendar items', () => {
       const keys = mod!.fields.map((f) => f.key);
       expect(keys, `${s.module}.${s.start}`).toContain(s.start);
       if (s.end) expect(keys).toContain(s.end);
-      for (const status of s.skipStatuses ?? []) expect(mod!.statuses).toContain(status);
+      for (const status of [...(s.skipStatuses ?? []), ...(s.doneStatuses ?? [])]) expect(mod!.statuses, s.key).toContain(status);
     }
     expect(new Set(CALENDAR_SOURCES.map((s) => s.key)).size).toBe(CALENDAR_SOURCES.length);
   });
@@ -108,10 +140,10 @@ describe('calendar items', () => {
       { id: 'd', title: 'No date', status: 'Scheduled', start_date: null, end_date: '2026-11-12' },
     ]);
     expect(crew.map((i) => i.key)).toEqual(['crew:a', 'crew:c']);
-    expect(crew[0]).toMatchObject({ title: 'Crew A', start: '2026-11-10', end: '2026-11-12', href: '/crew-schedule' });
+    expect(crew[0]).toMatchObject({ title: 'Crew A', start: '2026-11-10', end: '2026-11-12', done: false, href: '/crew-schedule?q=Crew+A' });
     expect(crew[1]).toMatchObject({ title: 'Untitled', start: '2026-11-11', end: '2026-11-11' });
 
-    const project = { id: 'p', title: 'Mill', status: 'Active', start_date: '2026-11-11', end_date: '2026-12-20' };
+    const project = { id: 'p', title: 'Mill', status: 'Active', start_date: '2026-11-11', revised_end_date: '2026-12-20' };
     const items = [...crew, ...toItems(source('project-end'), [project]), ...toItems(source('project-start'), [project]), ...toItems(source('invoice'), [{ id: 'i', title: 'INV-1', status: 'Sent', due_date: '2026-11-11' }])];
     expect(items.find((i) => i.key === 'project-start:p')!.href).toBe('/projects/p');
     expect(items.find((i) => i.key === 'invoice:i')!.href).toBe('/invoices/i');
@@ -119,6 +151,8 @@ describe('calendar items', () => {
     expect(itemsOnDay(items, '2026-11-12').map((i) => i.key)).toEqual(['crew:a']);
     expect(itemsOnDay(items, '2026-11-13')).toEqual([]);
     expect(itemsOnDay(items, '2026-12-20').map((i) => i.key)).toEqual(['project-end:p']);
+    const invoices = toItems(source('invoice'), [{ id: 'paid', title: 'INV-2', status: 'Paid', due_date: '2026-11-11' }, { id: 'void', title: 'INV-3', status: 'Void', due_date: '2026-11-11' }]);
+    expect(invoices.map((i) => [i.key, i.done])).toEqual([['invoice:paid', true]]);
   });
 });
 
@@ -128,37 +162,68 @@ describe('calendar page', () => {
     ...toItems(source('crew'), [{ id: 'a', title: 'Crew A', status: 'Scheduled', start_date: '2026-11-10', end_date: '2026-11-12' }]),
     ...toItems(source('bid'), Array.from({ length: 5 }, (_, n) => ({ id: `e${n}`, title: `Bid ${n}`, status: 'Draft', bid_due: '2026-11-20' }))),
   ];
-  const render = (view: 'month' | 'week', date = '2026-11-11') => renderToStaticMarkup(createElement(CalendarView, { view, date, today: '2026-11-11', sources, items }));
-  const links = (html: string) => [...html.matchAll(/<a\b[^>]*>/g)].map((m) => m[0]);
+  const html = (over: Partial<CalendarViewProps> = {}) =>
+    renderToStaticMarkup(createElement(CalendarView, { view: 'month', date: '2026-11-11', today: '2026-11-11', sources, only: [], items, incomplete: false, role: 'owner', canWrite: true, ...over }));
+  const tags = (page: string, tag: string) => [...page.matchAll(new RegExp(`<${tag}\\b[^>]*>`, 'g'))].map((m) => m[0]);
 
-  it('names every colour in words and links each item to its record', () => {
-    const html = render('month');
-    for (const s of sources) expect(html).toContain(s.label);
-    expect(html).toContain('Crew:</span> Crew A');
-    expect(html).toContain('href="/estimates/e0"');
-    expect(html).toContain('+ 2 more');
-    expect(html).toContain('href="/calendar?view=week&amp;date=2026-11-20"');
-    expect(html).toContain('href="/calendar?view=month&amp;date=2026-12-11"');
-    expect(html).toContain('aria-current="page"');
+  it('links each item to its record, and gives every day a button that says how much is on it', () => {
+    const page = html();
+    expect(page).toContain('Crew:</span> <span>Crew A');
+    expect(page).toContain('href="/estimates/e0"');
+    expect(page).toContain('+ 2 more');
+    expect(page).toContain('aria-label="Fri, Nov 20, 5 items"');
+    expect(page).toContain('aria-label="Wed, Nov 11, today, 1 item"');
+    expect(page).toContain('href="/calendar?view=month&amp;date=2026-12-11"');
+    expect(page).not.toContain('Nothing dated yet');
   });
 
-  it('lists the selected week for phones with 48px targets', () => {
-    const html = render('month');
-    const phone = html.slice(html.indexOf('lg:hidden'), html.indexOf('hidden lg:block'));
-    expect(phone).toContain('Week of Nov 8 to Nov 14, 2026');
-    expect(phone).toContain('Wed, Nov 11 · Today');
-    expect(phone).toContain('Nothing scheduled.');
-    expect(phone).toContain('Nov 10 to Nov 12');
-    // On a phone, Previous and Next step a week even in the month view.
-    expect(phone).toContain('href="/calendar?view=month&amp;date=2026-11-04"');
-    const tappable = links(phone);
-    expect(tappable.length).toBeGreaterThan(5);
-    for (const a of tappable) expect(a).toContain('min-h-[48px]');
+  it('offers month, week and agenda, with the open one marked', () => {
+    for (const view of ['month', 'week', 'agenda'] as const) {
+      const page = html({ view });
+      for (const other of ['month', 'week', 'agenda']) expect(page).toContain(`href="/calendar?view=${other}&amp;date=2026-11-11"`);
+      expect(page.match(/aria-current="page"/g)).toHaveLength(1);
+    }
   });
 
-  it('shows every item of a day in the week view', () => {
-    const html = render('week', '2026-11-20');
-    expect(html).not.toContain('more</a>');
-    expect(html).toContain('Bid 4');
+  it('keeps 48px targets on phones', () => {
+    for (const view of ['month', 'week', 'agenda'] as const) {
+      const phone = html({ view }).replace(/<a [^>]*title=[^>]*>/g, ''); // chips inside day cells only show on a desk
+      const targets = [...tags(phone, 'a'), ...tags(phone, 'button').filter((b) => !b.includes('text-amber-400'))];
+      expect(targets.length).toBeGreaterThan(5);
+      for (const t of targets) expect(t).toMatch(/min-h-\[(48|56)px\]/);
+    }
+  });
+
+  it('lists the week day by day on phones, and only days with something on the agenda', () => {
+    const week = html({ view: 'week' });
+    expect(week).toContain('Wed, Nov 11 · Today');
+    expect(week).toContain('Nothing scheduled.');
+    expect(week).toContain('Nov 10 to Nov 12');
+    expect(html({ view: 'week', date: '2026-11-20' })).not.toContain('more</button>');
+    const agenda = html({ view: 'agenda' });
+    expect(tags(agenda, 'section')).toHaveLength(4); // Nov 10, 11, 12 and 20
+    expect(agenda).toContain('Bid 4');
+  });
+
+  it('says so when nothing is dated, with a way to add something', () => {
+    for (const view of ['month', 'week', 'agenda'] as const) expect(html({ view, items: [] })).toContain('Nothing dated yet');
+    expect(html({ items: [] })).toContain('href="/tasks?new=1&amp;date=2026-11-11"');
+    expect(html({ items: [], canWrite: false })).not.toContain('new=1');
+    const filtered = html({ items: [], only: ['tasks'] });
+    expect(filtered).toContain('Nothing from Tasks for November 2026');
+    expect(filtered).toContain('Show everything');
+  });
+
+  it('never calls a view empty when a module failed to load', () => {
+    expect(html({ items: [], incomplete: true })).not.toContain('Nothing dated yet');
+  });
+
+  it('keeps the filter while moving around, and shows what is on', () => {
+    const page = html({ only: ['estimates'], items: items.filter((i) => i.source === 'bid') });
+    expect(page).toContain('Filter: Estimates');
+    expect(page).toContain('href="/calendar?view=month&amp;date=2026-12-11&amp;only=estimates"');
+    expect(page).toContain('href="/calendar?view=month&amp;date=2026-11-11&amp;only=estimates,tasks"');
+    expect(page).toContain('<input type="hidden" name="only" value="estimates"/>');
+    expect(page).toContain('✓ Estimates (5)');
   });
 });

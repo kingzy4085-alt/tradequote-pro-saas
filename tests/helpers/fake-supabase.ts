@@ -38,6 +38,8 @@ export function fakeSupabase(tables: Record<string, Row[]>, options: FakeOptions
         if (kind === 'is') return v === want || (want === null && v === undefined);
         if (kind === 'gt') return String(v) > String(want);
         if (kind === 'lt') return String(v) < String(want);
+        if (kind === 'gte') return v != null && String(v) >= String(want);
+        if (kind === 'lte') return v != null && String(v) <= String(want);
         if (kind === 'in') return (want as unknown[]).includes(v);
         if (kind === 'ilike') return String(v).toLowerCase().includes(String(want).replace(/%/g, '').toLowerCase());
         return true;
@@ -122,6 +124,14 @@ export function fakeSupabase(tables: Record<string, Row[]>, options: FakeOptions
       },
       lt(c: string, v: unknown) {
         filters.push(['lt', c, v]);
+        return builder;
+      },
+      gte(c: string, v: unknown) {
+        filters.push(['gte', c, v]);
+        return builder;
+      },
+      lte(c: string, v: unknown) {
+        filters.push(['lte', c, v]);
         return builder;
       },
       in(c: string, v: unknown[]) {

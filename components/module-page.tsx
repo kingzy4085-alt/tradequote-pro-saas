@@ -64,7 +64,7 @@ function redirectIfSignedOut(res: Response): boolean {
 // The status picker's value when a link from the Command Center asked for several at once
 const SEVERAL_STATUSES = '__several';
 
-export default function ModulePage({ slug, canWrite, canDelete, initialProject, initialStatuses, initialView, initialQuery, startNew, province }: { slug: string; /** The company's province: where the Estimates page calculators start. */ province?: string | null; canWrite: boolean; canDelete: boolean; initialProject?: string; initialStatuses?: string[]; initialView?: string; /** Text already in the search box, when a search result opened this list. */ initialQuery?: string; startNew?: boolean }) {
+export default function ModulePage({ slug, canWrite, canDelete, initialProject, initialStatuses, initialView, initialQuery, startNew, newFill, province }: { slug: string; /** The company's province: where the Estimates page calculators start. */ province?: string | null; canWrite: boolean; canDelete: boolean; initialProject?: string; initialStatuses?: string[]; initialView?: string; /** Text already in the search box, when a search result opened this list. */ initialQuery?: string; startNew?: boolean; /** Values the form opened by startNew begins with, like the day picked on the calendar. */ newFill?: Record<string, string> }) {
   const mod = getModule(slug)!;
   const listColumns = useMemo(() => pickListColumns(mod), [mod]);
   const recordLabel = mod.recordLabel ?? mod.titleLabel;
@@ -255,9 +255,10 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
   useEffect(() => {
     if (!startNew || !canWrite || startedNew.current) return;
     startedNew.current = true;
-    openCreate();
+    openCreate(newFill);
     const url = new URL(window.location.href);
     url.searchParams.delete('new');
+    url.searchParams.delete('date');
     window.history.replaceState(null, '', url);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startNew, canWrite]);

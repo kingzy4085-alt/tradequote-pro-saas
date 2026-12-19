@@ -1,84 +1,90 @@
 'use client';
 
-import Link from 'next/link';
-import { useEffect } from 'react';
-import { dayLabel, itemsOnDay, shortDay, type CalendarItem, type CalendarSource } from '@/lib/calendar';
+import { useEffect, useRef } from 'react';
+import { ButtonLink } from '@/components/ui';
+import { dayLabel, itemsOnDay, quickAdds, type CalendarItem, type CalendarSource } from '@/lib/calendar';
+import type { Role } from '@/lib/roles';
+import { ItemRow } from './calendar-view';
 
+/** Everything on one day, pulled up from the bottom of the screen. */
 export function CalendarInteractiveSheet({
+  day,
   items,
   sources,
-  selectedDay,
+  incomplete,
+  role,
+  canWrite,
   onClose,
 }: {
+  day: string;
   items: CalendarItem[];
   sources: CalendarSource[];
-  selectedDay: string | null;
+  incomplete: boolean;
+  role: Role;
+  canWrite: boolean;
   onClose: () => void;
 }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+
+  // The keyboard moves into the list while it's open, stays there, and goes back to the day after
   useEffect(() => {
-    if (!selectedDay) return;
+    const from = document.activeElement as HTMLElement | null;
+    closeButton.current?.focus();
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') return onClose();
+      if (event.key !== 'Tab') return;
+      const stops = [...(panel.current?.querySelectorAll<HTMLElement>('a[href], button') ?? [])];
+      const edge = event.shiftKey ? stops[0] : stops[stops.length - 1];
+      if (document.activeElement !== edge) return;
+      event.preventDefault();
+      (event.shiftKey ? stops[stops.length - 1] : stops[0])?.focus();
     };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedDay, onClose]);
-
-  if (!selectedDay) return null;
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      from?.focus();
+    };
+  }, [onClose]);
 
   const byKey = new Map(sources.map((source) => [source.key, source]));
-  const dayItems = itemsOnDay(items, selectedDay);
+  const dayItems = itemsOnDay(items, day);
+  const adds = quickAdds(role, canWrite, day);
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={`Schedule for ${dayLabel(selectedDay)}`}
-      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/70"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-3xl max-h-[78vh] overflow-y-auto rounded-t-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl"
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-700" aria-hidden="true" />
+    <div role="dialog" aria-modal="true" aria-label={`Schedule for ${dayLabel(day)}`} className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/70" onClick={onClose}>
+      <div ref={panel} className="max-h-[78vh] w-full max-w-3xl overflow-y-auto rounded-t-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}>
         <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-amber-400">Pull-Up Schedule</p>
-            <h2 className="text-lg font-semibold text-slate-100">{dayLabel(selectedDay)}</h2>
-          </div>
+          <h2 className="text-lg font-semibold text-slate-100">{dayLabel(day)}</h2>
           <button
+            ref={closeButton}
             type="button"
             onClick={onClose}
-            className="rounded-lg border border-slate-700 bg-slate-800 min-h-[48px] lg:min-h-0 px-3 py-1.5 text-sm font-semibold text-slate-200 hover:bg-slate-700"
+            className="min-h-[48px] rounded-lg border border-slate-700 bg-slate-800 px-4 py-1.5 text-sm font-semibold text-slate-200 hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500 lg:min-h-0"
           >
-            Pull down
+            Close
           </button>
         </div>
-
-        <div className="mt-4 space-y-2">
-          {dayItems.length === 0 ? (
-            <p className="py-6 text-center text-sm text-slate-400">Nothing scheduled on this day.</p>
-          ) : (
-            dayItems.map((item) => {
-              const source = byKey.get(item.source);
-              return (
-                <Link
-                  key={item.key}
-                  href={item.href}
-                  className="block rounded-lg border border-slate-800 bg-slate-950/70 px-3.5 py-2.5 hover:border-amber-500/60"
-                >
-                  <div className="text-xs font-semibold uppercase tracking-wide text-amber-400">
-                    {source?.label ?? item.source}
-                    {item.end !== item.start ? ` · ${shortDay(item.start)} to ${shortDay(item.end)}` : ''}
-                  </div>
-                  <div className="text-sm font-medium text-slate-100">{item.title}</div>
-                  {item.status && <div className="text-xs text-slate-400">{item.status}</div>}
-                </Link>
-              );
-            })
-          )}
-        </div>
+        {dayItems.length === 0 ? (
+          <p className="py-6 text-center text-sm text-slate-400">{incomplete ? 'Nothing loaded for this day, but some modules could not be read.' : 'Nothing scheduled on this day.'}</p>
+        ) : (
+          <ul className="mt-4 space-y-2">
+            {dayItems.map((item) => (
+              <li key={item.key}>
+                <ItemRow item={item} source={byKey.get(item.source)} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {adds.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-800 pt-4">
+            {adds.map((add) => (
+              <ButtonLink key={add.href} href={add.href} variant="secondary" size="sm">
+                {add.label}
+              </ButtonLink>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

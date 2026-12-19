@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import ModulePage from '@/components/module-page';
+import { newRecordFill } from '@/lib/calendar';
 import { getPageContext } from '@/lib/context';
 import { MODULE_REDIRECTS, getModule } from '@/lib/modules';
 import { hasRank } from '@/lib/roles';
@@ -9,6 +10,7 @@ export const dynamic = 'force-dynamic';
 type ModuleSearchParams = {
   project?: string | string[];
   new?: string | string[];
+  date?: string | string[];
   status?: string | string[];
   view?: string | string[];
   q?: string | string[];
@@ -49,6 +51,7 @@ export default async function ModuleRoute({
       initialView={typeof resolvedSearchParams.view === 'string' ? resolvedSearchParams.view : undefined}
       initialQuery={typeof resolvedSearchParams.q === 'string' ? resolvedSearchParams.q.slice(0, 100) : undefined}
       startNew={resolvedSearchParams.new === '1'}
+      newFill={newRecordFill(mod.slug, resolvedSearchParams.date)}
       province={ctx.company.province}
     />
   );
