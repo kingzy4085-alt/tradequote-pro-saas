@@ -213,7 +213,7 @@ describe('POST /api/ai/parse-voice', () => {
     expect(Buffer.from(parts[0].inlineData.data, 'base64')).toHaveLength(2048);
     expect(parts[1]).toContain('12/3 Teck90 cable | ft | 1.37 | 0.02');
     expect(parts[1]).toContain('in SK, Canada');
-    expect(mocks.modelOpts[0]).toMatchObject({ model: 'gemini-2.5-flash', generationConfig: { responseMimeType: 'application/json' } });
+    expect(mocks.modelOpts[0]).toMatchObject({ model: 'gemini-3.5-flash-lite', generationConfig: { responseMimeType: 'application/json' } });
     expect(fake.log.some((c) => c.table === 'assemblies' && c.op === 'select')).toBe(true);
   });
 

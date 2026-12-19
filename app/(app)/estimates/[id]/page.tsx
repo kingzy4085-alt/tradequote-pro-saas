@@ -17,7 +17,7 @@ export default async function EstimatePage({ params }: { params: Promise<{ id: s
   const mod = getModule('estimates')!;
   if (!hasRank(ctx.role, mod.read)) notFound();
 
-  const [{ data: estimate }, { data: items }, { data: proposal }] = await Promise.all([
+  const [{ data: estimate, error }, { data: items, error: itemsError }, { data: proposal, error: proposalError }] = await Promise.all([
     ctx.supabase.from('estimates').select('*').eq('id', resolvedParams.id).maybeSingle(),
     ctx.supabase
       .from('estimate_items')
@@ -26,6 +26,12 @@ export default async function EstimatePage({ params }: { params: Promise<{ id: s
       .order('sort'),
     ctx.supabase.from('proposals').select('id, status').eq('estimate_id', resolvedParams.id).maybeSingle(),
   ]);
+  // Saving from an editor that opened blank by mistake would replace the real lines with nothing
+  const failed = error ?? itemsError ?? proposalError;
+  if (failed) {
+    console.error('Estimate could not be loaded', failed);
+    throw new Error('This estimate could not be loaded');
+  }
   if (!estimate) notFound();
 
   return (

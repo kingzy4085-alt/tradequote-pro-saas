@@ -57,6 +57,13 @@ export default function CalculatorHub({ province, canWrite }: { province: string
     if (supplier && !getSupplier(supplier)!.trades.includes(group)) pickSupplier(null);
   };
 
+  // Coming back with the browser's Back button can restore the page as it was, still busy
+  useEffect(() => {
+    const back = (e: PageTransitionEvent) => e.persisted && setBusy(false);
+    window.addEventListener('pageshow', back);
+    return () => window.removeEventListener('pageshow', back);
+  }, []);
+
   async function startEstimate(lines: EstimateLine[], note: string) {
     setBusy(true);
     setError('');
@@ -74,6 +81,7 @@ export default function CalculatorHub({ province, canWrite }: { province: string
       const id = json?.data?.id;
       if (!res.ok || typeof id !== 'string') {
         setError(json?.error ?? 'Could not start the estimate. Try again.');
+        setBusy(false);
         return;
       }
       try {
@@ -81,10 +89,10 @@ export default function CalculatorHub({ province, canWrite }: { province: string
       } catch {
         // No session storage: the estimate opens empty, and the calculator is there too
       }
+      // Stays busy until the estimate opens, so a second press can't start another
       window.location.assign(`/estimates/${id}`);
     } catch {
       setError('No connection. Check your signal and try again.');
-    } finally {
       setBusy(false);
     }
   }

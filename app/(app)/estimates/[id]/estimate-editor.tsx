@@ -4,10 +4,10 @@ import { AiScopeUpload } from '@/components/estimates/AiScopeUpload';
 import { VoiceEstimateRecorder } from '@/components/estimates/VoiceEstimateRecorder';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button, Input, Label, PageHeader, Panel, Select, Textarea } from '@/components/ui';
 import { assemblySummary, expandAssembly, filterAssemblies, insertLines, isFilledLine, parseMultiplier, type Assembly } from '@/lib/assemblies';
-import { estimateTotals, type EstimateLine } from '@/lib/estimate-math';
+import { estimateTotals, roundedLine, type EstimateLine } from '@/lib/estimate-math';
 import { DEFAULT_NPT_PERCENT, isPermitLine, nptLine, parseNptPercent, permitDescription, productiveHours, withNptAllowance, withPermitLine } from '@/lib/industrial';
 import { formatMoney } from '@/lib/format';
 import AiEstimatePanel from '@/components/estimates/ai-estimate-panel';
@@ -18,7 +18,7 @@ import { LabourRateHelper, TaxHelper } from '@/components/estimates/rate-helpers
 import { usePriceBook } from '@/components/estimates/use-price-book';
 import { getRegion, type Trade } from '@/lib/costbook';
 import { isCalcTradeGroup, type CalcTradeGroup } from '@/lib/calc/registry';
-import { REGION_STORAGE_KEY, SUPPLIER_STORAGE_KEY, TRADE_STORAGE_KEY, appendExclusions, calcHandoffKey, resolveJobRegion } from '@/lib/estimate-helpers';
+import { REGION_STORAGE_KEY, SUPPLIER_STORAGE_KEY, TRADE_STORAGE_KEY, appendExclusions, calcHandoffKey, headerForSave, resolveJobRegion } from '@/lib/estimate-helpers';
 import { getSupplier, isSupplierId, type SupplierId } from '@/lib/suppliers';
 
 /** Saved in the browser so the next estimate starts where this one left off. Private mode just forgets. */
@@ -59,7 +59,8 @@ export default function EstimateEditor({
   canWrite: boolean;
 }) {
   const handleScopeExtracted = (data: { estimatedLabor: number; estimatedMaterials: number; description: string }) => {
-    editHeader('scope', data.description);
+    // Reading a document takes a while, so this adds to whatever is on screen by then, and never replaces a written scope
+    setHeader((h) => (h.scope.trim() ? h : { ...h, scope: data.description }));
     const newLine: EstimateLine = {
       description: 'AI Scope: ' + (data.description.length > 60 ? data.description.substring(0, 60) + '...' : data.description),
       quantity: 1,
@@ -67,7 +68,8 @@ export default function EstimateEditor({
       material_unit_cost: data.estimatedMaterials,
       labour_hours_per_unit: data.estimatedLabor,
     };
-    editItems([...items, newLine]);
+    setItems((current) => insertLines(current, [newLine]));
+    touch();
   };
 
   const router = useRouter();
@@ -77,6 +79,20 @@ export default function EstimateEditor({
   const [header, setHeader] = useState<Header>(() => toHeader(estimate));
   const [items, setItems] = useState<EstimateLine[]>(() => (initialItems.length ? initialItems : [{ ...BLANK }]));
   const [dirty, setDirty] = useState(false);
+  // Counts edits, so a save only clears "unsaved" when nothing was typed while it ran
+  const edits = useRef(0);
+  const touch = () => {
+    edits.current += 1;
+    setDirty(true);
+  };
+  const editHeader = (k: keyof Header, v: string) => {
+    setHeader((h) => ({ ...h, [k]: v }));
+    touch();
+  };
+  const editItems = (next: EstimateLine[]) => {
+    setItems(next);
+    touch();
+  };
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
@@ -155,7 +171,8 @@ export default function EstimateEditor({
       const key = calcHandoffKey(estimate.id);
       const raw = window.sessionStorage.getItem(key);
       if (!raw) return;
-      window.sessionStorage.removeItem(key);
+      // Kept until the first save, so a reload or a phone dropping the tab doesn't lose the lines
+      if (initialItems.length) return window.sessionStorage.removeItem(key);
       const handed = JSON.parse(raw) as { lines?: EstimateLine[]; note?: string };
       if (Array.isArray(handed.lines) && handed.lines.length) addPricedLines(handed.lines, `${handed.note ?? 'Calculator lines added.'} Save to keep them.`);
     } catch {
@@ -172,14 +189,6 @@ export default function EstimateEditor({
   }, [dirty]);
 
   const t = estimateTotals(items, header.labour_rate, header.markup_percentage, header.tax_percentage);
-  const editHeader = (k: keyof Header, v: string) => {
-    setHeader((h) => ({ ...h, [k]: v }));
-    setDirty(true);
-  };
-  const editItems = (next: EstimateLine[]) => {
-    setItems(next);
-    setDirty(true);
-  };
   const setItem = (i: number, k: keyof EstimateLine, v: string) => editItems(items.map((it, j) => (j === i ? { ...it, [k]: v } : it)));
 
   const removeLine = (i: number) => {
@@ -199,8 +208,8 @@ export default function EstimateEditor({
 
   function addPermit() {
     if (items.some(isPermitLine)) return setExtraNote({ tone: 'error', text: 'This estimate already has a permit line. Type the fee in its material cost.' });
-    editItems(withPermitLine(items, province));
-    setExtraNote({ tone: 'success', text: `Added "${permitDescription(province)}". Type the fee from the authority's schedule in its material cost. Markup applies to it like any other line.` });
+    editItems(withPermitLine(items, jobProvince));
+    setExtraNote({ tone: 'success', text: `Added "${permitDescription(jobProvince)}". Type the fee from the authority's schedule in its material cost. Markup applies to it like any other line.` });
   }
 
   async function openAdd() {
@@ -263,12 +272,14 @@ export default function EstimateEditor({
     }
   }
 
-  async function persistEstimate() {
+  /** Saves what is on screen. False when something was typed while it ran, which is still unsaved. */
+  async function persistEstimate(): Promise<boolean> {
+    const started = edits.current;
     // Rates first: the server computes the stored total from the saved rates
     const res = await fetch(`/api/modules/estimates/${estimate.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(header),
+      body: JSON.stringify(headerForSave(header)),
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -286,7 +297,15 @@ export default function EstimateEditor({
       const json2 = await res2.json().catch(() => ({}));
       if (!res2.ok) throw new Error(json2.error ?? 'Could not save the lines');
     }
+    try {
+      window.sessionStorage.removeItem(calcHandoffKey(estimate.id));
+    } catch {
+      // Blocked storage: nothing was handed over
+    }
+    if (edits.current !== started) return false;
+    setItems((current) => current.map(roundedLine));
     setDirty(false);
+    return true;
   }
 
   async function save() {
@@ -294,8 +313,7 @@ export default function EstimateEditor({
     setError('');
     setNotice('');
     try {
-      await persistEstimate();
-      setNotice('Saved.');
+      setNotice((await persistEstimate()) ? 'Saved.' : 'Saved, except what you typed while it was saving. Save again to keep that.');
     } catch (err) {
       setError(err instanceof TypeError ? 'Network error — check your connection and try again.' : err instanceof Error ? err.message : 'Could not save');
     } finally {
@@ -308,9 +326,7 @@ export default function EstimateEditor({
     setError('');
     setNotice('');
     try {
-      if (dirty && canWrite) {
-        await persistEstimate();
-      }
+      if (dirty && canWrite && !(await persistEstimate())) throw new Error('You made a change while this was saving. Check it, then press the button again.');
       const res = await fetch(`/api/estimates/${estimate.id}/convert`, { method: 'POST' });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? 'Could not create the proposal');
@@ -367,13 +383,13 @@ export default function EstimateEditor({
               </Link>
             ) : (
               canWrite && (
-                <Button variant="secondary" onClick={createProposal} disabled={converting || dirty} title={dirty ? 'Save your changes first' : undefined}>
-                  {converting ? 'Creating…' : 'Create proposal'}
+                <Button variant="secondary" onClick={createProposal} disabled={converting || saving}>
+                  {converting ? 'Creating…' : dirty ? 'Save and create proposal' : 'Create proposal'}
                 </Button>
               )
             )}
             {canWrite && (
-              <Button onClick={save} disabled={saving}>
+              <Button onClick={save} disabled={saving || converting}>
                 {saving ? 'Saving…' : 'Save'}
               </Button>
             )}

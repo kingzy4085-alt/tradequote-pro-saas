@@ -22,6 +22,9 @@ function roundTo(value: unknown, places: number): number {
 
 export const cents = (value: unknown): number => roundTo(value, 2);
 
+/** Estimate quantities and hours keep three decimal places. */
+export const thousandths = (value: unknown): number => roundTo(value, 3);
+
 /** A percent line keeps four decimal places. The database rounds to the same. */
 export const percentPlaces = (value: unknown): number => roundTo(value, 4);
 

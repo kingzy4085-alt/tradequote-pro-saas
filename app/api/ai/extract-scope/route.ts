@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { z } from 'zod';
 import { jsonError, requireApi } from '@/lib/api';
+import { env } from '@/lib/env';
 import { getModule } from '@/lib/modules';
 import { consumeUserRateLimit } from '@/lib/rate-limit';
 
@@ -64,7 +65,7 @@ export async function POST(request: Request) {
 
   let responseText: string;
   try {
-    const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
+    const model = genAI.getGenerativeModel({ model: env.geminiMediaModel() });
     const base64Data = Buffer.from(await file.arrayBuffer()).toString('base64');
     const result = await model.generateContent([{ inlineData: { data: base64Data, mimeType: file.type } }, PROMPT]);
     responseText = result.response.text();

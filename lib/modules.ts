@@ -21,6 +21,8 @@ export interface FieldDef {
   legacy?: boolean;
   /** Lowest number accepted. */
   min?: number;
+  /** Highest number accepted. */
+  max?: number;
   /** For 'uuid' fields that point at another table in the same company: that table. 'project' and 'client' imply theirs. */
   references?: string;
   /** Column whose text is matched to the linked record's title when old rows are backfilled. Default: project_name or client_name, if the module has it. */
@@ -262,9 +264,9 @@ export const MODULES: ModuleDef[] = [
       field('client_name', 'Client Name'),
       field('client_address', 'Client / Site Address'),
       field('bid_due', 'Bid Due', 'date'),
-      field('labour_rate', 'Labour Rate ($/hr)', 'money'),
-      field('markup_percentage', 'Markup %', 'number'),
-      field('tax_percentage', 'Tax %', 'number'),
+      field('labour_rate', 'Labour Rate ($/hr)', 'money', { min: 0 }),
+      field('markup_percentage', 'Markup %', 'number', { min: 0, max: 1000 }),
+      field('tax_percentage', 'Tax %', 'number', { min: 0, max: 100 }),
       // Worked out by the database from the lines and rates: see 20261104000200_job_costing.sql
       field('total_amount', 'Total', 'money', { computed: true }),
       field('scope', 'Scope of Work', 'textarea'),
