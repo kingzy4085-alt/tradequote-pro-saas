@@ -1,0 +1,53 @@
+// The email that takes a proposal's private link to the client. Sent only when the contractor
+// presses the button, from the proposal as it is saved: nothing in it comes from the browser
+// except the address it goes to.
+import { formatValue } from './format';
+
+export interface ProposalEmailInput {
+  company: { name: string; phone?: string | null; email?: string | null; address?: string | null };
+  proposal: { title: string | null; client_name: string | null; valid_until: string | null };
+  url: string;
+  /** The product's name, for "Sent with". */
+  business: string;
+}
+
+// Titles and names are typed by people and end up in a subject line and in HTML
+const oneLine = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
+const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+
+/** "Alpha Electric via Scope Iron Pro <no-reply@...>": the client knows the company, and the address stays the one we may send from. */
+export function proposalSender(company: string, from: string, business: string): string {
+  const address = (/<\s*([^<>]+?)\s*>\s*$/.exec(from)?.[1] ?? from).trim();
+  const name = oneLine(`${company} via ${business}`.replace(/[<>"@\\]/g, ' ')).slice(0, 120);
+  return `${name} <${address}>`;
+}
+
+export function renderProposalEmail({ company, proposal, url, business }: ProposalEmailInput): { subject: string; text: string; html: string } {
+  const from = oneLine(company.name) || 'Your contractor';
+  const title = oneLine(proposal.title) || 'your project';
+  const client = oneLine(proposal.client_name);
+  const lines = [
+    client ? `Hello ${client},` : 'Hello,',
+    `${from} has sent you a proposal: ${title}.`,
+    'Open it to read the scope and price, then accept and sign it or decline it online. You do not need an account.',
+  ];
+  const after = [
+    ...(proposal.valid_until ? [`Prices are valid until ${formatValue('date', proposal.valid_until)}.`] : []),
+    'The link is private to you. Anyone who has it can answer for you, so please do not forward it.',
+    `Questions? Reply to this email to reach ${from}.`,
+  ];
+  const contact = [from, oneLine(company.address), oneLine(company.phone), oneLine(company.email)].filter(Boolean).join(' · ');
+  const footer = `Sent with ${business} for ${from}. If you did not expect this or want no more emails about it, reply and tell them.`;
+  return {
+    subject: `Proposal from ${from}: ${title}`.slice(0, 200),
+    text: [...lines, '', url, '', ...after, '', contact, footer].join('\n'),
+    html: [
+      '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#0f172a;max-width:560px">',
+      ...lines.map((l) => `<p>${escapeHtml(l)}</p>`),
+      `<p style="margin:24px 0"><a href="${escapeHtml(url)}" style="background:#f59e0b;color:#020617;border-radius:8px;padding:14px 22px;font-weight:bold;text-decoration:none;display:inline-block">Read the proposal</a></p>`,
+      ...after.map((l) => `<p>${escapeHtml(l)}</p>`),
+      `<p style="color:#64748b;font-size:12px">${escapeHtml(contact)}<br>${escapeHtml(footer)}</p>`,
+      '</div>',
+    ].join(''),
+  };
+}

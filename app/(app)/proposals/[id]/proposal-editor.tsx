@@ -20,13 +20,14 @@ export interface Proposal {
   terms: string | null;
   project_id: string | null;
   estimate_id: string | null;
+  client_id?: string | null;
 }
 
 const KEYS = ['title', 'status', 'client_name', 'total_amount', 'valid_until', 'scope_of_work', 'terms', 'notes'] as const;
 type Fields = Record<(typeof KEYS)[number], string>;
 const toFields = (p: Proposal): Fields => Object.fromEntries(KEYS.map((k) => [k, p[k] === null || p[k] === undefined ? '' : String(p[k])])) as Fields;
 
-export default function ProposalEditor({ initial, madeProject, statuses, canWrite, canCreateProject }: { initial: Proposal; madeProject: boolean; statuses: string[]; canWrite: boolean; canCreateProject: boolean }) {
+export default function ProposalEditor({ initial, clientEmail, madeProject, statuses, canWrite, canCreateProject }: { initial: Proposal; clientEmail: string; madeProject: boolean; statuses: string[]; canWrite: boolean; canCreateProject: boolean }) {
   const router = useRouter();
   const [saved, setSaved] = useState(initial);
   const [fields, setFields] = useState(() => toFields(initial));
@@ -149,12 +150,13 @@ export default function ProposalEditor({ initial, madeProject, statuses, canWrit
             </div>
           </Panel>
         ) : (
-          <Alert tone="info">Share this with your client for a signature, or print it. Signed on paper? Set the status to Accepted to {saved.project_id ? 'apply it to its project' : 'create the project'}.</Alert>
+          <Alert tone="info">Email this to your client for a signature, or print it. Signed on paper? Set the status to Accepted to {saved.project_id ? 'apply it to its project' : 'create the project'}.</Alert>
         )}
 
         <ShareWithClient
           proposalId={saved.id}
           status={saved.status}
+          clientEmail={clientEmail}
           canWrite={canWrite}
           markSent={async () => {
             if (dirty || saved.status === 'Draft') await persistProposal({ status: 'Sent' });
