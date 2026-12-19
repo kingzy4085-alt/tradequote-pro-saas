@@ -160,6 +160,39 @@ describe('webhook: reordered events', () => {
   });
 });
 
+describe('webhook: events handled at the same moment', () => {
+  const past = new Date(Date.now() - 86_400_000).toISOString();
+
+  // A paid checkout sends "created" (incomplete) and "updated" (active) together. The slow one must not undo the other.
+  it.each([1, 2])('an old answer from Stripe (read %i) cannot lock out a company that just paid', async (slowRead) => {
+    const { company, stripe } = setup({ trial_ends_at: past }, [sub('sub_1', 'incomplete')]);
+    let reads = 0;
+    const real = stripe.subscriptions.retrieve.getMockImplementation()!;
+    stripe.subscriptions.retrieve.mockImplementation(async (id: string) => {
+      reads += 1;
+      if (reads !== slowRead) return real(id);
+      const old = { ...(await real(id)) };
+      stripe.store.set('sub_1', sub('sub_1', 'active'));
+      expect((await post('customer.subscription.updated', sub('sub_1', 'active'))).status).toBe(200);
+      return old;
+    });
+    expect((await post('customer.subscription.created', sub('sub_1', 'incomplete'))).status).toBe(200);
+    expect(company()).toMatchObject({ subscription_status: 'active', stripe_subscription_id: 'sub_1' });
+  });
+
+  it('asks Stripe to retry if the company keeps changing underneath it', async () => {
+    const { admin, company, stripe } = setup({ trial_ends_at: past }, [sub('sub_1', 'active')]);
+    let n = 0;
+    const real = stripe.subscriptions.retrieve.getMockImplementation()!;
+    stripe.subscriptions.retrieve.mockImplementation(async (id: string) => {
+      company().current_period_end = `change ${++n}`;
+      return real(id);
+    });
+    expect((await post('customer.subscription.updated', sub('sub_1', 'active'))).status).toBe(500);
+    expect(admin.tables.stripe_events[0].processed_at).toBeUndefined();
+  });
+});
+
 describe('webhook: two subscriptions', () => {
   it('deleting an old subscription does not cancel a company on a newer live one', async () => {
     const { company } = setup({ stripe_subscription_id: 'sub_new', subscription_status: 'active' }, [sub('sub_old', 'canceled'), sub('sub_new', 'active')]);
@@ -307,7 +340,7 @@ describe('checkout', () => {
     expect(await res.json()).toEqual({ url: 'https://checkout.example/s' });
     const [params, opts] = stripe.checkout.sessions.create.mock.calls[0] as unknown as [{ client_reference_id: string }, { idempotencyKey: string }];
     expect(params.client_reference_id).toBe(COMPANY);
-    expect(opts.idempotencyKey).toMatch(new RegExp(`^checkout:${COMPANY}:price_test:\\d+$`));
+    expect(opts.idempotencyKey).toMatch(new RegExp(`^checkout:${COMPANY}:cus_1:price_test:\\d+$`));
   });
 
   it('a double click uses the same idempotency key', async () => {
@@ -325,6 +358,41 @@ describe('checkout', () => {
     expect((await checkout()).status).toBe(200);
     expect((stripe.customers.create.mock.calls[0] as unknown as [unknown, { idempotencyKey: string }])[1].idempotencyKey).toBe(`customer:${COMPANY}:u1`);
     expect(admin.tables.companies[0].stripe_customer_id).toBe('cus_new');
+  });
+
+  it('two admins subscribing at once end up on one customer, the one the webhook will look for', async () => {
+    const { stripe, admin } = setup({ stripe_customer_id: null }, []);
+    asOwner({ stripe_customer_id: null });
+    stripe.customers.create.mockImplementationOnce(async () => {
+      admin.tables.companies[0].stripe_customer_id = 'cus_first';
+      return { id: 'cus_second' };
+    });
+    expect((await checkout()).status).toBe(200);
+    expect(admin.tables.companies[0].stripe_customer_id).toBe('cus_first');
+    expect((stripe.checkout.sessions.create.mock.calls[0] as unknown as [{ customer: string }])[0].customer).toBe('cus_first');
+  });
+
+  const noCustomer = () => Object.assign(new Error('No such customer'), { code: 'resource_missing', param: 'customer' });
+
+  it.each(['list', 'create'])('a customer deleted in Stripe (found out on %s) is replaced instead of blocking checkout for good', async (where) => {
+    const { stripe, admin } = setup({ stripe_customer_id: 'cus_1' }, []);
+    asOwner();
+    if (where === 'list') stripe.subscriptions.list.mockRejectedValueOnce(noCustomer());
+    else stripe.checkout.sessions.create.mockRejectedValueOnce(noCustomer());
+    const res = await checkout();
+    expect(await res.json()).toEqual({ url: 'https://checkout.example/s' });
+    expect(admin.tables.companies[0].stripe_customer_id).toBe('cus_new');
+    const calls = stripe.checkout.sessions.create.mock.calls as unknown as [{ customer: string }, { idempotencyKey: string }][];
+    expect(calls.at(-1)![0].customer).toBe('cus_new');
+    expect(new Set(calls.map((c) => c[1].idempotencyKey)).size).toBe(calls.length);
+  });
+
+  it('a price missing in Stripe does not replace the customer', async () => {
+    const { stripe, admin } = setup({}, []);
+    asOwner();
+    stripe.checkout.sessions.create.mockRejectedValueOnce(Object.assign(new Error('No such price'), { code: 'resource_missing', param: 'line_items[0][price]' }));
+    expect((await checkout()).status).toBe(502);
+    expect(admin.tables.companies[0].stripe_customer_id).toBe('cus_1');
   });
 
   it('refuses to start if Stripe cannot confirm there is no live subscription', async () => {

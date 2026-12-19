@@ -18,6 +18,30 @@ export interface DashboardFigures {
   holdback?: { total: number; invoices: number; past_release: number };
 }
 
+/** An invoice still owed that has had money in, with its payments. */
+export interface PartPaidInvoice {
+  due_date: string | null;
+  invoice_payments: { amount: unknown }[] | null;
+}
+
+/**
+ * dashboard_figures adds up receivables at their full amount, and one made from an invoice keeps that
+ * until the invoice is paid off. This takes off what has come in so far, by how late each one is.
+ */
+export function lessPartPayments(figures: NonNullable<DashboardFigures['receivables']>, open: readonly PartPaidInvoice[], today: string): NonNullable<DashboardFigures['receivables']> {
+  const out = { ...figures };
+  for (const invoice of open) {
+    const paid = (invoice.invoice_payments ?? []).reduce((sum, p) => sum + cents(p.amount), 0);
+    const late = invoice.due_date ? Math.round((Date.parse(today) - Date.parse(invoice.due_date.slice(0, 10))) / 86_400_000) : 0;
+    out.outstanding -= paid;
+    if (late > 0) out.overdue -= paid;
+    if (late >= 30) out.over_30 -= paid;
+    if (late >= 60) out.over_60 -= paid;
+    if (late >= 90) out.over_90 -= paid;
+  }
+  return { ...out, outstanding: cents(out.outstanding), overdue: cents(out.overdue), over_30: cents(out.over_30), over_60: cents(out.over_60), over_90: cents(out.over_90) };
+}
+
 export const isOverdueAlert = (alert: Pick<AlertRow, 'due_on'>, today: string) => !!alert.due_on && alert.due_on < today;
 
 const severityOrder = (severity: AlertSeverity) => ALERT_SEVERITIES.indexOf(severity);

@@ -76,6 +76,8 @@ export function fakeSupabase(tables: Record<string, Row[]>, options: FakeOptions
       if (range) result = result.slice(range[0], range[1] + 1);
       if (limit !== undefined) result = result.slice(0, limit);
 
+      // Copies, as a real answer is: a later write must not change what was already read
+      result = result.map((row) => ({ ...row }));
       if (single) {
         if (result.length === 0 && single === 'single') return { data: null, error: { code: 'PGRST116', message: 'no rows' } };
         return { data: result[0] ?? null, error: null };

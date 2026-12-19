@@ -16,8 +16,13 @@ interface CompanyBilling {
   stripe_subscription_id: string | null;
   subscription_status?: string | null;
   trial_ends_at?: string | null;
+  current_period_end?: string | null;
 }
-const COMPANY_COLUMNS = 'id, stripe_customer_id, stripe_subscription_id, subscription_status, trial_ends_at';
+const COMPANY_COLUMNS = 'id, stripe_customer_id, stripe_subscription_id, subscription_status, trial_ends_at, current_period_end';
+
+/** What an event may change. The write only lands if these are still as they were read. */
+const GUARDED = ['stripe_customer_id', 'stripe_subscription_id', 'subscription_status', 'current_period_end'] as const;
+const MAX_TRIES = 5;
 
 const idOf = (value: string | { id: string } | null | undefined) => (typeof value === 'string' ? value : (value?.id ?? null));
 
@@ -83,6 +88,48 @@ async function subscriptionToApply(stripe: Stripe, company: CompanyBilling, inco
   return incoming;
 }
 
+/**
+ * Brings the company in line with Stripe. Events for one checkout arrive together, so two of these can
+ * run at once, and the slower one may hold an older answer from Stripe. Stripe is therefore asked after
+ * the company is read, and the write is dropped and tried again if the company changed in between.
+ */
+async function syncCompany(admin: SupabaseClient, stripe: Stripe, eventId: string, subscriptionId: string, companyId: string | null): Promise<void> {
+  const first = await retrieveOrNull(stripe, subscriptionId);
+  if (!first) return;
+  const customerId = idOf(first.customer)!;
+
+  for (let attempt = 0; attempt < MAX_TRIES; attempt++) {
+    const company = await findCompany(admin, customerId, [first.metadata?.company_id, companyId]);
+    if (!company) {
+      console.warn(`Stripe event ${eventId}: no company for customer ${customerId}`);
+      return;
+    }
+    const incoming = await retrieveOrNull(stripe, subscriptionId);
+    if (!incoming) return;
+    const apply = await subscriptionToApply(stripe, company, incoming, customerId);
+    if (!apply) {
+      console.warn(`Stripe event ${eventId}: ${incoming.id} is not company ${company.id}'s current subscription; ignored`);
+      return;
+    }
+    if (keepsFreeTrial(company, apply)) {
+      console.warn(`Stripe event ${eventId}: ${apply.id} is ${apply.status}; company ${company.id} keeps its free trial`);
+      return;
+    }
+    let write = admin
+      .from('companies')
+      .update({ ...subscriptionUpdate(apply), stripe_customer_id: customerId })
+      .eq('id', company.id);
+    for (const column of GUARDED) {
+      const was = company[column];
+      write = was === null || was === undefined ? write.is(column, null) : write.eq(column, was);
+    }
+    const { data, error } = await write.select('id');
+    if (error) throw error;
+    if (data?.length) return;
+  }
+  throw new Error(`Company for customer ${customerId} kept changing while event ${eventId} was applied`);
+}
+
 // Stripe → subscription state on the company. Signature-verified and safe to run more than once.
 export async function POST(request: Request) {
   const signature = request.headers.get('stripe-signature');
@@ -126,27 +173,7 @@ export async function POST(request: Request) {
 
   try {
     const { subscriptionId, companyId } = subjectOf(event);
-    const incoming = subscriptionId ? await retrieveOrNull(stripe, subscriptionId) : null;
-    if (incoming) {
-      const customerId = idOf(incoming.customer)!;
-      const company = await findCompany(admin, customerId, [incoming.metadata?.company_id, companyId]);
-      if (!company) {
-        console.warn(`Stripe event ${event.id}: no company for customer ${customerId}`);
-      } else {
-        const apply = await subscriptionToApply(stripe, company, incoming, customerId);
-        if (apply && keepsFreeTrial(company, apply)) {
-          console.warn(`Stripe event ${event.id}: ${apply.id} is ${apply.status}; company ${company.id} keeps its free trial`);
-        } else if (apply) {
-          const { error } = await admin
-            .from('companies')
-            .update({ ...subscriptionUpdate(apply), stripe_customer_id: customerId })
-            .eq('id', company.id);
-          if (error) throw error;
-        } else {
-          console.warn(`Stripe event ${event.id}: ${incoming.id} is not company ${company.id}'s current subscription; ignored`);
-        }
-      }
-    }
+    if (subscriptionId) await syncCompany(admin, stripe, event.id, subscriptionId, companyId);
     const { error: doneError } = await admin.from('stripe_events').update({ processed_at: new Date().toISOString() }).eq('id', event.id);
     if (doneError) throw doneError;
     return NextResponse.json({ received: true });

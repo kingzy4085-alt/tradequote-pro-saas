@@ -5,7 +5,7 @@ import { Alert, ButtonLink, Panel, StatCard } from '@/components/ui';
 import { alertHref, companyToday, lastCheckedLabel, moduleLabel, SEVERITY_LABEL, ALERT_SEVERITIES, type AlertRow, type AlertSummary } from '@/lib/alerts';
 import { barPercent, loadRollup, statusTone, type JobCost } from '@/lib/job-cost';
 import { getPageContext, type AppContext } from '@/lib/context';
-import { alertCountsByModule, attentionOrder, checkIsStale, dashboardAccess, hoursLabel, isOverdueAlert, plural, summariseJobs, type DashboardFigures } from '@/lib/dashboard';
+import { alertCountsByModule, attentionOrder, checkIsStale, dashboardAccess, hoursLabel, isOverdueAlert, lessPartPayments, plural, summariseJobs, type DashboardFigures, type PartPaidInvoice } from '@/lib/dashboard';
 import { isSettled, loadProgress } from '@/lib/first-win';
 import { FOLLOW_UP_DAYS, WIN_RATE_DAYS, daysAgo, type WinRate } from '@/lib/followups';
 import { formatMoney, formatValue } from '@/lib/format';
@@ -66,7 +66,15 @@ async function loadAttention(ctx: AppContext, today: string): Promise<{ alerts: 
 
 async function loadFigures(ctx: AppContext, today: string): Promise<DashboardFigures | null> {
   const { data, error } = await ctx.supabase.rpc('dashboard_figures', { p_today: today, p_zone: provinceTimeZone(ctx.company.province) });
-  return error ? null : (data as DashboardFigures);
+  if (error) return null;
+  const figures = data as DashboardFigures;
+  if (!figures.receivables) return figures;
+  const open = await ctx.supabase.from('invoices').select('due_date, invoice_payments!inner(amount)').in('status', ['Sent', 'Overdue']);
+  if (open.error) {
+    console.error('Could not load the payments behind the receivables', open.error);
+    return { ...figures, receivables: undefined };
+  }
+  return { ...figures, receivables: lessPartPayments(figures.receivables, (open.data ?? []) as PartPaidInvoice[], today) };
 }
 
 // Only asked for at a rank that can have it: the database refuses anyone below project manager
@@ -281,7 +289,7 @@ export default async function CommandCenter() {
   const cards = figures?.timecards;
   const labour = figures?.labour;
   // A figure that failed to load shows as a dash and this note, never as zero
-  const someFailed = !figures || (access.jobMoney && (!jobs || !quotes));
+  const someFailed = !figures || (access.finance && !receivables) || (access.jobMoney && (!jobs || !quotes));
 
   return (
     <>

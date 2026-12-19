@@ -4,6 +4,7 @@ import { invoiceTaxLabel, type InvoiceLine } from '@/lib/billing-math';
 import { getPageContext } from '@/lib/context';
 import { formatMoney, formatValue } from '@/lib/format';
 import { getModule } from '@/lib/modules';
+import { paymentTotals } from '@/lib/payments';
 import { Letterhead, loadLetterhead } from '@/lib/print';
 import { hasRank } from '@/lib/roles';
 import { recordIdSchema } from '@/lib/validation';
@@ -21,13 +22,23 @@ export default async function PrintInvoice({ params }: { params: Promise<{ id: s
   const { ctx } = result;
   if (!hasRank(ctx.role, getModule('invoices')!.read)) notFound();
 
-  const [{ data: invoice, error }, company] = await Promise.all([ctx.supabase.from('invoices').select('*').eq('id', resolvedParams.id).maybeSingle(), loadLetterhead(ctx)]);
-  if (error) throw new Error('Could not load this invoice.');
+  const [{ data: invoice, error }, payments, company] = await Promise.all([
+    ctx.supabase.from('invoices').select('*').eq('id', resolvedParams.id).maybeSingle(),
+    ctx.supabase.from('invoice_payments').select('amount').eq('invoice_id', resolvedParams.id),
+    loadLetterhead(ctx),
+  ]);
+  // A client pays what this page says, so no balance is better than a wrong one
+  if (error || payments.error) throw new Error('Could not load this invoice.');
   if (!invoice) notFound();
 
-  const { data: project } = invoice.project_id ? await ctx.supabase.from('projects').select('title, site').eq('id', invoice.project_id).maybeSingle() : { data: null };
+  const { data: project, error: projectError } = invoice.project_id
+    ? await ctx.supabase.from('projects').select('title, site').eq('id', invoice.project_id).maybeSingle()
+    : { data: null, error: null };
+  if (projectError) throw new Error('Could not load this invoice.');
   const lines = (invoice.lines ?? []) as InvoiceLine[];
   const holdback = Number(invoice.holdback_amount) || 0;
+  const received = paymentTotals(invoice, payments.data ?? []);
+  const partPaid = received.recorded !== 0;
 
   return (
     <main className="min-h-screen bg-white text-gray-700">
@@ -93,9 +104,21 @@ export default async function PrintInvoice({ params }: { params: Promise<{ id: s
             </div>
           )}
           <div className="flex justify-between text-black font-bold text-base border-t border-black pt-1">
-            <dt>Amount due (CAD)</dt>
+            <dt>{partPaid ? 'Invoice total (CAD)' : 'Amount due (CAD)'}</dt>
             <dd>{formatMoney(invoice.total)}</dd>
           </div>
+          {partPaid && (
+            <>
+              <div className="flex justify-between">
+                <dt>Payments received</dt>
+                <dd>{formatMoney(-received.paid)}</dd>
+              </div>
+              <div className="flex justify-between text-black font-bold text-base border-t border-black pt-1">
+                <dt>Balance due (CAD)</dt>
+                <dd>{formatMoney(received.balance)}</dd>
+              </div>
+            </>
+          )}
         </dl>
 
         {holdback !== 0 && (
