@@ -47,6 +47,7 @@ export async function POST(request: Request) {
   const input = await body(request, InviteBody);
   if (input instanceof Response) return input;
   if (input.role === 'admin' && ctx.role !== 'owner') return jsonError(403, 'Only the owner can invite admins');
+  if (ctx.user.email && input.email === ctx.user.email.toLowerCase()) return jsonError(409, 'That is your own email address. You are already on the team.');
 
   if (!(await consumeUserRateLimit(ctx.supabase, 'invite'))) return jsonError(429, 'Too many invitations for now. Try again in an hour.');
 
@@ -95,6 +96,7 @@ export async function DELETE(request: Request) {
   if (ctx instanceof Response) return ctx;
   const input = await body(request, RemoveBody);
   if (input instanceof Response) return input;
+  if (input.invitationId && input.userId) return jsonError(400, 'Remove one person or one invitation at a time');
 
   if (input.invitationId) {
     const { data, error } = await ctx.supabase.from('invitations').delete().eq('id', input.invitationId).select('id');
