@@ -219,7 +219,7 @@ export function lastCheckedLabel(iso: string | null | undefined): string {
 
 /** Where an alert goes when tapped: its record's page, or its module's list. */
 export function alertHref(alert: Pick<AlertRow, 'module' | 'record_id'>): string {
-  return detailHref(alert.module, alert.record_id) ?? `/${alert.module}`;
+  return detailHref(alert.module, alert.record_id) ?? `/${alert.module}?q=${encodeURIComponent(alert.record_id)}`;
 }
 
 export function moduleLabel(slug: string): string {

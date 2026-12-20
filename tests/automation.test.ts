@@ -1484,7 +1484,7 @@ describe('browser helpers', () => {
 
   it('alertHref opens the detail page where there is one', () => {
     expect(alertHref({ module: 'invoices', record_id: 'x' })).toBe('/invoices/x');
-    expect(alertHref({ module: 'tasks', record_id: 'x' })).toBe('/tasks');
+    expect(alertHref({ module: 'tasks', record_id: 'x' })).toBe('/tasks?q=x');
   });
 });
 

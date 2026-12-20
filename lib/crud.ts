@@ -71,7 +71,7 @@ export async function listRecords(request: Request, { params }: Params) {
     .select(listColumns(mod), { count: 'exact' })
     .order('created_at', { ascending: false })
     .order('id', { ascending: false });
-  if (q) query = query.ilike('title', `%${escapeSearch(q)}%`);
+  if (q) query = uuidSchema.safeParse(q).success ? query.eq('id', q) : query.ilike('title', `%${escapeSearch(q)}%`);
   if (statuses.length === 1) query = query.eq('status', statuses[0]);
   else if (statuses.length > 1) query = query.in('status', statuses);
   if (project && projectField) query = query.eq(projectField.key, project);

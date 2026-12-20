@@ -106,6 +106,17 @@ export function drawNet(amountBilled: unknown, holdbackPct: unknown) {
   return { holdback, net: cents(n(amountBilled) - holdback) };
 }
 
+/**
+ * Adding a draw to an existing invoice: the invoice withholds one holdback % on its whole
+ * subtotal, so a draw only carries its own % correctly when it is the first line (adopt its
+ * % and release date) or its % already matches. A mixed-% draw on a non-empty invoice would
+ * withhold the wrong amount, so it belongs on its own invoice.
+ */
+export function drawHoldbackDecision(lineCount: number, invoiceHoldbackPct: unknown, drawHoldbackPct: unknown): 'adopt' | 'ok' | 'separate-invoice' {
+  if (lineCount === 0) return 'adopt';
+  return n(invoiceHoldbackPct) === n(drawHoldbackPct) ? 'ok' : 'separate-invoice';
+}
+
 /** Aging buckets for money owed, by days past due. The database applies the same ones. */
 export function receivableAge(daysPastDue: number | null): 'Current' | '30 Days' | '60 Days' | '90+ Days' {
   if (daysPastDue === null || daysPastDue < 30) return 'Current';

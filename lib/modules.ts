@@ -573,7 +573,7 @@ export const MODULES: ModuleDef[] = [
     description: 'Supplier and subcontractor bills to pay.',
     titleLabel: 'Bill', titlePlaceholder: 'e.g. Westburne invoice 88123',
     statuses: ['To Approve', 'Approved', 'Paid'],
-    fields: [projectLink(), field('vendor', 'Vendor'), field('amount', 'Amount', 'money'), field('due_date', 'Due', 'date'), field('purchase_order_id', 'Purchase Order', 'uuid', { references: 'purchase_orders' })],
+    fields: [projectLink(), field('vendor', 'Vendor'), field('amount', 'Amount', 'money', { min: 0 }), field('due_date', 'Due', 'date'), field('purchase_order_id', 'Purchase Order', 'uuid', { references: 'purchase_orders' })],
     read: ADMIN, write: ADMIN, remove: ADMIN,
   },
   {
@@ -581,7 +581,7 @@ export const MODULES: ModuleDef[] = [
     description: 'POs to suppliers by job.',
     titleLabel: 'PO', titlePlaceholder: 'e.g. PO-1043 — 600 m 4/0 Teck',
     statuses: ['Draft', 'Issued', 'Partially Received', 'Received', 'Closed'],
-    fields: [projectLink(), field('vendor', 'Supplier'), field('project_name', 'Job (old text)', 'text', { legacy: true }), field('amount', 'Amount', 'money'), field('required_date', 'Required On Site', 'date')],
+    fields: [projectLink(), field('vendor', 'Supplier'), field('project_name', 'Job (old text)', 'text', { legacy: true }), field('amount', 'Amount', 'money', { min: 0 }), field('required_date', 'Required On Site', 'date')],
     read: FOREMAN, write: PM, remove: PM,
   },
 
