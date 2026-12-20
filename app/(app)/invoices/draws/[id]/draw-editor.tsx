@@ -56,6 +56,7 @@ export default function DrawEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [confirming, setConfirming] = useState<'draft' | 'delete' | null>(null);
 
   const linked = !!draw.invoice_id;
   const { holdback, net } = drawNet(fields.amount_billed, fields.holdback_percent);
@@ -106,7 +107,7 @@ export default function DrawEditor({
   // Only the old app could leave a draw marked Invoiced or Paid with no invoice behind it
   const billedElsewhere = !linked && draw.status !== 'Draft';
   const backToDraft = () => {
-    if (!window.confirm('Set this draw back to Draft? Do this only if it was never really invoiced, or the client could be billed twice.')) return;
+    setConfirming(null);
     run(async () => {
       const data: Draw = await call(`/api/modules/progress-billing/${draw.id}`, 'PUT', { status: 'Draft' });
       setDraw(data);
@@ -115,7 +116,7 @@ export default function DrawEditor({
   };
 
   const remove = () => {
-    if (!window.confirm('Delete this draw? This cannot be undone.')) return;
+    setConfirming(null);
     run(async () => {
       await call(`/api/modules/progress-billing/${draw.id}`, 'DELETE');
       setDirty(false);
@@ -195,6 +196,11 @@ export default function DrawEditor({
                 <div className="flex justify-between"><dt>Less holdback</dt><dd>−{formatMoney(holdback)}</dd></div>
                 <div className="flex justify-between text-white font-semibold border-t border-slate-800 pt-2"><dt>After holdback, before tax</dt><dd>{formatMoney(net)}</dd></div>
               </dl>
+              {holdback > 0 && (
+                <p className={`text-xs mt-3 ${fields.holdback_release_date ? 'text-slate-400' : 'text-amber-400'}`}>
+                  {fields.holdback_release_date ? `Holdback ${formatMoney(holdback)} is due for release ${fields.holdback_release_date}.` : 'No holdback release date — add one so the release is not missed.'}
+                </p>
+              )}
               <p className="text-xs text-slate-400 mt-3">Tax is added on the invoice, at your company rate.</p>
             </Panel>
 
@@ -214,7 +220,7 @@ export default function DrawEditor({
                 <>
                   <p className="text-sm text-slate-300">This draw was marked {draw.status.toLowerCase()} before this app tracked invoices, so it cannot be invoiced again here.</p>
                   {canWrite && (
-                    <Button className="w-full mt-3" variant="secondary" disabled={busy} onClick={backToDraft}>
+                    <Button className="w-full mt-3" variant="secondary" disabled={busy} onClick={() => setConfirming('draft')}>
                       It was never invoiced: back to Draft
                     </Button>
                   )}
@@ -231,8 +237,18 @@ export default function DrawEditor({
               )}
             </Panel>
 
-            {canDelete && !linked && (
-              <Button variant="danger" disabled={busy} onClick={remove}>
+            {confirming && (
+              <Panel title={confirming === 'delete' ? 'Delete this draw?' : 'Back to Draft?'}>
+                <p className="text-sm text-slate-300">{confirming === 'delete' ? 'This cannot be undone.' : 'Do this only if it was never really invoiced, or the client could be billed twice.'}</p>
+                <div className="flex gap-2 mt-3">
+                  <Button variant="danger" disabled={busy} onClick={confirming === 'delete' ? remove : backToDraft}>{confirming === 'delete' ? 'Yes, delete' : 'Yes, back to Draft'}</Button>
+                  <Button variant="secondary" disabled={busy} onClick={() => setConfirming(null)}>Keep it</Button>
+                </div>
+              </Panel>
+            )}
+
+            {canDelete && !linked && !confirming && (
+              <Button variant="danger" disabled={busy} onClick={() => setConfirming('delete')}>
                 Delete draw
               </Button>
             )}

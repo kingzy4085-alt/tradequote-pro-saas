@@ -39,11 +39,27 @@ const vendors: ModuleTools = {
       { label: 'Paperwork lapsed', value: plain(lapsed), tone: lapsed ? 'bad' : 'good' },
     ];
   },
-  findings: (rows) => repeatFindings(rows, 'title', 'Listed twice:'),
+  findings: (rows, today) => {
+    const out = repeatFindings(rows, 'title', 'Listed twice:');
+    const inUse = on(rows, 'Preferred', 'Approved');
+    const lapsed = inUse.filter((r) => VENDOR_PAPERS.some(([c]) => (daysTo(r[c], today) ?? 0) < 0));
+    if (lapsed.length) out.push({ tone: 'bad', text: `${plural(lapsed.length, 'supplier in use has', 'suppliers in use have')} lapsed paperwork: ${lapsed.slice(0, 3).map((r) => r.title).join(', ')}.` });
+    const unreachable = inUse.filter((r) => !text(r.phone) && !text(r.email)).length;
+    if (unreachable) out.push({ tone: 'warn', text: `${plural(unreachable, 'supplier in use has', 'suppliers in use have')} no phone or email on file.` });
+    return out;
+  },
   // Material suppliers often have neither paper on file, so only one that was entered is watched
-  facts: (row, today) => paperFacts(row, today, VENDOR_PAPERS.filter(([c]) => row[c])),
+  facts: (row, today) => [
+    ...paperFacts(row, today, VENDOR_PAPERS.filter(([c]) => row[c])),
+    ...(row.status !== 'On Hold' && !text(row.phone) && !text(row.email) ? [{ tone: 'warn' as const, text: 'No phone or email' }] : []),
+    ...(!text(row.trade_category) ? [{ tone: 'warn' as const, text: 'No category' }] : []),
+  ],
+  check: (f) => [
+    ...(!text(f.phone) && !text(f.email) ? ['No phone or email — orders will have no way to reach them.'] : []),
+    ...(!text(f.trade_category) ? ['No category — this supplier will be hard to find by trade.'] : []),
+  ],
   actions: [
-    step('prefer', 'Make preferred', ['Approved'], 'Preferred', 'Made a preferred supplier'),
+    { id: 'prefer', label: 'Make preferred', from: ['Approved'], apply: (row, _a, today) => (VENDOR_PAPERS.some(([c]) => (daysTo(row[c], today) ?? 0) < 0) ? { error: 'Their paperwork on file has lapsed. Update it before making them preferred.' } : { status: 'Preferred', ...logged(row, today, 'Made a preferred supplier') }), done: 'Made a preferred supplier.' },
     step('approve', 'Approve', ['On Hold', 'Preferred'], 'Approved', 'Set to approved'),
     step('hold', 'Put on hold', ['Preferred', 'Approved'], 'On Hold', (a) => `On hold: ${a.what}`, [askWhat('Why')]),
     {
@@ -51,7 +67,7 @@ const vendors: ModuleTools = {
       label: 'Update paperwork',
       from: ['Preferred', 'Approved', 'On Hold'],
       ask: [{ ...askWhen('Insurance ends', (r) => text(r.insurance_expiry), false), key: 'insurance' }, { ...askWhen('WCB clearance ends', (r) => text(r.wcb_clearance_expiry), false), key: 'wcb' }],
-      apply: (row, a, today) => (a.insurance || a.wcb ? { ...(a.insurance && { insurance_expiry: a.insurance }), ...(a.wcb && { wcb_clearance_expiry: a.wcb }), ...logged(row, today, said(a.insurance && `Insurance to ${a.insurance}`, a.wcb && `WCB clearance to ${a.wcb}`)) } : { error: 'Enter at least one date.' }),
+      apply: (row, a, today) => ((a.insurance && a.insurance <= today) || (a.wcb && a.wcb <= today) ? { error: 'Pick a date after today — that paperwork would already be lapsed.' } : a.insurance || a.wcb ? { ...(a.insurance && { insurance_expiry: a.insurance }), ...(a.wcb && { wcb_clearance_expiry: a.wcb }), ...logged(row, today, said(a.insurance && `Insurance to ${a.insurance}`, a.wcb && `WCB clearance to ${a.wcb}`)) } : { error: 'Enter at least one date.' }),
       done: 'Paperwork updated.',
     },
   ],
@@ -97,7 +113,20 @@ const subCompliance: ModuleTools = {
       { label: 'COR not verified', value: plain(bare), tone: bare ? 'warn' : 'good' },
     ];
   },
-  facts: (row, today) => paperFacts(row, today, SUB_PAPERS),
+  findings: (rows, today) => {
+    const out: Finding[] = [];
+    const off = rows.filter((r) => complianceStatus(r, today) === 'Non-Compliant');
+    if (off.length) out.push({ tone: 'bad', text: `Keep off site until paperwork is current: ${off.slice(0, 4).map((r) => r.title).join(', ')}.` });
+    const bare = rows.filter((r) => !r.safety_cert_verified).length;
+    if (bare) out.push({ tone: 'warn', text: `${plural(bare, 'subtrade has', 'subtrades have')} no COR or safety certificate verified.` });
+    return out;
+  },
+  facts: (row, today) => [
+    ...paperFacts(row, today, SUB_PAPERS),
+    ...(!row.safety_cert_verified ? [{ tone: 'warn' as const, text: 'COR not verified' }] : []),
+    ...(!text(row.contact_person) ? [{ tone: 'warn' as const, text: 'No contact named' }] : []),
+    ...(!text(row.wcb_account_number) ? [{ tone: 'warn' as const, text: 'No WCB account #' }] : []),
+  ],
   actions: [
     {
       id: 'papers',
@@ -105,6 +134,7 @@ const subCompliance: ModuleTools = {
       from: SUB_ALL,
       ask: [{ ...askWhen('Liability insurance ends', (r) => text(r.liability_expiry)), key: 'liability' }, { ...askWhen('WCB clearance ends', (r) => text(r.wcb_clearance_expiry)), key: 'wcb' }],
       apply: (row, a, today) => {
+        if (a.liability <= today || a.wcb <= today) return { error: 'Pick dates after today — that paperwork would already be lapsed.' };
         const dates = { liability_expiry: a.liability, wcb_clearance_expiry: a.wcb };
         return { ...dates, status: complianceStatus(dates, today), ...logged(row, today, `Liability insurance to ${a.liability}. WCB clearance to ${a.wcb}`) };
       },

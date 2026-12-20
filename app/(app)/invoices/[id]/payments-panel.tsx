@@ -57,6 +57,7 @@ export default function PaymentsPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [confirming, setConfirming] = useState<InvoicePayment | null>(null);
 
   const takesPayments = invoice.status === 'Sent' || invoice.status === 'Overdue' || invoice.status === 'Paid';
   const showForm = canRecord && payments !== null && takesPayments && totals.room > 0;
@@ -102,9 +103,8 @@ export default function PaymentsPanel({
 
   async function remove(payment: InvoicePayment) {
     // Paid through its payments: taking one away means the invoice is owed again
-    const reopens = invoice.status === 'Paid' && !totals.byHand;
-    const ask = `Delete the ${formatMoney(payment.amount)} payment from ${formatValue('date', payment.paid_on)}?${reopens ? ' The invoice goes back to Sent.' : ''}`;
-    if (busy || !window.confirm(ask)) return;
+    if (busy) return;
+    setConfirming(null);
     setBusy(true);
     setError('');
     setNotice('');
@@ -130,6 +130,15 @@ export default function PaymentsPanel({
       <div className="space-y-4">
         {error && <Alert>{error}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
+        {confirming && (
+          <div className="rounded-lg border border-red-900/60 bg-red-950/30 p-3">
+            <p className="text-sm text-slate-200">Delete the {formatMoney(confirming.amount)} payment from {formatValue('date', confirming.paid_on)}?{invoice.status === 'Paid' && !totals.byHand ? ' The invoice goes back to Sent.' : ''}</p>
+            <div className="flex gap-2 mt-2">
+              <Button variant="danger" size="sm" disabled={busy} onClick={() => remove(confirming)}>Yes, delete</Button>
+              <Button variant="secondary" size="sm" disabled={busy} onClick={() => setConfirming(null)}>Keep it</Button>
+            </div>
+          </div>
+        )}
 
         {payments === null ? (
           <p className="text-sm text-slate-400">The payments on this invoice could not be loaded. Reload the page to try again.</p>
@@ -152,7 +161,7 @@ export default function PaymentsPanel({
                     <div className="flex items-center gap-3">
                       <span className="text-white font-semibold whitespace-nowrap">{formatMoney(p.amount)}</span>
                       {canDelete && (
-                        <Button variant="danger" size="sm" disabled={busy} aria-label={`Delete the ${formatMoney(p.amount)} payment from ${formatValue('date', p.paid_on)}`} onClick={() => remove(p)}>
+                        <Button variant="danger" size="sm" disabled={busy} aria-label={`Delete the ${formatMoney(p.amount)} payment from ${formatValue('date', p.paid_on)}`} onClick={() => setConfirming(p)}>
                           Delete
                         </Button>
                       )}
