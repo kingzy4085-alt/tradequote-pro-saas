@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Menu } from 'lucide-react';
+import { BrandLogo } from '@/components/brand-logo';
 import { BTN, WRAP } from './ui';
 
 export const NAV = [
@@ -12,12 +13,8 @@ export const NAV = [
 
 export function Logo({ className = '' }: { className?: string }) {
   return (
-    <Link href="/" className={`inline-flex items-center gap-2 min-h-[48px] lg:min-h-0 font-extrabold tracking-tight text-white whitespace-nowrap ${className}`} aria-label="Scope Iron Pro home">
-      <span aria-hidden className="grid h-7 w-7 place-items-center rounded-md bg-amber-500 text-slate-950 text-[11px] font-black">SIP</span>
-      {/* Capitals and word gaps, so it never reads as one word ("Scopelron") */}
-      <span className="text-[0.95rem] uppercase tracking-[0.08em] [word-spacing:0.18em] sm:text-[1.05rem]" data-testid="wordmark">
-        Scope Iron <span className="text-amber-400">Pro</span>
-      </span>
+    <Link href="/" className={`inline-flex items-center min-h-[48px] lg:min-h-0 whitespace-nowrap ${className}`} aria-label="Scope Iron Pro home">
+      <BrandLogo markClassName="h-9 w-9 sm:h-10 sm:w-10" />
     </Link>
   );
 }
@@ -26,7 +23,7 @@ export function Logo({ className = '' }: { className?: string }) {
 export function SiteHeader() {
   const link = 'inline-flex items-center min-h-[48px] lg:min-h-0 px-3 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors';
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur">
+    <header className="sticky top-0 z-40 border-b border-amber-500/20 bg-slate-950/85 shadow-[0_10px_30px_rgba(0,0,0,0.35)] backdrop-blur">
       <div className={`${WRAP} flex items-center justify-between gap-3 py-2 lg:py-3`}>
         <Logo />
         <nav aria-label="Main" className="hidden lg:flex items-center gap-1">
