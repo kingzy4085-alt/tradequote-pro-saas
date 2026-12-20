@@ -129,6 +129,10 @@ export default function AssistantChat({ province }: { province: string }) {
         <div>
           <h1 className="text-3xl font-bold tracking-tight text-white">AI Assistant</h1>
           <p className="text-slate-400 mt-1">Canadian code, estimating, field and office questions — and your own records.</p>
+          <p className="text-slate-500 text-sm mt-1">
+            Questions may be sent to Google Gemini, or Groq as backup, with lookups from your own records. Records, pricing and calculator questions are
+            answered in the app. See <a href="/legal/privacy" className="underline underline-offset-4 hover:text-amber-300">privacy information</a>.
+          </p>
         </div>
         {messages.length > 0 && (
           <Button variant="secondary" disabled={busy} onClick={() => setMessages([])}>
@@ -137,13 +141,13 @@ export default function AssistantChat({ province }: { province: string }) {
         )}
       </div>
 
-      <div className="flex-1 space-y-6" aria-live="polite">
+      <div className="flex-1 space-y-6" role="log" aria-label="Assistant conversation" aria-live="polite">
         {messages.length === 0 && (
           <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-xl">
             <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Try asking</p>
             <div className="grid gap-3 md:grid-cols-2">
               {suggestions.map((s) => (
-                <button key={s} type="button" onClick={() => ask(s)} className="min-h-[48px] lg:min-h-0 text-left bg-slate-950 border border-slate-800 hover:border-amber-500/50 hover:bg-amber-500/10 rounded-xl p-4 text-sm text-slate-300 hover:text-amber-400 transition-colors">
+                <button key={s} type="button" onClick={() => ask(s)} className="min-h-[48px] lg:min-h-0 text-left bg-slate-950 border border-slate-800 hover:border-amber-500/50 hover:bg-amber-500/10 rounded-xl p-4 text-sm text-slate-300 hover:text-amber-400 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500">
                   {s}
                 </button>
               ))}
@@ -177,7 +181,11 @@ export default function AssistantChat({ province }: { province: string }) {
             </div>
           )
         )}
-        {error && <Alert>{error}</Alert>}
+        {error && (
+          <div role="alert">
+            <Alert>{error}</Alert>
+          </div>
+        )}
         <div ref={endRef} />
       </div>
 
@@ -191,6 +199,7 @@ export default function AssistantChat({ province }: { province: string }) {
         <div className="flex gap-3 items-end">
           <Textarea
             aria-label="Ask a question"
+            aria-describedby="assistant-disclaimer"
             rows={2}
             value={input}
             maxLength={8000}
@@ -205,7 +214,7 @@ export default function AssistantChat({ province }: { province: string }) {
             className="flex-1"
           />
           {busy ? (
-            <Button size="lg" variant="secondary" onClick={() => abortRef.current?.abort()}>
+            <Button size="lg" variant="secondary" aria-label="Stop the assistant answering" onClick={() => abortRef.current?.abort()}>
               Stop
             </Button>
           ) : (
@@ -214,7 +223,7 @@ export default function AssistantChat({ province }: { province: string }) {
             </Button>
           )}
         </div>
-        <p className="text-[11px] text-slate-500 mt-2">
+        <p id="assistant-disclaimer" className="text-[11px] text-slate-500 mt-2">
           General information, not engineering or legal advice. Confirm code requirements with your authority having jurisdiction, and prices with your supplier.
         </p>
       </form>

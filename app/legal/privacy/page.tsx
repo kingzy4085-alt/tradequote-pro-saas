@@ -2,21 +2,48 @@ import { env } from '@/lib/env';
 
 export const metadata = { title: 'Privacy information · Scope Iron Pro' };
 
+/**
+ * Every provider that can receive customer or visitor data, named with what it
+ * is used for. Keep this in step with the code: a new provider, or a new use
+ * of one, belongs here in the same change that wires it up.
+ */
+const PROVIDERS: readonly [name: string, use: string][] = [
+  ['Cloudflare', 'DNS and edge security for scopeiron.ca; its web analytics script is allowed by the site security policy if enabled.'],
+  ['Vercel', 'Hosts the application and serves scopeiron.ca.'],
+  ['Supabase', 'Authentication, the company database and uploaded file storage.'],
+  ['Stripe', 'Subscription billing. Card details go to Stripe, not to us.'],
+  ['Brevo', 'Transactional and account email, including proposal, trial and support-related messages.'],
+  ['Google Gemini', 'Primary AI provider: AI Assistant questions, and voice notes and scope documents you submit for estimate drafting.'],
+  ['Groq', 'Backup AI provider for the AI Assistant when Gemini is unavailable.'],
+  ['Sentry', 'Error reporting, when enabled, so faults can be found and fixed.'],
+  ['n8n', 'Automation scheduling and event delivery for operational workflows.'],
+];
+
 export default function PrivacyPage() {
-  const supportEmail = env.supportEmail();
+  const supportEmail = env.supportEmail() ?? 'support@scopeiron.ca';
 
   return (
     <>
       <h1>Privacy information</h1>
-      <p className="text-amber-300 text-sm">
-        Preliminary notice, not a completed privacy policy. The service operator&apos;s legal identity, data-processing locations and customer terms still need confirmation and review before customer data is accepted.
-      </p>
+      <p>Last updated: December 20, 2026. Scope Iron Pro is operated by Ingzys Automation, Moose Jaw, Saskatchewan, Canada.</p>
       <p>
-        The application handles account details and information entered by a company, including estimates, proposals, project and employee records, timecards, safety records, uploaded files and company logos.
+        The application handles account details and information entered by a company, including estimates, proposals, project and employee records, timecards, safety records, uploaded files and company logos. Company records are protected by company-scoped access controls and role permissions, and are used only to provide the service.
       </p>
-      <h2>Service providers</h2>
+      <h2>Service providers (subprocessors)</h2>
+      <p>These providers process data on our behalf, under their own terms. Some may process or store data outside Canada.</p>
+      <ul>
+        {PROVIDERS.map(([name, use]) => (
+          <li key={name}>
+            <strong className="text-white">{name}</strong> — {use}
+          </li>
+        ))}
+      </ul>
+      <h2>AI features</h2>
       <p>
-        The application uses Supabase for authentication, database and file storage; Brevo for email; Stripe for subscription billing; Google Gemini for voice and scope extraction; and Groq for the AI Assistant. The repository does not establish where each provider processes or stores data. Confirm provider terms and locations before launch.
+        AI runs only when you invoke it. An AI Assistant question, the recent conversation, and the results of any record, pricing or calculator lookups it
+        makes in your own company data are sent to Google Gemini, or to Groq if Gemini is unavailable. Voice notes and scope documents you submit for
+        estimate drafting are sent to Google Gemini. Some assistant questions — records, pricing and calculator lookups — are answered directly by the
+        application without sending anything to an AI provider. Do not paste information into an AI feature that you would not send to those providers.
       </p>
       <h2>Free calculators</h2>
       <p>
@@ -31,10 +58,6 @@ export default function PrivacyPage() {
       <p>
         If you apply to the founding group we keep your name, company, email address, trade, province and what you wrote, and use them to answer the application.
       </p>
-      <h2>Access and use</h2>
-      <p>
-        Company records are protected by company-scoped access controls and role permissions. The application uses submitted information to provide its features, including AI processing when a user invokes an AI feature. Do not treat this preliminary notice as a complete description of all processing or as a substitute for reviewed customer terms.
-      </p>
       <h2>Retention configured in the application</h2>
       <p>The following automated cleanup periods are defined in the application:</p>
       <ul>
@@ -45,12 +68,17 @@ export default function PrivacyPage() {
         <li>Daily AI Assistant usage counts and automation run logs: 13 months.</li>
         <li>Automation event logs: 24 months.</li>
       </ul>
+      <h2>Your records</h2>
+      <p>
+        Your company owns the records it enters. You can export them from the application, and you can ask us to correct or delete personal information by
+        writing to the address below. Closing an account deletes its company data through the account-closure flow in Settings.
+      </p>
       <h2>Contact</h2>
-      {supportEmail ? (
-        <p>For support, contact <a className="underline text-amber-300" href={`mailto:${supportEmail}`}>{supportEmail}</a>. The service operator must confirm and publish a privacy contact and legal business details before launch.</p>
-      ) : (
-        <p>A support and privacy contact has not been configured. The service operator must publish a verified contact and legal business details before launch.</p>
-      )}
+      <p>
+        For support or privacy questions, write to{' '}
+        <a className="underline text-amber-300" href={`mailto:${supportEmail}`}>{supportEmail}</a>. Support is written and asynchronous — there are no
+        sales or support calls.
+      </p>
     </>
   );
 }

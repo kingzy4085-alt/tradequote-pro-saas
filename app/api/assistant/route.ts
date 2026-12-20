@@ -34,7 +34,16 @@ export async function POST(request: Request) {
   const cleanHistory = sanitizeHistory(input.data.messages);
   const latest = [...cleanHistory].reverse().find((m) => m.role === 'user')?.content ?? '';
   const toolContext = { supabase: ctx.supabase, role: ctx.role, companyId: ctx.company.id, province: ctx.company.province };
-  const deterministic = latest ? await deterministicAnswer(toolContext, latest) : null;
+  // A deterministic lookup that throws must not take the whole assistant down:
+  // fall through to the providers, which can still answer (or fail cleanly).
+  let deterministic: string | null = null;
+  if (latest) {
+    try {
+      deterministic = await deterministicAnswer(toolContext, latest);
+    } catch (err) {
+      console.error('Deterministic assistant answer failed; falling through to providers', err);
+    }
+  }
   if (deterministic) {
     const body = new ReadableStream<Uint8Array>({
       start(controller) {
@@ -91,6 +100,9 @@ export async function POST(request: Request) {
         if (geminiKey) {
           const outcome = await streamGeminiTools({ key: geminiKey, model: env.geminiModel(), systemText, history, tools, runTool, signal: request.signal, send });
           if (outcome === 'done') return controller.close();
+          // Text already reached the user, or the user pressed Stop: a second
+          // provider would duplicate the answer or answer a cancelled question.
+          if (outcome === 'failed-after-text' || request.signal.aborted) return controller.close();
           if (!groqKey) {
             send({ type: 'error', text: 'The assistant is busy right now. Try again in a minute.' });
             return controller.close();
