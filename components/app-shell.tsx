@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import AlertsBell from '@/components/alerts-bell';
+import { BrandLogo } from '@/components/brand-logo';
 import CommandPalette from '@/components/command-palette';
 import { NavLinksProvider } from '@/components/nav-links';
 import QuickAdd from '@/components/quick-add';
@@ -57,15 +58,17 @@ export default function AppShell({ groups, companyName, userLabel, canWrite, tri
 
   const section = (g: NavGroup) => (
     <div key={g.label}>
-      <p className="px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">{g.label}</p>
+      <p className="px-3 text-[11px] font-bold uppercase tracking-[0.18em] text-amber-500/70 mb-1.5">{g.label}</p>
       <ul>
         {g.items.map((item) => (
           <li key={item.href}>
             <Link
               href={item.href}
               aria-current={isActive(item.href) ? 'page' : undefined}
-              className={`flex items-center min-h-[48px] lg:min-h-0 px-3 py-2 rounded-lg text-sm transition-colors ${
-                isActive(item.href) ? 'bg-amber-500/10 text-amber-400 font-semibold' : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              className={`relative flex items-center min-h-[48px] lg:min-h-0 px-3 py-2 rounded-xl text-sm transition-colors ${
+                isActive(item.href)
+                  ? 'bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent text-amber-300 font-semibold shadow-[inset_3px_0_0_#f59e0b]'
+                  : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
               }`}
             >
               {item.label}
@@ -92,13 +95,18 @@ export default function AppShell({ groups, companyName, userLabel, canWrite, tri
     <NavLinksProvider hrefs={pages.map((i) => i.href)}>
     <div className="min-h-screen bg-slate-950 text-slate-100 lg:flex print:block print:bg-white print:text-black">
       {/* Mobile top bar */}
-      <header className="print:hidden lg:hidden sticky top-0 z-40 flex items-center justify-between bg-slate-950/95 backdrop-blur border-b border-slate-800 px-4 py-3">
-        <Link href="/" className="inline-flex items-center gap-1.5 min-h-[48px] font-extrabold tracking-normal [word-spacing:0.18em] text-white whitespace-nowrap">
-          Scope Iron <span className="text-amber-500">Pro</span>
+      <header className="print:hidden lg:hidden sticky top-0 z-40 flex items-center justify-between gap-3 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950/95 backdrop-blur border-b border-amber-500/25 shadow-[0_10px_30px_rgba(0,0,0,0.45)] px-4 py-2.5">
+        <Link href="/" aria-label="Scope Iron Pro home" className="inline-flex min-h-[48px] min-w-0 items-center">
+          <span className="min-w-0">
+            <BrandLogo markClassName="h-10 w-10" />
+            <span className="mt-0.5 block max-w-[46vw] truncate text-[11px] font-medium text-slate-400" title={companyName}>
+              {companyName}
+            </span>
+          </span>
         </Link>
         <div className="flex items-center gap-2">
           <AlertsBell canWrite={canWrite} />
-          <button type="button" onClick={() => setSearchOpen(true)} className="min-h-[48px] lg:min-h-0 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-semibold text-slate-200">
+          <button type="button" onClick={() => setSearchOpen(true)} className="min-h-[48px] lg:min-h-0 rounded-xl border border-slate-700 bg-slate-800/90 px-4 py-2 text-sm font-semibold text-slate-200 shadow-sm">
             Search
           </button>
         </div>
@@ -111,25 +119,28 @@ export default function AppShell({ groups, companyName, userLabel, canWrite, tri
       )}
 
       {/* Desktop sidebar */}
-      <aside className="hidden print:!hidden lg:flex lg:flex-col w-64 shrink-0 h-screen sticky top-0 border-r border-slate-800 bg-slate-950">
-        <div className="px-6 py-5 border-b border-slate-800 flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <Link href="/" className="inline-flex items-center gap-1.5 min-h-[48px] lg:min-h-0 text-lg font-extrabold tracking-normal [word-spacing:0.18em] text-white whitespace-nowrap">
-              Scope Iron <span className="text-amber-500">Pro</span>
-            </Link>
-            <p className="text-xs text-slate-400 mt-1 truncate" title={companyName}>
-              {companyName}
-            </p>
-          </div>
-          <div className="hidden lg:block">
-            <AlertsBell canWrite={canWrite} />
+      <aside className="hidden print:!hidden lg:flex lg:flex-col w-64 shrink-0 h-screen sticky top-0 border-r border-slate-800 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950">
+        <div className="border-b border-amber-500/20 bg-gradient-to-br from-amber-500/10 via-transparent to-transparent px-4 py-4">
+          <div className="flex items-start justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-950/70 p-3 shadow-[0_12px_32px_rgba(0,0,0,0.4)]">
+            <div className="min-w-0">
+              <Link href="/" aria-label="Scope Iron Pro home" className="inline-flex min-h-[48px] items-center">
+                <BrandLogo markClassName="h-11 w-11" tagline />
+              </Link>
+              <p className="mt-2.5 inline-flex max-w-full items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-300" title={companyName}>
+                <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                <span className="truncate">{companyName}</span>
+              </p>
+            </div>
+            <div className="hidden lg:block shrink-0">
+              <AlertsBell canWrite={canWrite} />
+            </div>
           </div>
         </div>
         <div className="px-3 pt-4">
           <button
             type="button"
             onClick={() => setSearchOpen(true)}
-            className="flex min-h-[48px] lg:min-h-0 w-full items-center justify-between rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-sm text-slate-400 transition-colors hover:border-slate-600 hover:text-slate-200"
+            className="flex min-h-[48px] lg:min-h-0 w-full items-center justify-between rounded-xl border border-slate-800 bg-slate-900/90 px-3 py-2 text-sm text-slate-400 shadow-sm transition-colors hover:border-amber-500/40 hover:text-slate-200"
           >
             <span>Search…</span>
             <kbd className="rounded border border-slate-700 px-1.5 font-sans text-[11px] text-slate-500">Ctrl K</kbd>
