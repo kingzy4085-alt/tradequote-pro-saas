@@ -146,6 +146,19 @@ export function parseRecord(module: ModuleDef, input: unknown, mode: 'create' | 
   if (module.slug === 'tool-crib' && data.status === 'Checked Out' && mode === 'create' && !data.assigned_to) {
     return { ok: false, errors: { assigned_to: 'Who has the tool? A checked-out tool needs a name on it.' } };
   }
+  // Money dates have to run forwards, or aging and holdback release lie.
+  if (module.slug === 'invoices') {
+    if (typeof data.issue_date === 'string' && typeof data.due_date === 'string' && data.due_date < data.issue_date) {
+      return { ok: false, errors: { due_date: 'The due date is before the issue date.' } };
+    }
+    if (typeof data.issue_date === 'string' && typeof data.holdback_release_date === 'string' && data.holdback_release_date < data.issue_date) {
+      return { ok: false, errors: { holdback_release_date: 'Holdback cannot be released before the invoice is issued.' } };
+    }
+  }
+  // A bill or order with no amount is not ready to approve, issue or pay; the workflow steps guard that too.
+  if (['payables', 'purchase-orders', 'receivables'].includes(module.slug) && typeof data.amount === 'number' && data.amount <= 0 && data.status && !['Draft', 'To Approve', 'Current'].includes(String(data.status))) {
+    return { ok: false, errors: { amount: 'Enter an amount above $0 before moving this past its first step.' } };
+  }
   if (mode === 'create' && !data.status) data.status = pickableStatuses(module)[0];
   if (mode === 'update' && Object.keys(data).length === 0) {
     return { ok: false, errors: { _: 'Nothing to update' } };

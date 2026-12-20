@@ -141,12 +141,28 @@ const receivables: ModuleTools = {
       clients.set(same(name), c);
     }
     const top = [...clients.values()].sort((a, b) => b.sum - a.sum)[0];
-    return top && clients.size > 1 && all > 0 && top.sum / all >= 0.4 ? [{ tone: 'warn', text: `${top.name} owes ${percent(top.sum, all)} of everything outstanding: ${dollars(top.sum)}.` }] : [];
+    const out: Finding[] = top && clients.size > 1 && all > 0 && top.sum / all >= 0.4 ? [{ tone: 'warn', text: `${top.name} owes ${percent(top.sum, all)} of everything outstanding: ${dollars(top.sum)}.` }] : [];
+    const keyed = owed.filter((r) => text(r.client_name) && num(r.amount)).map((r) => ({ ...r, twin: `${same(r.client_name)} ${num(r.amount)} ${text(r.due_date)}` }) as ToolRow);
+    for (const g of repeats(keyed, 'twin').slice(0, 2)) out.push({ tone: 'bad', text: `${plural(g.rows.length, 'receivable')} for ${text(g.rows[0].client_name)} at ${dollars(num(g.rows[0].amount)!)} with the same due date. Check it isn’t billed twice.` });
+    const noDue = owed.filter((r) => !r.due_date).length;
+    if (noDue) out.push({ tone: 'warn', text: `${plural(noDue, 'receivable has', 'receivables have')} no due date, so aging and late warnings can’t work.` });
+    return out;
   },
   facts: (row, today) => {
+    if (row.status === 'Collected') return [];
     const d = daysTo(row.due_date, today);
-    return row.status !== 'Collected' && d !== null && d < 0 ? [{ tone: 'bad', text: `${plural(-d, 'day')} late` }] : [];
+    return [
+      ...(d !== null && d < 0 ? [{ tone: 'bad' as const, text: `${plural(-d, 'day')} late` }] : d !== null && d <= 7 ? [{ tone: 'warn' as const, text: d === 0 ? 'Due today' : `Due in ${plural(d, 'day')}` }] : []),
+      ...(!row.due_date ? [{ tone: 'warn' as const, text: 'No due date' }] : []),
+      ...(!text(row.client_name) ? [{ tone: 'warn' as const, text: 'No client named' }] : []),
+      ...(row.invoice_id ? [{ tone: 'good' as const, text: 'Follows its invoice' }] : []),
+    ];
   },
+  check: (f) => [
+    ...(!text(f.client_name) ? ['Name the client, so aging groups what they owe.'] : []),
+    ...(!text(f.due_date) ? ['No due date — this will never show as late.'] : []),
+    ...(num(f.amount) === null || num(f.amount) === 0 ? ['No amount — nothing will show as owed.'] : []),
+  ],
   // One made from an invoice follows that invoice, and the database refuses a change here
   actions: [
     { ...step('collect', 'Collected', OWED, 'Collected', (a) => said(`Collected ${a.when}`, a.ref), [askWhen('Date received', (_r, t) => t), { key: 'ref', label: 'Cheque or transfer number', type: 'text' }]), when: (r) => !r.invoice_id },
@@ -195,10 +211,25 @@ const payables: ModuleTools = {
       .slice(0, 3)
       .map((g): Finding => ({ tone: 'bad', text: `${g.rows.length} bills from ${text(g.rows[0].vendor)} for ${dollars(num(g.rows[0].amount)!)}: ${g.rows.map((r) => r.title).join(', ')}. Check it isn’t the same bill twice.` }));
   },
-  facts: (row) => (row.status === 'To Approve' && !row.purchase_order_id ? [{ tone: 'warn', text: 'No purchase order' }] : []),
+  facts: (row, today) => {
+    if (row.status === 'Paid') return [];
+    const d = daysTo(row.due_date, today);
+    return [
+      ...(d !== null && d < 0 ? [{ tone: 'bad' as const, text: `${plural(-d, 'day')} past due` }] : d !== null && d <= 7 ? [{ tone: 'warn' as const, text: d === 0 ? 'Due today' : `Due in ${plural(d, 'day')}` }] : []),
+      ...(row.status === 'To Approve' && !row.purchase_order_id ? [{ tone: 'warn' as const, text: 'No purchase order' }] : []),
+      ...(!text(row.vendor) ? [{ tone: 'warn' as const, text: 'No vendor named' }] : []),
+      ...(!row.project_id ? [{ tone: 'warn' as const, text: 'Not on a job' }] : []),
+      ...(!row.due_date ? [{ tone: 'warn' as const, text: 'No due date' }] : []),
+    ];
+  },
+  check: (f) => [
+    ...(!text(f.vendor) ? ['Name the vendor, so duplicate bills can be spotted.'] : []),
+    ...(num(f.amount) === null || num(f.amount) === 0 ? ['No amount — this bill will not show in what you owe.'] : []),
+    ...(!text(f.due_date) ? ['No due date — this will never show as past due.'] : []),
+  ],
   actions: [
-    step('approve', 'Approve', ['To Approve'], 'Approved', 'Approved for payment'),
-    step('pay', 'Mark paid', ['Approved'], 'Paid', (a) => said(`Paid ${a.when}`, a.ref), [askWhen('Date paid', (_r, t) => t), { key: 'ref', label: 'Cheque or transfer number', type: 'text' }]),
+    { id: 'approve', label: 'Approve', from: ['To Approve'], apply: (row, _a, today) => (!text(row.vendor) ? { error: 'Add the vendor first.' } : !(num(row.amount) ?? 0) ? { error: 'Add the amount first, so what you owe is right.' } : { status: 'Approved', ...logged(row, today, 'Approved for payment') }), done: 'Approved for payment.' },
+    { id: 'pay', label: 'Mark paid', from: ['Approved'], ask: [askWhen('Date paid', (_r, t) => t), { key: 'ref', label: 'Cheque or transfer number', type: 'text' }], apply: (row, a, today) => (!(num(row.amount) ?? 0) ? { error: 'Add the amount first.' } : { status: 'Paid', ...logged(row, today, said(`Paid ${a.when}`, a.ref)) }), done: 'Marked paid.' },
     step('query', 'Query it', ['Approved'], 'To Approve', (a) => `Approval taken back: ${a.what}`, [askWhat('What is wrong with it')]),
   ],
   calculator: {
@@ -235,11 +266,31 @@ const purchaseOrders: ModuleTools = {
       { label: 'Delivery late', value: plain(late), tone: late ? 'bad' : 'good' },
     ];
   },
-  findings: (rows) => {
+  findings: (rows, today) => {
+    const out: Finding[] = [];
     const bare = on(rows, ...ORDERED).filter((r) => !r.project_id).length;
-    return bare ? [{ tone: 'warn', text: `${plural(bare, 'open order isn’t', 'open orders aren’t')} linked to a project, so the cost isn’t on any job.` }] : [];
+    if (bare) out.push({ tone: 'warn', text: `${plural(bare, 'open order isn’t', 'open orders aren’t')} linked to a project, so the cost isn’t on any job.` });
+    const late = past(on(rows, ...ORDERED), 'required_date', today);
+    if (late.length) out.push({ tone: 'bad', text: `${plural(late.length, 'delivery is', 'deliveries are')} late: ${late.slice(0, 3).map((r) => r.title).join(', ')}.` });
+    const noDate = on(rows, ...ORDERED).filter((r) => !r.required_date).length;
+    if (noDate) out.push({ tone: 'warn', text: `${plural(noDate, 'open order has', 'open orders have')} no required date, so a late delivery will not be flagged.` });
+    return out;
   },
-  facts: (row) => (num(row.amount) === null && row.status !== 'Closed' ? [{ tone: 'warn', text: 'No amount' }] : []),
+  facts: (row, today) => {
+    if (row.status === 'Closed' || row.status === 'Received') return [];
+    const d = daysTo(row.required_date, today);
+    return [
+      ...(num(row.amount) === null ? [{ tone: 'warn' as const, text: 'No amount' }] : []),
+      ...(d !== null && d < 0 && ORDERED.includes(row.status) ? [{ tone: 'bad' as const, text: `Delivery ${plural(-d, 'day')} late` }] : d !== null && d <= 7 && ORDERED.includes(row.status) ? [{ tone: 'warn' as const, text: d === 0 ? 'Needed today' : `Needed in ${plural(d, 'day')}` }] : []),
+      ...(!text(row.vendor) ? [{ tone: 'warn' as const, text: 'No supplier named' }] : []),
+      ...(!row.project_id ? [{ tone: 'warn' as const, text: 'Not on a job' }] : []),
+    ];
+  },
+  check: (f) => [
+    ...(!text(f.vendor) ? ['Name the supplier.'] : []),
+    ...(num(f.amount) === null || num(f.amount) === 0 ? ['No amount — the job will not show this as committed cost.'] : []),
+    ...(!text(f.required_date) ? ['No required date — a late delivery will not be flagged.'] : []),
+  ],
   actions: [
     {
       id: 'issue',
