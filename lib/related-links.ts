@@ -22,6 +22,7 @@ const PROJECT_SIBLINGS: [slug: string, label: string][] = [
   ['drawings', 'Drawings'],
   ['documents', 'Documents'],
   ['commissioning', 'Commissioning'],
+  ['cable-testing', 'Cable tests'],
   ['quality-control', 'QC'],
   ['non-conformance', 'NCRs'],
   ['tasks', 'Tasks'],
@@ -51,13 +52,11 @@ export function relatedLinksFor(slug: string, row: Row): RelatedLink[] {
 
   if (CONTROLS_WITH_PROJECT.has(slug) && projectId) {
     add('Project hub', `/projects/${projectId}`);
-    for (const [sibling, label] of PROJECT_SIBLINGS) {
-      if (sibling !== slug) add(label, onProject(sibling, projectId));
-    }
   }
 
   switch (slug) {
     case 'rfq':
+      bySearch('Other quotes for this request', 'rfq', row.title);
       bySearch('Supplier record', 'vendors', row.vendor);
       bySearch('POs to this supplier', 'purchase-orders', row.vendor);
       bySearch('Bills from this supplier', 'payables', row.vendor);
@@ -65,6 +64,7 @@ export function relatedLinksFor(slug: string, row: Row): RelatedLink[] {
     case 'rfp':
       bySearch('Owner in clients', 'crm', row.owner_name);
       bySearch('Estimates for this', 'estimates', row.title);
+      bySearch('Proposals for this', 'proposals', row.title);
       break;
     case 'defect-liability':
       bySearch('Warranty on this item', 'warranty', row.title);
@@ -75,10 +75,40 @@ export function relatedLinksFor(slug: string, row: Row): RelatedLink[] {
       bySearch('Commissioning for this tag', 'commissioning', row.equipment_tag);
       bySearch('Equipment with this tag', 'equipment', row.equipment_tag);
       bySearch('Maintenance on this tag', 'maintenance', row.equipment_tag);
+      bySearch('Cable tests on this tag', 'cable-testing', row.equipment_tag);
       bySearch('Defects on this item', 'defect-liability', row.title);
       break;
     case 'site-vault':
       bySearch('Documents like this', 'documents', row.title);
+      bySearch('Documents of this type', 'documents', row.document_type);
+      break;
+    case 'rfis':
+      bySearch('Drawings with this number', 'drawings', row.rfi_number);
+      break;
+    case 'submittals':
+      bySearch('Documents in this spec section', 'documents', row.spec_section);
+      bySearch('Drawings for this', 'drawings', row.title);
+      break;
+    case 'drawings':
+      bySearch('Submittals for this sheet', 'submittals', row.drawing_number || row.title);
+      break;
+    case 'documents':
+      bySearch('Vault items like this', 'site-vault', row.title);
+      break;
+    case 'commissioning':
+      bySearch('Warranty on this tag', 'warranty', row.equipment_tag);
+      bySearch('Cable tests on this tag', 'cable-testing', row.equipment_tag);
+      break;
+    case 'cable-testing':
+      bySearch('Commissioning on this tag', 'commissioning', row.cable_tag);
+      bySearch('QC on this tag', 'quality-control', row.cable_tag);
+      break;
+    case 'quality-control':
+      bySearch('Checker in employees', 'employees', row.checked_by);
+      break;
+    case 'non-conformance':
+      bySearch('QC checks like this', 'quality-control', row.title);
+      bySearch('Deficiencies like this', 'defect-liability', row.title);
       break;
     case 'vendors':
       bySearch('RFQs to them', 'rfq', row.title);
@@ -122,5 +152,12 @@ export function relatedLinksFor(slug: string, row: Row): RelatedLink[] {
       bySearch('RFQs for it', 'rfq', row.sku || row.title);
       break;
   }
-  return links.slice(0, 8);
+  // Sibling registers on the same job come after the record's own cross-links,
+  // so a tag/number link is never pushed off the row by the generic ones.
+  if (CONTROLS_WITH_PROJECT.has(slug) && projectId) {
+    for (const [sibling, label] of PROJECT_SIBLINGS) {
+      if (sibling !== slug) add(label, onProject(sibling, projectId));
+    }
+  }
+  return links.slice(0, 10);
 }
