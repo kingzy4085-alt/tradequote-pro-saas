@@ -37,6 +37,16 @@ export default function FirstWin({ progress, canInvite }: { progress: Progress; 
           );
         })}
       </ol>
+      {progress.sampleOnly && (
+        <p className="mt-4 rounded-xl border border-slate-700 bg-slate-950 p-4 text-sm text-slate-300">
+          The estimate waiting for you is a labelled <span className="font-semibold text-white">Sample:</span> job for your trade — change
+          anything on it, or delete it once your own job is priced. Already have a client list?{' '}
+          <Link href="/crm/import" className="font-semibold text-amber-400 hover:underline">
+            Import your clients from a CSV
+          </Link>{' '}
+          and every row is checked before anything is saved.
+        </p>
+      )}
       {progress.signed && !progress.crew && canInvite && (
         <p className="mt-4 rounded-xl border border-slate-700 bg-slate-950 p-4 text-sm text-slate-300">
           You have a signed job. Now bring in whoever runs it:{' '}
