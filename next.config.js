@@ -1,3 +1,7 @@
+import sentryConfig from '@sentry/nextjs/config';
+
+const { withSentryConfig } = sentryConfig;
+
 /** @type {import('next').NextConfig} */
 const securityHeaders = [
   { key: 'X-Frame-Options', value: 'DENY' },
@@ -32,4 +36,12 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+// Error reporting only: no auth token in the build, so no source-map upload.
+// The DSN comes from NEXT_PUBLIC_SENTRY_DSN / SENTRY_DSN at run time; unset = Sentry off.
+export default withSentryConfig(nextConfig, {
+  org: 'ingzys',
+  project: 'scope-iron-pro',
+  silent: true,
+  sourcemaps: { disable: true },
+  webpack: { treeshake: { removeDebugLogging: true } },
+});
