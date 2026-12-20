@@ -101,9 +101,34 @@ export function RowFacts({ facts }: { facts: Finding[] }) {
 
 const inputType = (t: AskField['type'] | CalcInput['type']) => (t === 'date' ? 'date' : t === 'text' ? 'text' : 'number');
 
+/**
+ * Crew names for assignee pickers, role-scoped server-side (foreman and up
+ * see the crew, crew see only themselves; names only, never rates). Empty
+ * when the list cannot load — the field stays free text either way, so a
+ * subtrade or a name not on the crew list can still be typed.
+ */
+export function useWorkerNames(enabled: boolean): string[] {
+  const [names, setNames] = useState<string[]>([]);
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    fetch('/api/link-options?type=worker', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : { data: [] }))
+      .then((j) => {
+        if (live) setNames(((j.data ?? []) as { title?: unknown }[]).map((o) => String(o.title ?? '')).filter(Boolean));
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [enabled]);
+  return names;
+}
+
 /** Asks what a step needs, then takes it. A step that needs nothing is taken straight away by the caller. */
 export function ActionForm({ action, row, today, busy, error, errors, onCancel, onSubmit }: { action: ModuleAction; row: ToolRow; today: string; busy: boolean; error: string; errors: Record<string, string>; onCancel: () => void; onSubmit: (answers: Answers) => void }) {
   const ask = action.ask ?? [];
+  const workerNames = useWorkerNames(ask.some((f) => f.key === 'who'));
   const [answers, setAnswers] = useState<Answers>(() => Object.fromEntries(ask.map((f) => [f.key, f.initial?.(row, today) ?? ''])));
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -138,7 +163,14 @@ export function ActionForm({ action, row, today, busy, error, errors, onCancel, 
                   ) : f.type === 'select' ? (
                     <Select {...common} options={f.options ?? []} placeholder="Select..." onChange={(e) => set(f.key, e.target.value)} />
                   ) : (
-                    <Input {...common} type={inputType(f.type)} inputMode={f.type === 'number' || f.type === 'money' ? 'decimal' : undefined} step={f.type === 'money' ? '0.01' : f.type === 'number' ? 'any' : undefined} min={f.min} placeholder={f.placeholder} maxLength={300} onChange={(e) => set(f.key, e.target.value)} />
+                    <Input {...common} type={inputType(f.type)} inputMode={f.type === 'number' || f.type === 'money' ? 'decimal' : undefined} step={f.type === 'money' ? '0.01' : f.type === 'number' ? 'any' : undefined} min={f.min} placeholder={f.placeholder} maxLength={300} list={f.key === 'who' && workerNames.length ? 'worker-names' : undefined} onChange={(e) => set(f.key, e.target.value)} />
+                  )}
+                  {f.key === 'who' && workerNames.length > 0 && (
+                    <datalist id="worker-names">
+                      {workerNames.map((name) => (
+                        <option key={name} value={name} />
+                      ))}
+                    </datalist>
                   )}
                   <FieldError message={errors[f.key]} />
                 </div>

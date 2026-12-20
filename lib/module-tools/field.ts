@@ -21,7 +21,30 @@ const fieldLogs: ModuleTools = {
       { label: 'Oldest open', value: open.length ? plural(oldest, 'day') : '—', tone: oldest > 7 ? 'bad' : 'plain' },
     ];
   },
-  facts: (row, today) => (row.status === 'Logged' && age(row, today) > 7 ? [{ tone: 'bad', text: `Open ${plural(age(row, today), 'day')}` }] : []),
+  findings: (rows, today) => {
+    const open = on(rows, 'Logged', 'Actioned');
+    const orphan = open.filter((r) => !r.project_id).length;
+    const unlocated = open.filter((r) => !text(r.location)).length;
+    const old = open.filter((r) => age(r, today) > 7).length;
+    return [
+      ...(old ? [{ tone: 'bad' as const, text: `${plural(old, 'field log has', 'field logs have')} sat open over a week — action or close them while the issue is still findable.` }] : []),
+      ...(orphan ? [{ tone: 'warn' as const, text: `${plural(orphan, 'open field log is', 'open field logs are')} not linked to a project, so they will not show on the job record.` }] : []),
+      ...(unlocated ? [{ tone: 'warn' as const, text: `${plural(unlocated, 'open field log has', 'open field logs have')} no location, so the crew cannot find the issue.` }] : []),
+    ];
+  },
+  facts: (row, today) =>
+    row.status === 'Closed'
+      ? []
+      : [
+          ...(row.status === 'Logged' && age(row, today) > 7 ? [{ tone: 'bad' as const, text: `Open ${plural(age(row, today), 'day')}` }] : []),
+          ...(!row.project_id ? [{ tone: 'warn' as const, text: 'No project linked' }] : []),
+          ...(!text(row.location) ? [{ tone: 'warn' as const, text: 'No location' }] : []),
+          ...(!text(row.author) ? [{ tone: 'warn' as const, text: 'No author' }] : []),
+        ],
+  check: (f) => [
+    ...(!text(f.project_id) ? ['No project linked — this note will not show on the job record.'] : []),
+    ...(!text(f.location) ? ['No location — add the grid, room or area so the crew can find it.'] : []),
+  ],
   actions: [
     step('action', 'Record action', ['Logged'], 'Actioned', (a) => `Action: ${a.what}`, [askWhat('What was done')]),
     step('close', 'Close', ['Logged', 'Actioned'], 'Closed', 'Closed'),
@@ -102,6 +125,7 @@ const crewSchedule: ModuleTools = {
       done: 'Dates moved.',
     },
     step('cancel', 'Cancel booking', ['Scheduled', 'On Site'], 'Cancelled', (a) => `Cancelled: ${a.what}`, [askWhat('Why')]),
+    step('reopen', 'Reopen booking', ['Complete', 'Cancelled'], 'Scheduled', (a) => `Reopened: ${a.what}`, [askWhat('Why')]),
     {
       id: 'extend',
       label: 'Extend booking',
@@ -177,7 +201,16 @@ const dailyLogs: ModuleTools = {
     const old = stale(on(rows, 'Draft'), 'log_date', today, 2);
     const bare = on(rows, 'Draft', 'Submitted').filter((r) => !text(r.work_done)).length;
     const odd = rows.filter((r) => { const crew = num(r.crew_count); const hours = num(r.hours); return crew !== null && hours !== null && crew > 0 && hours > crew * 16; }).length;
+    const seen = new Set<string>();
+    let duplicates = 0;
+    for (const r of rows) {
+      if (!r.project_id || !isDate(r.log_date)) continue;
+      const key = `${String(r.project_id)}|${String(r.log_date)}`;
+      if (seen.has(key)) duplicates++;
+      seen.add(key);
+    }
     return [
+      ...(duplicates ? [{ tone: 'warn' as const, text: `${plural(duplicates, 'extra daily log shares', 'extra daily logs share')} a project and date with another log — check for a double entry before hours are counted twice.` }] : []),
       ...(old.length ? [{ tone: 'warn' as const, text: `${plural(old.length, 'draft log is', 'draft logs are')} more than 2 days old — submit or sign them while the day is still fresh.` }] : []),
       ...(bare ? [{ tone: 'warn' as const, text: `${plural(bare, 'log has', 'logs have')} nothing under work completed.` }] : []),
       ...(odd ? [{ tone: 'bad' as const, text: `${plural(odd, 'log shows', 'logs show')} more than 16 hours a person — check the crew count and hours.` }] : []),
@@ -237,7 +270,9 @@ const tailgateLogs: ModuleTools = {
     const rows = derived('tailgate-logs', input);
     const old = stale(on(rows, 'Needs Sign-off'), 'meeting_date', today, 1);
     const empty = on(rows, 'Completed').filter((r) => !(num(r.attendees_count) ?? 0)).length;
+    const bare = rows.filter((r) => !text(r.hazards) || !text(r.controls)).length;
     return [
+      ...(bare ? [{ tone: 'warn' as const, text: `${plural(bare, 'tailgate record has', 'tailgate records have')} no hazards or controls written down — attendees sign for those, so the record should name them.` }] : []),
       ...(old.length ? [{ tone: 'warn' as const, text: `${plural(old.length, 'tailgate meeting is', 'tailgate meetings are')} still waiting on supervisor sign-off from before yesterday.` }] : []),
       ...(empty ? [{ tone: 'bad' as const, text: `${plural(empty, 'completed meeting shows', 'completed meetings show')} no attendees — check the sign-in sheet.` }] : []),
     ];
@@ -250,10 +285,14 @@ const tailgateLogs: ModuleTools = {
     ...(row.status === 'Needs Sign-off' && stale([row], 'meeting_date', today, 1).length ? [{ tone: 'warn' as const, text: 'Sign-off overdue' }] : []),
     ...(!isDate(row.meeting_date) ? [{ tone: 'warn' as const, text: 'No date' }] : []),
     ...(!text(row.topic) ? [{ tone: 'warn' as const, text: 'No topic' }] : []),
+    ...(!text(row.hazards) ? [{ tone: 'warn' as const, text: 'No hazards written down' }] : []),
+    ...(!text(row.controls) ? [{ tone: 'warn' as const, text: 'No controls written down' }] : []),
     ];
   },
   check: (f) => [
     ...(!text(f.topic) ? ['No topic — attendees sign for the hazards and controls, so name what was covered.'] : []),
+    ...(!text(f.hazards) ? ['No hazards — name what could hurt someone on this job today.'] : []),
+    ...(!text(f.controls) ? ['No controls — name how each hazard is controlled.'] : []),
     ...(!isDate(f.meeting_date) ? ['No date — the meeting cannot be signed off without one.'] : []),
   ],
   actions: [],
@@ -275,7 +314,9 @@ const safetyInspections: ModuleTools = {
     const rows = derived('safety-inspections', input);
     const unsafe = rows.filter((r) => r.result === 'Unsafe: Work Stopped' && r.status !== 'Signed Off');
     const old = stale(on(rows, 'Draft'), 'record_date', today, 2);
+    const bareCorrective = rows.filter((r) => r.result === 'Corrective Action Needed' && !text(r.corrective_actions)).length;
     return [
+      ...(bareCorrective ? [{ tone: 'bad' as const, text: `${plural(bareCorrective, 'inspection needs', 'inspections need')} corrective action but none is written down — say what, by whom and by when.` }] : []),
       ...unsafe.slice(0, 3).map((r): Finding => ({ tone: 'bad', text: `${r.title}: work was stopped and the inspection is not signed off yet.` })),
       ...(old.length ? [{ tone: 'warn' as const, text: `${plural(old.length, 'draft inspection is', 'draft inspections are')} more than 2 days old.` }] : []),
     ];
@@ -319,6 +360,7 @@ const lotoPermits: ModuleTools = {
     ];
   },
   facts: (row, today) => [
+    ...(['Verified Zero Energy', 'Released'].includes(row.status) && !text(row.verification_method) ? [{ tone: 'bad' as const, text: 'Zero energy signed with no verification method written down' }] : []),
     ...(['Locked Out', 'Verified Zero Energy'].includes(row.status) && stale([row], 'record_date', today, 0).length ? [{ tone: 'bad' as const, text: 'Still locked out from an earlier day' }] : []),
     ...(row.status === 'Draft' && !text(row.lock_number) ? [{ tone: 'warn' as const, text: 'No lock #' }] : []),
     ...(row.status === 'Draft' && !text(row.isolation_points) ? [{ tone: 'warn' as const, text: 'No isolation points' }] : []),
@@ -417,6 +459,7 @@ const inspections: ModuleTools = {
     return [
       ...(stale.length ? [{ tone: 'bad' as const, text: `${plural(stale.length, 'scheduled inspection is', 'scheduled inspections are')} past the date with no result recorded.` }] : []),
       ...(failed.length ? [{ tone: 'bad' as const, text: `${plural(failed.length, 'failed inspection needs', 'failed inspections need')} corrections and a re-inspection booked.` }] : []),
+      ...(on(rows, 'Re-inspect').length ? [{ tone: 'warn' as const, text: `${plural(on(rows, 'Re-inspect').length, 'inspection is', 'inspections are')} corrected and waiting on a re-inspection date.` }] : []),
       ...(bare ? [{ tone: 'warn' as const, text: `${plural(bare, 'booked inspection has', 'booked inspections have')} no permit number.` }] : []),
     ];
   },
@@ -426,6 +469,7 @@ const inspections: ModuleTools = {
       ...(row.status === 'Scheduled' && d !== null && d < 0 ? [{ tone: 'bad' as const, text: `Date passed ${plural(-d, 'day')} ago, no result` }] : []),
       ...(row.status === 'Scheduled' && d === 0 ? [{ tone: 'warn' as const, text: 'Inspection today' }] : []),
       ...(row.status === 'Failed' ? [{ tone: 'bad' as const, text: 'Corrections + re-inspection needed' }] : []),
+      ...(row.status === 'Re-inspect' ? [{ tone: 'warn' as const, text: 'Corrected — book the re-inspection' }] : []),
       ...(row.status === 'Scheduled' && !text(row.permit_number) ? [{ tone: 'warn' as const, text: 'No permit #' }] : []),
       ...(row.status === 'Scheduled' && !text(row.inspector) ? [{ tone: 'warn' as const, text: 'No inspector/authority named' }] : []),
       ...(row.status === 'Scheduled' && !isDate(row.inspection_date) ? [{ tone: 'warn' as const, text: 'No date booked' }] : []),
@@ -435,6 +479,7 @@ const inspections: ModuleTools = {
     step('pass', 'Passed', ['Scheduled', 'Re-inspect'], 'Passed', (a) => said('Passed', a.what), [askWhat('Inspector’s notes', false)]),
     step('fail', 'Failed', ['Scheduled', 'Re-inspect'], 'Failed', (a) => `Failed: ${a.what}`, [askWhat('Defects to correct')]),
     step('rebook', 'Book re-inspection', ['Failed', 'Re-inspect'], 'Scheduled', (a) => said(`Corrected: ${a.what}`, `Re-inspection booked for ${a.when}`), [askWhat('What was corrected'), askWhen('New date')], (a) => ({ inspection_date: a.when })),
+    step('ready-reinspect', 'Corrected, ready to re-inspect', ['Failed'], 'Re-inspect', (a) => `Corrected: ${a.what}`, [askWhat('What was corrected')]),
   ],
   check: (f) => [
     ...(!text(f.permit_number) ? ['No permit number yet. The inspector will ask for it.'] : []),
@@ -565,12 +610,15 @@ const toolCrib: ModuleTools = {
       ...(row.status === 'Checked Out' && !text(row.assigned_to) ? [{ tone: 'bad' as const, text: 'Out with nobody named' }] : []),
       ...(row.status === 'In Repair' ? [{ tone: 'bad' as const, text: 'Damaged — do not issue' }] : []),
       ...(row.status !== 'Retired' && !text(row.tool_number) ? [{ tone: 'warn' as const, text: 'No tool #' }] : []),
+      ...(['Available', 'In Repair', 'Lost', 'Retired'].includes(row.status) && text(row.assigned_to) ? [{ tone: 'warn' as const, text: `Still shows holder ${text(row.assigned_to)}` }] : []),
     ];
   },
   check: (f) => [
     ...(!text(f.tool_number) ? ['No tool number — the crib cannot search, scan or tell duplicates apart.'] : []),
     ...(f.status === 'Checked Out' && !text(f.assigned_to) ? ['Checked out with nobody named. Put a name on it.'] : []),
     ...(f.status === 'Checked Out' && !isDate(f.due_back) ? ['No due-back date — nothing will flag it late.'] : []),
+    ...(f.status === 'Out for Calibration' && !text(f.assigned_to) ? ['Out for calibration with no lab named.'] : []),
+    ...(f.status === 'Out for Calibration' && !isDate(f.due_back) ? ['No expected-back date — nothing will flag the lab late.'] : []),
   ],
   actions: [
     step('checkout', 'Check out', ['Available'], 'Checked Out', (a) => `Out to ${a.who}, due ${a.when}`, [askWho('Who is taking it'), askWhen('Due back', (_r, t) => addDays(t, 7))], (a) => ({ assigned_to: a.who, due_back: a.when })),
@@ -648,6 +696,7 @@ const tasks: ModuleTools = {
   check: (f) => [
     ...(!text(f.assigned_to) ? ['Nobody assigned — this task will sit until someone owns it.'] : []),
     ...(!isDate(f.due_date) ? ['No due date — nothing will flag this task late.'] : []),
+    ...(!text(f.project_id) ? ['No project linked — this task will not show on the job record.'] : []),
   ],
   calculator: {
     title: 'Task effort and finish date',
@@ -672,6 +721,7 @@ const tasks: ModuleTools = {
   actions: [
     step('start', 'Start', ['To Do'], 'In Progress', 'Started'),
     step('finish', 'Done', ['To Do', 'In Progress'], 'Done', 'Done'),
+    step('back', 'Back to to-do', ['In Progress'], 'To Do', (a) => said('Back to to-do', a.what), [askWhat('Why', false)]),
     { id: 'assign', label: 'Assign', from: ['To Do', 'In Progress'], ask: [askWho('Assign to')], apply: (row, a, today) => ({ assigned_to: a.who, ...logged(row, today, `Assigned to ${a.who}`) }), done: 'Assigned.' },
     { id: 'move', label: 'Change date', from: ['To Do', 'In Progress'], ask: [askWhen('New due date', (r, t) => text(r.due_date) || t)], apply: (row, a, today) => ({ due_date: a.when, ...logged(row, today, `Due date moved to ${a.when}`) }), done: 'Date changed.' },
     step('reopen', 'Reopen', ['Done'], 'To Do', 'Reopened'),

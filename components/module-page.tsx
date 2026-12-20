@@ -8,7 +8,7 @@ import { filesHref, isAttachmentModule } from '@/lib/attachments';
 import { formatValue } from '@/lib/format';
 import { detailHref } from '@/lib/detail-pages';
 import { listViewLabel } from '@/lib/list-views';
-import { ActionForm, ModuleCalculator, ModuleSummary, RowFacts, useModuleSummary } from '@/components/module-tools';
+import { ActionForm, ModuleCalculator, ModuleSummary, RowFacts, useModuleSummary, useWorkerNames } from '@/components/module-tools';
 import { actionsFor, getModuleTools, type Answers, type ModuleAction } from '@/lib/module-tools';
 import { VoiceSearchButton } from '@/components/voice-search-button';
 import ToolCribStocker from '@/components/tool-crib-stocker';
@@ -29,6 +29,16 @@ const LINK_WORDS: Record<LinkType, { one: string; many: string; href: string; na
   client: { one: 'client', many: 'clients', href: '/crm', nameKey: 'client_name' },
   purchase_order: { one: 'purchase order', many: 'purchase orders', href: '/purchase-orders', nameKey: 'purchase_order_name' },
 };
+/** Name fields that suggest crew names (role-scoped, names only) while staying free text for subtrades. */
+const WORKER_NAME_FIELDS: Record<string, string[]> = {
+  tasks: ['assigned_to'],
+  'tool-crib': ['assigned_to'],
+  'daily-logs': ['crew_lead'],
+  'field-logs': ['author'],
+  'loto-permits': ['authorized_person'],
+  'crew-schedule': ['title'],
+};
+
 /** The picker a field uses, if any. A bill's link to its PO is what takes the PO off the job's committed cost. */
 const linkTypeOf = (def: FieldDef): LinkType | null => (def.key === 'purchase_order_id' ? 'purchase_order' : def.type === 'project' || def.type === 'client' ? def.type : null);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -102,6 +112,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
 
   // Totals, workflow steps and a calculator, on the modules that have them
   const tools = getModuleTools(slug);
+  const workerNames = useWorkerNames(!!WORKER_NAME_FIELDS[slug]);
   const summary = useModuleSummary(slug, !!tools, projectFilter, 0);
   const [step, setStep] = useState<{ action: ModuleAction; row: Row } | null>(null);
   const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
@@ -494,6 +505,13 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
               </div>
             )}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {workerNames.length > 0 && (
+                <datalist id="worker-names">
+                  {workerNames.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
+              )}
               {!editingId && templates.length > 0 && (
                 <div className="md:col-span-2">
                   <Label htmlFor="f-template">Start from a common one</Label>
@@ -522,6 +540,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                   placeholder={mod.titlePlaceholder}
                   aria-invalid={!!fieldErrors.title}
                   maxLength={300}
+                  list={WORKER_NAME_FIELDS[slug]?.includes('title') && workerNames.length ? 'worker-names' : undefined}
                   required
                 />
                 <FieldError message={fieldErrors.title} />
@@ -531,7 +550,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                 return type ? (
                   <LinkInput key={def.key} def={def} type={type} list={linkLists[type]} value={(form[def.key] as string) ?? ''} error={fieldErrors[def.key]} onChange={(v) => pickLink(def, v)} onRetry={loadLinks} />
                 ) : (
-                  <FieldInput key={def.key} def={def} value={form[def.key]} error={fieldErrors[def.key]} onChange={(v) => set(def.key, v)} />
+                  <FieldInput key={def.key} def={def} value={form[def.key]} error={fieldErrors[def.key]} suggestions={WORKER_NAME_FIELDS[slug]?.includes(def.key) ? workerNames : undefined} onChange={(v) => set(def.key, v)} />
                 );
               })}
               {!mod.editOnDetail && (
@@ -663,7 +682,27 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
               ) : rows.length === 0 ? (
                 <tr>
                   <td colSpan={listColumns.length + 4} className="p-6 text-center text-slate-400">
-                    {query || statusFilter.length || viewFilter || projectFilter ? 'No records match your search.' : canWrite ? `No records yet. Add your first ${sentenceLabel(recordLabel)} above.` : 'No records yet.'}
+                    {query || statusFilter.length || viewFilter || projectFilter ? (
+                      <>
+                        <p className="mb-3">No records match your search.</p>
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          onClick={() => {
+                            setQuery('');
+                            filterByStatuses([]);
+                            clearView();
+                            filterByProject('');
+                          }}
+                        >
+                          Clear search and filters
+                        </Button>
+                      </>
+                    ) : canWrite ? (
+                      `No records yet. Add your first ${sentenceLabel(recordLabel)} above.`
+                    ) : (
+                      'No records yet.'
+                    )}
                   </td>
                 </tr>
               ) : (
@@ -834,7 +873,7 @@ function LinkInput({ def, type, list, value, error, onChange, onRetry }: { def: 
   );
 }
 
-function FieldInput({ def, value, error, onChange }: { def: FieldDef; value: string | boolean | undefined; error?: string; onChange: (v: string | boolean) => void }) {
+function FieldInput({ def, value, error, suggestions, onChange }: { def: FieldDef; value: string | boolean | undefined; error?: string; suggestions?: string[]; onChange: (v: string | boolean) => void }) {
   const id = `f-${def.key}`;
   const label = `${def.label}${def.required ? ' *' : ''}`;
   if (def.type === 'boolean' && !def.computed) {
@@ -872,6 +911,7 @@ function FieldInput({ def, value, error, onChange }: { def: FieldDef; value: str
           type={def.type === 'money' || def.type === 'number' ? 'number' : def.type === 'date' ? 'date' : def.type === 'email' ? 'email' : def.type === 'tel' ? 'tel' : 'text'}
           step={def.type === 'money' ? '0.01' : def.type === 'number' ? 'any' : undefined}
           inputMode={def.type === 'money' || def.type === 'number' ? 'decimal' : undefined}
+          list={suggestions?.length ? 'worker-names' : undefined}
         />
       )}
       <FieldError message={error} />

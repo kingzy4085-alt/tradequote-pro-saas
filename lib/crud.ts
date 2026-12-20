@@ -104,7 +104,20 @@ const LINK_MODULES: Record<string, string> = { project: 'projects', client: 'crm
 
 /** The choices for a project or client picker: id and title only, as the signed-in user sees them. */
 export async function listLinkOptions(request: Request) {
-  const mod = getModule(LINK_MODULES[new URL(request.url).searchParams.get('type') ?? ''] ?? '');
+  const type = new URL(request.url).searchParams.get('type') ?? '';
+  if (type === 'worker') {
+    // Names only, never rates or contact details: the timecard_workers RPC
+    // already scopes this — foreman and up see the crew, crew see only
+    // themselves — so assignee pickers can use it without opening the
+    // admin-only employees list to everyone.
+    const ctx = await requireApi({ minRank: 1 });
+    if (ctx instanceof Response) return ctx;
+    const { data, error } = await ctx.supabase.rpc('timecard_workers');
+    if (error) return dbError(error, 'loading your crew');
+    const names = [...new Set(((data ?? []) as { name?: unknown }[]).map((w) => String(w.name ?? '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    return NextResponse.json({ data: names.map((name) => ({ id: name, title: name })) });
+  }
+  const mod = getModule(LINK_MODULES[type] ?? '');
   if (!mod) return jsonError(400, 'Unknown list');
   const ctx = await requireApi({ minRank: mod.read });
   if (ctx instanceof Response) return ctx;
@@ -178,6 +191,12 @@ export async function updateRecord(request: Request, { params }: Params) {
       const message = statusMoveRefusal(mod.recordLabel ?? mod.titleLabel, from, parsed.data.status);
       return jsonError(400, message, { status: message });
     }
+  }
+  // A tool back in the crib (or lost/retired) carries no holder or due date,
+  // however it got there — otherwise the stale name is who gets chased.
+  if (mod.slug === 'tool-crib' && ['Available', 'In Repair', 'Lost', 'Retired'].includes(String(parsed.data.status))) {
+    parsed.data.assigned_to = null;
+    parsed.data.due_back = null;
   }
   if (mod.slug === 'sub-compliance') {
     const { data: current, error: readError } = await ctx.supabase.from(mod.table).select('liability_expiry, wcb_clearance_expiry').eq('id', id!).maybeSingle();

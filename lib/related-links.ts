@@ -33,6 +33,24 @@ const CONTROLS_WITH_PROJECT = new Set([
   'quality-control', 'non-conformance', 'tasks', 'change-orders',
 ]);
 
+/** People/field/safety registers that carry a project link. */
+const FIELD_WITH_PROJECT = new Set([
+  'daily-logs', 'field-logs', 'timecards', 'crew-schedule', 'tailgate-logs',
+  'safety-inspections', 'safety-logs', 'loto-permits', 'inspections', 'punch-list',
+]);
+
+/** Sibling field registers worth jumping to from a project-linked field record. */
+const FIELD_SIBLINGS: [slug: string, label: string][] = [
+  ['daily-logs', 'Daily logs'],
+  ['crew-schedule', 'Crew schedule'],
+  ['tasks', 'Tasks'],
+  ['punch-list', 'Punch list'],
+  ['inspections', 'Inspections'],
+  ['tailgate-logs', 'Tailgate'],
+  ['safety-logs', 'Safety logs'],
+  ['timecards', 'Timecards'],
+];
+
 /**
  * The related records worth one tap from this row. Empty for modules with
  * nothing to link to, and terms too short to search on are skipped so a link
@@ -56,7 +74,62 @@ export function relatedLinksFor(slug: string, row: Row): RelatedLink[] {
     }
   }
 
+  if (FIELD_WITH_PROJECT.has(slug) && projectId) {
+    add('Project hub', `/projects/${projectId}`);
+    for (const [sibling, label] of FIELD_SIBLINGS) {
+      if (sibling !== slug) add(label, onProject(sibling, projectId));
+    }
+  }
+
   switch (slug) {
+    case 'crm':
+      // Search, not ?client=: project/estimate lists filter by project and
+      // text search, and the client name is on those rows.
+      bySearch('Their projects', 'projects', row.title);
+      bySearch('Their estimates', 'estimates', row.title);
+      bySearch('Their proposals', 'proposals', row.title);
+      break;
+    case 'projects':
+      // The row title already opens the hub; these jump straight to its registers.
+      if (text(row.client_id)) add('Client', `/crm/${text(row.client_id)}`);
+      if (text(row.id)) {
+        for (const [sibling, label] of FIELD_SIBLINGS) add(label, onProject(sibling, text(row.id)));
+      }
+      break;
+    case 'crew-schedule':
+      bySearch('Their timecards', 'timecards', row.title);
+      bySearch('Tasks for them', 'tasks', row.title);
+      break;
+    case 'tasks':
+      bySearch('Other tasks for them', 'tasks', row.assigned_to);
+      bySearch('Their timecards', 'timecards', row.assigned_to);
+      break;
+    case 'punch-list':
+      bySearch('Inspections on this job', 'inspections', row.location);
+      break;
+    case 'inspections':
+      if (projectId) add('Punch list on this job', onProject('punch-list', projectId));
+      break;
+    case 'tool-crib':
+      bySearch('Other tools they hold', 'tool-crib', row.assigned_to);
+      bySearch('Maintenance on it', 'maintenance', row.tool_number || row.title);
+      break;
+    case 'daily-logs':
+      bySearch('Tailgate meetings', 'tailgate-logs', row.crew_lead);
+      break;
+    case 'safety-logs':
+    case 'safety-inspections':
+    case 'tailgate-logs':
+    case 'loto-permits':
+      if (projectId) {
+        add('Safety logs on this job', onProject('safety-logs', projectId));
+        add('Daily logs on this job', onProject('daily-logs', projectId));
+      }
+      break;
+    case 'timecards':
+      bySearch('Crew bookings', 'crew-schedule', row.employee_name);
+      bySearch('Tasks assigned to them', 'tasks', row.employee_name);
+      break;
     case 'rfq':
       bySearch('Supplier record', 'vendors', row.vendor);
       bySearch('POs to this supplier', 'purchase-orders', row.vendor);
