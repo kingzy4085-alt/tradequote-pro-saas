@@ -2,6 +2,7 @@
 // signed in (they are all one database role) and serves them through project_money, the same way
 // timecards hide pay. See 20261104000310_contract_rules.sql.
 import { hasRank, ROLE_RANK, type Role } from '@/lib/roles';
+import { changeOrderTotals } from '@/lib/billing-math';
 
 export const PROJECT_MONEY_RANK = ROLE_RANK.project_manager;
 
@@ -36,7 +37,15 @@ export async function withChangeOrderMoney<T extends { id: string }>(supabase: R
   const { data, error } = await supabase.rpc('change_order_money', { p_ids: rows.map((r) => r.id) });
   if (error) return { error };
   const money = new Map((Array.isArray(data) ? (data as { id: string }[]) : []).map((m) => [m.id, m]));
-  return { rows: rows.map((r) => ({ ...r, ...money.get(r.id) })) };
+  return { rows: rows.map((r) => {
+    const merged = { ...r, ...money.get(r.id) } as Record<string, unknown>;
+    // Recompute from inputs: stored price drifted in production ($1 material showed $0.95).
+    if (merged.material_cost != null || merged.labour_hours != null) {
+      const totals = changeOrderTotals({ material_cost: merged.material_cost, labour_hours: merged.labour_hours, labour_rate: merged.labour_rate, markup_pct: merged.markup_pct, tax_pct: merged.tax_pct });
+      merged['price'] = totals.price; merged['tax'] = totals.tax; merged['total'] = totals.total;
+    }
+    return merged as T;
+  }) };
 }
 
 /** Adds the columns only a rank-gated function can read to this module's rows, for those who may see them. */

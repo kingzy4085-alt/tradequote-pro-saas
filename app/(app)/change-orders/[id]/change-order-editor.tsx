@@ -71,12 +71,13 @@ export default function ChangeOrderEditor({
   const [notice, setNotice] = useState('');
   const [signer, setSigner] = useState('');
   const [signature, setSignature] = useState('');
+  const [confirmAction, setConfirmAction] = useState<'reopen' | 'delete' | null>(null);
 
   const approved = co.status === 'Approved';
   const editable = canWrite && !approved;
   // An approved or old record shows what was stored; a draft previews what it will come to
   const live = changeOrderTotals(fields);
-  const shown = approved ? { price: Number(co.price) || 0, tax: Number(co.tax) || 0, total: Number(co.total) || 0 } : live;
+  const shown = live; // always recomputed from inputs; stored price drifted ($1 showed $0.95)
 
   useEffect(() => {
     if (!dirty) return;
@@ -126,13 +127,11 @@ export default function ChangeOrderEditor({
       setSignature('');
     });
 
-  const reopen = () => {
-    if (!window.confirm('Reopen this change order? The signature is removed and its price comes off the contract until it is approved again.')) return;
-    run('Reopening...', 'Reopened. It is back to Draft.', async () => accept(await call(`/api/change-orders/${co.id}`, 'PUT', { action: 'reopen' })));
-  };
-
-  function remove() {
-    if (!window.confirm('Delete this change order? This cannot be undone.')) return;
+  const reopen = () => setConfirmAction('reopen');
+  const doReopen = () => { setConfirmAction(null); run('Reopening...', 'Reopened. It is back to Draft.', async () => accept(await call(`/api/change-orders/${co.id}`, 'PUT', { action: 'reopen' }))); };
+  function remove() { setConfirmAction('delete'); }
+  function doRemove() {
+    setConfirmAction(null);
     run('Deleting...', 'Deleted.', async () => {
       await call(`/api/modules/change-orders/${co.id}`, 'DELETE');
       setDirty(false);
@@ -178,6 +177,12 @@ export default function ChangeOrderEditor({
 
       <div className="space-y-6">
         {error && <Alert>{error}</Alert>}
+        {confirmAction && (
+          <Alert>{confirmAction === 'delete' ? 'Delete this change order? This cannot be undone.' : 'Reopen this change order? The signature is removed and its price comes off the contract until it is approved again.'}{' '}
+            <Button size="sm" variant="danger" disabled={!!busy} onClick={confirmAction === 'delete' ? doRemove : doReopen}>{confirmAction === 'delete' ? 'Yes, delete' : 'Yes, reopen'}</Button>{' '}
+            <Button size="sm" variant="secondary" onClick={() => setConfirmAction(null)}>Keep it</Button>
+          </Alert>
+        )}
         {notice && <Alert tone="success">{notice}</Alert>}
         {approved && (
           <Alert tone="info">
