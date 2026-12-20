@@ -5,10 +5,12 @@ import { FOUNDER } from './built-by';
 import { Logo } from './site-header';
 import './marketing.css';
 import { WRAP } from './ui';
+import { env } from '@/lib/env';
 
 const link = 'inline-flex items-center min-h-[48px] lg:min-h-0 text-sm text-slate-300 hover:text-white';
 
 export function SiteFooter() {
+  const supportEmail = env.supportEmail();
   return (
     <footer className="border-t border-slate-800 bg-slate-950">
       <div className={`${WRAP} py-12 grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]`}>
@@ -16,13 +18,11 @@ export function SiteFooter() {
           <Logo />
           <p className="mt-3 max-w-xs text-sm text-slate-300">Estimates, signed proposals, billing and job costing for Canadian contractors.</p>
           <div className="mt-5 max-w-xs rounded-xl border border-slate-700 bg-slate-900 p-4" data-testid="founder-contact">
-            <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">Talk to a person</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">Written support, no sales calls</p>
             <p className="mt-1 font-semibold text-white">{FOUNDER.name}</p>
             <p className="text-sm text-slate-300">{FOUNDER.role}, {FOUNDER.company}</p>
-            {FOUNDER.phone && (
-              <a href={`tel:${FOUNDER.phone.replace(/[^\d+]/g, '')}`} className="mt-1 inline-flex min-h-[48px] items-center font-semibold text-amber-300 hover:text-amber-200 lg:min-h-0">{FOUNDER.phone}</a>
-            )}
-            <Link href="/support" className="mt-1 block text-sm text-slate-200 underline underline-offset-4 hover:text-white">Send a question</Link>
+            {supportEmail && <a href={`mailto:${supportEmail}`} className="mt-1 inline-flex min-h-[48px] lg:min-h-0 items-center font-semibold text-amber-300 hover:text-amber-200">{supportEmail}</a>}
+            <Link href="/support" className="mt-1 block text-sm text-slate-200 underline underline-offset-4 hover:text-white">Support and updates</Link>
           </div>
         </div>
         <nav aria-label="Product" className="flex flex-col">

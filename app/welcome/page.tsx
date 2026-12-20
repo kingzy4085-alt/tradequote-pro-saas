@@ -100,11 +100,11 @@ export default function WelcomePage() {
             <div className="lg:self-start lg:pt-6">
               <ul className="mb-5 flex flex-wrap gap-2" data-testid="trade-chips" aria-label="Trades Scope Iron Pro is built for">
                 {['Electrical', 'Plumbing', 'HVAC', 'General Carpenter'].map((t) => (
-                  <li key={t} className="rounded-full border border-amber-500/50 bg-amber-500/10 px-3 py-1 text-sm font-bold text-amber-200">{t}</li>
+                  <li key={t} className="rounded-full border border-amber-500/50 bg-amber-500/10 px-3 py-1 text-sm font-bold text-amber-200">{t} · 10 calculators</li>
                 ))}
                 <li className="rounded-full border border-slate-600 px-3 py-1 text-sm font-semibold text-slate-200">Starting in Saskatchewan &amp; Alberta</li>
               </ul>
-              <h1 className={`${H} text-[2.9rem] text-white sm:text-7xl lg:text-[4.4rem]`}>Bid in the morning. Get paid faster. Never chase a paper timecard again.</h1>
+              <h1 className={`${H} text-[2.9rem] text-white sm:text-7xl lg:text-[4.4rem]`}>Quote it once. Get it signed. Know it paid.</h1>
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-100">
                 Run the calculator, build the estimate, get it signed — one record from first price to last payment. Estimates, change orders, timecards, safety sign-offs and progress billing for Canadian trade contractors, priced for your province.
               </p>
@@ -146,7 +146,7 @@ export default function WelcomePage() {
               ['Signed on a phone', 'Private proposal link, signature, no client account'],
               ['Tax + holdback', 'GST/HST/PST and progress draws worked out per province'],
               [`Dated cost book ${COSTBOOK_AS_OF}`, 'Reference prices labelled with source and date, never invented'],
-              ['No calls, no lock-in', 'Self-serve signup, export your records, cancel any time'],
+              ['No calls, no lock-in', 'Self-serve signup, written support at support@scopeiron.ca, export your records'],
             ].map(([t, d]) => (
               <div key={t} className="border-l-2 border-amber-500/60 px-4 py-2">
                 <p className="font-extrabold text-white">{t}</p>
