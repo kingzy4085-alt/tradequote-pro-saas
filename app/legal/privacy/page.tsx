@@ -1,6 +1,7 @@
+import { pageMeta } from '@/components/marketing/seo';
 import { env } from '@/lib/env';
 
-export const metadata = { title: 'Privacy information · Scope Iron Pro' };
+export const metadata = pageMeta({ title: 'Privacy information', description: 'What Scope Iron Pro collects, which providers can receive customer or visitor data, and how to reach us in writing.', path: '/legal/privacy' });
 
 /**
  * Every provider that can receive customer or visitor data, named with what it

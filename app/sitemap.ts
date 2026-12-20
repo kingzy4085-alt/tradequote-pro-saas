@@ -5,7 +5,7 @@ import { env } from '@/lib/env';
 import { FOUNDING_OFFER } from '@/lib/plan';
 
 // Only the public marketing, tool and legal pages; everything else is behind sign-in.
-const PUBLIC_PAGES = ['/', '/demo', '/tools', '/free-calculators', '/electrical', '/pricing', '/about', '/support', '/legal/terms', '/legal/privacy', ...(FOUNDING_OFFER.enabled ? ['/founding'] : [])];
+const PUBLIC_PAGES = ['/', '/demo', '/tools', '/free-calculators', '/electrical', '/plumbing', '/hvac', '/general-carpenter', '/pricing', '/about', '/support', '/legal/terms', '/legal/privacy', ...(FOUNDING_OFFER.enabled ? ['/founding'] : [])];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const site = env.siteUrl();

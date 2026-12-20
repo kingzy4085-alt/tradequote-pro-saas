@@ -4,6 +4,7 @@ import { BuiltBy, FOUNDER_LINE } from '@/components/marketing/built-by';
 import { EstimateSpeedVideo } from '@/components/marketing/EstimateSpeedVideo';
 import { FaqList } from '@/components/marketing/faq-list';
 import { JsonLd } from '@/components/marketing/json-ld';
+import { MobileCta } from '@/components/marketing/mobile-cta';
 import LeakCalculator from '@/components/marketing/leak-calculator';
 import { HoldbackLedger, LotoSignoff, ProposalSigned } from '@/components/marketing/product-visuals';
 import QuoteBuilder from '@/components/marketing/quote-builder';
@@ -130,7 +131,10 @@ export default function WelcomePage() {
               </ul>
               <p className="mt-6 max-w-xl border-l-4 border-amber-500 pl-4 text-base font-semibold leading-relaxed text-white" data-testid="hero-founder">{FOUNDER_LINE}</p>
               <p className="mt-6 max-w-xl text-slate-300">
-                Contractor in Saskatchewan or Alberta? <Link href="/electrical" className="font-semibold text-amber-300 underline underline-offset-4 hover:text-amber-200">See service upgrade, panel and EV charger prices for your province</Link>.
+                Contractor in Saskatchewan or Alberta? See sample prices for your province:{' '}
+                {[['/electrical', 'Electrical'], ['/plumbing', 'Plumbing'], ['/hvac', 'HVAC'], ['/general-carpenter', 'General Carpenter']].map(([href, label], i) => (
+                  <span key={href}>{i > 0 && ' · '}<Link href={href} className="font-semibold text-amber-300 underline underline-offset-4 hover:text-amber-200">{label}</Link></span>
+                ))}.
               </p>
             </div>
             <div className="min-w-0">
@@ -287,15 +291,9 @@ export default function WelcomePage() {
             </div>
           </div>
         </section>
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-700 bg-slate-950/95 px-4 pt-3 backdrop-blur sm:hidden" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }} data-testid="mobile-cta">
-          <div className="flex gap-3">
-            <Link href="/signup" className={`${BTN_PRIMARY} flex-1 text-base`}>Start free trial</Link>
-            <Link href="/free-calculators" className={`${BTN_GHOST} flex-1 text-base`}>Price a job free</Link>
-          </div>
-        </div>
-        <div className="h-20 sm:hidden" aria-hidden />
+        <MobileCta />
       </main>
-      <JsonLd data={{ '@type': 'SoftwareApplication', name: PLAN_NAME, url: 'https://scopeiron.ca', applicationCategory: 'BusinessApplication', operatingSystem: 'Web, Android, iOS', offers: { '@type': 'Offer', price: PLAN_PRICE_MONTHLY_CAD, priceCurrency: 'CAD' } }} />
+      <JsonLd data={{ '@type': 'SoftwareApplication', name: PLAN_NAME, url: 'https://scopeiron.ca', applicationCategory: 'BusinessApplication', operatingSystem: 'Web, Android, iOS', description: 'Estimating, signed proposals, change orders, progress billing and job costing for Canadian electrical, plumbing, HVAC and general carpenter contractors, starting in Saskatchewan and Alberta.', offers: { '@type': 'Offer', price: PLAN_PRICE_MONTHLY_CAD, priceCurrency: 'CAD' } }} />
       <SiteFooter />
     </SiteShell>
   );
