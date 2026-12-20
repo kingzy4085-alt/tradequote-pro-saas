@@ -49,7 +49,8 @@ describe('lane C: a status carries its evidence', () => {
 
   it('create: cable Pass/Fail needs a reading, including the default status', () => {
     expect(create('cable-testing', { status: 'Pass' }).ok).toBe(false);
-    expect(create('cable-testing', {}).ok).toBe(false); // defaults to Pass
+    const blank = create('cable-testing', {});
+    expect(blank.ok && blank.data.status).toBe('Retest'); // no result yet, blank form still saves
     expect(create('cable-testing', { status: 'Pass', reading: '550' }).ok).toBe(true);
     expect(create('cable-testing', { status: 'Retest' }).ok).toBe(true);
   });
