@@ -32,7 +32,7 @@ export default function AboutPage() {
 
         <div className="mt-8 max-w-3xl space-y-4 text-lg text-slate-300">
           <p>Scope Iron Pro (SIP) takes a job from the first quote to the last payment on one record. The estimate becomes the proposal, the proposal becomes the job, and the job becomes the invoice, so nothing gets typed twice.</p>
-          <p>Electrical is the deepest part today, with the most calculators and priced parts. Plumbing, HVAC and carpentry have priced starter jobs, and use the same proposals, change orders, billing and job costing.</p>
+          <p>Electrical, plumbing, HVAC and general carpenter contractors each get 10 calculators priced for their province and city, and the same proposals, change orders, billing and job costing. Saskatchewan and Alberta are where it starts.</p>
         </div>
       </main>
 

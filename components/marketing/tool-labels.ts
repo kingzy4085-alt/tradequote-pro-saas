@@ -11,7 +11,7 @@ export const TRADE_LABEL: Record<Trade, string> = {
   roofing: 'Roofing',
   painting: 'Painting',
   flooring: 'Flooring',
-  general: 'General',
+  general: 'General Carpenter',
 };
 
 /** What the index page needs from a calculator, as plain data a client component can take. */

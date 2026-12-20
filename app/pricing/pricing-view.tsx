@@ -45,7 +45,7 @@ const FAQ: [q: string, a: string][] = [
   ['How many people can use it?', 'As many as your company needs. The price is for the company, not per person. Invite your crew from Settings and give each person a role.'],
   ['How do I cancel?', 'From Billing, any time, with no call. You keep access to the end of the month you paid for, and your records can still be read and downloaded after that.'],
   ['Is there a setup fee, a contract or a yearly plan?', 'No. It is one monthly price, and no sales tax is added to it.'],
-  ['Is it only for electricians?', 'No. It is for electrical, plumbing, HVAC and general carpentry contractors. Electrical is the deepest today, with the most calculators and priced parts. The other three have priced starter jobs and fewer calculators.'],
+  ['Is it only for electricians?', 'No. It is for electrical, plumbing, HVAC and general carpenter contractors. Each trade gets 10 calculators priced for your province and city, plus the same estimates, signed proposals, billing and job costing.'],
   ['Is it built for Canada?', 'Yes. Prices are in Canadian dollars, tax follows the province, and progress billing carries holdback on every draw. Safety records are filled in inside the app, and WCB clearance dates for your subs are tracked.'],
   ['Why not just use Procore or another big platform?', 'They are excellent for large general contractors, and priced and built for them. Scope Iron Pro has one flat monthly price and the records an electrical crew fills in every day.'],
   ['Does it work on phones and tablets?', 'Yes. Crews can fill in lockout permits, timecards, tailgate meetings and safety checks on iPhone, Android or any browser. Estimators can also build estimate lines by voice.'],
