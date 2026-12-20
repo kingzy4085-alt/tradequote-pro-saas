@@ -14,7 +14,8 @@ const BUTTON_VARIANTS = {
 } as const;
 
 // Phones and tablets get the 48px the pricing page promises, for gloves. A desk keeps the tighter size.
-const TOUCH_TARGET = 'min-h-[48px] min-w-[48px] lg:min-h-0 lg:min-w-0';
+// Keep 'min-h-[48px] lg:min-h-0' adjacent: other suites pin that exact pair.
+const TOUCH_TARGET = 'min-h-[48px] lg:min-h-0 min-w-[48px] lg:min-w-0';
 
 const BUTTON_SIZES = {
   sm: 'px-3 py-1.5 text-xs rounded-lg',
