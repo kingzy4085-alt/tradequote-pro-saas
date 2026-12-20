@@ -428,7 +428,9 @@ export const MODULES: ModuleDef[] = [
     slug: 'cable-testing', table: 'cable_testing', label: 'Cable Testing', group: 'Project Controls',
     description: 'Megger and continuity results by cable tag.',
     titleLabel: 'Test', titlePlaceholder: 'e.g. Feeder F-12 IR test', recordLabel: 'Cable Test',
-    statuses: ['Pass', 'Fail', 'Retest'],
+    // Retest first: a new record with no result yet starts there, so a blank
+    // form saves and Pass/Fail are only picked with a reading entered.
+    statuses: ['Retest', 'Pass', 'Fail'],
     fields: [projectLink(), field('cable_tag', 'Cable Tag'), field('test_voltage', 'Test Voltage'), field('reading', 'Reading (MΩ)')],
     read: CREW, write: CREW, remove: PM,
   },

@@ -88,6 +88,10 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // The status the record had when Edit was tapped. Choices are worked out
+  // from this, not the picker's current value, so picking Answered does not
+  // then offer Closed in the same edit (the server would refuse that jump).
+  const [editingStatus, setEditingStatus] = useState('');
   const [form, setForm] = useState<FormState>(() => emptyForm(mod.fields, startStatus));
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [saveError, setSaveError] = useState('');
@@ -212,6 +216,17 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
     window.history.replaceState(null, '', url);
   }
 
+  const filtersActive = !!(query.trim() || statusFilter.length || viewFilter || projectFilter);
+  function clearFilters() {
+    setQuery('');
+    setStatusFilter([]);
+    setViewFilter('');
+    setProjectFilter('');
+    const url = new URL(window.location.href);
+    for (const key of ['status', 'view', 'project', 'q']) url.searchParams.delete(key);
+    window.history.replaceState(null, '', url);
+  }
+
   /** Picking a project or client also fills the module's own name column, which print pages and old records use. */
   function pickLink(def: FieldDef, id: string) {
     const type = linkTypeOf(def);
@@ -242,6 +257,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
 
   function openCreate(fill: Record<string, string> = {}) {
     setEditingId(null);
+    setEditingStatus('');
     setStep(null);
     const fresh = emptyForm(mod.fields, startStatus);
     if (projectField && projectFilter) fresh[projectField.key] = projectFilter;
@@ -344,6 +360,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
   function openEdit(row: Row) {
     setStep(null);
     setEditingId(row.id);
+    setEditingStatus(row.status ?? '');
     setForm(rowToForm(row, mod.fields));
     setFieldErrors({});
     setSaveError('');
@@ -436,14 +453,16 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
   // Guarded workflows: a new record starts at the beginning, an existing one
   // only offers the moves its workflow buttons allow. The server checks too.
   const createStart = CREATE_START_STATUS[slug];
-  const editChoices = editingId ? statusChoices(slug, String(form.status)) : null;
+  const editChoices = editingId ? statusChoices(slug, editingStatus || String(form.status)) : null;
   const statusOptions = statusIsSystem
     ? [form.status as string, ...pickableStatuses(mod)]
     : !editingId && createStart
       ? [createStart]
       : slug === 'sub-compliance'
         ? [form.status as string]
-        : (editChoices ?? pickableStatuses(mod));
+        : editChoices
+          ? [...new Set([editingStatus, ...editChoices])]
+          : pickableStatuses(mod);
   const statusHint = !editingId && createStart
     ? `Starts as ${createStart}. Move it with the workflow buttons on the record.`
     : slug === 'sub-compliance'
@@ -615,6 +634,11 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
             {listViewLabel(slug, viewFilter)} ✕
           </Button>
         )}
+        {filtersActive && (
+          <Button variant="ghost" onClick={clearFilters} className="whitespace-nowrap min-h-[48px] lg:min-h-0">
+            Clear search &amp; filters
+          </Button>
+        )}
       </div>
 
       {loadError && (
@@ -663,7 +687,18 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
               ) : rows.length === 0 ? (
                 <tr>
                   <td colSpan={listColumns.length + 4} className="p-6 text-center text-slate-400">
-                    {query || statusFilter.length || viewFilter || projectFilter ? 'No records match your search.' : canWrite ? `No records yet. Add your first ${sentenceLabel(recordLabel)} above.` : 'No records yet.'}
+                    {filtersActive ? (
+                      <>
+                        <p className="mb-3">No records match your search.</p>
+                        <Button variant="secondary" size="sm" onClick={clearFilters} className="min-h-[48px] lg:min-h-0">
+                          Clear search &amp; filters
+                        </Button>
+                      </>
+                    ) : canWrite ? (
+                      `No records yet. Add your first ${sentenceLabel(recordLabel)} above.`
+                    ) : (
+                      'No records yet.'
+                    )}
                   </td>
                 </tr>
               ) : (

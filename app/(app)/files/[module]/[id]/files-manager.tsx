@@ -343,7 +343,7 @@ export default function FilesManager({
         </Panel>
       )}
 
-      <Panel title={`Files (${files.length}${files.length ? ` · ${formatBytes(totalBytes)}` : ''})`}>
+      <Panel title={`Files (${fileQuery.trim() ? `${shownFiles.length} of ${files.length}` : files.length}${files.length ? ` · ${formatBytes(totalBytes)}` : ''})`}>
         {files.length > 3 && (
           <div className="mb-4 flex flex-col sm:flex-row gap-3">
             <Input type="search" aria-label="Search files" placeholder="Search files..." value={fileQuery} onChange={(e) => setFileQuery(e.target.value)} className="sm:max-w-xs w-full" />
@@ -353,7 +353,12 @@ export default function FilesManager({
         {files.length === 0 ? (
           <p className="text-sm text-slate-400">{canUpload ? 'No files yet. Drag them into the box above, or choose them from this device.' : 'No files yet.'}</p>
         ) : shownFiles.length === 0 ? (
-          <p className="text-sm text-slate-400">No files match that search.</p>
+          <div className="text-sm text-slate-400">
+            <p className="mb-3">No files match that search.</p>
+            <Button variant="secondary" size="sm" onClick={() => setFileQuery('')} className="min-h-[48px] lg:min-h-0">
+              Clear file search
+            </Button>
+          </div>
         ) : (
           <ul className="divide-y divide-slate-800">
             {shownFiles.map((f) => {
