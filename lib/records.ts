@@ -204,7 +204,9 @@ export function nextSlots(config: RecordConfig, signatures: RecordSignature[]): 
   const last = slotIndex(config, signatures[signatures.length - 1]?.slot);
   const current = config.slots[last];
   const next = config.slots[last + 1];
-  return [...(current?.multiple ? [current] : []), ...(next ? [next] : [])];
+  // A tailgate cannot be completed before at least one attendee has signed in.
+  const blocked = config.slug === 'tailgate-logs' && next?.key === 'supervisor' && !signatures.some((s) => s.slot === 'attendee');
+  return [...(current?.multiple ? [current] : []), ...(next && !blocked ? [next] : [])];
 }
 
 /** Fields someone has signed for. They stay as signed until that sign-off is reopened. */

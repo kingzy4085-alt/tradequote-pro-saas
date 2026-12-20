@@ -182,6 +182,14 @@ export const CrewEntrySchema = z
   })
   .superRefine((v, ctx) => {
     if (!v.project_id && !v.job) ctx.addIssue({ code: 'custom', message: 'Pick a project or type the job.', path: ['project_id'] });
+    const limit = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    if (v.work_date > limit) ctx.addIssue({ code: 'custom', message: 'That work date is in the future.', path: ['work_date'] });
+    const seen = new Set<string>();
+    for (const e of v.entries) {
+      const key = e.worker_user_id ?? e.employee_id ?? e.employee_name?.toLowerCase();
+      if (key && seen.has(key)) ctx.addIssue({ code: 'custom', message: 'The same worker is entered twice. Combine their hours on one row.', path: ['entries'] });
+      if (key) seen.add(key);
+    }
   });
 export type CrewEntry = z.infer<typeof CrewEntrySchema>;
 
@@ -192,6 +200,8 @@ export const DecideSchema = z.object({
   ids: z.array(z.string().uuid()).min(1, 'Pick at least one timecard.').max(DECIDE_BATCH),
   action: z.enum(DECIDE_ACTIONS),
   reason: z.preprocess(blankToNull, z.string().trim().max(500).nullable()),
+}).superRefine((v, ctx) => {
+  if (v.action === 'reject' && !v.reason) ctx.addIssue({ code: 'custom', message: 'Say why it is being rejected. The worker sees this.', path: ['reason'] });
 });
 
 export const ExportSchema = z

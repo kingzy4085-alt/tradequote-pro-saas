@@ -76,6 +76,7 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
   const [signature, setSignature] = useState('');
   const [padKey, setPadKey] = useState(0);
   const [reason, setReason] = useState('');
+  const [confirming, setConfirming] = useState('');
 
   const signatures = record.signatures ?? [];
   const photos = record.photos ?? [];
@@ -199,7 +200,8 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
   }
 
   async function removePhoto(path: string) {
-    if (!window.confirm('Remove this photo?')) return;
+    if (confirming !== `photo:${path}`) { setConfirming(`photo:${path}`); return; }
+    setConfirming('');
     await run('Removing…', 'Photo removed.', async () => {
       // The database refuses this if the file isn't theirs to remove, so nothing changes yet
       accept(await call(url, 'PUT', { action: 'photos', photos: photos.filter((p) => p !== path) }));
@@ -225,7 +227,8 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
     });
 
   async function remove() {
-    if (!window.confirm(`Delete this ${config.noun} and its photos? This cannot be undone.`)) return;
+    if (confirming !== 'delete') { setConfirming('delete'); return; }
+    setConfirming('');
     await run('Deleting…', 'Deleted.', async () => {
       await call(`/api/modules/${slug}/${record.id}`, 'DELETE');
       setDirty(false);
@@ -411,7 +414,7 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
                   )}
                   {editable && (
                     <button type="button" onClick={() => removePhoto(p)} disabled={!!busy} className="absolute top-1 right-1 bg-black/70 text-white rounded px-3 py-1.5 min-h-[48px] lg:min-h-0 inline-flex items-center text-xs" aria-label="Remove photo">
-                      Remove
+                      {confirming === `photo:${p}` ? 'Yes, remove' : 'Remove'}
                     </button>
                   )}
                 </figure>
@@ -513,7 +516,7 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
 
         {canDelete && !deleteBlock(record) && (
           <button type="button" onClick={remove} disabled={!!busy} className="text-sm text-slate-400 hover:text-red-400 py-2 min-h-[48px] lg:min-h-0 inline-flex items-center">
-            Delete this {config.noun}
+            {confirming === 'delete' ? `Yes, delete this ${config.noun} and its photos` : `Delete this ${config.noun}`}
           </button>
         )}
       </div>

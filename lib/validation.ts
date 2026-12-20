@@ -126,6 +126,23 @@ export function parseRecord(module: ModuleDef, input: unknown, mode: 'create' | 
   if (module.slug === 'crew-schedule' && typeof data.start_date === 'string' && typeof data.end_date === 'string' && data.end_date < data.start_date) {
     return { ok: false, errors: { end_date: 'The end date is before the start date.' } };
   }
+  // A daily log cannot hold more hours than the crew could work in a day.
+  if (module.slug === 'daily-logs' && typeof data.crew_count === 'number' && typeof data.hours === 'number' && data.hours > data.crew_count * 24) {
+    return { ok: false, errors: { hours: 'Total crew hours cannot be more than 24 hours a person. Check the crew count and hours.' } };
+  }
+  // Safety records start at the first status; workflow steps move them from there.
+  if (mode === 'create' && ['daily-logs', 'safety-logs'].includes(module.slug) && data.status && data.status !== pickableStatuses(module)[0]) {
+    return { ok: false, errors: { status: `New ${module.label.toLowerCase()} start as ${pickableStatuses(module)[0]}.` } };
+  }
+  // Safety dates describe work that happened; allow one day for time zones, not future records.
+  const safetyDate = { 'daily-logs': 'log_date', 'tailgate-logs': 'meeting_date', 'safety-inspections': 'record_date', 'safety-logs': 'incident_date', 'loto-permits': 'record_date', timecards: 'work_date' }[module.slug];
+  if (safetyDate && typeof data[safetyDate] === 'string') {
+    const limit = new Date(Date.now() + 86400000).toISOString().slice(0, 10);
+    if (data[safetyDate] > limit) return { ok: false, errors: { [safetyDate]: 'That date is in the future.' } };
+  }
+  if (module.slug === 'daily-logs' && typeof data.crew_count === 'number' && !Number.isInteger(data.crew_count)) {
+    return { ok: false, errors: { crew_count: 'Crew count must be a whole number of people.' } };
+  }
   if (mode === 'create' && !data.status) data.status = pickableStatuses(module)[0];
   if (mode === 'update' && Object.keys(data).length === 0) {
     return { ok: false, errors: { _: 'Nothing to update' } };
