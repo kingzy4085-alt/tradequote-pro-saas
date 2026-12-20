@@ -38,6 +38,30 @@ const approxTokens = (text: string) => Math.ceil(text.length / 4);
  * Keeps the most recent messages that fit the token budget. The latest question is
  * always kept, and the result still starts with a user message as the API requires.
  */
+/** Placeholder the chat UI shows for a failed answer. It is not a real assistant turn. */
+export const FAILED_ANSWER_PLACEHOLDER = 'I could not answer that one — please ask again.';
+
+/**
+ * Clean client history before it reaches a provider. Signed-in proof showed
+ * mismatched answers: the failed-answer placeholder (and busy errors) were
+ * stored and re-sent as if the assistant had said them, and consecutive
+ * same-role turns break Gemini's alternating user/model requirement. Drop
+ * placeholders/empties, merge consecutive same-role turns, start on user.
+ */
+export function sanitizeHistory<T extends { role: 'user' | 'assistant'; content: string }>(messages: T[]): { role: 'user' | 'assistant'; content: string }[] {
+  const out: { role: 'user' | 'assistant'; content: string }[] = [];
+  for (const m of messages) {
+    const content = m.content.trim();
+    if (!content || content === FAILED_ANSWER_PLACEHOLDER) continue;
+    if (m.role === 'assistant' && /^(the assistant is busy|the assistant could not answer)/i.test(content)) continue;
+    const last = out[out.length - 1];
+    if (last && last.role === m.role) last.content = `${last.content}\n\n${content}`;
+    else out.push({ role: m.role, content });
+  }
+  while (out.length && out[0].role !== 'user') out.shift();
+  return out;
+}
+
 export function capHistory<T extends { role: 'user' | 'assistant'; content: string }>(messages: T[], maxTokens = MAX_HISTORY_TOKENS): T[] {
   let start = messages.length - 1;
   let tokens = approxTokens(messages[start].content);
@@ -96,9 +120,11 @@ export function recordSearchTool(role: Role): Record<string, unknown> {
   const readable = MODULES.filter((m) => !m.hidden && hasRank(role, m.read));
   return {
     name: 'search_company_records',
+    // Slug list only: spelling out every module's statuses made the tool
+    // prompt so large the backup provider rate-limited ("busy") every round.
     description:
-      "Search the user's company records in Scope Iron Pro. Returns the most recent matching records with their fields. Only modules the user's role can read are available. Modules: " +
-      readable.map((m) => `${m.slug} (${m.label}; statuses: ${m.statuses.join(', ')})`).join('; '),
+      "Search the user's company records in Scope Iron Pro. Returns the most recent matching records. Only modules the user's role can read are available. Modules: " +
+      readable.map((m) => m.slug).join(', '),
     input_schema: {
       type: 'object',
       properties: {
@@ -210,7 +236,9 @@ async function jobPricing(tc: AssistantToolContext, region: string | undefined, 
   return { region: r, companyPrices, vendorPrices, supplier: s, supplierNote };
 }
 
-const calcSummary = (c: Calculator) => `${c.id}: ${c.summary} Fields: ${c.fields.map((f) => `${f.key}${f.unit ? ` (${f.unit})` : ''}`).join(', ')}.`;
+// Id + field keys only (no summary prose): the full catalog text bloated
+// every provider round and pushed the backup provider into rate limits.
+const calcSummary = (c: Calculator) => `${c.id} [${c.fields.map((f) => f.key).join(',')}]`;
 
 /**
  * The tools a role may use, in a fixed order so the request prefix stays cacheable. Costing tools

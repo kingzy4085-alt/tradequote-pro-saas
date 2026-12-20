@@ -58,7 +58,7 @@ export function sanitizeAssistantText(text: string): string {
     .trim();
 }
 
-function timeoutSignal(parent: AbortSignal, ms = 60_000): AbortSignal {
+function timeoutSignal(parent: AbortSignal, ms = 30_000): AbortSignal {
   const ctl = new AbortController();
   const t = setTimeout(() => ctl.abort(new Error('provider timeout')), ms);
   parent.addEventListener('abort', () => { clearTimeout(t); ctl.abort(parent.reason); }, { once: true });
@@ -92,7 +92,7 @@ export async function streamGeminiTools(opts: {
   signal: AbortSignal;
   send: Send;
   fetchFn?: typeof fetch;
-}): Promise<'done' | 'failed' | 'failed-after-text'> {
+}): Promise<'done' | 'failed' | 'failed-after-text' | 'rate-limited'> {
   const fetchFn = opts.fetchFn ?? fetch;
   const contents: { role: string; parts: GeminiPart[] }[] = opts.history.map((m) => ({
     role: m.role === 'assistant' ? 'model' : 'user',
@@ -119,7 +119,7 @@ export async function streamGeminiTools(opts: {
       );
       if (!res.ok) {
         console.error('Gemini error', res.status, (await res.text().catch(() => '')).slice(0, 300));
-        return sentText ? 'failed-after-text' : 'failed';
+        return res.status === 429 ? 'rate-limited' : sentText ? 'failed-after-text' : 'failed';
       }
       const data: any = await res.json();
       const parts: GeminiPart[] = data?.candidates?.[0]?.content?.parts ?? [];
@@ -164,7 +164,7 @@ export async function streamGroqTools(opts: {
   signal: AbortSignal;
   send: Send;
   fetchFn?: typeof fetch;
-}): Promise<'done' | 'failed' | 'failed-after-text'> {
+}): Promise<'done' | 'failed' | 'failed-after-text' | 'rate-limited'> {
   const fetchFn = opts.fetchFn ?? fetch;
   const messages: Record<string, any>[] = [
     { role: 'system', content: opts.systemText },
@@ -189,7 +189,7 @@ export async function streamGroqTools(opts: {
       });
       if (!res.ok) {
         console.error('Groq error', res.status, (await res.text().catch(() => '')).slice(0, 300));
-        return sentText ? 'failed-after-text' : 'failed';
+        return res.status === 429 ? 'rate-limited' : sentText ? 'failed-after-text' : 'failed';
       }
       const data: any = await res.json();
       const msg = data?.choices?.[0]?.message ?? {};
