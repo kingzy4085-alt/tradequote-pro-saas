@@ -58,6 +58,11 @@ export interface ModuleDef {
   aliases?: Record<string, string>;
 }
 
+/** Label for mid-sentence use: lowercases words but keeps acronyms (RFIs, LOTO, PO). */
+export function sentenceLabel(label: string): string {
+  return label.split(' ').map((w) => (/^[A-Z]{2,}s?$/.test(w) ? w : w.toLowerCase())).join(' ');
+}
+
 const PM = 3;
 const ADMIN = 4;
 const FOREMAN = 2;
@@ -131,7 +136,7 @@ export const MODULES: ModuleDef[] = [
   },
   {
     slug: 'crew-schedule', table: 'crew_schedule', label: 'Crew Schedule', group: 'Field',
-    description: 'Who is on which site, which shift.',
+    description: 'Who is on which site, which shift, from when to when — double bookings flagged.',
     titleLabel: 'Crew / Worker', titlePlaceholder: 'e.g. Crew A — Mike, Raj, Tessa', recordLabel: 'Crew Booking',
     statuses: ['Scheduled', 'On Site', 'Complete', 'Cancelled'],
     fields: [projectLink(), field('shift', 'Shift', 'select', { options: ['Days', 'Nights', 'Swing'] }), field('location', 'Site'), field('start_date', 'Start', 'date'), field('end_date', 'End', 'date')],
@@ -459,7 +464,7 @@ export const MODULES: ModuleDef[] = [
   },
   {
     slug: 'tasks', table: 'tasks', label: 'Tasks', group: 'Project Controls',
-    description: 'To-dos assigned to people, with due dates.',
+    description: 'To-dos assigned to people, with due dates and overdue flags.',
     titleLabel: 'Task', titlePlaceholder: 'e.g. Order breakers for panel LP-3',
     statuses: ['To Do', 'In Progress', 'Done'],
     fields: [projectLink(), field('assigned_to', 'Assigned To'), field('due_date', 'Due', 'date')],
@@ -615,7 +620,7 @@ export const MODULES: ModuleDef[] = [
   },
   {
     slug: 'employees', table: 'employees', label: 'Employees', group: 'Resources',
-    description: 'Staff with trade, ticket and contact details.',
+    description: 'Staff with trade, ticket, contact and hourly cost — feeds timecards and job costing.',
     titleLabel: 'Name', titlePlaceholder: 'e.g. Tessa Nguyen', recordLabel: 'Employee',
     statuses: ['Active', 'On Leave', 'Terminated'],
     fields: [

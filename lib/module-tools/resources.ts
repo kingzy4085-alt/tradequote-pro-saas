@@ -138,10 +138,30 @@ const employees: ModuleTools = {
     ];
   },
   findings: (rows) => {
-    const bare = on(rows, 'Active').filter((r) => num(r.hourly_cost) === null).length;
-    return bare ? [{ tone: 'warn', text: `${plural(bare, 'active employee has', 'active employees have')} no hourly cost, so their hours don’t show a labour cost on jobs.` }] : [];
+    const active = on(rows, 'Active');
+    const bare = active.filter((r) => num(r.hourly_cost) === null).length;
+    const unreachable = active.filter((r) => !text(r.phone) && !text(r.email)).length;
+    const noTicket = active.filter((r) => !r.ticket_expiry).length;
+    return [
+      ...repeatFindings(active, 'email', 'Same email twice:'),
+      ...(bare ? [{ tone: 'warn' as const, text: `${plural(bare, 'active employee has', 'active employees have')} no hourly cost, so their hours don’t show a labour cost on jobs.` }] : []),
+      ...(unreachable ? [{ tone: 'warn' as const, text: `${plural(unreachable, 'active employee has', 'active employees have')} no phone or email on file.` }] : []),
+      ...(noTicket ? [{ tone: 'warn' as const, text: `${plural(noTicket, 'active employee has', 'active employees have')} no ticket expiry date, so renewals will not be flagged.` }] : []),
+    ];
   },
-  facts: (row, today) => (row.status === 'Active' && row.ticket_expiry ? paperFacts(row, today, [['ticket_expiry', 'Ticket', 60]]) : []),
+  facts: (row, today) =>
+    row.status !== 'Active'
+      ? []
+      : [
+          ...(row.ticket_expiry ? paperFacts(row, today, [['ticket_expiry', 'Ticket', 60]]) : [{ tone: 'warn' as const, text: 'No ticket expiry date' }]),
+          ...(num(row.hourly_cost) === null ? [{ tone: 'warn' as const, text: 'No hourly cost' }] : []),
+          ...(!text(row.phone) && !text(row.email) ? [{ tone: 'warn' as const, text: 'No phone or email' }] : []),
+        ],
+  check: (f) => [
+    ...(f.status === 'Active' && !text(f.hourly_cost) ? ['No hourly cost — this employee’s timecard hours will not cost out on jobs.'] : []),
+    ...(f.status === 'Active' && !text(f.phone) && !text(f.email) ? ['No phone or email — the crew list will have no way to reach them.'] : []),
+    ...(f.status === 'Active' && !text(f.ticket_expiry) ? ['No ticket expiry date — renewals will not be flagged.'] : []),
+  ],
   actions: [
     {
       id: 'ticket',

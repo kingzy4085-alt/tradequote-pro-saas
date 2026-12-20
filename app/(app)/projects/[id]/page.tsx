@@ -6,7 +6,7 @@ import { listColumns, recordColumns } from '@/lib/crud';
 import { detailHref } from '@/lib/detail-pages';
 import { formatMoney, formatValue } from '@/lib/format';
 import { barPercent, hubTabs, loadRollup, statusTone } from '@/lib/job-cost';
-import { getModule, type ModuleDef } from '@/lib/modules';
+import { getModule, sentenceLabel, type ModuleDef } from '@/lib/modules';
 import { withProjectMoney } from '@/lib/project-money';
 import { hasRank } from '@/lib/roles';
 import { recordIdSchema } from '@/lib/validation';
@@ -81,7 +81,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
     ),
     ctx.supabase.from(activeMod.table).select(listColumns(activeMod)).eq('project_id', resolvedParams.id).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(TAB_ROWS),
   ]);
-  if (rows.error) throw new Error(`Could not load ${activeMod.label.toLowerCase()}.`);
+  if (rows.error) throw new Error(`Could not load ${sentenceLabel(activeMod.label)}.`);
   const records = (rows.data ?? []) as unknown as Row[];
   const countOf = new Map(counts);
   const job = jobs[0];
@@ -206,7 +206,7 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
           </div>
 
           {records.length === 0 ? (
-            <p className="p-8 text-center text-slate-400">No {activeMod.label.toLowerCase()} on this project yet.</p>
+            <p className="p-8 text-center text-slate-400">No {sentenceLabel(activeMod.label)} on this project yet.</p>
           ) : (
             <ul className="divide-y divide-slate-800">
               {records.map((r) => {

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Button, FieldError, Input, Label, Select, Textarea } from '@/components/ui';
-import { getModule, pickableStatuses } from '@/lib/modules';
+import { getModule, pickableStatuses, sentenceLabel } from '@/lib/modules';
 
 /**
  * Edit and delete on a record's own page (clients, projects), using the same module
@@ -32,7 +32,11 @@ export default function RecordEditDelete({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [clients, setClients] = useState<{ id: string; title: string }[]>([]);
+  // Seed with the already-linked client so the picker never flashes "No linked client" while options load.
+  const [clients, setClients] = useState<{ id: string; title: string }[]>(() =>
+    record.client_id ? [{ id: String(record.client_id), title: String(record.client_name || 'Linked client') }] : []
+  );
+  const [clientsLoading, setClientsLoading] = useState(false);
   const [form, setForm] = useState<Record<string, string>>(() => {
     const f: Record<string, string> = { title: record.title ?? '', status: record.status ?? '', notes: String(record.notes ?? '') };
     for (const d of fields) f[d.key] = record[d.key] === null || record[d.key] === undefined ? '' : String(record[d.key]);
@@ -42,14 +46,20 @@ export default function RecordEditDelete({
   const hasClientPicker = fields.some((f) => f.type === 'client');
   useEffect(() => {
     if (!open || !hasClientPicker) return;
+    setClientsLoading(true);
     fetch('/api/link-options?type=client', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : { data: [] }))
-      .then((j) => setClients(j.data ?? []))
-      .catch(() => setClients([]));
+      .then((j) => {
+        const loaded: { id: string; title: string }[] = j.data ?? [];
+        // Keep the linked client selectable even if it falls outside the loaded page.
+        setClients((prev) => [...loaded, ...prev.filter((c) => !loaded.some((l) => l.id === c.id))]);
+      })
+      .catch(() => undefined)
+      .finally(() => setClientsLoading(false));
   }, [open, hasClientPicker]);
 
   if (!canEdit && !canDelete) return null;
-  const noun = (mod.recordLabel ?? mod.titleLabel).toLowerCase();
+  const noun = sentenceLabel(mod.recordLabel ?? mod.titleLabel);
 
   async function call(method: 'PUT' | 'DELETE', body?: Record<string, string>) {
     const res = await fetch(`/api/modules/${slug}/${record.id}`, {
@@ -164,7 +174,7 @@ export default function RecordEditDelete({
                 <Select
                   id={`record-${f.key}`}
                   value={form[f.key] ?? ''}
-                  placeholder="No linked client"
+                  placeholder={clientsLoading && !form[f.key] ? 'Loading clients…' : 'No linked client'}
                   options={clients.map((c) => ({ value: c.id, label: c.title }))}
                   onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
                 />

@@ -94,7 +94,20 @@ const crewSchedule: ModuleTools = {
     },
     step('cancel', 'Cancel booking', ['Scheduled', 'On Site'], 'Cancelled', (a) => `Cancelled: ${a.what}`, [askWhat('Why')]),
   ],
-  check: (f) => (isDate(f.start_date) && isDate(f.end_date) && f.end_date < f.start_date ? ['The end date is before the start date.'] : []),
+  facts: (row, today) => {
+    if (!['Scheduled', 'On Site'].includes(row.status)) return [];
+    return [
+      ...(!isDate(row.start_date) ? [{ tone: 'warn' as const, text: 'No start date' }] : []),
+      ...(isDate(row.start_date) && isDate(row.end_date) && String(row.end_date) < String(row.start_date) ? [{ tone: 'bad' as const, text: 'End is before start' }] : []),
+      ...(row.status === 'Scheduled' && isDate(row.start_date) && String(row.start_date) < today ? [{ tone: 'warn' as const, text: 'Start passed, not marked on site' }] : []),
+      ...(!text(row.location) && !row.project_id ? [{ tone: 'warn' as const, text: 'No site or project' }] : []),
+    ];
+  },
+  check: (f) => [
+    ...(isDate(f.start_date) && isDate(f.end_date) && f.end_date < f.start_date ? ['The end date is before the start date.'] : []),
+    ...(!isDate(f.start_date) ? ['No start date — this booking will not show on the calendar.'] : []),
+    ...(!text(f.location) && !text(f.project_id) ? ['No site or project picked — the crew will not know where to go.'] : []),
+  ],
   calculator: {
     title: 'Crew size and finish date',
     help: 'Turns estimated labour hours into working days. Weekends are skipped; add your province’s holidays yourself.',
@@ -323,11 +336,51 @@ const tasks: ModuleTools = {
       { label: 'Due in 7 days', value: plain(within(live, 'due_date', today, 7).length) },
     ];
   },
-  findings: (rows) => {
-    const loose = on(rows, 'To Do', 'In Progress').filter((r) => !text(r.assigned_to)).length;
-    return loose ? [{ tone: 'warn', text: `${plural(loose, 'open task has', 'open tasks have')} nobody assigned.` }] : [];
+  findings: (rows, today) => {
+    const live = on(rows, 'To Do', 'In Progress');
+    const loose = live.filter((r) => !text(r.assigned_to)).length;
+    const late = past(live, 'due_date', today);
+    const undated = live.filter((r) => !isDate(r.due_date)).length;
+    return [
+      ...(late.length ? [{ tone: 'bad' as const, text: `${plural(late.length, 'open task is', 'open tasks are')} overdue — oldest due ${String(late.map((r) => r.due_date).sort()[0])}.` }] : []),
+      ...(loose ? [{ tone: 'warn' as const, text: `${plural(loose, 'open task has', 'open tasks have')} nobody assigned.` }] : []),
+      ...(undated ? [{ tone: 'warn' as const, text: `${plural(undated, 'open task has', 'open tasks have')} no due date, so nothing will flag them late.` }] : []),
+    ];
   },
-  facts: (row) => (row.status !== 'Done' && !text(row.assigned_to) ? [{ tone: 'warn', text: 'Nobody assigned' }] : []),
+  facts: (row, today) => {
+    if (row.status === 'Done') return [];
+    const d = daysTo(row.due_date, today);
+    return [
+      ...(d !== null && d < 0 ? [{ tone: 'bad' as const, text: `Overdue by ${plural(-d, 'day')}` }] : []),
+      ...(d === 0 ? [{ tone: 'warn' as const, text: 'Due today' }] : []),
+      ...(!text(row.assigned_to) ? [{ tone: 'warn' as const, text: 'Nobody assigned' }] : []),
+      ...(!isDate(row.due_date) ? [{ tone: 'warn' as const, text: 'No due date' }] : []),
+    ];
+  },
+  check: (f) => [
+    ...(!text(f.assigned_to) ? ['Nobody assigned — this task will sit until someone owns it.'] : []),
+    ...(!isDate(f.due_date) ? ['No due date — nothing will flag this task late.'] : []),
+  ],
+  calculator: {
+    title: 'Task effort and finish date',
+    help: 'Turns estimated hours into a due date at the hours a day that can really go to it.',
+    inputs: [
+      { key: 'hours', label: 'Estimated hours' },
+      { key: 'perDay', label: 'Hours a day on it', initial: '4' },
+      { key: 'start', label: 'Start date', type: 'date' },
+    ],
+    run: (v) => {
+      const n = needNumbers(v, { hours: 'the estimated hours', perDay: 'the hours a day' });
+      if (typeof n === 'string') return n;
+      if (!n.hours || !n.perDay) return 'Hours and hours a day both have to be more than zero.';
+      if (!isDate(v.start)) return 'Pick a start date.';
+      const days = Math.ceil(n.hours / n.perDay - 1e-9);
+      if (days > 365) return 'That is more than a year of working days. Split the task up.';
+      const first = addWorkDays(addDays(v.start, -1), 1);
+      const due = addWorkDays(first, days - 1);
+      return { lines: [['Working days', plain(days)], ['First day', first], ['Due', due]], fill: { due_date: due } };
+    },
+  },
   actions: [
     step('start', 'Start', ['To Do'], 'In Progress', 'Started'),
     step('finish', 'Done', ['To Do', 'In Progress'], 'Done', 'Done'),

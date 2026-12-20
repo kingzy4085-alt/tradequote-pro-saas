@@ -15,7 +15,7 @@ import ToolCribStocker from '@/components/tool-crib-stocker';
 import CalculatorHub from '@/components/estimates/calculator-hub';
 import { applyTemplate, templatesFor, type ModuleTemplate } from '@/lib/module-templates';
 import { blanksLeft } from '@/lib/record-wording';
-import { getModule, pickableStatuses, type FieldDef, type ModuleDef } from '@/lib/modules';
+import { getModule, pickableStatuses, sentenceLabel, type FieldDef, type ModuleDef } from '@/lib/modules';
 import { recordIdSchema } from '@/lib/validation';
 import { PAGE_SIZE, mergePages } from '@/lib/pagination';
 
@@ -561,7 +561,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
           <Input
             type="search"
             aria-label={`Search ${mod.label}`}
-            placeholder={`Search ${mod.label.toLowerCase()}...`}
+            placeholder={`Search ${sentenceLabel(mod.label)}...`}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             className="w-full"
@@ -639,7 +639,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
               ) : rows.length === 0 ? (
                 <tr>
                   <td colSpan={listColumns.length + 4} className="p-6 text-center text-slate-400">
-                    {query || statusFilter.length || viewFilter || projectFilter ? 'No records match your search.' : canWrite ? `No records yet. Add your first ${recordLabel.toLowerCase()} above.` : 'No records yet.'}
+                    {query || statusFilter.length || viewFilter || projectFilter ? 'No records match your search.' : canWrite ? `No records yet. Add your first ${sentenceLabel(recordLabel)} above.` : 'No records yet.'}
                   </td>
                 </tr>
               ) : (
