@@ -35,6 +35,10 @@ export default async function ModuleRoute({
 
   const mod = getModule(module);
   if (!mod) notFound();
+  if (mod.hidden) {
+    const project = typeof resolvedSearchParams.project === 'string' ? `?project=${encodeURIComponent(resolvedSearchParams.project)}` : '';
+    redirect(`/daily-logs${project}`);
+  }
 
   const result = await getPageContext();
   if (result.status !== 'ok') redirect('/login');

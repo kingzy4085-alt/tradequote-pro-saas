@@ -143,6 +143,9 @@ export function parseRecord(module: ModuleDef, input: unknown, mode: 'create' | 
   if (module.slug === 'daily-logs' && typeof data.crew_count === 'number' && !Number.isInteger(data.crew_count)) {
     return { ok: false, errors: { crew_count: 'Crew count must be a whole number of people.' } };
   }
+  if (module.slug === 'tool-crib' && data.status === 'Checked Out' && mode === 'create' && !data.assigned_to) {
+    return { ok: false, errors: { assigned_to: 'Who has the tool? A checked-out tool needs a name on it.' } };
+  }
   if (mode === 'create' && !data.status) data.status = pickableStatuses(module)[0];
   if (mode === 'update' && Object.keys(data).length === 0) {
     return { ok: false, errors: { _: 'Nothing to update' } };

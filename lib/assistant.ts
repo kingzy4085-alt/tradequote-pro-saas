@@ -93,7 +93,7 @@ const RecordSearchInput = z.object({
 });
 
 export function recordSearchTool(role: Role): Record<string, unknown> {
-  const readable = MODULES.filter((m) => hasRank(role, m.read));
+  const readable = MODULES.filter((m) => !m.hidden && hasRank(role, m.read));
   return {
     name: 'search_company_records',
     description:
