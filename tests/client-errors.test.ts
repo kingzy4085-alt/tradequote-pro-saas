@@ -254,6 +254,8 @@ describe('what the browser sends', () => {
 
   it('the error screen reports when it shows, after logging to the console', () => {
     const view = readFileSync('components/error-view.tsx', 'utf8');
-    expect(view).toMatch(/useEffect\(\(\) => \{\s*console\.error\(error\);\s*reportClientError\(error\);\s*\}, \[error\]\);/);
+    // Console first, then the report to /api/client-errors, then Sentry (once per error)
+    expect(view).toMatch(/useEffect\(\(\) => \{\s*console\.error\(error\);\s*reportClientError\(error\);/);
+    expect(view).toContain('Sentry.captureException(error)');
   });
 });
