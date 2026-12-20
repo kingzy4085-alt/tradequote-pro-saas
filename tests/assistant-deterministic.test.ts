@@ -55,6 +55,13 @@ describe('deterministicAnswer', () => {
     expect(out).toMatch(/smallest size/i);
     expect(out).toMatch(/AWG|kcmil/);
     expect(out).toMatch(/ampacity/i);
+    // Headline, detail and takeoff must all describe the same conductor:
+    // the signed-in failure headlined 4 AWG over 12 AWG detail/takeoff.
+    expect(out).toContain('Smallest size that keeps voltage drop within the limit: 4 AWG');
+    expect(out).toContain('Size checked: **4 AWG**');
+    expect(out).toContain('Within the voltage drop limits: **Pass**');
+    expect(out).not.toContain('12 AWG');
+    expect(out).not.toContain('Fail');
   });
 
   it('answers labour rates deterministically', async () => {
