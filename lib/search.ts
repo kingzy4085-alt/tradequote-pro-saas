@@ -17,7 +17,7 @@ const SEARCHED: [slug: string, columns: string[]][] = [
   ['submittals', ['submittal_number','spec_section']],
   ['drawings', ['drawing_number','revision']],
   ['documents', ['category','version']],
-  ['site-vault', ['document_type']],
+  ['site-vault', ['document_type', 'confidentiality']],
   ['commissioning', ['equipment_tag','system_type']],
   ['cable-testing', ['cable_tag','test_voltage','reading']],
   ['quality-control', ['checked_by']],
@@ -45,7 +45,9 @@ export interface SearchTarget {
   columns: string[];
 }
 
-const TEXT_TYPES = new Set(['text', 'email', 'tel']);
+// Select fields are text in the database too: searching "Critical" or "Rework" has to find
+// the deficiency or non-conformance carrying that severity or disposition.
+const TEXT_TYPES = new Set(['text', 'email', 'tel', 'select']);
 
 /** What this role can search. A module the role can't read is never queried at all. */
 export function searchTargets(role: Role): SearchTarget[] {
