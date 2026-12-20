@@ -6,8 +6,9 @@ Everything the cold email sender uses. This repository is public, so keep real l
 | --- | --- |
 | `leads-template.csv` | The columns to fill in. Copy it, don't edit it. |
 | `import-leads.cjs` | Checks a CSV, removes opted-out people and loads the rest. |
-| `templates/step-1-intro.*` | The email the sender uses. Change the wording here, then deploy. |
-| `templates/step-2-followup.*` | The follow-up. **Not sent automatically**, see below. |
+| `templates/step-1-*.{txt,html}` | First touch, one per core trade plus a general one. Change the wording here, then deploy. |
+| `templates/step-2-followup.*` | Follow-up, due 4 days after step 1. Sent automatically, see Sequence. |
+| `templates/step-3-breakup.*` | Last touch, due 7 days after step 2. Sent automatically, see Sequence. |
 | `warmup-schedule.json` | Daily caps, sending hours and time zones. |
 
 ## Lead columns
@@ -45,7 +46,7 @@ node outreach/import-leads.cjs outreach/my-leads.csv
 node outreach/import-leads.cjs outreach/my-leads.csv --write
 ```
 
-The first line only previews. The script needs `.env.local` and prints counts and row numbers, never addresses. It removes anyone in `email_unsubscribes` with `scope = 'marketing'`, any address or domain in `outreach_suppressions`, and anyone already in `outreach_leads`. It also removes everyone in the tracker that `scripts/send-outreach.cjs` keeps on your desktop (`outreach_tracker.csv`) and in `data/suppressed_recipients.txt`, because most people emailed by hand are not in the database. If it can't read a database list, it imports nothing. If it can't find the tracker, it says so: stop and find the file before you add `--write`.
+The first line only previews. The script needs `.env.local` and prints counts and row numbers, never addresses. Rows are also refused when: a published address's `source` is not the page URL, the proof is over a year old (re-check the source), `relevance` is under 15 characters, or `trade_category` is not electrical, plumbing, hvac, carpenter or general. An optional `personalized_line` column becomes the greeting. `--write` refuses outright if the hand tracker or suppression file can't be found, because that file is the only record of people emailed outside this system. It removes anyone in `email_unsubscribes` with `scope = 'marketing'`, any address or domain in `outreach_suppressions`, and anyone already in `outreach_leads`. It also removes everyone in the tracker that `scripts/send-outreach.cjs` keeps on your desktop (`outreach_tracker.csv`) and in `data/suppressed_recipients.txt`, because most people emailed by hand are not in the database. If it can't read a database list, it imports nothing. If it can't find the tracker, it says so: stop and find the file before you add `--write`.
 
 ## Import with Supabase or n8n
 
@@ -78,7 +79,7 @@ The sender checks the opt-out lists again right before every email, so someone w
 | 3 | 150 | 15 |
 | 4 and later | 250 | 25 |
 
-- **Hours:** weekdays, 8:00 a.m. to 4:00 p.m. in the recipient's province. Statutory holidays are not skipped.
+- **Hours:** weekdays, 8:00 a.m. to 4:00 p.m. in the recipient's province. Canadian federal holidays are skipped.
 - **Runs:** n8n calls the sender every hour from 8:00 a.m. to 4:00 p.m. Saskatchewan time, and the site's daily job makes one more call. The cap is checked again before every email. Two runs at the same moment could pass it by one.
 - **The lower cap wins:** `daily_cap` in `outreach_settings` still applies. If it is 50, week 2 and later send 50.
 - **Weeks move on sending, not the calendar:** a week is 5 days that each reached at least half the cap. Pausing doesn't jump you to a bigger cap. Sends before `countSendsFrom` don't count.
@@ -102,7 +103,7 @@ Sending needs all of these: `dryRun` false in n8n, `sending_enabled` true in `ou
 
 ## Templates
 
-Every template must keep `{{UNSUBSCRIBE_URL}}` and `{{BUSINESS_ADDRESS}}`; the sender refuses one without them. `{{BUSINESS_ADDRESS}}` comes from the `BUSINESS_MAILING_ADDRESS` setting in Vercel. Don't type an address into these files. A PO box is fine.
+Every template must keep `{{UNSUBSCRIBE_URL}}`, `{{BUSINESS_ADDRESS}}` and `{{CTA_URL}}`; the sender refuses one without them, and the seed test checks all seven templates load before a real batch can run. `{{BUSINESS_ADDRESS}}` comes from the `BUSINESS_MAILING_ADDRESS` setting in Vercel. Don't type an address into these files. A PO box is fine.
 
 | Placeholder | Filled with |
 | --- | --- |
@@ -110,5 +111,23 @@ Every template must keep `{{UNSUBSCRIBE_URL}}` and `{{BUSINESS_ADDRESS}}`; the s
 | `{{COMPANY_NAME}}` | Company name |
 | `{{BUSINESS_ADDRESS}}` | Your mailing address |
 | `{{UNSUBSCRIBE_URL}}` | A signed one-click link for that person |
+| `{{CTA_URL}}` | The trade's free calculator page, with UTM tags for step, trade and subject variant |
 
-**Step 2 is copy only.** `outreach_leads` has no column for which step a person has had, so sending it automatically needs a database change first. Don't paste it into another tool unless that tool also checks `email_unsubscribes`.
+## Sequence
+
+Three steps, all through the same sender, caps, opt-out checks and send log as step 1:
+
+| Step | Template | Due |
+| --- | --- | --- |
+| 1 | `step-1-{trade}` (electrical, plumbing, hvac, carpenter, or general) | When imported and ranked |
+| 2 | `step-2-followup` | 4+ days after step 1 was sent |
+| 3 | `step-3-breakup` | 7+ days after step 2 was sent |
+
+- **State comes from `outreach_send_log`**, not a status column: a follow-up needs log proof the earlier step was sent. A reply, bounce or unsubscribe moves the lead out of `sent`, which ends its sequence. Mark replies `replied` in `outreach_leads` when they land in the support inbox.
+- **Stale follow-ups never send:** over 45 days since the previous step, the sequence is over.
+- **Follow-ups take up to half of each run** (they convert better than first touches); new leads fill the rest. Every step counts toward the same daily cap and warm-up.
+- **`OUTREACH_MAX_STEP`** in Vercel caps the sequence: `1` = first touch only, blank = all 3, anything unparsable = 1.
+- **Ranking:** when the cap is smaller than the queue, leads are scored — express consent first, then existing relationship, disclosed, published; core trades before general; Saskatchewan/Alberta first; a named person and a personalized line beat a generic inbox; fresher consent proof beats stale.
+- **One domain, two a day:** no company domain gets more than 2 emails in a day across all steps and addresses.
+- **A/B subjects:** each template's second line, `Subject-B:`, is the B variant. A lead's variant is fixed by their address and step, and the calculator link carries `utm_campaign=step{n}-{trade}` and `utm_content=subject-{a|b}`, so replies and signups can be tied back to a step, trade and subject.
+- **Scoreboard:** `POST /api/cron/outreach` with `{ "scoreboard": true }` (cron secret) returns counts only — queue by trade/province/consent, sends by step, follow-ups due, bounces, complaints, seed and cap state. No addresses. n8n can poll it; scale only while complaints stay at zero and bounces stay under the stop rule.
