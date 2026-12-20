@@ -125,6 +125,7 @@ const projects: ModuleTools = {
     else if (row.status === 'Active' && d === 0) out.push({ tone: 'warn', text: 'Ends today' });
     else if (row.status === 'Active' && d !== null && d <= 14) out.push({ tone: 'warn', text: `Ends in ${plural(d, 'day')}` });
     if (row.status === 'Planning' && isDate(row.start_date) && String(row.start_date) < today) out.push({ tone: 'warn', text: `Start date ${String(row.start_date)} passed, still Planning` });
+    if (row.status === 'Active' && isDate(row.start_date) && String(row.start_date) > today) out.push({ tone: 'warn', text: `Marked Active but starts ${String(row.start_date)}` });
     if (!row.client_id) out.push({ tone: 'warn', text: text(row.client_name) ? 'Client typed, not linked' : 'No client linked' });
     if (!text(row.site)) out.push({ tone: 'warn', text: 'No site' });
     if (row.status === 'Active' && !isDate(row.end_date)) out.push({ tone: 'warn', text: 'No end date' });

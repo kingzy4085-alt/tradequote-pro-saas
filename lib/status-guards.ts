@@ -7,6 +7,15 @@
 
 /** Modules whose new records must start at their first workflow status. */
 export const CREATE_START_STATUS: Record<string, string> = {
+  // People/field/safety: a record made already closed/passed/done would skip
+  // the workflow step that records who closed, passed or finished it.
+  // Clients, projects, employees, crew bookings and tools are deliberately
+  // absent: entering an existing active client/job, a booking already on
+  // site, or a tool already out/in repair is legitimate stocking-up.
+  'field-logs': 'Logged',
+  'punch-list': 'Open',
+  inspections: 'Scheduled',
+  tasks: 'To Do',
   rfis: 'Open',
   submittals: 'Pending Review',
   commissioning: 'Not Started',
@@ -19,6 +28,68 @@ export const CREATE_START_STATUS: Record<string, string> = {
 
 /** Allowed status moves per module, mirroring the workflow actions in lib/module-tools. */
 export const STATUS_TRANSITIONS: Record<string, Record<string, string[]>> = {
+  // People/field/safety, mirroring the workflow actions in module-tools
+  // (people.ts / field.ts / resources.ts employees). Signed records
+  // (tailgate, safety inspections, LOTO) and timecards are absent on
+  // purpose: their status is derived from signatures / the decide flow
+  // and the database refuses hand-set system statuses already.
+  crm: {
+    Lead: ['Active Client', 'Inactive'],
+    'Active Client': ['Inactive'],
+    Inactive: ['Active Client'],
+  },
+  projects: {
+    Planning: ['Active', 'On Hold'],
+    Active: ['On Hold', 'Complete'],
+    'On Hold': ['Active', 'Complete'],
+    Complete: ['Active'],
+  },
+  'crew-schedule': {
+    Scheduled: ['On Site', 'Complete', 'Cancelled'],
+    'On Site': ['Complete', 'Cancelled'],
+    Complete: ['Scheduled'],
+    Cancelled: ['Scheduled'],
+  },
+  tasks: {
+    'To Do': ['In Progress', 'Done'],
+    'In Progress': ['Done', 'To Do'],
+    Done: ['To Do'],
+  },
+  'punch-list': {
+    Open: ['In Progress', 'Ready for Review'],
+    'In Progress': ['Ready for Review'],
+    'Ready for Review': ['Closed', 'In Progress'],
+    Closed: ['In Progress'],
+  },
+  inspections: {
+    Scheduled: ['Passed', 'Failed'],
+    'Re-inspect': ['Passed', 'Failed', 'Scheduled'],
+    Failed: ['Scheduled', 'Re-inspect'],
+    Passed: [],
+  },
+  'tool-crib': {
+    Available: ['Checked Out', 'Out for Calibration', 'Lost', 'Retired'],
+    'Checked Out': ['Available', 'In Repair', 'Lost'],
+    'Out for Calibration': ['Available', 'In Repair', 'Lost'],
+    'In Repair': ['Available', 'Retired'],
+    Lost: ['Available', 'Retired'],
+    Retired: [],
+  },
+  'field-logs': {
+    Logged: ['Actioned', 'Closed'],
+    Actioned: ['Closed', 'Logged'],
+    Closed: ['Logged'],
+  },
+  'daily-logs': {
+    Draft: ['Submitted'],
+    Submitted: ['Reviewed', 'Draft'],
+    Reviewed: ['Draft'],
+  },
+  'safety-logs': {
+    Open: ['Under Investigation', 'Resolved'],
+    'Under Investigation': ['Resolved'],
+    Resolved: ['Open'],
+  },
   rfis: { Open: ['Answered'], Answered: ['Closed', 'Open'], Closed: ['Open'] },
   submittals: {
     'Pending Review': ['Approved', 'Approved as Noted', 'Revise & Resubmit'],
