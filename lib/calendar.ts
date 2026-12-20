@@ -5,7 +5,7 @@ import { getModule } from '@/lib/modules';
 import { hasRank, type Role } from '@/lib/roles';
 import { hitHref } from '@/lib/search';
 
-export const CALENDAR_VIEWS = ['month', 'week', 'agenda'] as const;
+export const CALENDAR_VIEWS = ['month', 'week', 'day', 'agenda'] as const;
 export type CalendarView = (typeof CALENDAR_VIEWS)[number];
 
 const DAY_MS = 86_400_000;
@@ -76,6 +76,7 @@ export function monthWeeks(date: string): string[][] {
 
 /** First and last day the view shows, inclusive. */
 export function viewRange(view: CalendarView, date: string): { from: string; to: string } {
+  if (view === 'day') return { from: date, to: date };
   if (view === 'week') return { from: startOfWeek(date), to: addDays(startOfWeek(date), 6) };
   const weeks = monthWeeks(date);
   if (view === 'agenda') return { from: startOfMonth(date), to: addDays(startOfMonth(addMonths(date, 1)), -1) };
@@ -91,7 +92,7 @@ export function daysBetween(from: string, to: string): string[] {
 
 /** One step back (-1) or forward (1): a week, or a month for the month and agenda views. */
 export function stepDate(view: CalendarView, date: string, direction: 1 | -1): string {
-  return view === 'week' ? addDays(date, 7 * direction) : addMonths(date, direction);
+  return view === 'day' ? addDays(date, direction) : view === 'week' ? addDays(date, 7 * direction) : addMonths(date, direction);
 }
 
 type Param = string | string[] | undefined;
@@ -132,6 +133,7 @@ export function dayLabel(date: string): string {
 
 /** "November 2026" for a month or agenda, "Nov 8 to Nov 14, 2026" for a week. */
 export function rangeLabel(view: CalendarView, date: string): string {
+  if (view === 'day') return `${dayLabel(date)}, ${parts(date)[0]}`;
   if (view !== 'week') return `${MONTHS[parts(date)[1] - 1]} ${parts(date)[0]}`;
   const { from, to } = viewRange('week', date);
   const fromYear = from.slice(0, 4);
@@ -223,6 +225,9 @@ const QUICK_ADD: [slug: string, label: string][] = [
   ['crew-schedule', 'Book crew'],
   ['tasks', 'Add task'],
   ['inspections', 'Book inspection'],
+  ['daily-logs', 'Daily log'],
+  ['tailgate-logs', 'Tailgate'],
+  ['punch-list', 'Punch item'],
 ];
 
 /** Links that open a module's own "new" form with the day filled in, for people who can save one. */
