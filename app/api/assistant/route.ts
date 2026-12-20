@@ -1,5 +1,6 @@
 import { jsonError, readJson, requireApi } from '@/lib/api';
-import { ChatRequest, SYSTEM_PROMPT, assistantTools, capHistory, contextPrompt, runAssistantTool } from '@/lib/assistant';
+import { ChatRequest, SYSTEM_PROMPT, assistantTools, capHistory, contextPrompt, runAssistantTool, sanitizeHistory } from '@/lib/assistant';
+import { deterministicAnswer } from '@/lib/assistant-deterministic';
 import { streamGeminiTools, streamGroqTools } from '@/lib/assistant-providers';
 import { env } from '@/lib/env';
 
@@ -24,6 +25,29 @@ export async function POST(request: Request) {
     return jsonError(503, 'Could not check your assistant allowance. Try again shortly.');
   }
   if (userAllowed === false) return jsonError(429, 'You have used a lot of assistant requests this hour. Try again later.');
+
+  // Deterministic first: records/pricing/calculator questions are answered
+  // straight from the tools, before any provider (and before the daily AI
+  // allowance is consumed). Provider outages/rate limits ("assistant is
+  // busy") can no longer block them, and only the latest question is read,
+  // so a stale earlier question is never answered instead.
+  const cleanHistory = sanitizeHistory(input.data.messages);
+  const latest = [...cleanHistory].reverse().find((m) => m.role === 'user')?.content ?? '';
+  const toolContext = { supabase: ctx.supabase, role: ctx.role, companyId: ctx.company.id, province: ctx.company.province };
+  const deterministic = latest ? await deterministicAnswer(toolContext, latest) : null;
+  if (deterministic) {
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        const encoder = new TextEncoder();
+        controller.enqueue(encoder.encode(JSON.stringify({ type: 'text', text: deterministic }) + '\n'));
+        controller.enqueue(encoder.encode(JSON.stringify({ type: 'done' }) + '\n'));
+        controller.close();
+      },
+    });
+    return new Response(body, {
+      headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' },
+    });
+  }
 
   let geminiKey: string | undefined;
   let groqKey: string | undefined;
@@ -55,10 +79,9 @@ export async function POST(request: Request) {
     contextPrompt({ companyName: ctx.company.name, province: ctx.company.province, role: ctx.role, today }),
   ].join('\n\n');
 
-  const history = capHistory(input.data.messages);
+  const history = capHistory(cleanHistory.length ? cleanHistory : input.data.messages);
   const tools = assistantTools(ctx.role);
-  const runTool = (name: string, toolInput: unknown) =>
-    runAssistantTool({ supabase: ctx.supabase, role: ctx.role, companyId: ctx.company.id, province: ctx.company.province }, name, toolInput);
+  const runTool = (name: string, toolInput: unknown) => runAssistantTool(toolContext, name, toolInput);
 
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
@@ -74,7 +97,7 @@ export async function POST(request: Request) {
           }
         }
         let outcome = await streamGroqTools({ key: groqKey!, model: env.groqModel(), systemText, history, tools, runTool, signal: request.signal, send });
-        if (outcome !== 'done' && !request.signal.aborted) {
+        if (outcome === 'failed' && !request.signal.aborted) { // never retry a 429 immediately
           outcome = await streamGroqTools({ key: groqKey!, model: env.groqModel(), systemText, history, tools, runTool, signal: request.signal, send });
         }
         if (outcome !== 'done') send({ type: 'error', text: 'The assistant is busy right now. Try again in a minute.' });

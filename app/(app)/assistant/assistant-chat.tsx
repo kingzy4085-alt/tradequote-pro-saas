@@ -23,7 +23,7 @@ export default function AssistantChat({ province }: { province: string }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
-  const hydratedRef = useRef(false);
+  const [hydrated, setHydrated] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   const suggestions = [
@@ -39,18 +39,20 @@ export default function AssistantChat({ province }: { province: string }) {
     try {
       const saved = sessionStorage.getItem(STORAGE_KEY);
       if (saved) setMessages(JSON.parse(saved));
-    } catch {} finally { hydratedRef.current = true; }
+    } catch {} finally { setHydrated(true); }
   }, []);
 
   useEffect(() => {
     // Don't overwrite saved history with the initial empty state on mount.
-    if (hydratedRef.current) {
+    // (A ref flipped in the load effect still let this effect run with []
+    // in the same commit and wipe sessionStorage — history vanished.)
+    if (hydrated) {
       try {
         sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-40)));
       } catch {}
     }
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages, status]);
+  }, [messages, status, hydrated]);
 
   async function ask(text: string) {
     const question = text.trim();
@@ -69,7 +71,7 @@ export default function AssistantChat({ province }: { province: string }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // Only send text, and drop any empty assistant turn from a failed earlier answer
-        body: JSON.stringify({ messages: history.filter((m) => m.content.trim()).slice(-40).map(({ role, content }) => ({ role, content })) }),
+        body: JSON.stringify({ messages: history.filter((m) => m.content.trim() && m.content !== 'I could not answer that one — please ask again.').slice(-40).map(({ role, content }) => ({ role, content })) }),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {
