@@ -184,6 +184,11 @@ export const PROJECT_TABS = [
   { slug: 'tailgate-logs', label: 'Tailgates' },
   { slug: 'safety-inspections', label: 'Safety Inspections' },
   { slug: 'punch-list', label: 'Punch List' },
+  { slug: 'documents', label: 'Documents' },
+  { slug: 'commissioning', label: 'Commissioning' },
+  { slug: 'cable-testing', label: 'Cable Testing' },
+  { slug: 'quality-control', label: 'Quality Control' },
+  { slug: 'non-conformance', label: 'Non-Conformance' },
 ] as const;
 
 /** The tabs a role can read, by the same rank the module itself asks for. */
