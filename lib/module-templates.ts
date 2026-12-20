@@ -48,6 +48,17 @@ export const MODULE_TEMPLATES: Record<string, ModuleTemplate[]> = {
       ),
     },
     {
+      title: 'Lost time: worker off work after injury',
+      values: { incident_type: 'Lost Time', severity: 'Critical' },
+      notes: lines(
+        'Worker: __',
+        'Injury and body part: __',
+        'First day off work: __',
+        'Supervisor told at: __',
+        'Report it to the board by the date on the WCB & Compliance page, and keep the return-to-work plan on this record.',
+      ),
+    },
+    {
       title: 'Hazard: trip hazard or poor housekeeping',
       values: { incident_type: 'Hazard', severity: 'Medium' },
       notes: lines('Location: __', 'What (cable across walkway, off-cuts, packaging): __', 'Cleaned up by: __'),
@@ -98,6 +109,53 @@ export const MODULE_TEMPLATES: Record<string, ModuleTemplate[]> = {
     { title: 'Duct joint leaking / not sealed', values: { priority: 'Normal', assigned_trade: 'HVAC' }, notes: 'Run and location: __' },
     { title: 'Drywall damage / paint touch-up', values: { priority: 'Normal', assigned_trade: 'General Carpenter' }, notes: 'Room and wall: __' },
     { title: 'Door not latching / hardware missing', values: { priority: 'Normal', assigned_trade: 'General Carpenter' }, notes: 'Door and location: __' },
+  ],
+
+  'daily-logs': [
+    { title: 'Electrical rough-in', notes: lines('Work completed: conduit / cable / boxes in __', 'Crew and hours: __', 'Delays or issues: __', 'Safety: tailgate held, hazards and controls __') },
+    { title: 'Panel / service work', notes: lines('Work completed: panel / service __ set, feeders landed and torqued', 'Energized or still locked out: __', 'Delays or issues: __', 'Safety: LOTO permit # __, zero energy verified by __') },
+    { title: 'Plumbing rough-in', notes: lines('Work completed: DWV / water lines in __, capped and tested', 'Test pressure and result: __', 'Delays or issues: __', 'Safety: __') },
+    { title: 'HVAC install / start-up', notes: lines('Work completed: equipment / duct / piping in __', 'Start-up checks done: __', 'Delays or issues: __', 'Safety: __') },
+    { title: 'Carpentry / framing', notes: lines('Work completed: framing / backing / doors in __', 'Material on site for tomorrow: yes / no', 'Delays or issues: __', 'Safety: fall protection / scaffold checked __') },
+    { title: 'Delay / standby day', notes: lines('Work completed: __', 'Held up by: __ from __ to __', 'Crew and equipment standing: __', 'Told (GC / owner) at: __ by __') },
+    { title: 'Inspection day', notes: lines('Inspection: __ with __', 'Result: passed / failed, defects __', 'Work completed around it: __', 'Safety: __') },
+  ],
+
+  'tailgate-logs': [
+    { title: 'FLHA: energized work / arc flash', values: { topic: 'Energized work, shock and arc flash boundaries' }, notes: lines('Hazards: __', 'Controls: LOTO, test before touch, PPE category __', 'Everyone signed in before work starts') },
+    { title: 'FLHA: working at height', values: { topic: 'Fall protection and ladders / lifts' }, notes: lines('Hazards: __', 'Controls: harness inspected, tie-off points __, ladder footing __') },
+    { title: 'FLHA: trenching / underground', values: { topic: 'Trenching, locates and underground services' }, notes: lines('Locates on site and marked: yes / no', 'Hazards: cave-in, buried services __', 'Controls: shoring / sloping __, spotter __') },
+    { title: 'FLHA: lifting / rigging', values: { topic: 'Lifting and rigging' }, notes: lines('Load and weight: __', 'Hazards: overhead load, swing radius __', 'Controls: rigging inspected, tag lines, barricaded drop zone') },
+    { title: 'Toolbox: housekeeping and trip hazards', values: { topic: 'Housekeeping, cords and trip hazards' }, notes: lines('Area walked: __', 'Cleaned up: __') },
+    { title: 'Toolbox: heat / cold stress', values: { topic: 'Heat / cold stress and hydration' }, notes: lines('Conditions today: __', 'Water, shade / warm-up breaks: __', 'Buddy checks for symptoms') },
+    { title: 'Toolbox: new worker orientation', values: { topic: 'Site orientation for new workers' }, notes: lines('New workers: __', 'Emergency muster point, first aid, washrooms shown', 'Supervisor and safety rep named') },
+  ],
+
+  'safety-inspections': [
+    { title: 'Weekly site walk', values: { inspection_type: 'Site Walk' }, notes: lines('Area: __', 'Checked: housekeeping, cords, ladders, guardrails, PPE, fire extinguishers', 'Findings and corrective actions go on the record') },
+    { title: 'Ladder / scaffold inspection', values: { inspection_type: 'Scaffold / Ladder' }, notes: lines('Unit / location: __', 'Tag current and signed: yes / no', 'Defects tagged out: __') },
+    { title: 'Vehicle / equipment pre-use', values: { inspection_type: 'Vehicle' }, notes: lines('Unit: __', 'Lights, tires, fluids, horn, backup alarm checked', 'Defects: __') },
+    { title: 'Power tool / cord inspection', values: { inspection_type: 'Equipment' }, notes: lines('Tools checked: __', 'Damaged cords or guards tagged out and sent to repair: __') },
+    { title: 'Fire safety check', values: { inspection_type: 'Fire Safety' }, notes: lines('Extinguishers in date and accessible: yes / no', 'Exits clear and exit signs lit: yes / no', 'Hot work permits closed out: __') },
+    { title: 'Fall protection equipment check', values: { inspection_type: 'Equipment' }, notes: lines('Harnesses and lanyards inspected: __', 'Removed from service: __') },
+  ],
+
+  'loto-permits': [
+    { title: 'LOTO: panel / MCC feeder', values: { equipment_isolated: 'Panel / MCC __ feeder __' }, notes: lines('Isolation points: breaker __ locked and tagged', 'Stored energy: capacitors discharged, waited __ min', 'Zero energy verified: meter __, phase to phase and phase to ground, try-start') },
+    { title: 'LOTO: motor / conveyor drive', values: { equipment_isolated: 'Motor / conveyor __' }, notes: lines('Isolation points: disconnect __ locked and tagged', 'Stored energy: rotation stopped, tension released __', 'Zero energy verified: meter __ and try-start at local and remote') },
+    { title: 'LOTO: pump / piping', values: { equipment_isolated: 'Pump __' }, notes: lines('Isolation points: disconnect __, suction and discharge valves __ locked', 'Stored energy: drained and bled to zero pressure __', 'Zero energy verified: gauge at zero, try-start') },
+    { title: 'LOTO: HVAC unit / fan', values: { equipment_isolated: 'AHU / fan __' }, notes: lines('Isolation points: disconnect __ locked and tagged', 'Stored energy: fan stopped, dampers secured __', 'Zero energy verified: meter __ and try-start') },
+    { title: 'LOTO: generator / transfer switch', values: { equipment_isolated: 'Generator / ATS __' }, notes: lines('Isolation points: breaker __, auto-start disabled and locked __', 'Stored energy: battery / fuel isolated __', 'Zero energy verified: meter __, no auto start on utility loss') },
+  ],
+
+  'tool-crib': [
+    { title: 'Insulation tester (megger)', notes: lines('Make / model / serial: __', 'Calibrated: __ Next due: __', 'Leads and case checked on return') },
+    { title: 'Multimeter / clamp meter', notes: lines('Make / model / serial: __', 'CAT rating: __ Calibrated: __ Next due: __') },
+    { title: 'Torque wrench', notes: lines('Range: __ Serial: __', 'Calibrated: __ Next due: __', 'Returned set to lowest setting: yes / no') },
+    { title: 'Rotary hammer drill', notes: lines('Make / model / serial: __', 'Bits and case with it: __') },
+    { title: 'Cable puller / tugger', notes: lines('Make / model / serial: __', 'Rope condition checked: __') },
+    { title: 'Thermal camera', notes: lines('Make / model / serial: __', 'Calibrated: __ Next due: __') },
+    { title: 'Fall protection kit', notes: lines('Harness size / serial: __ Lanyard serial: __', 'Inspected: __ Next inspection due: __') },
   ],
 
   commissioning: [
