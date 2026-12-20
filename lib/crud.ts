@@ -71,7 +71,8 @@ export async function listRecords(request: Request, { params }: Params) {
     .select(listColumns(mod), { count: 'exact' })
     .order('created_at', { ascending: false })
     .order('id', { ascending: false });
-  if (q) {
+  if (q && uuidSchema.safeParse(q).success) query = query.eq('id', q);
+  else if (q) {
     const cols = ['title', ...mod.fields.filter((f) => ['text','email','tel'].includes(f.type) && !f.hidden && !f.restricted && !f.computed).map((f) => f.key)];
     query = query.or(cols.map((c) => `${c}.ilike.%${escapeSearch(q).replace(/[,()"]/g, ' ')}%`).join(','));
   }
