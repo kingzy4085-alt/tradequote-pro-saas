@@ -46,3 +46,18 @@ export function vendorIsSupplier(vendor: string, id: SupplierId): boolean {
   const v = squash(vendor);
   return v.length > 0 && [s.id, s.name, s.website].map(squash).some((k) => v === k || (k.startsWith(v) && v.length >= 5) || (v.startsWith(k) && k.length >= 4));
 }
+
+/** The known supplier a free-text vendor name belongs to, if any. Unknown feed vendors return undefined. */
+export function supplierForVendor(vendor: string): Supplier | undefined {
+  return SUPPLIERS.find((s) => vendorIsSupplier(vendor, s.id));
+}
+
+/**
+ * Whether a supplier sells a catalog item's trade. Catalog trades beyond the four core groups
+ * (carpentry, drywall, concrete, ...) file under General, so only building suppliers sell them:
+ * an electrical distributor's price for a plumbing or carpentry item is a feed error, not a price.
+ */
+export function supplierSellsCatalogTrade(supplier: Supplier, catalogTrade: string): boolean {
+  const group = catalogTrade === 'electrical' || catalogTrade === 'plumbing' || catalogTrade === 'hvac' ? catalogTrade : 'general';
+  return supplier.trades.includes(group as CalcTradeGroup);
+}
