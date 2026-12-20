@@ -653,7 +653,7 @@ export const MODULES: ModuleDef[] = [
     description: 'Rented lifts and machinery with rates and off-rent dates.',
     titleLabel: 'Rental', titlePlaceholder: 'e.g. 60 ft boom lift',
     statuses: ['On Rent', 'Called Off', 'Returned'],
-    fields: [projectLink(), field('supplier', 'Supplier'), field('daily_rate', 'Daily Rate', 'money'), field('off_rent_date', 'Off-Rent Date', 'date')],
+    fields: [projectLink(), field('supplier', 'Supplier'), field('daily_rate', 'Daily Rate', 'money', { min: 0 }), field('off_rent_date', 'Off-Rent Date', 'date')],
     read: CREW, write: FOREMAN, remove: PM,
   },
   {
@@ -661,7 +661,7 @@ export const MODULES: ModuleDef[] = [
     description: 'Trucks and trailers with mileage and service status.',
     titleLabel: 'Vehicle', titlePlaceholder: 'e.g. 2023 F-350 service truck',
     statuses: ['Operational', 'Service Due', 'Out of Service'],
-    fields: [field('unit_number', 'Unit #'), field('plate', 'Plate'), field('mileage', 'Odometer (km)', 'number'), field('next_service_date', 'Next Service Date', 'date'), field('next_service_km', 'Next Service (km)', 'number', { min: 0 })],
+    fields: [field('unit_number', 'Unit #'), field('plate', 'Plate'), field('mileage', 'Odometer (km)', 'number', { min: 0 }), field('next_service_date', 'Next Service Date', 'date'), field('next_service_km', 'Next Service (km)', 'number', { min: 0 })],
     read: CREW, write: FOREMAN, remove: PM,
   },
   {
@@ -669,7 +669,7 @@ export const MODULES: ModuleDef[] = [
     description: 'Service work on vehicles, tools and equipment.',
     titleLabel: 'Work Order', titlePlaceholder: 'e.g. Oil change — unit 14',
     statuses: ['Scheduled', 'In Progress', 'Complete'],
-    fields: [field('asset', 'Asset'), field('due_date', 'Due', 'date'), field('cost', 'Cost', 'money')],
+    fields: [field('asset', 'Asset'), field('due_date', 'Due', 'date'), field('cost', 'Cost', 'money', { min: 0 })],
     read: CREW, write: FOREMAN, remove: PM,
   },
   {
@@ -679,7 +679,7 @@ export const MODULES: ModuleDef[] = [
     statuses: ['In Stock', 'Low', 'Out of Stock'],
     // Worked out from the quantity when it's saved. See warehouse_stock_status.
     systemStatuses: ['Low', 'Out of Stock'],
-    fields: [field('sku', 'SKU'), field('quantity', 'Quantity', 'number'), field('bin', 'Bin'), field('reorder_point', 'Reorder Point', 'number', { min: 0 })],
+    fields: [field('sku', 'SKU'), field('quantity', 'Quantity', 'number', { min: 0 }), field('bin', 'Bin'), field('reorder_point', 'Reorder Point', 'number', { min: 0 })],
     read: CREW, write: FOREMAN, remove: PM,
   },
 ];
