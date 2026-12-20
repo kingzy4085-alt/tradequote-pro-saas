@@ -170,10 +170,17 @@ export async function updateRecord(request: Request, { params }: Params) {
   // Guarded workflows only move along their steps. The check runs against the
   // record as it stands now, so a stale form cannot jump a status either.
   if (statusGuarded(mod.slug) && typeof parsed.data.status === 'string') {
-    const { data: current, error: readError } = await ctx.supabase.from(mod.table).select('status').eq('id', id!).maybeSingle();
+    const { data: current, error: readError } = await ctx.supabase.from(mod.table).select((mod.slug === 'progress-billing' ? 'status, invoice_id' : 'status') as 'status').eq('id', id!).maybeSingle();
     if (readError) return dbError(readError, `updating ${mod.label}`);
     if (!current) return jsonError(404, 'Not found');
     const from = String((current as { status: string }).status);
+    // A draw on an invoice follows that invoice. Back to Draft here is only
+    // the recovery for a draw the old app marked invoiced with no invoice
+    // behind it; voiding or deleting the invoice frees a linked draw itself.
+    if (mod.slug === 'progress-billing' && parsed.data.status === 'Draft' && from !== 'Draft' && (current as { invoice_id?: string | null }).invoice_id) {
+      const message = 'This draw is on an invoice, so it follows that invoice. Void or delete the invoice to free the draw.';
+      return jsonError(400, message, { status: message });
+    }
     if (!statusMoveAllowed(mod.slug, from, parsed.data.status)) {
       const message = statusMoveRefusal(mod.recordLabel ?? mod.titleLabel, from, parsed.data.status);
       return jsonError(400, message, { status: message });

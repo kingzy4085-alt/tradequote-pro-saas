@@ -160,6 +160,14 @@ export function parseRecord(module: ModuleDef, input: unknown, mode: 'create' | 
   if (['payables', 'purchase-orders', 'receivables'].includes(module.slug) && typeof data.amount === 'number' && data.amount <= 0 && data.status && !['Draft', 'To Approve', 'Current'].includes(String(data.status))) {
     return { ok: false, errors: { amount: 'Enter an amount above $0 before moving this past its first step.' } };
   }
+  // A supplier cannot be entered as Preferred with paperwork already lapsed:
+  // the Make Preferred button refuses that, and creating one must not bypass it.
+  if (mode === 'create' && module.slug === 'vendors' && data.status === 'Preferred') {
+    const today = new Date().toISOString().slice(0, 10);
+    if ((typeof data.insurance_expiry === 'string' && data.insurance_expiry < today) || (typeof data.wcb_clearance_expiry === 'string' && data.wcb_clearance_expiry < today)) {
+      return { ok: false, errors: { status: 'Their paperwork on file has lapsed. Update it before making them preferred.' } };
+    }
+  }
   // Controls/resources workflows start at the beginning; the workflow buttons
   // record who answered, passed, hired or closed it from there.
   const startStatus = CREATE_START_STATUS[module.slug];

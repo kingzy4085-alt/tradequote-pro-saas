@@ -437,9 +437,11 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
   // only offers the moves its workflow buttons allow. The server checks too.
   const createStart = CREATE_START_STATUS[slug];
   const editChoices = editingId ? statusChoices(slug, String(form.status)) : null;
-  const statusOptions = statusIsSystem
-    ? [form.status as string, ...pickableStatuses(mod)]
-    : !editingId && createStart
+  const statusOptions = statusIsSystem && editChoices
+    ? editChoices
+    : statusIsSystem
+      ? [form.status as string, ...pickableStatuses(mod)]
+      : !editingId && createStart
       ? [createStart]
       : slug === 'sub-compliance'
         ? [form.status as string]
@@ -673,7 +675,9 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                   const late = overdueWord(slug, row, today);
                   // A receivable from an invoice follows it, and the database refuses any edit or delete here
                   const followsInvoice = slug === 'receivables' && !!row.invoice_id;
-                  const deleteLocked = (slug === 'change-orders' && row.status === 'Approved') || (slug === 'invoices' && row.status !== 'Draft');
+                  // Money history is not deleted from the list: reopen it first (paid bill, collected
+                  // receivable, closed order), or free the draw by voiding its invoice.
+                  const deleteLocked = (slug === 'change-orders' && row.status === 'Approved') || (slug === 'invoices' && row.status !== 'Draft') || (slug === 'payables' && row.status === 'Paid') || (slug === 'receivables' && row.status === 'Collected') || (slug === 'purchase-orders' && row.status === 'Closed') || (slug === 'progress-billing' && row.status !== 'Draft');
                   const signedLocked = (slug === 'daily-logs' && !!row.signed_at) || (slug === 'tailgate-logs' && (row.status === 'Completed' || Number(row.attendees_count) > 0)) || (slug === 'safety-inspections' && row.status === 'Signed Off') || (slug === 'loto-permits' && row.status !== 'Draft');
                   const files = filesHref(slug, row.id);
                   return (
