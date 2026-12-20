@@ -53,7 +53,7 @@ function answersFor(action: ModuleAction, r: ToolRow): Answers {
 describe('every module’s tools fit the module', () => {
   it('covers every module that has no page of its own', () => {
     // These have their own editors, boards or record pages
-    const own = ['daily-logs', 'timecards', 'tailgate-logs', 'safety-inspections', 'loto-permits', 'crm', 'estimates', 'proposals', 'projects', 'change-orders', 'job-costing', 'progress-billing', 'invoices'];
+    const own = ['timecards', 'crm', 'estimates', 'proposals', 'projects', 'change-orders', 'job-costing', 'progress-billing', 'invoices'];
     expect(MODULES.map((m) => m.slug).filter((s) => !own.includes(s)).sort()).toEqual([...SLUGS].sort());
   });
 
@@ -61,7 +61,9 @@ describe('every module’s tools fit the module', () => {
     const mod = getModule(slug)!;
     const tools = getModuleTools(slug)!;
     const known = columns(mod);
-    expect(tools.actions.length, 'has workflow steps').toBeGreaterThan(0);
+    // Sign-off records have no list steps: status comes from signatures on the detail page.
+    if (['tailgate-logs', 'safety-inspections', 'loto-permits'].includes(slug)) expect(tools.actions, 'no list steps around sign-off').toEqual([]);
+    else expect(tools.actions.length, 'has workflow steps').toBeGreaterThan(0);
     expect(new Set(tools.actions.map((a) => a.id)).size).toBe(tools.actions.length);
     if (tools.numbering) expect(known).toContain(tools.numbering.field);
 
@@ -329,7 +331,7 @@ describe('through the API on the real database rules', () => {
         taken++;
       }
     }
-    expect(taken, 'steps taken').toBeGreaterThanOrEqual(tools.actions.length > 1 ? 2 : 1);
+    expect(taken, 'steps taken').toBeGreaterThanOrEqual(tools.actions.length > 1 ? 2 : tools.actions.length);
     const sum = await totals(slug);
     expect(sum.status).toBe(200);
     expect(sum.json.data.tiles).toHaveLength(4);

@@ -25,7 +25,7 @@ export function escapeSearch(q: string): string {
 
 /** Columns a list returns. Explicit, so signature images and other large extras stay on the detail pages. */
 export function listColumns(mod: ModuleDef): string {
-  return ['id', 'title', 'status', 'notes', 'created_at', 'updated_at', ...mod.fields.filter((f) => f.type !== 'list' && !f.restricted).map((f) => f.key)].join(', ');
+  return ['id', 'title', 'status', 'notes', 'created_at', 'updated_at', ...(mod.slug === 'daily-logs' ? ['signed_at'] : []), ...mod.fields.filter((f) => f.type !== 'list' && !f.restricted).map((f) => f.key)].join(', ');
 }
 
 /** Columns one record returns. Everything, unless the database hides a column from signed-in users, which makes `*` fail outright. */

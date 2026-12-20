@@ -33,6 +33,13 @@ export async function PUT(request: Request, { params }: { params: Promise<{ modu
     return action.action === 'reopen' && ctx.status === 403 ? jsonError(403, 'Only a project manager or above can reopen a signed record.') : ctx;
   }
 
+  if (action.action === 'sign' && config.slug === 'tailgate-logs' && action.slot === 'supervisor') {
+    const { data: row, error } = await ctx.supabase.from(mod.table).select('attendees_count').eq('id', resolvedParams.id).maybeSingle();
+    if (error) return dbError(error, `updating this ${config.noun}`);
+    if (!row) return jsonError(404, 'Not found');
+    if (!Number((row as { attendees_count?: unknown }).attendees_count)) return jsonError(409, 'At least one attendee must sign in before supervisor sign-off.');
+  }
+
   if (action.action === 'sign' || action.action === 'reopen') {
     const { data, error } =
       action.action === 'sign'

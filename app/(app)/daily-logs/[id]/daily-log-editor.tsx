@@ -78,6 +78,7 @@ export default function DailyLogEditor({
   const [notice, setNotice] = useState('');
   const [signer, setSigner] = useState('');
   const [signature, setSignature] = useState('');
+  const [confirming, setConfirming] = useState('');
 
   const signed = !!log.signed_at;
   const editable = canWrite && !signed;
@@ -133,8 +134,10 @@ export default function DailyLogEditor({
     if (!files?.length) return;
     const list = Array.from(files).slice(0, MAX_PHOTOS - log.photos.length);
     await run(`Uploading ${list.length}…`, `${list.length} photo${list.length === 1 ? '' : 's'} added.`, async () => {
+      if (dirty) await saveFields();
       const storage = getSupabaseBrowserClient().storage.from(JOB_PHOTOS_BUCKET);
       const added: string[] = [];
+      try {
       for (const file of list) {
         const blob = await compress(file);
         const ext = blob.type === 'image/jpeg' ? 'jpg' : (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -147,14 +150,21 @@ export default function DailyLogEditor({
         added.push(path);
       }
       await action({ action: 'photos', photos: [...log.photos, ...added] });
+      } catch (err) {
+        if (added.length) await storage.remove(added).catch(() => undefined);
+        throw err;
+      }
     });
   }
 
   async function removePhoto(path: string) {
-    if (!window.confirm('Remove this photo?')) return;
+    if (confirming !== `photo:${path}`) { setConfirming(`photo:${path}`); return; }
+    setConfirming('');
     await run('Removing…', 'Photo removed.', async () => {
+      if (dirty) await saveFields();
       await action({ action: 'photos', photos: log.photos.filter((p) => p !== path) });
-      await getSupabaseBrowserClient().storage.from(JOB_PHOTOS_BUCKET).remove([path]);
+      const { error } = await getSupabaseBrowserClient().storage.from(JOB_PHOTOS_BUCKET).remove([path]);
+      if (error) throw new Error('Photo removed from the log, but the file could not be deleted from storage.');
     });
   }
 
@@ -165,12 +175,14 @@ export default function DailyLogEditor({
     });
 
   const reopen = () => {
-    if (!window.confirm('Reopen this log for changes? The signature will be removed.')) return;
+    if (confirming !== 'reopen') { setConfirming('reopen'); return; }
+    setConfirming('');
     run('Reopening…', 'Reopened.', () => action({ action: 'reopen' }));
   };
 
   async function remove() {
-    if (!window.confirm('Delete this log and its photos? This cannot be undone.')) return;
+    if (confirming !== 'delete') { setConfirming('delete'); return; }
+    setConfirming('');
     await run('Deleting…', 'Deleted.', async () => {
       await call(`/api/modules/daily-logs/${log.id}`, 'DELETE');
       setDirty(false);
@@ -266,7 +278,6 @@ export default function DailyLogEditor({
                   type="file"
                   accept="image/*"
                   multiple
-                  capture="environment"
                   className="hidden"
                   disabled={!!busy}
                   onChange={(e) => {
@@ -298,7 +309,7 @@ export default function DailyLogEditor({
                       className="print:hidden absolute top-1 right-1 bg-black/70 text-white rounded px-2 py-0.5 min-h-[48px] min-w-[48px] lg:min-h-0 lg:min-w-0 inline-flex items-center justify-center text-xs opacity-100 lg:opacity-0 lg:group-hover:opacity-100 lg:focus:opacity-100"
                       aria-label="Remove photo"
                     >
-                      ✕
+                      {confirming === `photo:${p}` ? 'Remove?' : '✕'}
                     </button>
                   )}
                 </figure>
@@ -318,7 +329,7 @@ export default function DailyLogEditor({
               </p>
               {canReopen && (
                 <button type="button" onClick={reopen} disabled={!!busy} className="print:hidden text-sm text-slate-400 hover:text-amber-400 min-h-[48px] lg:min-h-0 inline-flex items-center">
-                  Reopen for changes
+                  {confirming === 'reopen' ? 'Yes, reopen and remove signature' : 'Reopen for changes'}
                 </button>
               )}
             </div>
@@ -341,7 +352,7 @@ export default function DailyLogEditor({
 
         {canDelete && !signed && (
           <button type="button" onClick={remove} disabled={!!busy} className="print:hidden text-sm text-slate-400 hover:text-red-400 min-h-[48px] lg:min-h-0 inline-flex items-center">
-            Delete log
+            {confirming === 'delete' ? 'Yes, delete log and photos' : 'Delete log'}
           </button>
         )}
       </div>
