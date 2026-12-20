@@ -2,8 +2,9 @@
 
 import { useRef, useState } from 'react';
 import { Alert, Button, FieldError, Input, Label, Panel, Select, Textarea } from '@/components/ui';
+import DocumentTemplatePicker from '@/components/document-template-picker';
 import { logoFileProblem } from '@/lib/company-logo';
-import { PROVINCES } from '@/lib/provinces';
+import { PROVINCES, provinceName } from '@/lib/provinces';
 
 export interface LogoState {
   /** A short-lived link to show the current logo, or null when there is none or it could not be loaded. */
@@ -201,6 +202,15 @@ export default function CompanyForm({
           <Label htmlFor="default_terms">Proposal terms</Label>
           <Textarea id="default_terms" rows={4} value={form.default_terms} disabled={!canEdit} onChange={(e) => set('default_terms', e.target.value)} />
           <FieldError message={errors.default_terms} />
+          <p className="text-sm text-slate-400 mt-2">Printed on estimates and proposals that have no terms of their own. Your saved wording always wins over a starter.</p>
+          <DocumentTemplatePicker
+            value={form.default_terms}
+            onChange={(v) => set('default_terms', v)}
+            disabled={!canEdit}
+            companyName={form.name}
+            province={provinceName(form.province)}
+            holdbackPercent={form.default_holdback_pct}
+          />
         </div>
       </Panel>
       <Panel title="Payroll and billing defaults">
