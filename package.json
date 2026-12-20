@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
+    "@sentry/nextjs": "^11.28.0",
     "@supabase/ssr": "^0.5.2",
     "@supabase/supabase-js": "^2.39.8",
     "lucide-react": "0.545.0",
