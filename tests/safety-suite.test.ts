@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { getModule } from '@/lib/modules';
 import { getModuleTools, summarize, type ToolRow } from '@/lib/module-tools';
 import { parseRecord } from '@/lib/validation';
-import { derivedStatus, hasAttendeeSignIn, nextSlots, recordConfig, signatureTime } from '@/lib/records';
+import { attendeeCount, derivedStatus, hasAttendeeSignIn, nextSlots, recordConfig, signatureTime, withDerivedRecordState } from '@/lib/records';
 
 const TODAY = '2026-12-20';
 const row = (extra: Record<string, unknown>): ToolRow => ({ id: 'x', title: 'Sample', status: '', notes: null, ...extra }) as ToolRow;
@@ -130,5 +130,40 @@ describe('timecards guards', () => {
     expect(CrewEntrySchema.safeParse({ work_date: '2026-12-20', project_id: null, job: 'Shop', notes: null, entries: [entry, entry] }).success).toBe(false);
     expect(CrewEntrySchema.safeParse({ work_date: '2999-01-01', project_id: null, job: 'Shop', notes: null, entries: [entry] }).success).toBe(false);
     expect(DecideSchema.safeParse({ ids: ['00000000-0000-4000-8000-000000000001'], action: 'reject', reason: '' }).success).toBe(false);
+  });
+});
+
+describe('list views derive signed-off state from signatures, not cached columns', () => {
+  const sig = (slot: string, name = 'Sam') => ({ slot, name, signature: 'data:image/png;base64,x', signed_at: '2026-12-20T15:00:00Z' });
+
+  it('tailgate tiles count completed + attendees from signatures when status/count lag', () => {
+    const out = summarize(tools('tailgate-logs'), [
+      row({ status: 'Needs Sign-off', meeting_date: '2026-12-20', attendees_count: 0, signatures: [sig('attendee'), sig('attendee', 'Raj'), sig('supervisor', 'Boss')] }),
+      row({ status: 'Needs Sign-off', meeting_date: '2026-12-20', attendees_count: null, signatures: [sig('attendee')] }),
+    ], TODAY);
+    expect(out.tiles.map((x) => x.value)).toEqual(['1', '50%', '2', '3']);
+    expect(out.findings.map((f) => f.text).join(' ')).not.toMatch(/no attendees/);
+  });
+
+  it('inspection tiles/facts show Signed Off when cached status still says Draft', () => {
+    const signed = row({ title: 'Unit 3 walk', status: 'Draft', record_date: '2026-12-20', result: 'Unsafe: Work Stopped', location: 'Unit 3', signatures: [sig('inspector')] });
+    const out = summarize(tools('safety-inspections'), [signed], TODAY);
+    expect(out.tiles.map((x) => x.value)).toEqual(['0', '100%', '0', '0']);
+    expect(out.findings).toEqual([]);
+    expect(tools('safety-inspections').facts!(signed, TODAY).map((f) => f.text)).toContain('Signed off');
+  });
+
+  it('tailgate facts name the attendee count and supervisor wait', () => {
+    const waiting = row({ status: 'Completed', meeting_date: '2026-12-20', topic: 'FLHA', attendees_count: 9, signatures: [sig('attendee'), sig('attendee', 'Raj')] });
+    expect(tools('tailgate-logs').facts!(waiting, TODAY).map((f) => f.text)).toContain('2 attendees signed in — waiting on supervisor');
+  });
+
+  it('withDerivedRecordState strips signatures and keeps legacy unsigned rows as stored', () => {
+    const done = withDerivedRecordState('tailgate-logs', { status: 'Needs Sign-off', attendees_count: 0, signatures: [sig('attendee'), sig('supervisor', 'Boss')] });
+    expect(done).toEqual({ status: 'Completed', attendees_count: 1 });
+    const legacy = withDerivedRecordState('tailgate-logs', { status: 'Completed', attendees_count: 6, signatures: [] });
+    expect(legacy).toEqual({ status: 'Completed', attendees_count: 6 });
+    expect(attendeeCount([sig('attendee'), sig('supervisor', 'Boss')])).toBe(1);
+    expect(attendeeCount(null)).toBe(0);
   });
 });

@@ -9,7 +9,7 @@ import { parseRecord, recordIdSchema, uuidSchema } from '@/lib/validation';
 import { JOB_PHOTOS_BUCKET } from '@/lib/daily-log';
 import { ATTACHMENTS_BUCKET, isAttachmentModule, recordFilePaths, recordNoun } from '@/lib/attachments';
 import { LINK_OPTION_LIMIT, parsePage } from '@/lib/pagination';
-import { RECORD_MODULES, deleteBlock } from '@/lib/records';
+import { RECORD_MODULES, deleteBlock, recordConfig, withDerivedRecordState } from '@/lib/records';
 import { IMMEDIATE_MODULES, notifyImmediateAlerts } from '@/lib/automation';
 
 type Params = { params: Promise<{ module: string; id?: string }> };
@@ -66,22 +66,36 @@ export async function listRecords(request: Request, { params }: Params) {
   const projectField = mod.fields.find((f) => f.type === 'project');
   if (project && projectField && !uuidSchema.safeParse(project).success) return jsonError(400, 'Unknown project');
 
+  // Signed records (tailgate, inspections, LOTO) read their status and attendee
+  // count from the signatures, not the cached columns, which can lag. The
+  // signatures come along server-side only and are stripped before responding.
+  const signed = !!recordConfig(mod.slug);
   let query = ctx.supabase
     .from(mod.table)
-    .select(listColumns(mod), { count: 'exact' })
+    .select(signed ? `${listColumns(mod)}, signatures` : listColumns(mod), { count: 'exact' })
     .order('created_at', { ascending: false })
     .order('id', { ascending: false });
   if (q) { if (uuidSchema.safeParse(q).success) query = query.eq('id', q); else { const cols = ['title', ...mod.fields.filter((f) => ['text','email','tel'].includes(f.type) && !f.restricted).map((f) => f.key)]; query = query.or(cols.map((c) => `${c}.ilike.%${escapeSearch(q).replace(/[,()"]/g, ' ')}%`).join(',')); } }
-  if (statuses.length === 1) query = query.eq('status', statuses[0]);
-  else if (statuses.length > 1) query = query.in('status', statuses);
+  // A status filter on a signed record has to match the derived status, so it
+  // is applied below after deriving, not against the cached column.
+  if (!signed && statuses.length === 1) query = query.eq('status', statuses[0]);
+  else if (!signed && statuses.length > 1) query = query.in('status', statuses);
   if (project && projectField) query = query.eq(projectField.key, project);
   if (view) query = query.or(view);
 
-  const { data, error, count } = await query.range(offset, offset + limit - 1);
+  const deriveAll = signed && statuses.length > 0;
+  const { data, error, count } = await query.range(deriveAll ? 0 : offset, deriveAll ? 19_999 : offset + limit - 1);
   if (error) return dbError(error, `loading ${mod.label}`);
-  const full = await withRestricted(ctx, mod, (data ?? []) as unknown as { id: string }[]);
+  let rows = ((data ?? []) as unknown as Record<string, unknown>[]).map((r) => withDerivedRecordState(mod.slug, r));
+  let total = count;
+  if (deriveAll) {
+    rows = rows.filter((r) => statuses.includes(String(r.status)));
+    total = rows.length;
+    rows = rows.slice(offset, offset + limit);
+  }
+  const full = await withRestricted(ctx, mod, rows as unknown as { id: string }[]);
   if ('error' in full) return dbError(full.error, `loading ${mod.label}`);
-  return NextResponse.json({ data: full.rows, count, limit, offset });
+  return NextResponse.json({ data: full.rows, count: total, limit, offset });
 }
 
 const LINK_MODULES: Record<string, string> = { project: 'projects', client: 'crm', purchase_order: 'purchase-orders' };

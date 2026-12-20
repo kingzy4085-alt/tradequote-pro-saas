@@ -10,6 +10,7 @@ import { getModule, sentenceLabel, type ModuleDef } from '@/lib/modules';
 import { withProjectMoney } from '@/lib/project-money';
 import { hasRank } from '@/lib/roles';
 import { recordIdSchema } from '@/lib/validation';
+import { recordConfig, withDerivedRecordState } from '@/lib/records';
 import RecordEditDelete from '@/components/record-edit-delete';
 import ProjectActions from './project-actions';
 
@@ -79,10 +80,10 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
         return [t.slug as string, count] as const;
       })
     ),
-    ctx.supabase.from(activeMod.table).select(listColumns(activeMod)).eq('project_id', resolvedParams.id).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(TAB_ROWS),
+    ctx.supabase.from(activeMod.table).select(recordConfig(activeMod.slug) ? `${listColumns(activeMod)}, signatures` : listColumns(activeMod)).eq('project_id', resolvedParams.id).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(TAB_ROWS),
   ]);
   if (rows.error) throw new Error(`Could not load ${sentenceLabel(activeMod.label)}.`);
-  const records = (rows.data ?? []) as unknown as Row[];
+  const records = ((rows.data ?? []) as unknown as Row[]).map((r) => withDerivedRecordState(activeMod.slug, r));
   const countOf = new Map(counts);
   const job = jobs[0];
   const activeCount = countOf.get(active.slug) ?? records.length;

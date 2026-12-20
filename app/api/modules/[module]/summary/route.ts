@@ -6,6 +6,7 @@ import { summarize, type ToolRow } from '@/lib/module-tools';
 import { moduleWithTools } from '@/lib/module-tools/resolve';
 import { provinceTimeZone } from '@/lib/provinces';
 import { uuidSchema } from '@/lib/validation';
+import { recordConfig, withDerivedRecordState } from '@/lib/records';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,7 +29,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ modu
   const rows: ToolRow[] = [];
   let more = true;
   while (more && rows.length < MOST) {
-    const { data, error } = await ctx.supabase.from(mod.table).select(listColumns(mod)).order('created_at', { ascending: false }).order('id', { ascending: false }).range(rows.length, rows.length + PAGE - 1);
+    const { data, error } = await ctx.supabase.from(mod.table).select(recordConfig(mod.slug) ? `${listColumns(mod)}, signatures` : listColumns(mod)).order('created_at', { ascending: false }).order('id', { ascending: false }).range(rows.length, rows.length + PAGE - 1);
     if (error) return dbError(error, `loading ${mod.label}`);
     const page = (data ?? []) as unknown as ToolRow[];
     rows.push(...page);
@@ -49,7 +50,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ modu
   const day = new Intl.DateTimeFormat('en-CA', { timeZone: provinceTimeZone(ctx.company.province), year: 'numeric', month: '2-digit', day: '2-digit' });
   for (const r of rows) if (r.created_at) r.created_at = day.format(new Date(String(r.created_at)));
 
-  const shown = project && projectField ? rows.filter((r) => r[projectField] === project) : rows;
-  const summary = summarize(tools, shown, companyToday(ctx.company.province), rows);
+  // Tiles count the signed-off state from the signatures, not cached columns.
+  const derived = rows.map((r) => withDerivedRecordState(mod.slug, r as unknown as Record<string, unknown>) as unknown as ToolRow);
+  const shown = project && projectField ? derived.filter((r) => r[projectField] === project) : derived;
+  const summary = summarize(tools, shown, companyToday(ctx.company.province), derived);
   return NextResponse.json({ data: { ...summary, ...(more ? { countedFirst: rows.length } : {}) } });
 }
