@@ -4,7 +4,9 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Scope Iron Pro',
     short_name: 'Scope Iron Pro',
-    description: 'Estimating, proposals, timecards, safety, billing and job costing for Canadian electrical contractors',
+    description: 'Estimating, signed proposals, change orders, progress billing and job costing for Canadian electrical, plumbing, HVAC and general carpenter contractors',
+    lang: 'en-CA',
+    categories: ['business', 'productivity'],
     start_url: '/',
     scope: '/',
     display: 'standalone',

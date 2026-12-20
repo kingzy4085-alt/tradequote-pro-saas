@@ -41,7 +41,7 @@ export default function FreeCalculatorsPage() {
   return (
     <SiteShell>
       <SiteHeader />
-      <main className={`${WRAP} py-12 sm:py-16`}>
+      <main id="main-content" className={`${WRAP} py-12 sm:py-16`}>
         <h1 className={`${H} max-w-3xl text-5xl text-white sm:text-7xl`}>Quote the job before you leave the driveway.</h1>
         <p className="mt-5 max-w-2xl text-lg text-slate-300">Pick a job, set your province, labour rate and markup, and get materials, hours, tax and a total in Canadian dollars. No account needed.</p>
 
