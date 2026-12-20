@@ -49,11 +49,11 @@ describe('controls/resources status guards', () => {
     expect(parseRecord(vault, { title: 'x', status: 'Secure', expiry_date: '2020-01-01' }, 'create').ok).toBe(false);
   });
 
-  it('create guards: location, revision, quoted amount, off-rent date', () => {
+  it('create guards: location, quoted amount, off-rent date', () => {
     expect(parseRecord(getModule('equipment')!, { title: 'x', status: 'On Site' }, 'create').ok).toBe(false);
     expect(parseRecord(getModule('equipment')!, { title: 'x', status: 'On Site', location: 'Unit 3' }, 'create').ok).toBe(true);
-    expect(parseRecord(getModule('drawings')!, { title: 'x', status: 'Issued for Construction' }, 'create').ok).toBe(false);
-    expect(parseRecord(getModule('drawings')!, { title: 'x', status: 'Issued for Construction', revision: 'C' }, 'create').ok).toBe(true);
+    // A blank drawing form still saves; the missing revision stays a warning.
+    expect(parseRecord(getModule('drawings')!, { title: 'x', status: 'Issued for Construction' }, 'create').ok).toBe(true);
     expect(parseRecord(getModule('rfq')!, { title: 'x', status: 'Quoted', vendor: 'Westburne' }, 'create').ok).toBe(false);
     expect(parseRecord(getModule('rfq')!, { title: 'x', status: 'Quoted', vendor: 'Westburne', quoted_amount: 10 }, 'create').ok).toBe(true);
     expect(parseRecord(getModule('equipment-rentals')!, { title: 'x', status: 'Returned' }, 'create').ok).toBe(false);

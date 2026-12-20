@@ -167,9 +167,6 @@ export function parseRecord(module: ModuleDef, input: unknown, mode: 'create' | 
   if (mode === 'create' && module.slug === 'equipment' && data.status === 'On Site' && !data.location) {
     return { ok: false, errors: { location: 'Where is it? Equipment on site needs a location, or nobody will find it.' } };
   }
-  if (mode === 'create' && module.slug === 'drawings' && data.status === 'Issued for Construction' && !data.revision) {
-    return { ok: false, errors: { revision: 'Add the revision, so the crew can check the sheet in their hands against it.' } };
-  }
   if (mode === 'create' && module.slug === 'rfq' && ['Quoted', 'Awarded'].includes(String(data.status)) && data.quoted_amount == null) {
     return { ok: false, errors: { quoted_amount: 'Enter the quoted amount, so quotes can be compared.' } };
   }
