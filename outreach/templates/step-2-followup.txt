@@ -1,12 +1,11 @@
 Subject: The free calculator for {{COMPANY_NAME}}
+Subject-B: Check it against a job you already priced
 
 {{GREETING}}
 
-Last week I sent you a free quote calculator. This is my only follow-up.
+Earlier I sent you a free quote calculator. One quick way to check it: take a job you already priced, enter the same labour rate and markup, and compare the totals. It takes a couple of minutes and you don't need an account.
 
-A quick way to check it: take a job you already priced, enter the same labour rate and markup, and compare the totals. It takes a couple of minutes and you don't need an account.
-
-https://scopeiron.ca
+{{CTA_URL}}
 
 If it saves you time, the same numbers can become an estimate and a proposal your client signs online. If not, the calculator stays free either way.
 
