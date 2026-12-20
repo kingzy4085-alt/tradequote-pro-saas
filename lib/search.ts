@@ -31,8 +31,14 @@ const SEARCHED: [slug: string, columns: string[]][] = [
   ['employees', []],
   ['equipment', []],
   ['tool-crib', ['tool_number', 'assigned_to']],
-  ['punch-list', ['assigned_trade', 'location']],
+  ['punch-list', ['assigned_trade', 'location', 'priority']],
   ['inspections', ['inspector', 'permit_number']],
+  ['daily-logs', ['crew_lead', 'weather']],
+  ['tailgate-logs', ['topic']],
+  ['safety-inspections', ['location', 'inspection_type']],
+  ['safety-logs', ['incident_type', 'severity']],
+  ['loto-permits', ['equipment_isolated', 'authorized_person', 'lock_number']],
+  ['timecards', ['employee_name']],
 ];
 
 export const SEARCH_MIN_LENGTH = 2;
