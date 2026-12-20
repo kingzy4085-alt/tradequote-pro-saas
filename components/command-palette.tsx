@@ -21,6 +21,7 @@ export default function CommandPalette({ open, onClose, pages, actions }: { open
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [groups, setGroups] = useState<SearchGroup[]>([]);
+  const [failed, setFailed] = useState(0);
   const [state, setState] = useState<'idle' | 'loading' | 'error'>('idle');
   const [active, setActive] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -35,6 +36,7 @@ export default function CommandPalette({ open, onClose, pages, actions }: { open
     restoreFocus.current = document.activeElement as HTMLElement | null;
     setQuery('');
     setGroups([]);
+    setFailed(0);
     setState('idle');
     setActive(0);
     inputRef.current?.focus();
@@ -49,6 +51,7 @@ export default function CommandPalette({ open, onClose, pages, actions }: { open
   useEffect(() => {
     if (!open || !searching) {
       setGroups([]);
+      setFailed(0);
       setState('idle');
       return;
     }
@@ -64,6 +67,7 @@ export default function CommandPalette({ open, onClose, pages, actions }: { open
         if (!res.ok) throw new Error('search failed');
         const json = await res.json();
         setGroups(json.groups ?? []);
+        setFailed(json.failed ?? 0);
         setState('idle');
       } catch {
         if (!controller.signal.aborted) setState('error');
@@ -78,9 +82,14 @@ export default function CommandPalette({ open, onClose, pages, actions }: { open
   const entries = useMemo<Entry[]>(() => {
     const needle = term.toLowerCase();
     const matches = (label: string) => !needle || label.toLowerCase().includes(needle);
+    const rank = (label: string) => {
+      const l = label.toLowerCase();
+      return l === needle ? 0 : l.startsWith(needle) ? 1 : l.split(/\s+/).some((w) => w.startsWith(needle)) ? 2 : 3;
+    };
+    const byRank = <T extends { label: string }>(list: T[]) => list.map((item, i) => ({ item, i })).sort((a, b) => rank(a.item.label) - rank(b.item.label) || a.i - b.i).map(({ item }) => item);
     const records = groups.flatMap((g) => g.hits.map((h) => ({ key: `r:${g.slug}:${h.id}`, section: g.label, label: h.title || 'Untitled', detail: h.detail, tag: h.status, href: h.href })));
-    const create = actions.filter((a) => matches(a.label)).map((a) => ({ key: `a:${a.href}`, section: 'Create', label: a.label, href: a.href }));
-    const go = pages.filter((p) => matches(p.label)).map((p) => ({ key: `p:${p.href}`, section: 'Go to', label: p.label, href: p.href }));
+    const create = byRank(actions.filter((a) => matches(a.label))).map((a) => ({ key: `a:${a.href}`, section: 'Create', label: a.label, href: a.href }));
+    const go = byRank(pages.filter((p) => matches(p.label))).map((p) => ({ key: `p:${p.href}`, section: 'Go to', label: p.label, href: p.href }));
     // With nothing typed, the shortcuts and a short list of pages; the full menu is one keystroke away
     return [...records, ...create, ...(needle ? go : go.slice(0, 8))];
   }, [groups, actions, pages, term]);
@@ -153,7 +162,7 @@ export default function CommandPalette({ open, onClose, pages, actions }: { open
                   data-active={i === active}
                   onMouseMove={() => setActive(i)}
                   onClick={() => go(entry)}
-                  className={`flex cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-3 text-sm ${i === active ? 'bg-amber-500/10 text-amber-300' : 'text-slate-200'}`}
+                  className={`flex min-h-[48px] cursor-pointer items-center justify-between gap-3 rounded-lg px-3 py-3 text-sm ${i === active ? 'bg-amber-500/10 text-amber-300' : 'text-slate-200'}`}
                 >
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{entry.label}</span>
@@ -172,11 +181,13 @@ export default function CommandPalette({ open, onClose, pages, actions }: { open
             : state === 'loading'
               ? 'Searching…'
               : searching && groups.length === 0
-                ? entries.length
-                  ? 'No records match. Pages and shortcuts are listed above.'
-                  : 'Nothing matches that.'
+                ? failed > 0
+                  ? 'No records match in the parts of the app that answered. Some could not be searched — try again.'
+                  : entries.length
+                    ? 'No records match. Pages and shortcuts are listed above.'
+                    : 'Nothing matches that.'
                 : searching
-                  ? `${groups.reduce((n, g) => n + g.hits.length, 0)} records found. Enter opens the highlighted one.`
+                  ? `${groups.reduce((n, g) => n + g.hits.length, 0)} records found${groups.some((g) => g.more) ? ', best matches first — more exist' : ''}.${failed > 0 ? ' Some parts of the app could not be searched.' : ''} Enter opens the highlighted one.`
                   : 'Type a name, address, phone number or quote number. Arrow keys move, Enter opens.'}
         </p>
       </div>

@@ -20,7 +20,8 @@ export const dynamic = 'force-dynamic';
 
 const ATTENTION_ROWS = 8;
 const MARGIN_ROWS = 8;
-const ALERTS_TO_SORT = 200;
+// The most the alerts function will return; past that the panel says so rather than under-counting.
+const ALERTS_TO_SORT = 500;
 
 interface Metric {
   label: string;
@@ -38,7 +39,7 @@ const METRICS: Metric[] = [
   { label: 'Pending Change Orders', slug: 'change-orders', caption: 'Awaiting client approval', statuses: ['Sent'] },
   { label: 'Open Safety Items', slug: 'safety-logs', caption: 'Incidents not yet resolved', statuses: ['Open', 'Under Investigation'] },
   { label: 'Active LOTO Permits', slug: 'loto-permits', caption: 'Equipment currently locked out', statuses: ['Locked Out', 'Verified Zero Energy'] },
-  { label: 'Open Punch Items', slug: 'punch-list', caption: 'Before turnover', statuses: ['Open', 'In Progress'] },
+  { label: 'Open Punch Items', slug: 'punch-list', caption: 'Before turnover, including ready for review', statuses: ['Open', 'In Progress', 'Ready for Review'] },
 ];
 
 const statusLink = (slug: string, statuses: string[]) => `/${slug}?${new URLSearchParams(statuses.map((s) => ['status', s]))}`;
@@ -69,7 +70,7 @@ async function loadFigures(ctx: AppContext, today: string): Promise<DashboardFig
   if (error) return null;
   const figures = data as DashboardFigures;
   if (!figures.receivables) return figures;
-  const open = await ctx.supabase.from('invoices').select('due_date, invoice_payments!inner(amount)').in('status', ['Sent', 'Overdue']);
+  const open = await ctx.supabase.from('invoices').select('due_date, total, invoice_payments!inner(amount)').in('status', ['Sent', 'Overdue']);
   if (open.error) {
     console.error('Could not load the payments behind the receivables', open.error);
     return { ...figures, receivables: undefined };
@@ -157,6 +158,8 @@ function AttentionPanel({ attention, today }: { attention: Awaited<ReturnType<ty
   const { alerts, summary } = attention;
   const ordered = attentionOrder(alerts, today);
   const overdue = alerts.filter((a) => isOverdueAlert(a, today)).length;
+  // The list is capped; the summary is not. Past the cap, counts from the list are floors, not totals.
+  const truncated = summary.total > alerts.length;
   const stale = checkIsStale(summary.last_checked);
   return (
     <Panel title="Attention" className="mb-8">
@@ -166,16 +169,20 @@ function AttentionPanel({ attention, today }: { attention: Awaited<ReturnType<ty
         <>
           <div className="flex flex-wrap gap-2 mb-2">
             {ALERT_SEVERITIES.filter((s) => summary[s] > 0).map((s) => (
-              <Link key={s} href={`/alerts?severity=${s}`} className={`inline-flex items-center min-h-[40px] border rounded-full px-3 py-1 text-sm font-semibold transition-colors ${SEVERITY_CHIP[s]}`}>
+              <Link key={s} href={`/alerts?severity=${s}`} className={`inline-flex items-center min-h-[44px] border rounded-full px-3 py-1 text-sm font-semibold transition-colors ${SEVERITY_CHIP[s]}`}>
                 {SEVERITY_LABEL[s]}: {summary[s]}
               </Link>
             ))}
           </div>
-          {overdue > 0 && <p className="text-sm text-red-300 mb-2">{plural(overdue, 'item is', 'items are')} past due.</p>}
+          {overdue > 0 && (
+            <p className="text-sm text-red-300 mb-2">
+              {truncated ? `At least ${plural(overdue, 'item is', 'items are')} past due` : `${plural(overdue, 'item is', 'items are')} past due`}.
+            </p>
+          )}
           <ul className="divide-y divide-slate-800">
             {ordered.slice(0, ATTENTION_ROWS).map((a) => (
               <li key={a.id} className="flex flex-col sm:flex-row sm:justify-between gap-1 sm:gap-4 py-3 text-sm">
-                <Link href={alertHref(a)} className="min-w-0 hover:text-amber-400">
+                <Link href={alertHref(a)} className="block min-w-0 py-1 hover:text-amber-400">
                   <span className="block text-white font-medium break-words">{a.title}</span>
                   <span className="block text-slate-400 break-words">
                     {moduleLabel(a.module)} · {a.message}
@@ -187,14 +194,15 @@ function AttentionPanel({ attention, today }: { attention: Awaited<ReturnType<ty
           </ul>
           <div className="flex flex-wrap gap-x-4 gap-y-2 mt-3 text-sm">
             {alertCountsByModule(alerts).map(({ module, count }) => (
-              <Link key={module} href={`/alerts?module=${module}`} className="text-slate-300 hover:text-amber-400 underline-offset-2 hover:underline">
+              <Link key={module} href={`/alerts?module=${module}`} className="inline-flex min-h-[44px] items-center text-slate-300 hover:text-amber-400 underline-offset-2 hover:underline">
                 {moduleLabel(module)} ({count})
               </Link>
             ))}
-            <Link href="/alerts" className="font-semibold text-amber-400 hover:underline">
+            <Link href="/alerts" className="inline-flex min-h-[44px] items-center font-semibold text-amber-400 hover:underline">
               See all {summary.total}, snooze or dismiss
             </Link>
           </div>
+          {truncated && <p className="text-xs text-slate-500 mt-1">Counts by module cover the {alerts.length} most urgent of {summary.total}.</p>}
         </>
       )}
       <p className={`text-xs mt-4 ${stale ? 'text-amber-300' : 'text-slate-500'}`}>
@@ -227,9 +235,9 @@ function MarginTable({ jobs }: { jobs: JobCost[] }) {
                   </Link>
                 </td>
                 <td className="py-3 pr-4 text-right text-slate-300 whitespace-nowrap">{formatMoney(j.revised_contract)}</td>
-                <td className="py-3 pr-4 text-right text-white whitespace-nowrap">
+                <td className={`py-3 pr-4 text-right whitespace-nowrap ${Number(j.margin) < 0 ? 'text-red-300 font-semibold' : 'text-white'}`}>
                   {formatMoney(j.margin)}
-                  {j.margin_pct === null ? '' : ` (${Number(j.margin_pct)}%)`}
+                  {j.margin_pct === null || !Number.isFinite(Number(j.margin_pct)) ? '' : ` (${Math.round(Number(j.margin_pct) * 10) / 10}%)`}
                 </td>
                 <td className="py-3 text-right">
                   <span className={`inline-block border px-3 py-1 rounded-full text-xs font-semibold whitespace-nowrap ${statusTone(j.status)}`}>{j.status}</span>
@@ -289,7 +297,12 @@ export default async function CommandCenter() {
   const cards = figures?.timecards;
   const labour = figures?.labour;
   // A figure that failed to load shows as a dash and this note, never as zero
-  const someFailed = !figures || (access.finance && !receivables) || (access.jobMoney && (!jobs || !quotes));
+  const someFailed =
+    !figures ||
+    !labour ||
+    (access.crew && !cards) ||
+    (access.jobMoney && (!pipeline || !jobs || !quotes)) ||
+    (access.finance && (!receivables || !holdback));
 
   return (
     <>
@@ -351,13 +364,13 @@ export default async function CommandCenter() {
               <StatCard
                 label="Receivables Overdue"
                 value={receivables ? formatMoney(receivables.overdue) : '—'}
-                caption={receivables ? `${plural(receivables.overdue_count, 'receivable')}. ${formatMoney(receivables.over_30)} over 30 days, ${formatMoney(receivables.over_60)} over 60, ${formatMoney(receivables.over_90)} over 90` : undefined}
+                caption={receivables ? `${plural(receivables.overdue_count, 'receivable')} overdue of ${formatMoney(receivables.outstanding)} outstanding. ${formatMoney(receivables.over_30)} over 30 days, ${formatMoney(receivables.over_60)} over 60, ${formatMoney(receivables.over_90)} over 90` : undefined}
                 href="/receivables?view=overdue"
               />
               <StatCard
                 label="Holdback Withheld"
                 value={holdback ? formatMoney(holdback.total) : '—'}
-                caption={holdback ? `On ${plural(holdback.invoices, 'invoice')} sent. ${formatMoney(holdback.past_release)} past its release date` : undefined}
+                caption={holdback ? `Withheld on ${plural(holdback.invoices, 'sent or paid invoice')}. ${formatMoney(holdback.past_release)} past its release date` : undefined}
                 href="/invoices?view=holdback"
               />
             </>
@@ -402,7 +415,7 @@ export default async function CommandCenter() {
                     <Link
                       key={m.slug}
                       href={`/${m.slug}`}
-                      className="bg-slate-950 hover:bg-amber-500/10 hover:border-amber-500/50 border border-slate-800 rounded-xl p-3 text-center text-sm font-medium text-slate-300 hover:text-amber-400 transition-colors"
+                      className="flex min-h-[48px] items-center justify-center bg-slate-950 hover:bg-amber-500/10 hover:border-amber-500/50 border border-slate-800 rounded-xl p-3 text-center text-sm font-medium text-slate-300 hover:text-amber-400 transition-colors"
                     >
                       {m.label}
                     </Link>
