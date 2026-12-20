@@ -71,6 +71,25 @@ export const STATUS_TRANSITIONS: Record<string, Record<string, string[]>> = {
     'Out of Service': ['Operational', 'Service Due'],
   },
   maintenance: { Scheduled: ['In Progress', 'Complete'], 'In Progress': ['Complete', 'Scheduled'], Complete: ['Scheduled'] },
+  // Supplier quotes and bid opportunities (lane C): a quote cannot be awarded
+  // before it is quoted, and a bid cannot be won before it is submitted.
+  // Creating one already Quoted/Won stays allowed for records brought in from
+  // elsewhere; the evidence check below still asks for the amount/value.
+  rfq: {
+    Draft: ['Sent', 'Closed'],
+    Sent: ['Quoted', 'Closed', 'Draft'],
+    Quoted: ['Awarded', 'Closed', 'Sent'],
+    Awarded: [],
+    Closed: ['Draft'],
+  },
+  rfp: {
+    Reviewing: ['Bidding', 'No Bid'],
+    Bidding: ['Submitted', 'No Bid', 'Reviewing'],
+    Submitted: ['Won', 'Lost'],
+    Won: [],
+    Lost: ['Reviewing'],
+    'No Bid': ['Reviewing'],
+  },
 };
 
 /** True when the module's status moves are guarded at all. */
@@ -95,3 +114,85 @@ export function statusChoices(slug: string, current: string): string[] | null {
 export function statusMoveRefusal(recordLabel: string, from: string, to: string): string {
   return `This ${recordLabel.toLowerCase()} cannot go straight from ${from} to ${to}. Use the workflow buttons on the record so who did it and what happened are recorded.`;
 }
+
+/**
+ * Evidence a status needs on the record itself, checked against the whole
+ * record (stored row merged with the edit), so a generic edit or a workflow
+ * step cannot land on Passed / Closed / Awarded / Won with nothing recorded
+ * to show for it. Returns the field to highlight and plain-English wording,
+ * or null when the record carries what its status claims. Only the lane C
+ * project-controls modules are listed; other modules return null.
+ */
+export function recordEvidenceError(
+  slug: string,
+  row: Record<string, unknown>,
+  // Callers that know the company pass its today; the default allows a day for
+  // time zones, so an evening create in Saskatchewan is not refused for an
+  // expiry that is still today there.
+  today = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10),
+): { field: string; message: string } | null {
+  const status = typeof row.status === 'string' ? row.status : '';
+  const blank = (v: unknown) => v === null || v === undefined || (typeof v === 'string' && !v.trim());
+  const noNotes = blank(row.notes);
+  switch (slug) {
+    case 'rfis':
+      if ((status === 'Answered' || status === 'Closed') && noNotes)
+        return { field: 'notes', message: 'Record the answer in the notes before marking this RFI answered or closed, so the crew can read what was decided.' };
+      break;
+    case 'submittals':
+      if (['Approved', 'Approved as Noted', 'Revise & Resubmit'].includes(status) && noNotes)
+        return { field: 'notes', message: 'Record who reviewed it and what they said in the notes before marking this submittal reviewed.' };
+      break;
+    case 'commissioning':
+      if ((status === 'Passed' || status === 'Failed') && noNotes)
+        return { field: 'notes', message: 'Record who tested it and the readings or what failed in the notes before marking this check passed or failed.' };
+      break;
+    case 'cable-testing':
+      if ((status === 'Pass' || status === 'Fail') && blank(row.reading))
+        return { field: 'reading', message: 'Enter the reading before marking this test pass or fail, so the result can be checked later.' };
+      break;
+    case 'quality-control':
+      if ((status === 'Passed' || status === 'Failed') && blank(row.checked_by))
+        return { field: 'checked_by', message: 'Name who checked it before marking this QC check passed or failed.' };
+      break;
+    case 'non-conformance':
+      if (status === 'Closed' && blank(row.disposition))
+        return { field: 'disposition', message: 'Set the disposition (rework, repair, use as is or reject) before closing this non-conformance.' };
+      if (status === 'Closed' && noNotes)
+        return { field: 'notes', message: 'Record who verified the fix in the notes before closing this non-conformance.' };
+      break;
+    case 'defect-liability':
+      if (status === 'Closed' && noNotes)
+        return { field: 'notes', message: 'Record the cause and repair in the notes before closing this deficiency.' };
+      break;
+    case 'rfq':
+      if ((status === 'Quoted' || status === 'Awarded') && blank(row.quoted_amount))
+        return { field: 'quoted_amount', message: 'Enter the quoted amount, so quotes can be compared.' };
+      if (['Sent', 'Quoted', 'Awarded'].includes(status) && blank(row.vendor))
+        return { field: 'vendor', message: 'Name the supplier this RFQ went to.' };
+      break;
+    case 'rfp':
+      if ((status === 'Submitted' || status === 'Won') && blank(row.estimated_value))
+        return { field: 'estimated_value', message: 'Enter the bid price before marking this opportunity submitted or won, so the win rate means something.' };
+      break;
+    case 'warranty':
+    case 'site-vault': {
+      // A status that contradicts its own expiry date misleads lists and alerts.
+      // Checked on the merged record, so changing only the date (or only the
+      // status) cannot slip past the way a partial edit used to.
+      const expiry = typeof row.expiry_date === 'string' ? row.expiry_date : '';
+      if (expiry && expiry < today && ['Active', 'Expiring', 'Secure'].includes(status))
+        return { field: 'expiry_date', message: `That date has passed, so this cannot still be ${status}. Renew it or mark it expired.` };
+      if (expiry && expiry >= today && status === 'Expired')
+        return { field: 'expiry_date', message: 'That date is still ahead, so this is not expired yet.' };
+      break;
+    }
+  }
+  return null;
+}
+
+/** Modules whose whole-record evidence is checked on create, edit and workflow steps. */
+export const EVIDENCE_GUARDED = new Set([
+  'rfis', 'submittals', 'commissioning', 'cable-testing', 'quality-control',
+  'non-conformance', 'defect-liability', 'rfq', 'rfp', 'warranty', 'site-vault',
+]);
