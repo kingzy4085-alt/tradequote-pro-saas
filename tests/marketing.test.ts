@@ -181,7 +181,11 @@ describe('what a visitor sees adds up', () => {
     const html = renderToStaticMarkup(createElement(WelcomePage)).replace(/<!-- -->/g, '');
     const hero = html.slice(0, html.indexOf('data-testid="start-steps"'));
     expect(hero.match(/data-testid="hero-primary"/g)).toHaveLength(1);
-    expect(hero).toContain('Bid in the morning. Get paid faster.');
+    expect(hero).toContain('Quote it once. Get it signed. Know it paid.');
+    expect(hero).toContain('General Carpenter · 10 calculators');
+    expect(html).toContain('data-testid="proof-strip"');
+    expect(html).toContain('support@scopeiron.ca');
+    expect(html).not.toContain('fewer calculators');
     expect(hero).toContain('voice note');
     const strip = hero.slice(hero.indexOf('data-testid="offer-strip"'));
     expect(strip).toContain('No per-user fees');

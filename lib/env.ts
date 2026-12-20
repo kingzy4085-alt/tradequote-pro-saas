@@ -49,7 +49,11 @@ export const env = {
    * Where customers write for help: SUPPORT_EMAIL, else EMAIL_REPLY_TO. Optional: without one, error
    * screens tell people to contact the company that set up their account.
    */
-  supportEmail: () => emailAddress(process.env.SUPPORT_EMAIL) ?? emailAddress(process.env.EMAIL_REPLY_TO),
+  supportEmail: () => {
+    const address = emailAddress(process.env.SUPPORT_EMAIL) ?? emailAddress(process.env.EMAIL_REPLY_TO);
+    // Public support is support@scopeiron.ca; hello@ is an internal alias and never shown to customers.
+    return address?.toLowerCase() === 'hello@scopeiron.ca' ? 'support@scopeiron.ca' : address;
+  },
 };
 
 

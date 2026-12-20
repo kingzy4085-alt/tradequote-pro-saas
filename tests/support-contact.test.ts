@@ -59,6 +59,13 @@ describe('the support address', () => {
     expect(env.supportEmail()).toBeUndefined();
   });
 
+  it('never shows the hello@ alias as public support', () => {
+    configure('hello@scopeiron.ca');
+    expect(env.supportEmail()).toBe('support@scopeiron.ca');
+    configure('', 'Hello <hello@scopeiron.ca>');
+    expect(env.supportEmail()).toBe('support@scopeiron.ca');
+  });
+
   it('takes the address out of a display name, as EMAIL_REPLY_TO is often written', () => {
     configure(' Scope Iron Pro Support <help@alpha.ca> ');
     expect(env.supportEmail()).toBe('help@alpha.ca');
@@ -193,7 +200,7 @@ describe('touch targets', () => {
       renderToStaticMarkup(createElement(PricingPage)),
     ];
     const classes = pages.flatMap(mailtoClasses);
-    expect(classes).toHaveLength(pages.length);
+    expect(classes).toHaveLength(pages.length + 1); // pricing page also carries the footer support link
     for (const cls of classes) expect(cls).toContain('min-h-[48px] lg:min-h-0');
   });
 });
