@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     const dryRun = isDryRun(request, body?.dryRun);
     if (body?.seed !== undefined) {
       if (body.seed !== true) return NextResponse.json({ ok: false, error: 'seed must be true' }, { status: 400 });
-      return NextResponse.json({ ok: true, seed: await runSeedTest(createSupabaseAdminClient(), { dryRun }) });
+      return NextResponse.json({ ok: true, seed: await runSeedTest(createSupabaseAdminClient(), { dryRun }), ...(dryRun && body?.checkSender === true ? { senderVerified: await senderVerified() } : {}) });
     }
     const outreach = await runOutreachBatch(createSupabaseAdminClient(), { dryRun });
     return NextResponse.json({ ok: true, outreach, ...(dryRun && body?.checkSender === true ? { senderVerified: await senderVerified() } : {}) });

@@ -17,7 +17,7 @@ const CRON = 'c'.repeat(40);
 type Row = Record<string, unknown>;
 const lead = (n: number, extra: Row = {}): Row => ({ id: `l${n}`, email: `shop${n}@co${n}.ca`, company_name: `Shop ${n}`, contact_name: null, personalized_line: null, province: 'SK', status: 'pending', created_at: `2026-12-0${n}`, sent_at: '', consent_basis: 'published_business_address', consent_source: 'https://co.ca/contact', consent_found_on: '2026-12-01', relevance_note: 'They quote service upgrades', refusal_checked: true, ...extra });
 const db = (leads: Row[], extra: Record<string, Row[]> = {}, options = {}) =>
-  fakeSupabase({ outreach_settings: [{ id: true, sending_enabled: true, daily_cap: 50 }], outreach_leads: leads, outreach_suppressions: [], email_unsubscribes: [], ...extra }, options);
+  fakeSupabase({ outreach_settings: [{ id: true, sending_enabled: true, daily_cap: 50 }], outreach_leads: leads, outreach_suppressions: [], email_unsubscribes: [], outreach_send_log: [{ id: 'seed1', consent_basis: 'seed_test', outcome: 'sent', created_at: '2026-12-17T17:00:00Z' }], ...extra }, options);
 const run = (admin: unknown, opts: { dryRun?: boolean } = { dryRun: false }) => runOutreachBatch(admin as Parameters<typeof runOutreachBatch>[0], opts);
 
 // A Thursday, noon in Saskatchewan: inside sending hours in every province
@@ -213,12 +213,12 @@ describe('proof of consent, the send log and the stop rules', () => {
   it('logs the template, consent and outcome of every send', async () => {
     const admin = db([lead(1), lead(2)]);
     await run(admin);
-    expect(admin.tables.outreach_send_log).toHaveLength(2);
-    expect(admin.tables.outreach_send_log[0]).toMatchObject({ lead_id: 'l1', email: 'shop1@co1.ca', template: 'step-1-intro', consent_basis: 'published_business_address', consent_source: 'https://co.ca/contact', outcome: 'sent', provider_message_id: 'm1' });
+    expect(admin.tables.outreach_send_log).toHaveLength(3); // the seed proof row, then both sends
+    expect(admin.tables.outreach_send_log[1]).toMatchObject({ lead_id: 'l1', email: 'shop1@co1.ca', template: 'step-1-intro', consent_basis: 'published_business_address', consent_source: 'https://co.ca/contact', outcome: 'sent', provider_message_id: 'm1' });
     brevo.mockImplementation(async () => { throw new Error('timeout'); });
     const lost = db([lead(1)]);
     await run(lost);
-    expect(lost.tables.outreach_send_log[0]).toMatchObject({ outcome: 'uncertain', detail: 'timeout' });
+    expect(lost.tables.outreach_send_log[1]).toMatchObject({ outcome: 'uncertain', detail: 'timeout' });
   });
 
   it('does not send if the log cannot be written, and puts the lead back', async () => {
@@ -407,5 +407,22 @@ describe('seed test', () => {
     mocks.admin = db([], { ...off, outreach_send_log: [], email_unsubscribes: [{ email: SEED_INBOXES[0], scope: 'marketing' }] });
     expect((await (await post({ seed: true, dryRun: false })).json()).seed.results.map((r: Row) => r.outcome)).toEqual(['opted out', 'sent']);
     expect(sentTo()).toEqual([SEED_INBOXES[1]]);
+  });
+
+  it('a real batch refuses without a successful seed in the last 30 days, and reports seedReady on dry runs', async () => {
+    const admin = db([lead(1)], { outreach_send_log: [] });
+    expect(await run(admin, { dryRun: true })).toMatchObject({ seedReady: false, wouldSend: 1 });
+    expect(await run(admin)).toMatchObject({ sent: 0, seedReady: false, reason: expect.stringContaining('seed test') });
+    const stale = db([lead(1)], { outreach_send_log: [{ id: 's', consent_basis: 'seed_test', outcome: 'sent', created_at: '2026-11-01T00:00:00Z' }] });
+    expect(await run(stale)).toMatchObject({ sent: 0, reason: expect.stringContaining('seed test') });
+    expect(brevo).not.toHaveBeenCalled();
+  });
+
+  it('unsubscribing also copies to the suppression list and pulls the lead from the queue', async () => {
+    const admin = db([lead(1)]);
+    mocks.admin = admin;
+    expect((await unsubscribe(new Request(unsubscribeUrl('https://site.test', 'shop1@co1.ca', SECRET), { method: 'POST' }))).status).toBe(200);
+    expect(admin.tables.outreach_suppressions).toMatchObject([{ email: 'shop1@co1.ca', reason: 'unsubscribe' }]);
+    expect(admin.tables.outreach_leads[0].status).toBe('unsubscribed');
   });
 });

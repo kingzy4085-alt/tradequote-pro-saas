@@ -53,6 +53,8 @@ export interface OutreachSummary {
   uncertain: number;
   /** Left alone because the proof of consent is incomplete or too old. */
   noConsent: number;
+  /** True only with a successful own-inbox seed in the last 30 days. A real batch refuses without it. */
+  seedReady: boolean;
 }
 
 /** Matches whatever the case, with LIKE's wildcards (an address may hold `_`) taken literally. */
@@ -113,7 +115,7 @@ type Recipient = { company_name?: string | null; contact_name?: string | null; p
 /** The email as Brevo takes it. The seed test and the real batch both use this, so the seed shows what a lead would get. */
 function compose(template: OutreachTemplate, email: string, to: Recipient) {
   const siteUrl = (process.env.OUTREACH_SITE_URL || 'https://scopeiron.ca').replace(/\/$/, '');
-  const replyTo = env.emailReplyTo() || 'hello@scopeiron.ca';
+  const replyTo = env.emailReplyTo() || 'support@scopeiron.ca';
   const link = unsubscribeUrl(siteUrl, email, env.unsubscribeSecret());
   const message = renderTemplate(template, {
     GREETING: to.personalized_line?.trim() || `Hi ${to.contact_name?.trim() || 'there'},`,
@@ -143,6 +145,10 @@ const SEED_LEAD_ID = '00000000-0000-4000-8000-000000000000';
 export interface SeedSummary {
   dryRun: boolean;
   reason?: string;
+  /** Readiness for a real seed, reported on dry runs too so blockers are visible before anyone flips a switch. */
+  outreachEnabled: boolean;
+  brevoConfigured: boolean;
+  addressConfigured: boolean;
   results: { email: string; outcome: 'would send' | 'sent' | 'opted out' | 'failed'; detail?: string }[];
 }
 
@@ -153,9 +159,9 @@ export interface SeedSummary {
  */
 export async function runSeedTest(admin: Db, options: { dryRun?: boolean } = {}): Promise<SeedSummary> {
   const dryRun = options.dryRun !== false;
-  const summary: SeedSummary = { dryRun, results: [] };
-  const stop = (reason: string) => ({ ...summary, reason });
   const apiKey = (process.env.BREVO_API_KEY || '').trim();
+  const summary: SeedSummary = { dryRun, results: [], outreachEnabled: outreachEnabled(), brevoConfigured: !!apiKey, addressConfigured: !!(process.env.BUSINESS_MAILING_ADDRESS || '').trim() };
+  const stop = (reason: string) => ({ ...summary, reason });
   if (!dryRun && !outreachEnabled()) return stop('OUTREACH_ENABLED is not set to true');
   if (!dryRun && !apiKey) return stop('BREVO_API_KEY is not set');
   if (!(process.env.BUSINESS_MAILING_ADDRESS || '').trim()) return stop('BUSINESS_MAILING_ADDRESS is not set');
@@ -202,6 +208,13 @@ export async function runSeedTest(admin: Db, options: { dryRun?: boolean } = {})
   return summary;
 }
 
+/** A successful seed to our own inboxes in the last 30 days, or null if the log can't be read. */
+async function seedProven(admin: Db, now: Date): Promise<boolean | null> {
+  const { data, error } = await admin.from('outreach_send_log').select('id').eq('consent_basis', 'seed_test').eq('outcome', 'sent').gte('created_at', new Date(now.getTime() - 30 * DAY_MS).toISOString()).limit(1);
+  if (error || !data) return null;
+  return data.length > 0;
+}
+
 /**
  * A dry run unless dryRun is exactly false. A real run also needs sending_enabled in outreach_settings (the kill
  * switch) and OUTREACH_ENABLED. A dry run reads the same queue and opt-out lists but never writes and never calls Brevo.
@@ -209,7 +222,7 @@ export async function runSeedTest(admin: Db, options: { dryRun?: boolean } = {})
 export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } = {}): Promise<OutreachSummary> {
   const dryRun = options.dryRun !== false;
   const apiKey = (process.env.BREVO_API_KEY || '').trim();
-  const summary: OutreachSummary = { dryRun, sendingEnabled: false, brevoConfigured: !!apiKey, addressConfigured: !!(process.env.BUSINESS_MAILING_ADDRESS || '').trim(), processed: 0, sent: 0, wouldSend: 0, suppressed: 0, uncertain: 0, noConsent: 0 };
+  const summary: OutreachSummary = { dryRun, seedReady: false, sendingEnabled: false, brevoConfigured: !!apiKey, addressConfigured: !!(process.env.BUSINESS_MAILING_ADDRESS || '').trim(), processed: 0, sent: 0, wouldSend: 0, suppressed: 0, uncertain: 0, noConsent: 0 };
   const stop = (reason: string) => ({ ...summary, reason });
 
   const { data: settings, error: settingsError } = await admin.from('outreach_settings').select('sending_enabled, daily_cap').limit(1).maybeSingle();
@@ -229,6 +242,10 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
   }
 
   const now = new Date();
+  const seeded = await seedProven(admin, now);
+  if (seeded === null) return stop('the send log could not be read');
+  summary.seedReady = seeded;
+  if (!dryRun && !seeded) return stop('no successful seed test in the last 30 days: run the seed test to our own inboxes first');
   const [times, sentToday] = await Promise.all([sendTimes(admin), countToday(admin, now)]);
   if (!times || sentToday === null) return stop('past sends could not be counted');
   const ramp = warmup(times, now);

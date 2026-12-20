@@ -83,152 +83,21 @@ function send(leads: string[], net: object = {}, over: Record<string, string> = 
   return { ...result, requests, emails: requests.filter((r) => r.url.includes('brevo')).map((r) => r.body) };
 }
 
-describe('send-outreach', () => {
-  it('signs the same unsubscribe link as the app and sets the one-click headers', () => {
-    const { emails, status } = send(['"A & <b>Sons</b>",Owner@Alpha.ca']);
-    expect(status).toBe(0);
-    const link = unsubscribeUrl(SITE, 'Owner@Alpha.ca', SECRET);
-    expect(emails[0].headers).toEqual({ 'List-Unsubscribe': `<${link}>, <mailto:hello@site.test?subject=unsubscribe>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' });
-    expect(emails[0].textContent).toContain(link);
-    expect(emails[0].textContent).toContain('1 Test St & Co');
-    expect(emails[0].htmlContent).toContain('1 Test St &amp; Co');
-    expect(emails[0].htmlContent).toContain('A &amp; &lt;b&gt;Sons&lt;/b&gt;');
-    expect(emails[0].htmlContent).not.toContain('<b>Sons');
-  });
-
-  it('keeps only the leads that failed, and reports the failure', () => {
-    const { emails, status } = send(['One,one@x.ca', 'Two,two@x.ca', 'Three,three@x.ca'], { refused: ['two@x.ca'] });
-    expect(emails).toHaveLength(3);
-    expect(status).toBe(1);
-    expect(read('leads.csv')).toBe('ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\nTwo,two@x.ca,published_business_address,directory,2026-12-01,electrical contractor,yes\n');
-    expect(read('tracker.csv')).toContain('"one@x.ca","Sent"');
-    expect(read('tracker.csv')).not.toContain('two@x.ca');
-  });
-
-  it('never emails someone who unsubscribed', () => {
-    const { emails } = send(['One,one@x.ca', 'Two,two@x.ca'], { optedOut: ['one@x.ca'] });
-    expect(emails.map((e) => e.to[0].email)).toEqual(['two@x.ca']);
-    expect(read('leads.csv')).toBe('ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\n');
-    expect(read('tracker.csv')).toContain('"one@x.ca","Unsubscribed"');
-  });
-
-  it('sends nothing, and keeps the lead, when the opt-out check gives no clear answer', () => {
-    const { emails, status } = send(['One,one@x.ca'], { checkFails: ['one@x.ca'] });
-    expect(emails).toEqual([]);
-    expect(status).toBe(1);
-    expect(read('leads.csv')).toContain('one@x.ca');
-  });
-
-  it('skips tracked, unsubscribed and suppressed addresses without asking the site', () => {
-    writeFileSync(file('tracker.csv'), 'Timestamp,Name,Email,Status\nx,One,one@x.ca,Sent\nx,Two,two@x.ca,Unsubscribed\n');
-    writeFileSync(file('suppressed.txt'), 'three@x.ca\n');
-    const { requests, status } = send(['One,one@x.ca', 'Two,TWO@x.ca', 'Three,three@x.ca']);
-    expect(requests).toEqual([]);
-    expect(status).toBe(0);
-  });
-
-  it('does not start if the tracker cannot be written', () => {
-    mkdirSync(file('tracker.csv'));
+describe('send-outreach (retired sender)', () => {
+  it('refuses --send before any request, even fully configured: the site engine is the only sender', () => {
     const { requests, status, stderr } = send(['One,one@x.ca']);
     expect(requests).toEqual([]);
     expect(status).toBe(1);
-    expect(stderr).toContain('cannot write to the tracker');
-  });
-
-  it('stops if a sent email cannot be recorded, and suppresses that address', () => {
-    const { emails, status } = send(['One,one@x.ca', 'Two,two@x.ca'], { lockTracker: file('tracker.csv') });
-    expect(emails).toHaveLength(1);
-    expect(status).toBe(1);
-    expect(read('leads.csv')).toBe('ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\nTwo,two@x.ca,published_business_address,directory,2026-12-01,electrical contractor,yes\n');
-    expect(read('suppressed.txt')).toContain('one@x.ca');
-  });
-
-  it.each([
-    ['BREVO_API_KEY', { BREVO_API_KEY: '' }],
-    ['UNSUBSCRIBE_SECRET', { UNSUBSCRIBE_SECRET: '' }],
-    ['BUSINESS_MAILING_ADDRESS', { BUSINESS_MAILING_ADDRESS: ' ' }],
-    ['OUTREACH_ENABLED', { OUTREACH_ENABLED: '' }],
-    ['OUTREACH_ENABLED', { OUTREACH_ENABLED: 'false' }],
-  ])('refuses to send without %s', (name, over) => {
-    const { requests, status, stderr } = send(['One,one@x.ca'], {}, over);
-    expect(requests).toEqual([]);
-    expect(status).toBe(1);
-    expect(stderr).toContain(name);
+    expect(stderr).toContain('no longer sends');
     expect(read('leads.csv')).toContain('one@x.ca');
   });
 
-  it('holds timed-out leads out of the queue and does not resend them on the next run', () => {
-    const first = send(['One,one@x.ca', 'Two,two@x.ca'], { timeout: ['one@x.ca'] });
-    expect(first.emails.map((e) => e.to[0].email)).toEqual(['one@x.ca', 'two@x.ca']);
-    expect(first.status).toBe(1);
-    expect(read('leads.csv')).toBe('ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\n');
-    expect(read('tracker.csv')).toContain('"one@x.ca","Uncertain"');
-    expect(read('tracker.csv')).toContain('"two@x.ca","Sent"');
-
-    // Re-running with the same tracker file must not resend one@x.ca
-    writeFileSync(file('requests.log'), '');
-    writeFileSync(file('leads.csv'), 'ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\nOne,one@x.ca,published_business_address,directory,2026-12-01,electrical contractor,yes\n');
-    const second = spawnSync(process.execPath, ['--require', file('net.cjs'), 'scripts/send-outreach.cjs', '--send', '--leads', file('leads.csv')], {
-      encoding: 'utf8',
-      env: baseEnv({ FAKE_NET: JSON.stringify({}) }),
-    });
-    const secondRequests = existsSync(file('requests.log')) && read('requests.log').trim()
-      ? read('requests.log').trim().split('\n').map((l) => JSON.parse(l))
-      : [];
-    const secondEmails = secondRequests.filter((r) => r.url.includes('brevo')).map((r) => r.body);
-    expect(secondEmails).toEqual([]);
-    expect(second.status).toBe(0);
-    expect(read('leads.csv')).toBe('ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\n');
-  });
-  it('stops, and keeps the queue, when the kill switch is off', () => {
-    const { emails, requests, status, stderr } = send(['One,one@x.ca', 'Two,two@x.ca'], { killSwitch: true });
-    expect(emails).toEqual([]);
-    expect(requests).toHaveLength(1);
-    expect(status).toBe(1);
-    expect(stderr).toContain('switched off');
-    expect(read('leads.csv')).toBe('ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\nOne,one@x.ca,published_business_address,directory,2026-12-01,electrical contractor,yes\nTwo,two@x.ca,published_business_address,directory,2026-12-01,electrical contractor,yes\n');
-  });
-
   it.each([[[]], [['--dry-run']], [['--send', '--dry-run']]])('previews unless told plainly to send: %j', (args) => {
-    const { requests, status, stdout } = send(['One,one@x.ca'], {}, { BREVO_API_KEY: '', UNSUBSCRIBE_SECRET: '' }, args);
+    const { requests, status, stdout } = send(['One,one@x.ca'], {}, {}, args as string[]);
     expect(status).toBe(0);
     expect(stdout).toContain('Would send pitch to One');
     expect(requests).toEqual([]);
-    expect(read('leads.csv')).toBe('ShopName,Email,casl_basis,source,found_on,relevance,refusal_checked\nOne,one@x.ca,published_business_address,directory,2026-12-01,electrical contractor,yes\n');
     expect(existsSync(file('tracker.csv'))).toBe(false);
-  });
-});
-
-describe('opt-out lookup on the unsubscribe route', () => {
-  const ask = (link: string) => unsubscribe(new Request(`${link}&status=1`));
-  beforeEach(() => void vi.stubEnv('UNSUBSCRIBE_SECRET', SECRET));
-  afterEach(() => {
-    vi.unstubAllEnvs();
-    vi.restoreAllMocks();
-  });
-
-  it('answers yes for a marketing opt-out and no for everyone else', async () => {
-    mocks.admin = fakeSupabase({ email_unsubscribes: [{ email: 'out@x.ca', scope: 'marketing' }, { email: 'alerts@x.ca', scope: 'alerts' }] });
-    for (const [email, optedOut] of [['Out@x.ca', true], ['alerts@x.ca', false], ['new@x.ca', false]] as const) {
-      const res = await ask(unsubscribeUrl(SITE, email, SECRET));
-      expect(res.status).toBe(200);
-      expect(await res.json()).toEqual({ optedOut, sendingEnabled: false });
-    }
-  });
-
-  it('gives no answer for a forged link or when the list cannot be read', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
-    mocks.admin = fakeSupabase({ email_unsubscribes: [] }, { failOn: () => ({ message: 'down' }) });
-    for (const [secret, status] of [['wrong', 400], [SECRET, 500]] as const) {
-      const res = await ask(unsubscribeUrl(SITE, 'a@x.ca', secret));
-      expect(res.status).toBe(status);
-      expect(await res.json()).not.toHaveProperty('optedOut');
-    }
-  });
-
-  it('still shows people the confirmation page', async () => {
-    const res = await unsubscribe(new Request(unsubscribeUrl(SITE, 'a@x.ca', SECRET)));
-    expect(res.headers.get('content-type')).toContain('text/html');
   });
 });
 

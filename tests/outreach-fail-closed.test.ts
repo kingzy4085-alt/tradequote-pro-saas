@@ -27,6 +27,7 @@ beforeEach(() => {
     outreach_leads: [{ id: 'l1', email: 'a@shop.ca', province: 'SK', status: 'pending', created_at: '2026-12-01', sent_at: '', consent_basis: 'express_consent', consent_source: 'Asked by email', consent_found_on: '2026-12-01', relevance_note: 'They quote service upgrades', refusal_checked: true }],
     outreach_suppressions: [],
     email_unsubscribes: [],
+    outreach_send_log: [{ id: 'seed1', consent_basis: 'seed_test', outcome: 'sent', created_at: '2026-12-17T17:00:00Z' }],
   });
   mocks.admin = admin;
   brevo = vi.fn(async (url: string) => Response.json(url.endsWith('/smtp/email') ? { messageId: 'm1' } : {}));
@@ -124,11 +125,11 @@ describe('the command-line script', () => {
     }
   });
 
-  it('with --send and OUTREACH_ENABLED unset or not exactly true, refuses before any request', () => {
-    for (const over of [{}, { OUTREACH_ENABLED: '1' }, { OUTREACH_ENABLED: 'yes' }] as Record<string, string>[]) {
+  it('with --send refuses before any request, even fully enabled: the desktop sender is retired', () => {
+    for (const over of [{}, { OUTREACH_ENABLED: 'true' }] as Record<string, string>[]) {
       const r = run(['--send'], over);
       expect(r).toMatchObject({ status: 1, requests: '' });
-      expect(r.stderr).toContain('OUTREACH_ENABLED=true');
+      expect(r.stderr).toContain('no longer sends');
       expect(r.queue).toContain('one@x.ca');
     }
   });
@@ -145,5 +146,5 @@ it('only these files can email through Brevo, so a new sender has to be added he
   };
   for (const dir of ['app', 'components', 'lib', 'n8n', 'outreach', 'scripts']) walk(dir);
   // lib/email.ts is account mail to people who signed up: trial emails, alerts, proposals. It never reads outreach leads.
-  expect(found.sort()).toEqual(['lib/email.ts', 'lib/outreach.ts', 'scripts/send-outreach.cjs']);
+  expect(found.sort()).toEqual(['lib/email.ts', 'lib/outreach.ts']);
 });

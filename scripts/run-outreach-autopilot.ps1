@@ -9,7 +9,7 @@ param(
   [int]$MaxBatchSize    = 25,
   # Previews on temporary copies. Only the log is written. This is what happens unless -Send or -SkipSend is given.
   [switch]$DryRun,
-  # Really sends. send-outreach.cjs then checks OUTREACH_ENABLED and the site's kill switch.
+  # Retired: send-outreach.cjs no longer sends, so -Send fails safe. Real sending is the site engine via n8n.
   [switch]$Send,
   [switch]$SkipSend
 )

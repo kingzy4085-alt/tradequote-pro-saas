@@ -88,7 +88,7 @@ The sender checks the opt-out lists again right before every email, so someone w
 - **Every send is logged:** `outreach_send_log` has the template, subject, consent basis, source and outcome. If the log can't be written, the email doesn't go.
 - **Fails safe:** if a list, the cap, the template or Brevo's bounce report can't be read, the run stops and sends nothing.
 
-Sending needs all of these: `dryRun` false in n8n, `sending_enabled` true in `outreach_settings`, `OUTREACH_ENABLED` set to exactly `true` (missing or anything else blocks sending), `BREVO_API_KEY`, `BUSINESS_MAILING_ADDRESS`, and `outreach@scopeiron.ca` verified as a sender in Brevo. The site's daily job has its own preview switch, `OUTREACH_DRY_RUN`. **Once `sending_enabled` is true, the daily job sends even if n8n is still on dry run.**
+Sending needs all of these: `dryRun` false in n8n, `sending_enabled` true in `outreach_settings`, `OUTREACH_ENABLED` set to exactly `true` (missing or anything else blocks sending), a successful seed test in the last 30 days (the sender refuses without one, and dry runs report `seedReady`), `BREVO_API_KEY`, `BUSINESS_MAILING_ADDRESS`, and `outreach@scopeiron.ca` verified as a sender in Brevo. The site's daily job has its own preview switch, `OUTREACH_DRY_RUN`. **Once `sending_enabled` is true, the daily job sends even if n8n is still on dry run.**
 
 ## Seed test, before the first real batch
 
@@ -96,7 +96,9 @@ Sending needs all of these: `dryRun` false in n8n, `sending_enabled` true in `ou
 
 1. Run it and check that both emails arrive, not in spam.
 2. Press unsubscribe in one of them and run it again. That inbox must come back as `opted out`.
-3. Only then switch `sending_enabled` on, and only with leads that have proof of consent.
+3. Only then switch `sending_enabled` on, and only with leads that have proof of consent. A dry run with `{ "seed": true, "checkSender": true }` reports readiness (`outreachEnabled`, `brevoConfigured`, `addressConfigured`, `senderVerified`) without sending.
+
+`scripts/send-outreach.cjs` is retired as a sender (preview only): it bypassed the caps, hours, bounce pull, seed gate and send log. The site engine above is the only sender.
 
 ## Templates
 

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { env } from '@/lib/env';
 import { isOptedOut } from '@/lib/outreach';
-import { blockInBrevo } from '@/lib/suppressions';
+import { blockInBrevo, suppress } from '@/lib/suppressions';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 import { verifyUnsubscribeToken } from '@/lib/trial-emails';
 
@@ -69,8 +69,13 @@ export async function POST(request: Request) {
     console.error('Unsubscribe failed', error);
     return page('Something went wrong', 'We could not save that. Please try again, or reply to any of our emails and we will remove you by hand.', undefined, 500);
   }
-  // Saved here first. Brevo only gets a copy, so its own campaigns skip this person too.
-  if (params.s === 'marketing') await blockInBrevo(params.e);
+  // Saved here first, then copied to the one suppression list (which also pulls them out of the outreach
+  // queue) and to Brevo, so every sender skips this person. The unsubscribe row above is what the sender
+  // checks first, so a failed copy never un-saves the opt-out.
+  if (params.s === 'marketing') {
+    if (!(await suppress(admin, [params.e], 'unsubscribe', 'unsubscribe_link'))) console.error('Unsubscribe not copied to outreach_suppressions');
+    await blockInBrevo(params.e);
+  }
   if (params.s === 'alerts') return page('Alert emails are off', `${params.e} won't get alert emails from Scope Iron Pro. Alerts still show in the app.`);
   return page("You're unsubscribed", `${params.e} won't get any more trial or product emails from Scope Iron Pro.`);
 }
