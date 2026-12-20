@@ -8,6 +8,8 @@ import { detailHref } from '@/lib/detail-pages';
 import { formatMoney, formatValue } from '@/lib/format';
 import { getModule } from '@/lib/modules';
 import { recordIdSchema } from '@/lib/validation';
+import RecordEditDelete from '@/components/record-edit-delete';
+import { hasRank } from '@/lib/roles';
 import ClientActions from './client-actions';
 import ClientNotes from './client-notes';
 
@@ -145,6 +147,15 @@ export default async function ClientProfilePage({ params }: { params: Promise<{ 
             </Detail>
             <Detail label="Site / facility">{client.project_site ? String(client.project_site) : '—'}</Detail>
           </dl>
+          <div className="mt-5 pt-5 border-t border-slate-800">
+            <RecordEditDelete
+              slug="crm"
+              record={client}
+              canEdit={ctx.canWrite && hasRank(ctx.role, getModule('crm')!.write)}
+              canDelete={ctx.canWrite && hasRank(ctx.role, getModule('crm')!.remove)}
+              listHref="/crm"
+            />
+          </div>
           {canCreate.length > 0 && (
             <div className="mt-5 pt-5 border-t border-slate-800">
               <ClientActions client={{ id: client.id, title: client.title }} canCreate={canCreate} />

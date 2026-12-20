@@ -7,6 +7,7 @@ const LETTERHEAD_COLUMNS = 'name, province, contact, phone, email, address, tax_
 
 export interface LetterheadCompany {
   name: string;
+  province?: string | null;
   contact?: string | null;
   phone?: string | null;
   email?: string | null;
@@ -50,6 +51,12 @@ export async function loadLetterhead(ctx: Pick<AppContext, 'supabase' | 'company
   return { ...company, logo_url: await signedLogoUrl(ctx, company.logo_path) };
 }
 
+/** Only a plausible registration number prints. A profile typed as "yes" must never reach a client document as "GST/HST No. yes". */
+export function printableTaxNumber(value: unknown): string | null {
+  const text = String(value ?? '').trim();
+  return (text.match(/\d/g) ?? []).length >= 5 ? text : null;
+}
+
 /** A quiet credit at the foot of estimates and proposals. No referrer: the address of a shared proposal is its key. */
 export function PoweredBy() {
   return (
@@ -71,7 +78,7 @@ export function Letterhead({ company, document, children }: { company: Letterhea
         <h1 className="text-2xl font-bold text-black">{company.name}</h1>
         {company.address && <p>{company.address}</p>}
         <p>{[company.contact, company.phone, company.email].filter(Boolean).join(' · ')}</p>
-        {company.tax_number && <p>{`GST/HST No. ${company.tax_number}`}</p>}
+        {printableTaxNumber(company.tax_number) && <p>{`GST/HST No. ${printableTaxNumber(company.tax_number)}`}</p>}
       </div>
       <div className="text-right">
         <p className="text-xl font-bold text-black uppercase tracking-wide">{document}</p>
