@@ -186,6 +186,18 @@ export function parseRecord(module: ModuleDef, input: unknown, mode: 'create' | 
   if (mode === 'create' && module.slug === 'equipment-rentals' && ['Called Off', 'Returned'].includes(String(data.status)) && !data.off_rent_date) {
     return { ok: false, errors: { off_rent_date: 'Enter the off-rent date, so the rental cost stops on the right day.' } };
   }
+  // An odometer reads in whole kilometres; a fraction is a typo that poisons every service figure.
+  if (module.slug === 'fleet') {
+    for (const key of ['mileage', 'next_service_km'] as const) {
+      if (typeof data[key] === 'number' && !Number.isInteger(data[key])) {
+        return { ok: false, errors: { [key]: 'Enter whole kilometres, no decimals.' } };
+      }
+    }
+  }
+  // A rental on rent at $0 a day hides its running cost everywhere it should show.
+  if (mode === 'create' && module.slug === 'equipment-rentals' && (data.status === undefined || data.status === 'On Rent') && data.daily_rate === 0) {
+    return { ok: false, errors: { daily_rate: 'Enter the daily rate, above $0, so the running cost shows. Leave it blank only if the supplier has not quoted yet.' } };
+  }
   if (mode === 'create' && !data.status) data.status = pickableStatuses(module)[0];
   if (mode === 'update' && Object.keys(data).length === 0) {
     return { ok: false, errors: { _: 'Nothing to update' } };
