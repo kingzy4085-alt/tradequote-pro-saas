@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { jsonError } from '@/lib/api';
 import { requireCron } from '@/lib/cron';
-import { sendEmail, type EmailConfig } from '@/lib/email';
+import { claimReleasable, sendEmail, type EmailConfig } from '@/lib/email';
 import { env } from '@/lib/env';
 import { loadProgress, type Milestone } from '@/lib/first-win';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
@@ -147,7 +147,9 @@ export async function GET(request: Request) {
       } else {
         summary.failed++;
         console.error(`Trial email ${step.id} to company ${c.id} failed: ${result.error}`);
-        await admin.from('trial_emails').delete().eq('company_id', c.id).eq('step', step.id);
+        // Release only when it definitely did not go and a retry could work. An uncertain
+        // failure may already be in their inbox; a refused address will refuse again.
+        if (claimReleasable(result)) await admin.from('trial_emails').delete().eq('company_id', c.id).eq('step', step.id);
       }
     }
 
