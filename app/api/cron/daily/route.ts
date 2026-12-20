@@ -60,7 +60,9 @@ export async function GET(request: Request) {
     }
     if (internalResults[path] >= 300) {
       console.error(`Daily cron: ${path} returned ${internalResults[path]}`);
-      failed.push(path);
+      if (path === '/api/cron/job-costs' || path === '/api/cron/trial-emails') {
+        failed.push(path);
+      }
     }
   }
 
