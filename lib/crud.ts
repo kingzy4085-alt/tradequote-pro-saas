@@ -203,6 +203,13 @@ export async function updateRecord(request: Request, { params }: Params) {
     const stored = current as unknown as Record<string, unknown>;
     if (statusGuarded(mod.slug) && typeof parsed.data.status === 'string') {
       const from = String(stored.status);
+      // A draw on an invoice follows that invoice. Back to Draft here is only
+      // the recovery for a draw the old app marked invoiced with no invoice
+      // behind it; voiding or deleting the invoice frees a linked draw itself.
+      if (mod.slug === 'progress-billing' && parsed.data.status === 'Draft' && from !== 'Draft' && stored.invoice_id) {
+        const message = 'This draw is on an invoice, so it follows that invoice. Void or delete the invoice to free the draw.';
+        return jsonError(400, message, { status: message });
+      }
       if (!statusMoveAllowed(mod.slug, from, parsed.data.status)) {
         const message = statusMoveRefusal(mod.recordLabel ?? mod.titleLabel, from, parsed.data.status);
         return jsonError(400, message, { status: message });
