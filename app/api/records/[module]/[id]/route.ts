@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { dbError, jsonError, readJson, requireApi } from '@/lib/api';
 import { IMMEDIATE_MODULES, notifyImmediateAlerts } from '@/lib/automation';
 import { getModule } from '@/lib/modules';
-import { REOPEN_RANK, RecordAction, isRecordPhotoPath, recordConfig, recordPhotoFolder } from '@/lib/records';
+import { REOPEN_RANK, RecordAction, hasAttendeeSignIn, isRecordPhotoPath, recordConfig, recordPhotoFolder } from '@/lib/records';
 import { parseRecord, recordIdSchema } from '@/lib/validation';
 
 export const dynamic = 'force-dynamic';
@@ -34,10 +34,10 @@ export async function PUT(request: Request, { params }: { params: Promise<{ modu
   }
 
   if (action.action === 'sign' && config.slug === 'tailgate-logs' && action.slot === 'supervisor') {
-    const { data: row, error } = await ctx.supabase.from(mod.table).select('attendees_count').eq('id', resolvedParams.id).maybeSingle();
+    const { data: row, error } = await ctx.supabase.from(mod.table).select('attendees_count, signatures').eq('id', resolvedParams.id).maybeSingle();
     if (error) return dbError(error, `updating this ${config.noun}`);
     if (!row) return jsonError(404, 'Not found');
-    if (!Number((row as { attendees_count?: unknown }).attendees_count)) return jsonError(409, 'At least one attendee must sign in before supervisor sign-off.');
+    if (!hasAttendeeSignIn((row as { signatures?: unknown }).signatures, (row as { attendees_count?: unknown }).attendees_count)) return jsonError(409, 'At least one attendee must sign in before supervisor sign-off.');
   }
 
   if (action.action === 'sign' || action.action === 'reopen') {

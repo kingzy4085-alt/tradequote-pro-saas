@@ -6,7 +6,7 @@ import SignaturePad from '@/components/signature-pad';
 import { Alert, Badge, Button, ButtonLink, FieldError, Input, Label, PageHeader, Panel, Select, Textarea } from '@/components/ui';
 import { JOB_PHOTOS_BUCKET } from '@/lib/daily-log';
 import { getModule, type FieldDef } from '@/lib/modules';
-import { MAX_RECORD_PHOTOS, attestedKeys, checklistChoices, cleanText, deleteBlock, formatSignedAt, isLocked, missingFor, nextSlots, recordConfig, recordPhotoFolder, type RecordRow, type RecordSignature, type RecordSlot } from '@/lib/records';
+import { MAX_RECORD_PHOTOS, attestedKeys, checklistChoices, cleanText, deleteBlock, derivedStatus, formatSignedAt, isLocked, signatureTime, missingFor, nextSlots, recordConfig, recordPhotoFolder, type RecordRow, type RecordSignature, type RecordSlot } from '@/lib/records';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { WORDING_NOTE, addWording, blanksLeft, wordingFor } from '@/lib/record-wording';
 
@@ -313,7 +313,7 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
         back={{ href: `/${slug}`, label: `Back to ${mod.label}` }}
         actions={
           <div className="flex flex-wrap items-center gap-3">
-            <Badge>{record.status}</Badge>
+            <Badge>{derivedStatus(config, signatures, record.status)}</Badge>
             {dirty && <span className="text-sm text-amber-400">Unsaved changes</span>}
             <ButtonLink variant="secondary" href={`/print/record/${slug}/${record.id}`}>
               Print / PDF
@@ -488,7 +488,9 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
         {canReopen && signatures.length > 0 && lastSlot && (
           <Panel title="Reopen">
             <p className="text-sm text-slate-300 mb-4">
-              This takes back the {lastSlot.label.toLowerCase()} sign-off{lastSlot.multiple ? 's' : ''} and unlocks the {config.noun} for changes. The history below keeps who signed.
+              {slug === 'loto-permits'
+                ? `This steps the permit back from ${derivedStatus(config, signatures, record.status)} by removing the ${lastSlot.label.toLowerCase()} sign-off. It does not re-apply locks or tags — re-isolate and re-verify before work. The history below keeps who signed.`
+                : `This takes back the ${lastSlot.label.toLowerCase()} sign-off${lastSlot.multiple ? 's' : ''} and unlocks the ${config.noun} for changes. The history below keeps who signed.`}
             </p>
             <Label htmlFor="reopen-reason">Why is it being reopened?</Label>
             <Input id="reopen-reason" value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} />
@@ -530,7 +532,7 @@ function SignedBox({ signature }: { signature: RecordSignature }) {
       {/* eslint-disable-next-line @next/next/no-img-element -- stored data URL */}
       <img src={signature.signature} alt={`Signature of ${signature.name}`} className="h-16 w-full object-contain bg-white rounded-lg" />
       <p className="text-sm text-white mt-2">{signature.name}</p>
-      <p className="text-xs text-slate-500">{formatSignedAt(signature.signed_at)}</p>
+      <p className="text-xs text-slate-500">{signatureTime(signature)}</p>
     </div>
   );
 }
