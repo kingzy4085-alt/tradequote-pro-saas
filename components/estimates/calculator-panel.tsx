@@ -8,7 +8,8 @@ import { CALC_TRADE_GROUP_LABEL, calculatorsForGroup, type CalcTradeGroup } from
 import { COSTBOOK_AS_OF, getRegion, type CompanyPrice } from '@/lib/costbook';
 import type { EstimateLine } from '@/lib/estimate-math';
 import { money } from '@/components/marketing/ui';
-import { TRADE_LABEL, addedNote, buildEstimateLines, priceSourceLabel } from '@/lib/estimate-helpers';
+import { TRADE_LABEL, addedNote, buildEstimateLines, isLabourOnlyLine, isPricePendingLine, priceSourceLabel } from '@/lib/estimate-helpers';
+import { trimNumber } from '@/lib/calc/common';
 import { getSupplier, type SupplierId } from '@/lib/suppliers';
 
 /** A calculator's answer in a few words, for the AI draft to build on. */
@@ -50,7 +51,7 @@ function CalculatorBody({
     <div className="space-y-4">
       <p className="text-sm text-slate-400">{calc.summary}</p>
       <CalculatorFields calcId={calcId} input={input} onChange={setInput} />
-      <CalcResultView result={result} showTakeoff={false} />
+      <CalcResultView result={result} showTakeoff={false} trade={calc.trade} />
 
       {built.priced.length > 0 && (
         <div className="rounded-xl border border-slate-800 bg-slate-950/70 p-4 space-y-3">
@@ -59,7 +60,8 @@ function CalculatorBody({
               Priced takeoff ({regionName})
             </p>
             <p className="text-xs text-slate-400 tabular-nums">
-              Materials: <span className="text-slate-200 font-semibold">{money(materialTotal)}</span>
+              Materials{built.unpriced > 0 ? ' (priced lines only)' : ''}: <span className="text-slate-200 font-semibold">{money(materialTotal)}</span>
+              {built.unpriced > 0 ? <span className="text-amber-300"> · {built.unpriced} {built.unpriced === 1 ? 'line' : 'lines'} price pending</span> : ''}
               {labourHoursTotal > 0 ? ` · Labour: ${Math.round(labourHoursTotal * 100) / 100} h` : ''}
             </p>
           </div>
@@ -72,12 +74,16 @@ function CalculatorBody({
                 <li key={`${l.code}-${i}`} className="grid grid-cols-[1fr_auto] gap-x-4 px-3 py-2 text-sm">
                   <span className="min-w-0 text-slate-200">{l.description}</span>
                   <span className="text-right font-semibold tabular-nums text-white">
-                    {l.materialUnitCost > 0 ? money(extMat) : 'Price pending'}
+                    {l.materialUnitCost > 0 ? money(extMat) : isLabourOnlyLine(l) ? 'Labour only' : isPricePendingLine(l) ? 'Price pending' : money(0)}
                   </span>
                   <span className="text-xs text-slate-500">
-                    {l.quantity} {l.unit}
+                    {trimNumber(l.quantity)} {l.unit}
                     {l.materialUnitCost > 0 ? ` @ ${money(l.materialUnitCost)}` : ''}
-                    {` · ${l.priceSource === 'vendor' && supplierName ? `${supplierName} price` : priceSourceLabel(l.priceSource)}`}
+                    {isLabourOnlyLine(l)
+                      ? ' · hours only, no material cost'
+                      : isPricePendingLine(l)
+                        ? ' · enter the material cost after adding'
+                        : ` · ${l.priceSource === 'vendor' && supplierName ? `${supplierName} price` : priceSourceLabel(l.priceSource)}`}
                   </span>
                   <span className="text-right text-xs text-slate-500 tabular-nums">
                     {extHrs > 0 ? `${extHrs} h` : ''}
@@ -91,6 +97,12 @@ function CalculatorBody({
             Reference costs baseline {COSTBOOK_AS_OF} for {regionName}; saved company prices override reference rates when present. Estimate markup and tax apply when added.
           </p>
         </div>
+      )}
+
+      {built.lines.length === 0 && (
+        <Alert tone="info">
+          No takeoff lines yet, so there is nothing to add. Some calculators only price once you enter the code-book figure and pick a size, length or box for pricing above.
+        </Alert>
       )}
 
       {!readOnly && (
