@@ -664,6 +664,12 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                       ) : (
                         row.title
                       )}
+                      {typeof row.notes === 'string' && row.notes.trim() && (
+                        <details className="mt-1 font-normal">
+                          <summary className="cursor-pointer text-xs font-semibold text-amber-400">Notes &amp; history</summary>
+                          <p className="mt-1 whitespace-pre-wrap text-xs text-slate-300">{row.notes}</p>
+                        </details>
+                      )}
                     </td>
                     {listColumns.map((c) => (
                       <td key={c.key} className="p-4 text-slate-300">
