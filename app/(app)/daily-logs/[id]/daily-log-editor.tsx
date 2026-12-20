@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import SignaturePad from '@/components/signature-pad';
 import { Alert, Button, Input, Label, PageHeader, Panel, Select, Textarea } from '@/components/ui';
-import { JOB_PHOTOS_BUCKET, MAX_PHOTOS, photoFolder } from '@/lib/daily-log';
+import { JOB_PHOTOS_BUCKET, JOB_PHOTO_LINK_SECONDS, MAX_PHOTOS, jobPhotoProblem, photoFolder } from '@/lib/daily-log';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 
 export interface DailyLog {
@@ -89,7 +89,7 @@ export default function DailyLogEditor({
     if (!missing.length) return;
     getSupabaseBrowserClient()
       .storage.from(JOB_PHOTOS_BUCKET)
-      .createSignedUrls(missing, 3600)
+      .createSignedUrls(missing, JOB_PHOTO_LINK_SECONDS)
       .then(({ data }) => {
         if (data) setUrls((u) => ({ ...u, ...Object.fromEntries(data.flatMap((d) => (d.signedUrl && d.path ? [[d.path, d.signedUrl]] : []))) }));
       });
@@ -140,9 +140,12 @@ export default function DailyLogEditor({
       try {
       for (const file of list) {
         const blob = await compress(file);
-        const ext = blob.type === 'image/jpeg' ? 'jpg' : (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-        const path = `${photoFolder(log.company_id, log.id)}${crypto.randomUUID()}.${ext}`;
-        const { error: uploadError } = await storage.upload(path, blob, { contentType: blob.type || file.type });
+        // The bytes decide what this is, not the file name or the browser's stated type:
+        // storage only checks the declared type, so a mislabelled file would be stored as-is.
+        const checked = jobPhotoProblem(blob.size, new Uint8Array(await blob.slice(0, 16).arrayBuffer()));
+        if ('problem' in checked) throw new Error(checked.problem);
+        const path = `${photoFolder(log.company_id, log.id)}${crypto.randomUUID()}.${checked.type.ext}`;
+        const { error: uploadError } = await storage.upload(path, blob, { contentType: checked.type.contentType });
         if (uploadError) {
           console.error('Photo upload failed', uploadError);
           throw new Error('That photo could not be uploaded. Use a JPEG, PNG, WEBP or HEIC file under 10 MB.');
