@@ -192,6 +192,17 @@ describe('what a visitor sees adds up', () => {
     expect(html).not.toMatch(/1-on-1|one-on-one|locked for 12 months/i);
   });
 
+  it('the homepage leads with the four trades, the calculator wedge and verifiable proof', () => {
+    const html = renderToStaticMarkup(createElement(WelcomePage)).replace(/<!-- -->/g, '');
+    for (const trade of ['Electrical', 'Plumbing', 'HVAC', 'General Carpenter']) expect(html).toContain(trade);
+    expect(html).toContain('data-testid="trade-chips"');
+    expect(html).toContain('Run the calculator, build the estimate, get it signed');
+    expect(html).toContain('data-testid="proof-strip"');
+    expect(html).toContain('40 calculators');
+    expect(html).toContain('data-testid="mobile-cta"');
+    expect(html).not.toMatch(/fewer calculators|use it too|deepest today/i);
+  });
+
   it('the pricing page sells electrical work, with the price and the trial beside each other', () => {
     const html = renderToStaticMarkup(createElement(PricingView)).replace(/<!-- -->/g, '');
     expect(html).not.toMatch(/multi-trade|command center|>LOTO<|>Permits</i);

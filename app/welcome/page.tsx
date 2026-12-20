@@ -19,7 +19,7 @@ import { FOUNDING_OFFER, PLAN_NAME, PLAN_PRICE_MONTHLY_CAD, WHOLE_CREW, planPric
 
 export const metadata = pageMeta({
   title: 'Scope Iron Pro: quotes, signed extras and progress billing for trades',
-  description: 'For Canadian electrical, plumbing, HVAC and carpentry contractors: price the job, get it signed on a phone, bill the extras, and collect with holdback and tax worked out. Build a quote free, no signup.',
+  description: 'For Canadian electrical, plumbing, HVAC and general carpenter contractors: run the calculator, price the job, get it signed on a phone, bill the extras, and collect with holdback and tax worked out. Build a quote free, no signup.',
   path: '/',
 });
 
@@ -58,7 +58,7 @@ const ALSO = [
   ['Project paperwork', 'RFIs, submittals, drawings and documents'],
   ['Shop', 'Trucks, tool crib, rentals and stock'],
   ['Subtrades', 'Insurance and WCB dates, flagged before they run out'],
-  ['Calculators', 'Voltage drop, conductor size, conduit fill and more, free to anyone'],
+  ['Calculators', '40 trade calculators — 10 each for electrical, plumbing, HVAC and general carpentry — priced by province, free to anyone'],
 ];
 
 /** Day one, in the order a new company does it. Each step is a real screen in the app. */
@@ -82,7 +82,7 @@ const ANCHOR_RATE = 95;
 const ANCHOR_MINUTES = Math.ceil(((PLAN_PRICE_MONTHLY_CAD * 12) / 52 / ANCHOR_RATE) * 60);
 
 const FAQ = [
-  ['Who is it for?', 'Canadian electrical, plumbing, HVAC and general carpentry contractors. Electrical is the deepest today, with the most calculators and priced parts. Plumbing, HVAC and carpentry have priced starter jobs and fewer calculators.'],
+  ['Who is it for?', 'Canadian electrical, plumbing, HVAC and general carpenter contractors. Each trade gets 10 calculators priced for your province and city, and the same estimates, signed proposals, change orders, billing and job costing. Saskatchewan and Alberta crews are where we are starting.'],
   ['Is the live demo really free?', 'Yes. The demo and the calculators need no account, and nothing you enter is saved unless you ask for it by email.'],
   ['Where do the prices come from?', `They are dated baselines (${COSTBOOK_AS_OF}) checked against public retailer and guide prices and adjusted by region. Treat them as a starting point and confirm with your supplier. Save your own price and it replaces ours.`],
   ['Does it handle Canadian tax and holdback?', 'GST, HST, PST and QST are set by province. Progress billing takes the holdback percentage you set for the contract. Check the rule for your province and contract.'],
@@ -98,9 +98,15 @@ export default function WelcomePage() {
           <div className="tq-grid-bg absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" aria-hidden />
           <div className={`${WRAP} relative grid gap-10 py-10 sm:py-16 lg:grid-cols-[1fr_minmax(0,34rem)] lg:gap-14 lg:py-20`}>
             <div className="lg:self-start lg:pt-6">
+              <ul className="mb-5 flex flex-wrap gap-2" data-testid="trade-chips" aria-label="Trades Scope Iron Pro is built for">
+                {['Electrical', 'Plumbing', 'HVAC', 'General Carpenter'].map((t) => (
+                  <li key={t} className="rounded-full border border-amber-500/50 bg-amber-500/10 px-3 py-1 text-sm font-bold text-amber-200">{t}</li>
+                ))}
+                <li className="rounded-full border border-slate-600 px-3 py-1 text-sm font-semibold text-slate-200">Starting in Saskatchewan &amp; Alberta</li>
+              </ul>
               <h1 className={`${H} text-[2.9rem] text-white sm:text-7xl lg:text-[4.4rem]`}>Bid in the morning. Get paid faster. Never chase a paper timecard again.</h1>
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-100">
-                Built for electrical and shutdown crews: estimates, change orders, timecards, LOTO permits, WCB paperwork and progress billing in one app. Plumbing, HVAC and carpentry contractors use it too.
+                Run the calculator, build the estimate, get it signed — one record from first price to last payment. Estimates, change orders, timecards, safety sign-offs and progress billing for Canadian trade contractors, priced for your province.
               </p>
               <p className="mt-4 max-w-xl text-base text-slate-200" data-testid="hero-ai">
                 <span className="font-semibold text-amber-300">Talk the job through on site.</span> Record a voice note and the AI drafts the estimate lines, with parts, hours and prices, for you to check before anything is sent.
@@ -124,12 +130,29 @@ export default function WelcomePage() {
               </ul>
               <p className="mt-6 max-w-xl border-l-4 border-amber-500 pl-4 text-base font-semibold leading-relaxed text-white" data-testid="hero-founder">{FOUNDER_LINE}</p>
               <p className="mt-6 max-w-xl text-slate-300">
-                Electrical contractor in Saskatchewan or Alberta? <Link href="/electrical" className="font-semibold text-amber-300 underline underline-offset-4 hover:text-amber-200">See service upgrade, panel and EV charger prices for your province</Link>.
+                Contractor in Saskatchewan or Alberta? <Link href="/electrical" className="font-semibold text-amber-300 underline underline-offset-4 hover:text-amber-200">See service upgrade, panel and EV charger prices for your province</Link>.
               </p>
             </div>
             <div className="min-w-0">
               <QuoteBuilder compact />
             </div>
+          </div>
+        </section>
+
+        <section className="border-b border-slate-800 bg-slate-950" data-testid="proof-strip" aria-label="What is in the app today">
+          <div className={`${WRAP} grid gap-px overflow-hidden py-6 sm:grid-cols-2 lg:grid-cols-5`}>
+            {[
+              ['40 calculators', '10 per trade, priced by province, city and supplier'],
+              ['Signed on a phone', 'Private proposal link, signature, no client account'],
+              ['Tax + holdback', 'GST/HST/PST and progress draws worked out per province'],
+              [`Dated cost book ${COSTBOOK_AS_OF}`, 'Reference prices labelled with source and date, never invented'],
+              ['No calls, no lock-in', 'Self-serve signup, export your records, cancel any time'],
+            ].map(([t, d]) => (
+              <div key={t} className="border-l-2 border-amber-500/60 px-4 py-2">
+                <p className="font-extrabold text-white">{t}</p>
+                <p className="mt-1 text-sm text-slate-300">{d}</p>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -264,6 +287,13 @@ export default function WelcomePage() {
             </div>
           </div>
         </section>
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-700 bg-slate-950/95 px-4 pt-3 backdrop-blur sm:hidden" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }} data-testid="mobile-cta">
+          <div className="flex gap-3">
+            <Link href="/signup" className={`${BTN_PRIMARY} flex-1 text-base`}>Start free trial</Link>
+            <Link href="/free-calculators" className={`${BTN_GHOST} flex-1 text-base`}>Price a job free</Link>
+          </div>
+        </div>
+        <div className="h-20 sm:hidden" aria-hidden />
       </main>
       <JsonLd data={{ '@type': 'SoftwareApplication', name: PLAN_NAME, url: 'https://scopeiron.ca', applicationCategory: 'BusinessApplication', operatingSystem: 'Web, Android, iOS', offers: { '@type': 'Offer', price: PLAN_PRICE_MONTHLY_CAD, priceCurrency: 'CAD' } }} />
       <SiteFooter />

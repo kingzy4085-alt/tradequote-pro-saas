@@ -3,9 +3,38 @@
 @tailwind utilities;
 
 
+:root {
+  --si-bg: #020617;
+  --si-surface: #0f172a;
+  --si-surface-2: #1e293b;
+  --si-border: #1e293b;
+  --si-text: #f8fafc;
+  --si-muted: #cbd5e1;
+  --si-accent: #f59e0b;
+  --si-accent-strong: #fbbf24;
+  --si-success: #34d399;
+  --si-danger: #f87171;
+  --si-radius: 0.75rem;
+}
+
 body {
-  background-color: #020617;
-  color: #f8fafc;
+  background-color: var(--si-bg);
+  color: var(--si-text);
+}
+
+/* Money and quantities line up in columns */
+.tnum, table td, table th {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--si-accent);
+  color: var(--si-bg);
+}
+
+:focus-visible {
+  outline: 2px solid var(--si-accent-strong);
+  outline-offset: 2px;
 }
 
 /* ============================================================================ */
