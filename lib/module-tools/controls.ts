@@ -220,6 +220,7 @@ const commissioning: ModuleTools = {
         const passed = on(list, 'Passed').length;
         return { tone: passed === list.length ? 'good' : on(list, 'Failed').length ? 'bad' : 'warn', text: `${text(list[0].system_type)}: ${passed} of ${plural(list.length, 'recorded check')} passed.` };
       }),
+      ...(systems.size > 6 ? [{ tone: 'warn' as const, text: `+${systems.size - 6} more systems recorded — see the list below.` }] : []),
       ...(loose ? [{ tone: 'bad' as const, text: `${plural(loose, 'failed check has', 'failed checks have')} no system entered.` }] : []),
     ];
   },
@@ -310,7 +311,7 @@ const cableTesting: ModuleTools = {
     const reading = megohms(f.reading);
     if (f.status !== 'Pass') return [];
     if (reading === null) return ['This is marked Pass with no reading.'];
-    return reading < 1 ? ['Under 1 MΩ and marked Pass. Check it against your spec.'] : [];
+    return reading < 1 && !isContinuity(f) ? ['Under 1 MΩ and marked Pass. Check it against your spec.'] : [];
   },
   calculator: {
     title: 'Insulation resistance, corrected to 20 °C',
