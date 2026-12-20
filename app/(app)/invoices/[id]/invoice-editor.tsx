@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, ButtonLink, Input, Label, PageHeader, Panel, Select, Textarea } from '@/components/ui';
-import { invoiceTaxLabel, invoiceTotals, lineKind, percentLeft, pricePercentLines, type InvoiceLine } from '@/lib/billing-math';
+import { drawHoldbackDecision, invoiceTaxLabel, invoiceTotals, lineKind, percentLeft, pricePercentLines, type InvoiceLine } from '@/lib/billing-math';
 import { formatMoney, formatValue } from '@/lib/format';
 import { paymentTotals, type InvoicePayment, type PaymentState } from '@/lib/payments';
 import { NO_OPTIONS, type InvoiceOptions } from './options';
@@ -250,6 +250,19 @@ export default function InvoiceEditor({
   };
   const setLine = (i: number, patch: Partial<InvoiceLine>) => setLineList(lines.map((l, j) => (j === i ? { ...l, ...patch } : l)));
 
+  function addDraw(d: InvoiceOptions['draws'][number]) {
+    const decision = drawHoldbackDecision(lines.length, fields.holdback_pct, d.holdback_percent);
+    if (decision === 'separate-invoice') {
+      setError(`"${d.title}" withholds ${Number(d.holdback_percent) || 0}% holdback, but this invoice withholds ${Number(fields.holdback_pct) || 0}% on everything on it. Put that draw on its own invoice so the holdback comes out right.`);
+      return;
+    }
+    setError('');
+    if (decision === 'adopt') {
+      setFields((f) => ({ ...f, holdback_pct: d.holdback_percent === null ? f.holdback_pct : String(d.holdback_percent), holdback_release_date: d.holdback_release_date ?? f.holdback_release_date }));
+    }
+    setLineList([...lines, { type: 'draw', description: '', amount: Number(d.amount_billed) || 0, progress_billing_id: d.id }]);
+  }
+
   function addPercent() {
     const p = Number(percent);
     if (!(p > 0)) return;
@@ -414,9 +427,9 @@ export default function InvoiceEditor({
               ) : (
                 <div className="space-y-2">
                   {openDraws.map((d) => (
-                    <button key={d.id} type="button" className={pickButton} onClick={() => setLineList([...lines, { type: 'draw', description: '', amount: Number(d.amount_billed) || 0, progress_billing_id: d.id }])}>
+                    <button key={d.id} type="button" className={pickButton} onClick={() => addDraw(d)}>
                       <span className="text-slate-200">+ {d.title}</span>
-                      <span className="text-slate-300 whitespace-nowrap">{formatMoney(d.amount_billed)}</span>
+                      <span className="text-slate-300 whitespace-nowrap">{formatMoney(d.amount_billed)}{Number(d.holdback_percent) ? ` · ${Number(d.holdback_percent)}% holdback` : ''}</span>
                     </button>
                   ))}
                 </div>

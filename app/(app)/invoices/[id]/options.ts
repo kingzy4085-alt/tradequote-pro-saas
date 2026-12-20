@@ -11,7 +11,7 @@ export interface InvoiceOptions {
   billed_percent_amount: number;
   billed_percent_lines: number;
   change_orders: { id: string; co_number: string | null; title: string; price?: number | string | null; tax_pct: number | string | null }[];
-  draws: { id: string; title: string; billing_period: string | null; amount_billed: number | string | null }[];
+  draws: { id: string; title: string; billing_period: string | null; amount_billed: number | string | null; holdback_percent: number | string | null; holdback_release_date: string | null }[];
 }
 
 export const NO_OPTIONS: InvoiceOptions = { project: null, billed_percent: 0, billed_amount: 0, billed_percent_amount: 0, billed_percent_lines: 0, change_orders: [], draws: [] };
@@ -26,7 +26,7 @@ export async function loadInvoiceOptions(ctx: Pick<AppContext, 'supabase' | 'rol
     ctx.supabase.from('projects').select('id, title').eq('id', projectId).maybeSingle(),
     ctx.supabase.from('invoices').select('id, status, amount, lines').eq('project_id', projectId).neq('status', 'Void').neq('id', invoiceId),
     ctx.supabase.from('change_orders').select('id, co_number, title, tax_pct').eq('project_id', projectId).eq('status', 'Approved').is('invoice_id', null).eq('billed_in_old_app', false).order('created_at'),
-    ctx.supabase.from('progress_billing').select('id, title, billing_period, amount_billed').eq('project_id', projectId).eq('status', 'Draft').is('invoice_id', null).order('created_at'),
+    ctx.supabase.from('progress_billing').select('id, title, billing_period, amount_billed, holdback_percent, holdback_release_date').eq('project_id', projectId).eq('status', 'Draft').is('invoice_id', null).order('created_at'),
   ]);
   const failure = project.error ?? others.error ?? changeOrders.error ?? draws.error;
   if (failure) throw new Error(`Could not load invoice options: ${failure.message}`);
