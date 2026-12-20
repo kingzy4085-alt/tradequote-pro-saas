@@ -3,7 +3,6 @@ import { z } from 'zod';
 import { dbError, jsonError, readJson, requireApi } from '@/lib/api';
 import { CLIENT_IMPORT_MAX_CHARS, importableClients, previewClientImport } from '@/lib/client-import';
 import { getModule } from '@/lib/modules';
-import { hasRank } from '@/lib/roles';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,8 +28,13 @@ export async function POST(request: Request) {
   }
   if (!parsed.success) return jsonError(400, 'Paste or choose a CSV file first.');
   const { csv, confirm } = parsed.data;
-  if (confirm && !ctx.canWrite) return jsonError(402, 'Your trial or subscription has ended. Update billing to keep editing.');
-  if (confirm && !hasRank(ctx.role, crm.write)) return jsonError(403, 'Your role does not have access to this');
+  // Previewing writes nothing, so a read-only or lapsed company may still see it.
+  // Confirming writes, so it goes through the same write gate as every other write
+  // route: write rank for the module, and a live trial/subscription.
+  if (confirm) {
+    const writer = await requireApi({ minRank: crm.write, write: true });
+    if (writer instanceof Response) return writer;
+  }
 
   const { data: existing, error: readError } = await ctx.supabase
     .from('crm')
