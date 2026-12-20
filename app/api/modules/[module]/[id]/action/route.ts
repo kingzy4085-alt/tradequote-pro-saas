@@ -6,6 +6,7 @@ import { recordColumns } from '@/lib/crud';
 import { actionsFor, readAnswers, runAction, type ToolRow } from '@/lib/module-tools';
 import { moduleWithTools } from '@/lib/module-tools/resolve';
 import { parseRecord, recordIdSchema } from '@/lib/validation';
+import { recordEvidenceError } from '@/lib/status-guards';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,6 +46,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ mod
   // The same checks an ordinary edit goes through, so a step can't save what the form couldn't
   const parsed = parseRecord(mod, result.patch, 'update');
   if (!parsed.ok) return jsonError(400, Object.values(parsed.errors)[0] ?? 'Some values were not valid', parsed.errors);
+  // And the record the step leaves behind has to carry its evidence: awarding
+  // a legacy quote with no amount, or winning a bid with no price, is refused
+  // here the same as in the edit form.
+  const evidence = recordEvidenceError(mod.slug, { ...row, ...parsed.data }, companyToday(ctx.company.province));
+  if (evidence) return jsonError(400, evidence.message, { [evidence.field]: evidence.message });
 
   // Only if nobody changed the record since it was read: two people can't both take the last coil off the shelf
   const version = row.updated_at as string | null;
