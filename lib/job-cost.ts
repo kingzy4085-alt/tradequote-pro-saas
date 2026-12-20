@@ -254,6 +254,15 @@ export const PROJECT_TABS = [
   { slug: 'cable-testing', label: 'Cable Testing' },
   { slug: 'quality-control', label: 'Quality Control' },
   { slug: 'non-conformance', label: 'Non-Conformance' },
+  { slug: 'tasks', label: 'Tasks' },
+  { slug: 'crew-schedule', label: 'Crew Schedule' },
+  { slug: 'safety-logs', label: 'Safety Logs' },
+  { slug: 'equipment-rentals', label: 'Rentals' },
+  { slug: 'purchase-orders', label: 'POs' },
+  { slug: 'payables', label: 'Bills' },
+  { slug: 'receivables', label: 'Receivables' },
+  { slug: 'estimates', label: 'Estimates' },
+  { slug: 'proposals', label: 'Proposals' },
 ] as const;
 
 /** The tabs a role can read, by the same rank the module itself asks for. */

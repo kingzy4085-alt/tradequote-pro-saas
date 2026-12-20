@@ -11,6 +11,8 @@ import { ATTACHMENTS_BUCKET, isAttachmentModule, recordFilePaths, recordNoun } f
 import { LINK_OPTION_LIMIT, parsePage } from '@/lib/pagination';
 import { RECORD_MODULES, deleteBlock, recordConfig, withDerivedRecordState } from '@/lib/records';
 import { IMMEDIATE_MODULES, notifyImmediateAlerts } from '@/lib/automation';
+import { statusGuarded, statusMoveAllowed, statusMoveRefusal } from '@/lib/status-guards';
+import { complianceStatus } from '@/lib/module-tools/resources';
 
 type Params = { params: Promise<{ module: string; id?: string }> };
 
@@ -123,6 +125,8 @@ export async function createRecord(request: Request, { params }: Params) {
   if (!body.ok) return body.response;
   const parsed = parseRecord(mod, body.body, 'create');
   if (!parsed.ok) return jsonError(400, 'Please fix the highlighted fields', parsed.errors);
+  // A subtrade's status follows its paperwork dates, never the picker.
+  if (mod.slug === 'sub-compliance') parsed.data.status = complianceStatus(parsed.data, companyToday(ctx.company.province));
 
   // company_id and created_by come from database defaults tied to the session — never from the client
   const { data, error } = await ctx.supabase.from(mod.table).insert(parsed.data).select(recordColumns(mod)).single();
@@ -162,6 +166,25 @@ export async function updateRecord(request: Request, { params }: Params) {
   if (!body.ok) return body.response;
   const parsed = parseRecord(mod, body.body, 'update');
   if (!parsed.ok) return jsonError(400, 'Please fix the highlighted fields', parsed.errors);
+
+  // Guarded workflows only move along their steps. The check runs against the
+  // record as it stands now, so a stale form cannot jump a status either.
+  if (statusGuarded(mod.slug) && typeof parsed.data.status === 'string') {
+    const { data: current, error: readError } = await ctx.supabase.from(mod.table).select('status').eq('id', id!).maybeSingle();
+    if (readError) return dbError(readError, `updating ${mod.label}`);
+    if (!current) return jsonError(404, 'Not found');
+    const from = String((current as { status: string }).status);
+    if (!statusMoveAllowed(mod.slug, from, parsed.data.status)) {
+      const message = statusMoveRefusal(mod.recordLabel ?? mod.titleLabel, from, parsed.data.status);
+      return jsonError(400, message, { status: message });
+    }
+  }
+  if (mod.slug === 'sub-compliance') {
+    const { data: current, error: readError } = await ctx.supabase.from(mod.table).select('liability_expiry, wcb_clearance_expiry').eq('id', id!).maybeSingle();
+    if (readError) return dbError(readError, `updating ${mod.label}`);
+    if (!current) return jsonError(404, 'Not found');
+    parsed.data.status = complianceStatus({ ...(current as Record<string, unknown>), ...parsed.data }, companyToday(ctx.company.province));
+  }
 
   const { data, error } = await ctx.supabase.from(mod.table).update(parsed.data).eq('id', id!).select(recordColumns(mod)).maybeSingle();
   if (error) return dbError(error, `updating ${mod.label}`);
