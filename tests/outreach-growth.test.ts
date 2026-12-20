@@ -60,9 +60,9 @@ describe('warm-up ramp', () => {
 });
 
 describe('email templates', () => {
-  const values = { GREETING: 'Hi Sam,', COMPANY_NAME: 'A & B Electric', BUSINESS_ADDRESS: 'PO Box 1', UNSUBSCRIBE_URL: 'https://site.test/u?e=a&t=b' };
+  const values = { GREETING: 'Hi Sam,', COMPANY_NAME: 'A & B Electric', BUSINESS_ADDRESS: 'PO Box 1', UNSUBSCRIBE_URL: 'https://site.test/u?e=a&t=b', CTA_URL: 'https://scopeiron.ca/free-calculators?utm_source=outreach' };
 
-  it.each(['step-1-intro', 'step-2-followup'] as const)('%s meets the anti-spam rules in text and HTML', (name) => {
+  it.each(['step-1-intro', 'step-1-electrical', 'step-1-plumbing', 'step-1-hvac', 'step-1-carpenter', 'step-2-followup', 'step-3-breakup'] as const)('%s meets the anti-spam rules in text and HTML', (name) => {
     const t = loadTemplate(name);
     for (const body of [t.text, t.html]) {
       expect(body).toContain('{{UNSUBSCRIBE_URL}}');
@@ -72,7 +72,7 @@ describe('email templates', () => {
       expect(body).not.toMatch(/\b(book|schedule|hop on|jump on|quick) (a |an )?(call|demo|meeting)\b|act now|limited time|\b\d{3}[-. ]\d{3}[-. ]\d{4}\b|\b[A-Z]\d[A-Z] ?\d[A-Z]\d\b/i);
     }
     // The same words in both versions
-    const words = (s: string) => s.replace(/<style[\s\S]*?<\/style>|<[^>]+>/g, ' ').replace(/https:\/\/scopeiron\.ca/g, 'scopeiron.ca').split(/\s+/).filter((w) => /^[A-Za-z]{4,}/.test(w));
+    const words = (s: string) => s.replace(/<style[\s\S]*?<\/style>|<[^>]+>/g, ' ').replace(/\{\{CTA_URL\}\}/g, 'scopeiron.ca').replace(/https:\/\/scopeiron\.ca/g, 'scopeiron.ca').split(/\s+/).filter((w) => /^[A-Za-z]{4,}/.test(w));
     expect(new Set(words(t.html))).toEqual(new Set(words(t.text).filter((w) => w !== 'Unsubscribe:').concat('Unsubscribe')));
     const out = renderTemplate(t, values);
     expect(out.html).toContain('href="https://site.test/u?e=a&amp;t=b"');

@@ -13,6 +13,9 @@ const COLUMNS = ['email', 'first_name', 'company_name', 'trade_category', 'provi
 const CASL_BASES = ['express_consent', 'existing_business_relationship', 'published_business_address', 'disclosed_business_address'];
 // The same rule as lib/outreach.ts
 const RELATIONSHIP_DAYS = 180;
+// A published or disclosed address older than this is stale data, not proof: re-check the source first.
+const STALE_DAYS = 365;
+const TRADES = { electrical: 'electrical', electrician: 'electrical', plumbing: 'plumbing', plumber: 'plumbing', hvac: 'hvac', heating: 'hvac', cooling: 'hvac', carpenter: 'carpenter', carpentry: 'carpenter', general: 'general', 'general contractor': 'general', '': null };
 const CHUNK = 100;
 
 /** Splits CSV rows into rows ready for the table and rows refused, each with the reason. Row 1 is the header. */
@@ -25,19 +28,22 @@ function checkRows(rows) {
     const province = (r.province || '').toUpperCase();
     const reason =
       r.status !== 'pending' ? 'status is not "pending"'
-      : !/^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$/.test(email) ? 'email is not valid'
+      : !/^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/.test(email) ? 'email is not valid'
       : seen.has(email) ? 'email is repeated in this file'
       : !Object.hasOwn(provinceTimezones, province) ? 'province is not a two-letter code'
       : !CASL_BASES.includes(r.casl_basis) ? `casl_basis is not one of ${CASL_BASES.join(', ')}`
-      : !r.source ? 'source is empty'
+      : !r.source || r.source.trim().length < 8 ? 'source is empty or too short to be proof'
+      : r.casl_basis === 'published_business_address' && !/^https?:\/\//i.test(r.source.trim()) ? 'source must be the page URL where they publish the address'
+      : !Object.hasOwn(TRADES, (r.trade_category || '').trim().toLowerCase()) ? 'trade_category is not electrical, plumbing, hvac, carpenter or general'
       : !/^\d{4}-\d{2}-\d{2}$/.test(r.found_on || '') || Number.isNaN(Date.parse(r.found_on)) || Date.parse(r.found_on) > Date.now() ? 'found_on is not a past date like 2027-01-15'
       : r.casl_basis === 'existing_business_relationship' && Date.now() - Date.parse(r.found_on) > RELATIONSHIP_DAYS * 86_400_000 ? `found_on is over ${RELATIONSHIP_DAYS} days ago, too old for an existing business relationship`
-      : !r.relevance ? 'relevance is empty: say why the email is about their work'
+      : ['published_business_address', 'disclosed_business_address'].includes(r.casl_basis) && Date.now() - Date.parse(r.found_on) > STALE_DAYS * 86_400_000 ? `found_on is over ${STALE_DAYS} days ago: re-check the source and use today's date`
+      : !r.relevance || r.relevance.trim().length < 15 ? 'relevance is too short: say why the email is about their work'
       : (r.refusal_checked || '').toLowerCase() !== 'yes' ? 'refusal_checked is not "yes": look for a "no solicitation" note first'
       : null;
     if (reason) return refused.push({ row: i + 2, reason });
     seen.add(email);
-    leads.push({ email, contact_name: r.first_name || null, company_name: r.company_name || null, trade: r.trade_category || null, province, city: r.city || null, status: 'pending', consent_basis: r.casl_basis, consent_source: r.source, consent_found_on: r.found_on, relevance_note: r.relevance, refusal_checked: true });
+    leads.push({ email, contact_name: r.first_name || null, company_name: r.company_name || null, trade: TRADES[(r.trade_category || '').trim().toLowerCase()] ?? null, ...(r.personalized_line?.trim() ? { personalized_line: r.personalized_line.trim() } : {}), province, city: r.city || null, status: 'pending', consent_basis: r.casl_basis, consent_source: r.source, consent_found_on: r.found_on, relevance_note: r.relevance, refusal_checked: true });
   });
   return { leads, refused };
 }
@@ -101,7 +107,17 @@ async function main() {
   if (!url || !key) throw new Error('NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are needed in .env.local');
   const supabase = createClient(url, key, { auth: { persistSession: false } });
 
-  const { fresh, optedOut, known } = await filterLeads(supabase, leads, handledByHand());
+  const byHand = handledByHand();
+  // The hand tracker is the only record of people emailed outside this system. Writing without it
+  // could email them again, so a real import refuses; a preview only warns.
+  if (write && (!fs.existsSync(TRACKER) || !fs.existsSync(SUPPRESSED))) {
+    throw new Error('The hand tracker or suppression file was not found, so --write is refused. Find them (or set OUTREACH_TRACKER_PATH / SUPPRESSION_PATH) first.');
+  }
+  const { fresh, optedOut, known } = await filterLeads(supabase, leads, byHand);
+  const domains = new Map();
+  for (const l of fresh) domains.set(l.email.split('@')[1], (domains.get(l.email.split('@')[1]) ?? 0) + 1);
+  const crowded = [...domains.values()].filter((n) => n > 2).length;
+  if (crowded) console.log(`Note: ${crowded} domain(s) have over 2 addresses. The sender caps each domain at 2 a day.`);
   console.log(`${rows.length} rows: ${fresh.length} new, ${optedOut} opted out or suppressed, ${known} already contacted or in the table, ${refused.length} refused.`);
   if (!write) return console.log('Preview only. Run again with --write to import the new ones.');
   if (!fresh.length) return;
