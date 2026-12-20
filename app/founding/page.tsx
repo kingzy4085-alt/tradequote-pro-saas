@@ -21,7 +21,7 @@ export default function FoundingPage() {
   return (
     <SiteShell>
       <SiteHeader />
-      <main>
+      <main id="main-content">
         <div className={`${WRAP} grid items-start gap-12 py-12 sm:py-16 lg:grid-cols-[1fr_minmax(0,28rem)] lg:gap-16`}>
           <div>
             <h1 className={`${H} text-5xl text-white sm:text-7xl`}>Use it on real jobs. Tell us what to fix.</h1>

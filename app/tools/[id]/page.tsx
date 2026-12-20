@@ -35,7 +35,7 @@ export default async function ToolPage({ params }: { params: Promise<{ id: strin
   return (
     <SiteShell>
       <SiteHeader />
-      <main className={`${WRAP} py-10 sm:py-14`}>
+      <main id="main-content" className={`${WRAP} py-10 sm:py-14`}>
         <nav aria-label="Breadcrumb" className="text-sm text-slate-400">
           <Link href="/tools" className="inline-flex min-h-[48px] items-center hover:text-white lg:min-h-0">Calculators</Link>
           <span aria-hidden className="mx-2">/</span>

@@ -46,7 +46,7 @@ export default function ElectricalPage() {
   return (
     <SiteShell>
       <SiteHeader />
-      <main>
+      <main id="main-content">
         <section className="border-b border-slate-800">
           <div className={`${WRAP} grid gap-10 py-10 sm:py-16 lg:grid-cols-[1fr_minmax(0,34rem)] lg:gap-14 lg:py-20`}>
             <div className="lg:self-start lg:pt-6">

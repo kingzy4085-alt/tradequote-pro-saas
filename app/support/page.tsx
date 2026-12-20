@@ -32,7 +32,7 @@ export default function SupportPage() {
   return (
     <SiteShell>
       <SiteHeader />
-      <main className={`${WRAP} max-w-4xl py-12 sm:py-16`}>
+      <main id="main-content" className={`${WRAP} max-w-4xl py-12 sm:py-16`}>
         <h1 className={`${H} text-5xl text-white sm:text-7xl`}>Support and updates</h1>
         <div className="mt-6 max-w-2xl space-y-4 text-lg text-slate-300">
           <p>Support is in writing. Say which page you were on and what you expected to happen, and add a screenshot if you can.</p>

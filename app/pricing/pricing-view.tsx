@@ -32,7 +32,7 @@ const ROLES = [
 ];
 
 const COMPARE = [
-  ['Built for electrical contractors', 'yes', 'general contractors first', 'no'],
+  ['Built for electrical, plumbing, HVAC and general carpenter contractors', 'yes', 'general contractors first', 'no'],
   ['Lockout permits, tailgate and cable-testing logs included', 'yes', 'add-on / custom', 'no'],
   ['WCB and insurance tracking for subs', 'yes', 'varies', 'manual'],
   ['Flat monthly price in CAD', 'yes', 'priced on construction volume', 'free, but costs you hours'],
@@ -69,7 +69,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
   return (
     <SiteShell>
       <SiteHeader />
-      <main>
+      <main id="main-content">
         {/* Hero and price */}
         <section className="relative overflow-hidden border-b border-slate-800">
           <div className="tq-grid-bg absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" aria-hidden />

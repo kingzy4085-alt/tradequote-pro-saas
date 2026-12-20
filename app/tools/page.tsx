@@ -10,7 +10,7 @@ import ToolsIndex from './tools-index';
 
 export const metadata = pageMeta({
   title: 'Free trade calculators for Canadian contractors',
-  description: `${CALCULATORS.length} free calculators for electrical, plumbing, HVAC, framing, drywall, concrete and roofing work. Get quantities, a method and a priced takeoff by region. No signup.`,
+  description: `${CALCULATORS.length} free calculators — 10 each for electrical, plumbing, HVAC and general carpenter contractors. Get quantities, a method and a priced takeoff by province, city and supplier. No signup.`,
   path: '/tools',
 });
 
@@ -19,7 +19,7 @@ export default function ToolsPage() {
   return (
     <SiteShell>
       <SiteHeader />
-      <main className={`${WRAP} py-12 sm:py-16`}>
+      <main id="main-content" className={`${WRAP} py-12 sm:py-16`}>
         <h1 className={`${H} max-w-3xl text-5xl text-white sm:text-7xl`}>Free calculators for the work you actually price.</h1>
         <p className="mt-5 max-w-2xl text-lg text-slate-300">Enter the job, get the quantities and the method, then price the takeoff for your region. No account, nothing saved.</p>
         <div className="mt-10">

@@ -23,7 +23,7 @@ export default function MoneyPage({ slug, children, aside, faqs }: { slug: Slug;
   return (
     <SiteShell>
       <SiteHeader />
-      <main className={`${WRAP} py-10 sm:py-14`}>
+      <main id="main-content" className={`${WRAP} py-10 sm:py-14`}>
         <nav aria-label="Breadcrumb" className="text-sm text-slate-400">
           <Link href="/free-calculators" className="inline-flex min-h-[48px] items-center hover:text-white lg:min-h-0">Free calculators</Link>
           <span aria-hidden className="mx-2">/</span>

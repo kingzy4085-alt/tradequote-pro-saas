@@ -8,11 +8,12 @@ import "./globals.css";
 const InterSans = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
   title: "Scope Iron Pro",
-  description: "Estimating, proposals, timecards, safety, billing and job costing for Canadian electrical contractors",
+  description: "Estimating, signed proposals, change orders, progress billing and job costing for Canadian electrical, plumbing, HVAC and general carpenter contractors",
   applicationName: "Scope Iron Pro",
   appleWebApp: {
     capable: true,

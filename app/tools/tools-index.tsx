@@ -32,7 +32,7 @@ export default function ToolsIndex({ tools }: { tools: ToolCard[] }) {
       </div>
       <p className="mt-3 text-sm text-slate-400" aria-live="polite">{shown.length === tools.length ? `${tools.length} calculators` : `${shown.length} of ${tools.length} calculators`}</p>
 
-      {groups.length === 0 && <p className="mt-10 text-slate-300">Nothing matches &ldquo;{q}&rdquo;. Try a trade (electrical, roofing) or a material (wire, drywall).</p>}
+      {groups.length === 0 && <p className="mt-10 text-slate-300">Nothing matches &ldquo;{q}&rdquo;. Try a trade (electrical, plumbing, HVAC, carpentry) or a material (wire, pipe, duct, lumber).</p>}
 
       <div className="mt-8 space-y-12">
         {groups.map((g) => (

@@ -8,6 +8,8 @@ import sitemap from '@/app/sitemap';
 import robots from '@/app/robots';
 import { JOB_PAGES } from '@/app/free-calculators/jobs';
 import PricingView from '@/app/pricing/pricing-view';
+import { metadata as toolsMetadata } from '@/app/tools/page';
+import manifest from '@/app/manifest';
 import WelcomePage from '@/app/welcome/page';
 import { JOB_TEMPLATES } from '@/components/marketing/job-templates';
 import { HoldbackLedger } from '@/components/marketing/product-visuals';
@@ -214,5 +216,18 @@ describe('what a visitor sees adds up', () => {
     const card = html.slice(html.indexOf('id="pricing"'), html.indexOf('</section>', html.indexOf('id="pricing"')));
     for (const text of ['$299', 'CAD / month', '7-day free trial', 'No credit card']) expect(card).toContain(text);
     for (const j of JOB_PAGES) expect(html).toContain(`href="/free-calculators/${j.slug}"`);
+  });
+
+  it('marketing pages offer a skip link and name all four trades in metadata', () => {
+    for (const page of [WelcomePage, PricingView]) {
+      const html = renderToStaticMarkup(createElement(page)).replace(/<!-- -->/g, '');
+      expect(html).toContain('Skip to main content');
+      expect(html).toContain('id="main-content"');
+    }
+    expect(String(toolsMetadata.description)).toContain('electrical, plumbing, HVAC and general carpenter');
+    expect(String(toolsMetadata.description)).not.toMatch(/roofing|drywall/);
+    expect(manifest().description).toContain('plumbing, HVAC and general carpenter');
+    const pricing = renderToStaticMarkup(createElement(PricingView)).replace(/<!-- -->/g, '');
+    expect(pricing).toContain('Built for electrical, plumbing, HVAC and general carpenter contractors');
   });
 });

@@ -26,7 +26,7 @@ export default function AboutPage() {
   return (
     <SiteShell>
       <SiteHeader />
-      <main className={`${WRAP} max-w-5xl pb-12 pt-12 sm:pb-16 sm:pt-16`}>
+      <main id="main-content" className={`${WRAP} max-w-5xl pb-12 pt-12 sm:pb-16 sm:pt-16`}>
         <h1 className={`${H} text-5xl text-white sm:text-7xl`}>About Scope Iron Pro</h1>
         <p className="mt-3 text-lg text-slate-400">Quoting, billing and job tracking for Canadian electrical, plumbing, HVAC and general carpentry contractors</p>
 

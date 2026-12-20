@@ -93,7 +93,7 @@ export default function WelcomePage() {
   return (
     <SiteShell>
       <SiteHeader />
-      <main>
+      <main id="main-content">
         <section className="relative overflow-hidden border-b border-slate-800">
           <div className="tq-grid-bg absolute inset-0 [mask-image:linear-gradient(to_bottom,black,transparent_85%)]" aria-hidden />
           <div className={`${WRAP} relative grid gap-10 py-10 sm:py-16 lg:grid-cols-[1fr_minmax(0,34rem)] lg:gap-14 lg:py-20`}>
