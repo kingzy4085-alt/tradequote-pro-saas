@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { readJson } from '@/lib/api';
 import { senderVerified } from '@/lib/brevo-sender';
 import { isDryRun, requireCron } from '@/lib/cron';
-import { runOutreachBatch, runSeedTest } from '@/lib/outreach';
+import { outreachScoreboard, runOutreachBatch, runSeedTest } from '@/lib/outreach';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -17,8 +17,12 @@ export const maxDuration = 300;
 export async function POST(request: Request) {
   const denied = requireCron(request);
   if (denied) return denied;
-  const body = (await readJson(request).catch(() => null)) as { dryRun?: unknown; checkSender?: unknown; seed?: unknown } | null;
+  const body = (await readJson(request).catch(() => null)) as { dryRun?: unknown; checkSender?: unknown; seed?: unknown; scoreboard?: unknown } | null;
   try {
+    if (body?.scoreboard === true) {
+      // Read-only counts for n8n/Kyle. Never sends, never returns an address.
+      return NextResponse.json({ ok: true, scoreboard: await outreachScoreboard(createSupabaseAdminClient()) });
+    }
     const dryRun = isDryRun(request, body?.dryRun);
     if (body?.seed !== undefined) {
       if (body.seed !== true) return NextResponse.json({ ok: false, error: 'seed must be true' }, { status: 400 });
