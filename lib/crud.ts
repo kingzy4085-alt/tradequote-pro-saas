@@ -71,7 +71,7 @@ export async function listRecords(request: Request, { params }: Params) {
     .select(listColumns(mod), { count: 'exact' })
     .order('created_at', { ascending: false })
     .order('id', { ascending: false });
-  if (q) { const cols = ['title', ...mod.fields.filter((f) => ['text','email','tel'].includes(f.type) && !f.restricted).map((f) => f.key)]; query = query.or(cols.map((c) => `${c}.ilike.%${escapeSearch(q).replace(/[,()"]/g, ' ')}%`).join(',')); }
+  if (q) { if (uuidSchema.safeParse(q).success) query = query.eq('id', q); else { const cols = ['title', ...mod.fields.filter((f) => ['text','email','tel'].includes(f.type) && !f.restricted).map((f) => f.key)]; query = query.or(cols.map((c) => `${c}.ilike.%${escapeSearch(q).replace(/[,()"]/g, ' ')}%`).join(',')); } }
   if (statuses.length === 1) query = query.eq('status', statuses[0]);
   else if (statuses.length > 1) query = query.in('status', statuses);
   if (project && projectField) query = query.eq(projectField.key, project);
