@@ -652,6 +652,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                   const late = overdueWord(slug, row, today);
                   // A receivable from an invoice follows it, and the database refuses any edit or delete here
                   const followsInvoice = slug === 'receivables' && !!row.invoice_id;
+                  const signedLocked = (slug === 'daily-logs' && !!row.signed_at) || (slug === 'tailgate-logs' && (row.status === 'Completed' || Number(row.attendees_count) > 0)) || (slug === 'safety-inspections' && row.status === 'Signed Off') || (slug === 'loto-permits' && row.status !== 'Draft');
                   const files = filesHref(slug, row.id);
                   return (
                   <tr key={row.id} className={`transition-colors ${late ? 'bg-red-500/5 hover:bg-red-500/10' : 'hover:bg-slate-800/50'}`}>
@@ -670,7 +671,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                       </td>
                     ))}
                     <td className="p-4">
-                      <Badge>{row.status}</Badge>
+                      <Badge>{row.status}</Badge>{signedLocked && <span className="ml-2 text-xs font-semibold text-emerald-400">Signed</span>}
                       {late && late !== row.status && <span className="block sm:inline-block mt-1 sm:mt-0 sm:ml-2 text-xs font-semibold text-red-400 whitespace-nowrap">{late}</span>}
                       {tools?.facts && <RowFacts facts={tools.facts({ ...row, created_at: localDay(row.created_at) }, today).filter((f) => !late || !/late|ago|past/i.test(f.text))} />}
                     </td>
@@ -692,23 +693,23 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                             Open invoice
                           </Link>
                         )}
-                        {canWrite &&
+                        {canWrite && !signedLocked &&
                           actionsFor(tools, row).map((a) => (
                             <Button key={a.id} variant="ghost" size="sm" disabled={stepBusy || formOpen} title={formOpen ? 'Save or cancel the form first' : undefined} aria-label={`${a.label}: ${row.title}`} onClick={(e) => openStep(a, row, e.currentTarget)}>
                               {a.label}
                             </Button>
                           ))}
-                        {canWrite && !mod.editOnDetail && !followsInvoice && (
+                        {canWrite && !mod.editOnDetail && !followsInvoice && !signedLocked && (
                           <Button variant="secondary" size="sm" onClick={() => openEdit(row)}>
                             Edit
                           </Button>
                         )}
-                        {canDelete && !followsInvoice && confirmingDeleteId !== row.id && (
+                        {canDelete && !followsInvoice && !signedLocked && confirmingDeleteId !== row.id && (
                           <Button variant="danger" size="sm" disabled={deletingId === row.id} aria-label={`Delete: ${row.title}`} onClick={() => { setRowError(null); setConfirmingDeleteId(row.id); }}>
                             Delete
                           </Button>
                         )}
-                        {canDelete && !followsInvoice && confirmingDeleteId === row.id && (
+                        {canDelete && !followsInvoice && !signedLocked && confirmingDeleteId === row.id && (
                           <>
                             <span className="block text-xs text-red-300">Delete &ldquo;{row.title}&rdquo;{takesFiles ? ' and its files' : ''}? This can&rsquo;t be undone.</span>
                             <Button variant="danger" size="sm" disabled={deletingId === row.id} aria-label={`Yes, delete: ${row.title}`} onClick={() => remove(row)}>

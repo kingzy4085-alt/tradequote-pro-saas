@@ -60,6 +60,7 @@ export default function CrewEntry({
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (saving) return;
     setError('');
 
     // A row with no hours is someone who didn't work that day

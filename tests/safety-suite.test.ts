@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { getModule } from '@/lib/modules';
 import { getModuleTools, summarize, type ToolRow } from '@/lib/module-tools';
 import { parseRecord } from '@/lib/validation';
+import { nextSlots, recordConfig } from '@/lib/records';
 
 const TODAY = '2026-12-20';
 const row = (extra: Record<string, unknown>): ToolRow => ({ id: 'x', title: 'Sample', status: '', notes: null, ...extra }) as ToolRow;
@@ -90,5 +91,34 @@ describe('safety logs', () => {
     expect(t.findings!([bad], TODAY).map((f) => f.text).join(' ')).toMatch(/critical severity/);
     expect(t.facts!(bad, TODAY).map((f) => f.text)).toContain('Open over a week');
     expect(t.check!({ incident_type: 'Lost Time', severity: 'High', incident_date: '', notes: '', project_id: '' }, TODAY).length).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe('safety integrity guards', () => {
+  it('new daily and incident records cannot start already reviewed/resolved', () => {
+    expect(parseRecord(getModule('daily-logs')!, { title: 'Day', status: 'Reviewed' }, 'create').ok).toBe(false);
+    expect(parseRecord(getModule('safety-logs')!, { title: 'Near miss', status: 'Resolved' }, 'create').ok).toBe(false);
+  });
+  it('rejects future safety dates and fractional crew', () => {
+    expect(parseRecord(getModule('daily-logs')!, { title: 'Day', log_date: '2999-01-01' }, 'create').ok).toBe(false);
+    expect(parseRecord(getModule('daily-logs')!, { title: 'Day', crew_count: 2.5 }, 'create').ok).toBe(false);
+  });
+});
+
+describe('tailgate completion', () => {
+  it('supervisor slot waits for an attendee', () => {
+    const config = recordConfig('tailgate-logs')!;
+    expect(nextSlots(config, []).map((s) => s.key)).toEqual(['attendee']);
+    expect(nextSlots(config, [{ slot: 'attendee', name: 'Sam', signature: 'x', signed_at: '2026-12-20' }]).map((s) => s.key)).toContain('supervisor');
+  });
+});
+
+import { CrewEntrySchema, DecideSchema } from '@/lib/timecards';
+describe('timecards guards', () => {
+  it('rejects duplicate workers, future work and reasonless rejection', () => {
+    const entry = { employee_id: null, worker_user_id: null, employee_name: 'Sam', regular_hours: 8, overtime_hours: 0 };
+    expect(CrewEntrySchema.safeParse({ work_date: '2026-12-20', project_id: null, job: 'Shop', notes: null, entries: [entry, entry] }).success).toBe(false);
+    expect(CrewEntrySchema.safeParse({ work_date: '2999-01-01', project_id: null, job: 'Shop', notes: null, entries: [entry] }).success).toBe(false);
+    expect(DecideSchema.safeParse({ ids: ['00000000-0000-4000-8000-000000000001'], action: 'reject', reason: '' }).success).toBe(false);
   });
 });
