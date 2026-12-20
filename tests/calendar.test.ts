@@ -145,7 +145,8 @@ describe('calendar items', () => {
       { id: 'd', title: 'No date', status: 'Scheduled', start_date: null, end_date: '2026-11-12' },
     ]);
     expect(crew.map((i) => i.key)).toEqual(['crew:a', 'crew:c']);
-    expect(crew[0]).toMatchObject({ title: 'Crew A', start: '2026-11-10', end: '2026-11-12', done: false, href: '/crew-schedule?q=Crew+A' });
+    // By id, not title: the list resolves a UUID q to that one record, so a same-named crew stays out.
+    expect(crew[0]).toMatchObject({ title: 'Crew A', start: '2026-11-10', end: '2026-11-12', done: false, href: '/crew-schedule?q=a' });
     expect(crew[1]).toMatchObject({ title: 'Untitled', start: '2026-11-11', end: '2026-11-11' });
 
     const project = { id: 'p', title: 'Mill', status: 'Active', start_date: '2026-11-11', revised_end_date: '2026-12-20' };
