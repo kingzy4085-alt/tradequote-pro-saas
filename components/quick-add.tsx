@@ -28,9 +28,11 @@ export default function QuickAdd({ actions }: { actions: QuickAction[] }) {
   }, [open]);
 
   if (!actions.length) return null;
+  // On an estimate the totals card owns the bottom-right corner: a smaller button, clear of it
+  const onEstimate = /^\/estimates\/[^/]+$/.test(pathname);
 
   return (
-    <div ref={root} className="print:hidden fixed right-4 bottom-24 lg:bottom-6 lg:right-6 z-40 flex flex-col items-end gap-2">
+    <div ref={root} className={`print:hidden fixed right-4 bottom-[calc(6rem+env(safe-area-inset-bottom))] lg:bottom-6 lg:right-6 z-40 flex flex-col items-end gap-2 ${onEstimate ? 'opacity-90' : ''}`}>
       {open && (
         <ul id="quick-add-menu" aria-label="Create" className="w-56 overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 p-1 shadow-2xl">
           {actions.map((a) => (
@@ -48,7 +50,7 @@ export default function QuickAdd({ actions }: { actions: QuickAction[] }) {
         aria-expanded={open}
         aria-controls="quick-add-menu"
         aria-label={open ? 'Close the create menu' : 'Create something new'}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-amber-500 text-3xl font-bold leading-none text-slate-950 shadow-xl shadow-black/40 transition-transform hover:bg-amber-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300"
+        className={`flex ${onEstimate ? 'h-11 w-11 text-2xl' : 'h-14 w-14 text-3xl'} items-center justify-center rounded-full bg-amber-500 font-bold leading-none text-slate-950 shadow-xl shadow-black/40 transition-transform hover:bg-amber-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300`}
       >
         <span aria-hidden="true" className={`transition-transform ${open ? 'rotate-45' : ''}`}>
           +

@@ -90,11 +90,13 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
       </Letterhead>
 
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-5">
-        <div>
-          <p className={heading}>Prepared for</p>
-          <p className="text-black font-semibold">{p.client_name || '—'}</p>
-          {p.client_address && <p className="break-words">{p.client_address}</p>}
-        </div>
+        {(p.client_name || p.client_address) && (
+          <div>
+            <p className={heading}>Prepared for</p>
+            {p.client_name && <p className="text-black font-semibold">{p.client_name}</p>}
+            {p.client_address && <p className="break-words">{p.client_address}</p>}
+          </div>
+        )}
         <div>
           <p className={heading}>Project</p>
           <p className="text-black font-semibold">{p.title}</p>

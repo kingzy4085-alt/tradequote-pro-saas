@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { getPageContext } from '@/lib/context';
 import { estimateTotals, lineSellPrice } from '@/lib/estimate-math';
-import { formatMoney, formatValue } from '@/lib/format';
+import { formatLocalDate, formatMoney, formatValue } from '@/lib/format';
 import { getModule } from '@/lib/modules';
 import { Letterhead, PoweredBy, loadLetterhead } from '@/lib/print';
 import { hasRank } from '@/lib/roles';
@@ -60,16 +60,18 @@ export default async function PrintProposal({ params }: { params: Promise<{ id: 
     <main className="min-h-screen bg-white text-gray-700">
       <article className="max-w-[8.5in] mx-auto p-6 sm:p-10 print:p-0 text-sm leading-relaxed">
         <Letterhead company={company} document="Proposal">
-          <p>{formatValue('date', String(p.created_at).slice(0, 10))}</p>
+          <p>{formatLocalDate(p.created_at, company.province)}</p>
           {p.valid_until && <p>Prices valid until {formatValue('date', p.valid_until)}</p>}
         </Letterhead>
 
         <section className="grid grid-cols-1 sm:grid-cols-2 gap-6 py-5">
-          <div>
-            <p className={heading}>Prepared for</p>
-            <p className="text-black font-semibold">{p.client_name || '—'}</p>
-            {est?.client_address && <p>{est.client_address}</p>}
-          </div>
+          {(p.client_name || est?.client_address) && (
+            <div>
+              <p className={heading}>Prepared for</p>
+              {p.client_name && <p className="text-black font-semibold">{p.client_name}</p>}
+              {est?.client_address && <p>{est.client_address}</p>}
+            </div>
+          )}
           <div>
             <p className={heading}>Project</p>
             <p className="text-black font-semibold">{p.title}</p>
@@ -144,7 +146,7 @@ export default async function PrintProposal({ params }: { params: Promise<{ id: 
                 {signature && <img src={signature} alt={`Signature of ${signed.signer_name ?? 'the client'}`} className="max-h-16" />}
               </div>
               <p className="text-xs mt-1">
-                {`Accepted online by ${signed.signer_name ?? 'the client'}${signed.decided_at ? ` on ${formatValue('date', String(signed.decided_at).slice(0, 10))}` : ''}`}
+                {`Accepted online by ${signed.signer_name ?? 'the client'}${signed.decided_at ? ` on ${formatLocalDate(signed.decided_at, company.province)}` : ''}`}
               </p>
             </div>
           ) : (

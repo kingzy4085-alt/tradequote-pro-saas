@@ -10,6 +10,7 @@ import { getModule, type ModuleDef } from '@/lib/modules';
 import { withProjectMoney } from '@/lib/project-money';
 import { hasRank } from '@/lib/roles';
 import { recordIdSchema } from '@/lib/validation';
+import RecordEditDelete from '@/components/record-edit-delete';
 import ProjectActions from './project-actions';
 
 export const dynamic = 'force-dynamic';
@@ -110,7 +111,15 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             <Detail label="Status">
               <Badge>{project.status}</Badge>
             </Detail>
-            <Detail label="Client">{project.client_name || '—'}</Detail>
+            <Detail label="Client">
+              {project.client_id && hasRank(ctx.role, getModule('crm')!.read) ? (
+                <Link href={`/crm/${project.client_id}`} className="min-h-[48px] lg:min-h-0 inline-flex items-center font-semibold text-amber-400 hover:underline">
+                  {project.client_name || 'Open client'}
+                </Link>
+              ) : (
+                project.client_name || '—'
+              )}
+            </Detail>
             <Detail label="Site">{project.site || '—'}</Detail>
             <Detail label="Dates">
               {project.start_date || project.revised_end_date || project.end_date
@@ -129,6 +138,15 @@ export default async function ProjectPage({ params, searchParams }: { params: Pr
             )}
             {Number(project.approved_days) !== 0 && project.approved_days !== null && <Detail label="Schedule change">{Number(project.approved_days)} days</Detail>}
           </dl>
+          <div className="mt-5 pt-5 border-t border-slate-800">
+            <RecordEditDelete
+              slug="projects"
+              record={project as Record<string, unknown> & { id: string; title: string; status: string }}
+              canEdit={ctx.canWrite && hasRank(ctx.role, mod.write)}
+              canDelete={ctx.canWrite && hasRank(ctx.role, mod.remove)}
+              listHref="/projects"
+            />
+          </div>
         </Panel>
 
         {job && (

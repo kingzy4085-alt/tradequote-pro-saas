@@ -3,10 +3,10 @@
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Button, Input, Label, Panel } from '@/components/ui';
-import { formatValue } from '@/lib/format';
+import { formatLocalDate } from '@/lib/format';
 import type { ShareRow, ShareStatus } from '@/lib/portal';
 
-const day = (stamp: string | null | undefined) => (stamp ? formatValue('date', stamp.slice(0, 10)) : '');
+const day = (stamp: string | null | undefined) => (stamp ? formatLocalDate(stamp) : '');
 
 function describe(status: ShareStatus, share: ShareRow | null): string {
   switch (status) {

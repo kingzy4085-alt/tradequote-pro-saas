@@ -1,4 +1,5 @@
 import type { FieldType } from './modules';
+import { provinceTimeZone } from './provinces';
 
 const cad = new Intl.NumberFormat('en-CA', { style: 'currency', currency: 'CAD' });
 const num = new Intl.NumberFormat('en-CA', { maximumFractionDigits: 2 });
@@ -6,6 +7,15 @@ const num = new Intl.NumberFormat('en-CA', { maximumFractionDigits: 2 });
 export function formatMoney(value: unknown): string {
   const n = Number(value);
   return Number.isFinite(n) ? cad.format(n) : '—';
+}
+
+/** A timestamp's calendar day where the company works, not the UTC day it was stored on.
+ *  Without a province it uses the reader's own time zone (client components). */
+export function formatLocalDate(value: unknown, province?: string | null): string {
+  if (!value) return '—';
+  const when = new Date(String(value));
+  if (Number.isNaN(when.getTime())) return formatValue('date', value);
+  return when.toLocaleDateString('en-CA', { ...(province ? { timeZone: provinceTimeZone(province) } : {}), year: 'numeric', month: 'short', day: 'numeric' });
 }
 
 export function formatValue(type: FieldType, value: unknown): string {
