@@ -120,7 +120,7 @@ export default function WelcomePage() {
               <ul className="mt-5 flex flex-wrap gap-x-5 gap-y-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-semibold text-amber-100" data-testid="offer-strip">
                 {FOUNDING_OFFER.enabled && (
                   <li className="inline-flex items-center gap-1.5">
-                    <Check className="h-4 w-4 text-amber-400" aria-hidden /> Up to {FOUNDING_OFFER.spots} founding spots:{' '}
+                    <Check className="h-4 w-4 text-amber-400" aria-hidden /> First {FOUNDING_OFFER.spots} founding companies: {FOUNDING_OFFER.priceLockMonths}-month price lock + {FOUNDING_OFFER.guaranteeDays}-day money-back guarantee —{' '}
                     <Link href="/founding" className="underline underline-offset-4 hover:text-white">apply</Link>
                   </li>
                 )}

@@ -255,7 +255,7 @@ These need you, not code. Decisions still open are also in [ROADMAP.md](ROADMAP.
 **Pricing and first checks**
 
 - Decide the price: set `PLAN_PRICE_MONTHLY_CAD` in `lib/plan.ts` (today's figure isn't final) and create the matching Stripe Price.
-- The founding offer on the pricing page needs a Stripe coupon (40% off, duration forever, 25 redemptions) with a promotion code, which you email to people on the list in the `leads` table. Nothing emails them or you automatically except the new-lead notice to `OPERATOR_EMAIL`. If you won't run the offer, set `FOUNDING_OFFER.enabled` to `false` in `lib/plan.ts`.
+- The founding offer (`FOUNDING_OFFER` in `lib/plan.ts`, terms on `/founding` and in the Terms of Service): the first 25 companies accepted in writing pay the normal plan price, locked for their first 12 paid months, with a 30-day money-back guarantee from the first payment. No discount, so no Stripe coupon, promotion code or Price change is needed; founding companies use the same checkout as everyone else. Applications land in the `leads` table with a new-lead notice to `OPERATOR_EMAIL`; accepting a company, honouring a lock if the list price rises, and refunding under the guarantee are manual. To close the offer to new applicants, set `FOUNDING_OFFER.enabled` to `false` in `lib/plan.ts`; terms already accepted still stand.
 - Run one real test on the deployed site: sign up, pay with Stripe, get an invite and a digest email, see the daily cron fire, open it on a phone. None of this has been tried against the real services yet.
 
 ## Cleanup for the owner
