@@ -1,0 +1,20 @@
+Subject: A free quote calculator for {{COMPANY_NAME}}
+Subject-B: Basement finishing, priced in minutes
+
+{{GREETING}}
+
+I'm Kyle, a Saskatchewan tradesman. I built Scope Iron Pro because too many quotes get priced at the kitchen table after a full day on the tools.
+
+There's a free calculator on the site. Pick a job, such as basement finishing, a deck or a kitchen renovation. Set your province, labour rate and markup, and you get materials, labour hours, tax and a total in Canadian dollars.
+
+No signup and nothing to install: {{CTA_URL}}
+
+If a number looks off for your area, reply and tell me. I read every one.
+
+Kyle
+Scope Iron Pro (Ingzys Automation)
+https://scopeiron.ca
+
+--
+Sent by Scope Iron Pro (Ingzys Automation), {{BUSINESS_ADDRESS}}
+Unsubscribe: {{UNSUBSCRIBE_URL}}
