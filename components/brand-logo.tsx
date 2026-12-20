@@ -19,19 +19,19 @@ export function ScopeIronMark({ className = 'h-10 w-10' }: { className?: string 
 /** Mark + wordmark lockup used in headers. */
 export function BrandLogo({ markClassName = 'h-10 w-10', tagline = false }: { markClassName?: string; tagline?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-2.5">
+    <span className="inline-flex max-w-full min-w-0 items-center gap-2">
       <span className="shrink-0 drop-shadow-[0_4px_14px_rgba(245,158,11,0.35)]">
         <ScopeIronMark className={markClassName} />
       </span>
-      <span className="leading-none">
+      <span className="min-w-0 leading-none">
         <span
-          className="block whitespace-nowrap text-[1.02rem] font-black uppercase tracking-[0.07em] text-white [word-spacing:0.16em]"
+          className="block truncate whitespace-nowrap text-[0.8rem] font-black uppercase tracking-[0.03em] text-white [word-spacing:0.06em] min-[400px]:text-[0.9rem] sm:text-[1.02rem] sm:tracking-[0.05em]"
           data-testid="wordmark"
         >
           Scope Iron <span className="text-amber-400">Pro</span>
         </span>
         {tagline && (
-          <span className="mt-1 block text-[10px] font-bold uppercase tracking-[0.28em] text-slate-400">
+          <span className="mt-1 block truncate text-[9px] font-bold uppercase tracking-[0.22em] text-slate-400">
             Contractor ops
           </span>
         )}
