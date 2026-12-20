@@ -3,8 +3,14 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-// A preview unless asked plainly to send. Real sending also needs OUTREACH_ENABLED=true here and the site's kill switch on.
-const dryRun = !process.argv.includes('--send') || process.argv.includes('--dry-run');
+// RETIRED as a sender: this desktop copy bypassed the site engine's warm-up caps, sending hours, Brevo
+// bounce pull, trouble stop, seed-proof gate and database send log. It only previews now. Real sending
+// goes through POST /api/cron/outreach (n8n / daily cron), the one engine that checks all of those.
+if (process.argv.includes('--send') && !process.argv.includes('--dry-run')) {
+    console.error('ERROR: this script no longer sends. Use the site outreach engine (n8n / POST /api/cron/outreach) after the own-inbox seed test passes. Nothing was sent.');
+    process.exit(1);
+}
+const dryRun = true;
 const outreachEnabled = (process.env.OUTREACH_ENABLED || '').trim().toLowerCase() === 'true';
 const mailingAddress = (process.env.BUSINESS_MAILING_ADDRESS || '').trim();
 const brevoKey = (process.env.BREVO_API_KEY || '').trim();
@@ -200,35 +206,8 @@ function saveQueue(csvPath, original, header, remaining) {
     fs.renameSync(tmp, csvPath);
 }
 
-async function dispatchEmail({ to, subject, text, html, headers }) {
-    const sender = parseSender(senderRaw);
-    const replyTo = parseSender(replyToEmail);
-    let res;
-    try {
-        res = await fetch('https://api.brevo.com/v3/smtp/email', {
-            method: 'POST',
-            headers: { 'api-key': brevoKey, 'Content-Type': 'application/json' },
-            body: JSON.stringify({ sender, to: [{ email: to }], replyTo, subject, textContent: text, htmlContent: html, headers }),
-            signal: AbortSignal.timeout(15000),
-        });
-    } catch (err) {
-        const isTimeoutOrAbort = err?.name === 'TimeoutError' || err?.name === 'AbortError';
-        const tagged = new Error(isTimeoutOrAbort ? `Brevo send timed out/aborted: ${err.message}` : `Brevo connection dropped: ${err.message}`);
-        tagged.uncertainSend = true;
-        throw tagged;
-    }
-    let data = {};
-    try {
-        data = await res.json();
-    } catch (err) {
-        if (res.ok) {
-            const tagged = new Error(`Brevo returned HTTP ${res.status} but response body could not be read: ${err.message}`);
-            tagged.uncertainSend = true;
-            throw tagged;
-        }
-    }
-    if (!res.ok) return { error: data.message || `Brevo HTTP ${res.status}` };
-    return { data: { id: data.messageId || 'brevo-ok' } };
+async function dispatchEmail() {
+    throw new Error('retired: the site outreach engine sends, not this script');
 }
 
 async function notifyN8nBatch(summary) {
