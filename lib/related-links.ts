@@ -49,7 +49,8 @@ const FIELD_SIBLINGS: [slug: string, label: string][] = [
   ['inspections', 'Inspections'],
   ['tailgate-logs', 'Tailgate'],
   ['safety-logs', 'Safety logs'],
-  ['timecards', 'Timecards'],
+  ['safety-inspections', 'Safety inspections'],
+  ['loto-permits', 'LOTO permits'],
 ];
 
 /**
@@ -109,8 +110,10 @@ export function relatedLinksFor(slug: string, row: Row): RelatedLink[] {
       if (projectId) add('Punch list on this job', onProject('punch-list', projectId));
       break;
     case 'tool-crib':
+      bySearch('Holder in employees', 'employees', row.assigned_to);
       bySearch('Other tools they hold', 'tool-crib', row.assigned_to);
       bySearch('Maintenance on it', 'maintenance', row.tool_number || row.title);
+      bySearch('Equipment like this', 'equipment', row.title);
       break;
     case 'daily-logs':
       bySearch('Tailgate meetings', 'tailgate-logs', row.crew_lead);
