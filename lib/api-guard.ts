@@ -102,7 +102,7 @@ export function isUuid(value: unknown): value is string {
 export function isRecordId(value: unknown): value is string {
   if (isUuid(value)) return true;
   if (typeof value !== 'string' || !/^[1-9]\d{0,18}$/.test(value)) return false;
-  return BigInt(value) <= 9_223_372_036_854_775_807n;
+  return BigInt(value) <= BigInt('9223372036854775807');
 }
 
 /**
