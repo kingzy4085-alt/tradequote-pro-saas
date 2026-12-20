@@ -399,7 +399,7 @@ const ALERT: AlertRow = { id: 'a1', rule_key: 'rfis.due', module: 'rfis', record
 function dashboardAs(role: Role, opts: { failFigures?: boolean; failAlerts?: boolean; alerts?: AlertRow[]; lastChecked?: string | null } = {}) {
   const calls: string[] = [];
   const supabase = fakeSupabase(
-    { rfis: [], tasks: [] },
+    { rfis: [], tasks: [], invoices: [{ project_id: '11111111-1111-4111-8111-111111111111', status: 'Sent', amount: 22222, holdback_amount: 0 }] },
     {
       rpc: (name, args) => {
         calls.push(name);

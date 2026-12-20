@@ -134,9 +134,12 @@ export async function loadRollup(supabase: SupabaseClient, project?: string): Pr
   if (!jobs.length) return jobs;
   // Billed/paid are read live from invoices: a stored rollup can lag a just-sent
   // invoice (production trigger drift showed Billed $0 beside a Sent invoice).
-  let q = supabase.from('invoices').select('project_id, status, amount, holdback_amount').in('status', ['Sent', 'Overdue', 'Paid']);
-  if (project) q = q.eq('project_id', project);
-  const { data: invoices, error: invError } = await q;
+  let invoices: unknown; let invError: unknown;
+  try {
+    let q = supabase.from('invoices').select('project_id, status, amount, holdback_amount').in('status', ['Sent', 'Overdue', 'Paid']);
+    if (project) q = q.eq('project_id', project);
+    ({ data: invoices, error: invError } = await q);
+  } catch { return jobs; }
   if (invError || !invoices) return jobs;
   const billed = new Map<string, number>(); const paid = new Map<string, number>();
   for (const i of invoices as { project_id: string | null; status: string; amount: Money; holdback_amount: Money }[]) {
