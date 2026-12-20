@@ -57,7 +57,7 @@ describe('calculators on the Estimates page', () => {
   it('trade buttons and a dropdown with every province and territory', () => {
     const html = renderToStaticMarkup(createElement(CalculatorHub, { province: 'SK', canWrite: true }));
     expect(html).toContain('data-testid="calculator-hub"');
-    for (const label of ['Electrical', 'Plumbing', 'HVAC', 'General']) expect(html).toContain(label);
+    for (const label of ['Electrical', 'Plumbing', 'HVAC', 'General Carpenter']) expect(html).toContain(label);
     expect(PROVINCES).toHaveLength(13);
     for (const p of PROVINCES) expect(html).toContain(`<option value="${p.code}"`);
   });
@@ -65,5 +65,10 @@ describe('calculators on the Estimates page', () => {
   it('shows on the Estimates list and hands its lines to the new estimate', () => {
     expect(readFileSync('components/module-page.tsx', 'utf8')).toMatch(/slug === 'estimates' && !formOpen && <CalculatorHub/);
     expect(readFileSync('app/(app)/estimates/[id]/estimate-editor.tsx', 'utf8')).toContain('calcHandoffKey(estimate.id)');
+    const hub = readFileSync('components/estimates/calculator-hub.tsx', 'utf8');
+    expect(hub).toContain('/items`');
+    expect(hub).toContain('tax_percentage: salesTaxFor(jobProvince, trade).total');
+    expect(readFileSync('app/(app)/pipeline/page.tsx', 'utf8')).toContain('>Calculators</ButtonLink>');
+    expect(readFileSync('app/(app)/page.tsx', 'utf8')).not.toContain('/estimates?new=1');
   });
 });

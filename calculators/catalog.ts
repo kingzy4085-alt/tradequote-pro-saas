@@ -52,7 +52,7 @@ export const CALCULATOR_TRADE_LABEL: Record<CalculatorTrade, string> = {
   electrical: 'Electrical',
   plumbing: 'Plumbing',
   hvac: 'HVAC',
-  general: 'General',
+  general: 'General Carpenter',
 };
 
 export const CALCULATOR_CATALOG: Record<CalculatorTrade, readonly Calculator[]> = {

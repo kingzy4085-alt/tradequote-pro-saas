@@ -70,7 +70,7 @@ describe('the pricing bar', () => {
 
   it('has the four trade buttons, every province, its cities and the suppliers', () => {
     const html = bar('MB-WINNIPEG', 'eecol');
-    for (const label of ['Electrical', 'Plumbing', 'HVAC', 'General']) expect(html).toContain(label);
+    for (const label of ['Electrical', 'Plumbing', 'HVAC', 'General Carpenter']) expect(html).toContain(label);
     expect(html).toContain('aria-pressed="true"');
     for (const p of ['Alberta', 'Quebec', 'Nunavut']) expect(html).toContain(p);
     expect(html).toContain('Manitoba (all)');
