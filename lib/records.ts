@@ -211,6 +211,32 @@ export function derivedStatus(config: RecordConfig, signatures: RecordSignature[
   return last?.status ?? fallback ?? config.start;
 }
 
+/** How many attendees actually signed in, counted from the signatures themselves. */
+export function attendeeCount(signatures: unknown): number {
+  return Array.isArray(signatures) ? signatures.filter((s) => s && typeof s === 'object' && (s as { slot?: unknown }).slot === 'attendee').length : 0;
+}
+
+/**
+ * A list/summary row with its signed-off state worked out from the signatures,
+ * not the cached status/attendees_count columns, which can lag (a signed
+ * inspection still reading Draft, a tailgate showing no attendees). A record
+ * with no signatures keeps its stored status and count: legacy rows marked by
+ * hand before sign-in existed keep saying what they said. Signatures are
+ * stripped — list views never carry signature images.
+ */
+export function withDerivedRecordState<T extends Record<string, unknown>>(slug: string, row: T): T {
+  const config = recordConfig(slug);
+  if (!config || !('signatures' in row)) return row;
+  const { signatures, ...rest } = row;
+  const signed = Array.isArray(signatures) ? (signatures as RecordSignature[]) : [];
+  if (!signed.length) return rest as T;
+  return {
+    ...rest,
+    status: derivedStatus(config, signed, typeof row.status === 'string' ? row.status : undefined),
+    ...(slug === 'tailgate-logs' ? { attendees_count: attendeeCount(signed) } : {}),
+  } as unknown as T;
+}
+
 /** Signature timestamp across shapes (signed_at, legacy at). */
 export function signatureTime(signature: RecordSignature): string {
   return formatSignedAt(signature.signed_at ?? (signature as { at?: string }).at);

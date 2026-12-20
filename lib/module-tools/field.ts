@@ -2,6 +2,11 @@
 import { addDays, isDate } from '../calendar';
 import { addMonthsTo, addWorkDays, askWhat, askWhen, askWho, daysTo, dollars, logged, needNumbers, num, on, past, percent, plain, plural, repeatFindings, said, same, step, text, total, within } from './types';
 import type { Finding, ModuleTools, ToolRow } from './types';
+import { attendeeCount, withDerivedRecordState } from '../records';
+
+/** Signed-record rows with status/attendees derived from signatures, never the cached columns. */
+const derived = (slug: string, rows: ToolRow[]): ToolRow[] => rows.map((r) => withDerivedRecordState(slug, r as unknown as Record<string, unknown>) as unknown as ToolRow);
+const derivedRow = (slug: string, row: ToolRow): ToolRow => derived(slug, [row])[0];
 
 const age = (row: ToolRow, today: string) => Math.max(0, -(daysTo(row.created_at, today) ?? 0));
 
@@ -199,7 +204,8 @@ const dailyLogs: ModuleTools = {
 };
 
 const tailgateLogs: ModuleTools = {
-  summary: (rows, today) => {
+  summary: (input, today) => {
+    const rows = derived('tailgate-logs', input);
     const month = rows.filter((r) => { const d = daysTo(r.meeting_date ?? r.created_at, today); return d !== null && d <= 0 && d >= -29; });
     return [
       { label: 'Needs sign-off', value: plain(on(rows, 'Needs Sign-off').length), tone: on(rows, 'Needs Sign-off').length ? 'warn' : 'good', statuses: ['Needs Sign-off'] },
@@ -208,7 +214,8 @@ const tailgateLogs: ModuleTools = {
       { label: 'Attendees, 30 days', value: plain(total(month, 'attendees_count')) },
     ];
   },
-  findings: (rows, today) => {
+  findings: (input, today) => {
+    const rows = derived('tailgate-logs', input);
     const old = stale(on(rows, 'Needs Sign-off'), 'meeting_date', today, 1);
     const empty = on(rows, 'Completed').filter((r) => !(num(r.attendees_count) ?? 0)).length;
     return [
@@ -216,11 +223,16 @@ const tailgateLogs: ModuleTools = {
       ...(empty ? [{ tone: 'bad' as const, text: `${plural(empty, 'completed meeting shows', 'completed meetings show')} no attendees — check the sign-in sheet.` }] : []),
     ];
   },
-  facts: (row, today) => [
+  facts: (input, today) => {
+    const row = derivedRow('tailgate-logs', input);
+    const signedIn = attendeeCount((input as unknown as Record<string, unknown>).signatures) || (num(row.attendees_count) ?? 0);
+    return [
+    ...(row.status === 'Completed' ? [{ tone: 'good' as const, text: `Signed off · ${plural(signedIn, 'attendee')} signed in` }] : signedIn ? [{ tone: 'good' as const, text: `${plural(signedIn, 'attendee')} signed in — waiting on supervisor` }] : []),
     ...(row.status === 'Needs Sign-off' && stale([row], 'meeting_date', today, 1).length ? [{ tone: 'warn' as const, text: 'Sign-off overdue' }] : []),
     ...(!isDate(row.meeting_date) ? [{ tone: 'warn' as const, text: 'No date' }] : []),
     ...(!text(row.topic) ? [{ tone: 'warn' as const, text: 'No topic' }] : []),
-  ],
+    ];
+  },
   check: (f) => [
     ...(!text(f.topic) ? ['No topic — attendees sign for the hazards and controls, so name what was covered.'] : []),
     ...(!isDate(f.meeting_date) ? ['No date — the meeting cannot be signed off without one.'] : []),
@@ -229,7 +241,8 @@ const tailgateLogs: ModuleTools = {
 };
 
 const safetyInspections: ModuleTools = {
-  summary: (rows) => {
+  summary: (input) => {
+    const rows = derived('safety-inspections', input);
     const unsafe = rows.filter((r) => r.result === 'Unsafe: Work Stopped' && r.status !== 'Signed Off').length;
     const corrective = rows.filter((r) => r.result === 'Corrective Action Needed' && r.status !== 'Signed Off').length;
     return [
@@ -239,7 +252,8 @@ const safetyInspections: ModuleTools = {
       { label: 'Work stopped, unsigned', value: plain(unsafe), tone: unsafe ? 'bad' : 'good' },
     ];
   },
-  findings: (rows, today) => {
+  findings: (input, today) => {
+    const rows = derived('safety-inspections', input);
     const unsafe = rows.filter((r) => r.result === 'Unsafe: Work Stopped' && r.status !== 'Signed Off');
     const old = stale(on(rows, 'Draft'), 'record_date', today, 2);
     return [
@@ -247,12 +261,16 @@ const safetyInspections: ModuleTools = {
       ...(old.length ? [{ tone: 'warn' as const, text: `${plural(old.length, 'draft inspection is', 'draft inspections are')} more than 2 days old.` }] : []),
     ];
   },
-  facts: (row, today) => [
+  facts: (input, today) => {
+    const row = derivedRow('safety-inspections', input);
+    return [
+    ...(row.status === 'Signed Off' ? [{ tone: 'good' as const, text: 'Signed off' }] : []),
     ...(row.result === 'Unsafe: Work Stopped' && row.status !== 'Signed Off' ? [{ tone: 'bad' as const, text: 'Work stopped — sign off' }] : []),
     ...(row.result === 'Corrective Action Needed' && row.status !== 'Signed Off' ? [{ tone: 'warn' as const, text: 'Corrective action open' }] : []),
     ...(row.status === 'Draft' && stale([row], 'record_date', today, 2).length ? [{ tone: 'warn' as const, text: 'Draft over 2 days old' }] : []),
     ...(!text(row.location) ? [{ tone: 'warn' as const, text: 'No area / location' }] : []),
-  ],
+    ];
+  },
   check: (f) => [
     ...(!text(f.location) ? ['No area or location — the inspector signs for a place, so name it.'] : []),
     ...(f.result === 'Corrective Action Needed' && !text(f.corrective_actions) ? ['Corrective action is needed but none is written down — say what, by whom and by when.'] : []),
@@ -261,7 +279,8 @@ const safetyInspections: ModuleTools = {
 };
 
 const lotoPermits: ModuleTools = {
-  summary: (rows, today) => {
+  summary: (input, today) => {
+    const rows = derived('loto-permits', input);
     const open = on(rows, 'Locked Out', 'Verified Zero Energy');
     const oldest = Math.max(0, ...open.map((r) => -(daysTo(r.record_date ?? r.created_at, today) ?? 0)));
     return [
@@ -271,7 +290,8 @@ const lotoPermits: ModuleTools = {
       { label: 'Oldest open permit', value: open.length ? plural(oldest, 'day') : '—', tone: oldest >= 1 ? 'bad' : 'plain' },
     ];
   },
-  findings: (rows, today) => {
+  findings: (input, today) => {
+    const rows = derived('loto-permits', input);
     const left = stale(on(rows, 'Locked Out', 'Verified Zero Energy'), 'record_date', today, 0);
     const bare = on(rows, 'Draft').filter((r) => !text(r.lock_number) || !text(r.isolation_points)).length;
     return [
