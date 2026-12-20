@@ -75,7 +75,7 @@ export async function listRecords(request: Request, { params }: Params) {
     .select(signed ? `${listColumns(mod)}, signatures` : listColumns(mod), { count: 'exact' })
     .order('created_at', { ascending: false })
     .order('id', { ascending: false });
-  if (q) { if (uuidSchema.safeParse(q).success) query = query.eq('id', q); else { const cols = ['title', ...mod.fields.filter((f) => ['text','email','tel'].includes(f.type) && !f.restricted).map((f) => f.key)]; query = query.or(cols.map((c) => `${c}.ilike.%${escapeSearch(q).replace(/[,()"]/g, ' ')}%`).join(',')); } }
+  if (q) { if (uuidSchema.safeParse(q).success) query = query.eq('id', q); else { const cols = ['title', ...mod.fields.filter((f) => ['text','email','tel'].includes(f.type) && !f.hidden && !f.restricted && !f.computed).map((f) => f.key)]; query = query.or(cols.map((c) => `${c}.ilike.%${escapeSearch(q).replace(/[,()"]/g, ' ')}%`).join(',')); } }
   // A status filter on a signed record has to match the derived status, so it
   // is applied below after deriving, not against the cached column.
   if (!signed && statuses.length === 1) query = query.eq('status', statuses[0]);

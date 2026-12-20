@@ -56,6 +56,8 @@ export interface ModuleDef {
   ownRowsBelow?: number;
   /** Older camelCase field names the pages and integrations may still send. */
   aliases?: Record<string, string>;
+  /** Kept for data/API/export; hidden from nav/dashboard, list route redirects to canonical module. */
+  hidden?: boolean;
 }
 
 /** Label for mid-sentence use: lowercases words but keeps acronyms (RFIs, LOTO, PO). */
@@ -106,7 +108,7 @@ export const MODULES: ModuleDef[] = [
     titleLabel: 'Entry', titlePlaceholder: 'e.g. Cable tray blocked at grid C-4', recordLabel: 'Field Log',
     statuses: ['Logged', 'Actioned', 'Closed'],
     fields: [projectLink(), field('location', 'Location'), field('author', 'Author')],
-    read: CREW, write: CREW, remove: PM,
+    read: CREW, write: CREW, remove: PM, hidden: true,
   },
   {
     slug: 'timecards', table: 'timecards', label: 'Timecards', group: 'Field',
@@ -244,7 +246,7 @@ export const MODULES: ModuleDef[] = [
     slug: 'tool-crib', table: 'tool_crib', label: 'Tool Crib', group: 'Field',
     description: 'Tool check-out and check-in by worker.',
     titleLabel: 'Tool', titlePlaceholder: 'e.g. Fluke 1587 insulation tester',
-    statuses: ['Available', 'Checked Out', 'Out for Calibration', 'Lost'],
+    statuses: ['Available', 'Checked Out', 'Out for Calibration', 'In Repair', 'Lost', 'Retired'],
     fields: [field('tool_number', 'Tool #'), field('assigned_to', 'Assigned To'), field('due_back', 'Due Back', 'date')],
     read: CREW, write: CREW, remove: PM,
   },
