@@ -6,6 +6,10 @@ import { PortalDecision, hashPortalToken, isPortalToken, newPortalToken, portalU
 import { bootDb, type TestDb } from './helpers/db';
 
 const SIG = 'data:image/png;base64,iVBORw0KGgo=';
+// A real 600x160 PNG, as the signature canvas produces. The API schema requires
+// one (lib/portal-signature.ts); the database rule the tests below call directly
+// still accepts SIG, which is exactly the gap the schema now closes.
+const REAL_SIG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAlgAAACgCAYAAADQOBKBAAABpElEQVR4nO3SwQkAMAwDsey/dDtEHrFBgtvgZgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACgyZMkSfUR5noISZK0jzDXQ0iSpH2EuR5CkiTtAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIASH5LNyJpnkfySAAAAAElFTkSuQmCC';
 
 describe('portal links', () => {
   it('makes a different, URL-safe 43-character token every time and stores only a hash', () => {
@@ -23,8 +27,9 @@ describe('portal links', () => {
   });
 
   it('accepting needs a name and a drawn signature; declining needs neither', () => {
-    expect(PortalDecision.safeParse({ decision: 'accepted', name: 'Dana Smith', signature: SIG }).success).toBe(true);
-    expect(PortalDecision.safeParse({ decision: 'accepted', name: ' ', signature: SIG }).success).toBe(false);
+    expect(PortalDecision.safeParse({ decision: 'accepted', name: 'Dana Smith', signature: REAL_SIG }).success).toBe(true);
+    expect(PortalDecision.safeParse({ decision: 'accepted', name: 'Dana Smith', signature: SIG }).success).toBe(false);
+    expect(PortalDecision.safeParse({ decision: 'accepted', name: ' ', signature: REAL_SIG }).success).toBe(false);
     expect(PortalDecision.safeParse({ decision: 'accepted', name: 'Dana', signature: 'data:text/html;base64,PHNjcmlwdD4=' }).success).toBe(false);
     expect(PortalDecision.safeParse({ decision: 'accepted', name: 'Dana', signature: `data:image/png;base64,${'A'.repeat(300_001)}` }).success).toBe(false);
     expect(PortalDecision.safeParse({ decision: 'declined' }).success).toBe(true);

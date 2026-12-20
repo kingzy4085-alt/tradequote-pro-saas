@@ -42,8 +42,26 @@ export async function loadPortal(token: string, ip: string): Promise<PortalLoad>
 
 export type PortalAnswer = { ok: true } | { ok: false; status: number; error: string };
 
-// Refusals the database worded for the client to read. Anything else is logged and kept vague.
-const CLIENT_CODES: Record<string, number> = { P0001: 409, P0002: 404, '22023': 400 };
+// Refusals the database worded for the client to read. The database's message is
+// never passed through verbatim: it is matched against the known client wordings
+// and replaced with our own copy, so a future database message carrying table,
+// column or company details cannot leak to whoever holds a link. Anything
+// unrecognised is logged and kept vague.
+const CLIENT_REFUSALS: { code: string; status: number; match: RegExp; error: string }[] = [
+  { code: 'P0002', status: 404, match: /link is not valid/i, error: 'This link is not valid.' },
+  { code: 'P0001', status: 409, match: /already been answered/i, error: 'This proposal has already been answered. Reload the link to see the recorded answer.' },
+  { code: 'P0001', status: 409, match: /no longer open/i, error: 'This link is no longer open. Contact the company for a new one.' },
+  { code: '22023', status: 400, match: /accept or decline/i, error: 'Choose accept or decline.' },
+  { code: '22023', status: 400, match: /name of the person signing/i, error: 'Enter the name of the person signing.' },
+  { code: '22023', status: 400, match: /signature/i, error: 'Draw your signature in the box first.' },
+  { code: '22023', status: 400, match: /too long/i, error: 'That is too long.' },
+];
+
+/** The client-safe refusal for a database error, or null when it must stay vague. */
+export function portalClientRefusal(code: string | undefined, message: string | undefined): { status: number; error: string } | null {
+  const found = CLIENT_REFUSALS.find((r) => r.code === code && r.match.test(message ?? ''));
+  return found ? { status: found.status, error: found.error } : null;
+}
 
 /** Records the client's answer. The database decides whether the link is still open and unanswered. */
 export async function answerPortal(token: string, decision: PortalDecision, ip: string, agent: string | null): Promise<PortalAnswer> {
@@ -64,8 +82,8 @@ export async function answerPortal(token: string, decision: PortalDecision, ip: 
     p_agent: agent?.slice(0, 500) ?? null,
   });
   if (error) {
-    const status = CLIENT_CODES[error.code ?? ''];
-    if (status) return { ok: false, status, error: error.message };
+    const refusal = portalClientRefusal(error.code, error.message);
+    if (refusal) return { ok: false, ...refusal };
     console.error('Portal decision failed', error);
     return { ok: false, status: 500, error: 'Your answer could not be saved. Try again, or contact the company.' };
   }

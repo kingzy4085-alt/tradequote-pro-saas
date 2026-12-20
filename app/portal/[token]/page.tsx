@@ -1,11 +1,12 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { formatMoney, formatValue } from '@/lib/format';
-import { isPortalToken } from '@/lib/portal';
+import { isPortalToken, portalContacts, portalViewProblem, type PortalView } from '@/lib/portal';
 import { loadPortal, portalIp } from '@/lib/portal-server';
 import { Letterhead, PoweredBy } from '@/lib/print';
 import PrintButton from '@/app/print/proposal/[id]/print-button';
 import DecisionForm from './decision-form';
+import DecidedDate from './decided-date';
 
 export const dynamic = 'force-dynamic';
 // The link is the key: keep it out of search results and out of the Referer header of anything the page links to
@@ -33,6 +34,32 @@ function Message({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+/** The company's own phone/email as tappable links on a phone, plain text when they do not look dialable/mailable. */
+function ContactLinks({ company }: { company: PortalView['company'] }) {
+  const contacts = portalContacts(company);
+  if (!contacts.length) return null;
+  return (
+    <>
+      {' at '}
+      {contacts.map((contact, i) => (
+        <span key={contact.label}>
+          {i > 0 ? ' or ' : ''}
+          {contact.href ? (
+            <a href={contact.href} className="font-semibold text-black underline underline-offset-2 break-all">
+              {contact.label}
+            </a>
+          ) : (
+            <span className="break-all">{contact.label}</span>
+          )}
+        </span>
+      ))}
+    </>
+  );
+}
+
+const quantityFormat = new Intl.NumberFormat('en-CA', { maximumFractionDigits: 3 });
+const formatQuantity = (value: number) => (Number.isFinite(Number(value)) ? quantityFormat.format(Number(value)) : '—');
+
 // What the client sees from a shared link: the proposal, then accept or decline. No account.
 export default async function PortalPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
@@ -48,27 +75,48 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
   if (result.status === 'limited') {
     return (
       <Message title="Too many requests">
-        <p>Wait a while, then open the link again.</p>
+        <p>Wait a while, then open the link again. Your proposal has not been changed by this.</p>
       </Message>
     );
   }
   if (result.status === 'error') {
     return (
       <Message title="This page could not be loaded">
-        <p>Reload the page to try again.</p>
+        <p>Reload the page to try again. If it keeps happening, contact the company that sent you this link and ask them to send it again.</p>
       </Message>
     );
   }
   const view = result.view;
   if (!view) return invalid;
+  // A malformed payload must not crash the page or leak internals: same generic
+  // recovery copy as a load failure, with no company details to trust yet.
+  if (!view.company || typeof view.company.name !== 'string' || !view.company.name.trim()) {
+    return (
+      <Message title="This page could not be loaded">
+        <p>Reload the page to try again. If it keeps happening, contact the company that sent you this link and ask them to send it again.</p>
+      </Message>
+    );
+  }
 
-  const contact = [view.company.phone, view.company.email].filter(Boolean).join(' or ');
   if (view.state === 'closed' || !view.proposal) {
     return (
       <Message title="This proposal is no longer open">
         <p>
-          The link has expired or was withdrawn. Contact {view.company.name}
-          {contact ? ` at ${contact}` : ''} for a current one.
+          The link has expired or was withdrawn, so it cannot be answered here. Contact {view.company.name}
+          <ContactLinks company={view.company} /> for a current one.
+        </p>
+      </Message>
+    );
+  }
+
+  // The client signs the numbers on this page. If they do not reconcile, do not
+  // offer the form under them: fail closed and point at the company.
+  if (portalViewProblem(view)) {
+    return (
+      <Message title="This page could not be loaded">
+        <p>
+          Something about this proposal did not load correctly, so it cannot be answered here. Contact {view.company.name}
+          <ContactLinks company={view.company} /> and ask them to send the link again.
         </p>
       </Message>
     );
@@ -111,7 +159,9 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
       )}
 
       {lines.length > 0 && (
-        <table className="doc-table w-full border-collapse mb-5">
+        <div className="overflow-x-auto print:overflow-visible mb-5">
+        <table className="doc-table w-full min-w-[26rem] print:min-w-0 border-collapse">
+          <caption className="sr-only">Priced items in this proposal</caption>
           <thead>
             <tr className="border-b border-black text-left text-black text-xs uppercase">
               <th scope="col" className="py-2">Description</th>
@@ -124,13 +174,14 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
             {lines.map((line, i) => (
               <tr key={i} className="border-b border-gray-300 break-inside-avoid">
                 <td className="py-2 [overflow-wrap:anywhere]">{line.description}</td>
-                <td className="py-2 pl-3 text-right">{Number(line.quantity)}</td>
+                <td className="py-2 pl-3 text-right whitespace-nowrap">{formatQuantity(line.quantity)}</td>
                 <td className="py-2 pl-3 [overflow-wrap:anywhere]">{line.unit}</td>
                 <td className="py-2 pl-3 text-right whitespace-nowrap">{formatMoney(line.amount)}</td>
               </tr>
             ))}
           </tbody>
         </table>
+        </div>
       )}
 
       {totals ? (
@@ -168,11 +219,26 @@ export default async function PortalPage({ params }: { params: Promise<{ token: 
         <section role="status" className={`rounded-xl border-2 p-5 text-base ${view.state === 'accepted' ? 'border-green-700 bg-green-50 text-green-900' : 'border-gray-400 bg-gray-50 text-gray-800'}`}>
           <p className="font-bold">
             {view.state === 'accepted' ? 'Accepted' : 'Declined'}
-            {view.decided_at ? ` on ${formatValue('date', String(view.decided_at).slice(0, 10))}` : ''}
+            {view.decided_at ? (
+              <>
+                {' on '}
+                <DecidedDate decidedAt={String(view.decided_at)} />
+              </>
+            ) : (
+              ''
+            )}
             {view.state === 'accepted' && view.signer_name ? ` by ${view.signer_name}` : ''}.
           </p>
           <p className="mt-1">
-            Your answer is recorded on {view.company.name}&apos;s copy of this proposal.{contact ? ` Questions? Reach them at ${contact}.` : ''}
+            Your answer is recorded on {view.company.name}&apos;s copy of this proposal. This link cannot be used to change it.
+            {portalContacts(view.company).length ? (
+              <>
+                {' Questions? Reach them'}
+                <ContactLinks company={view.company} />.
+              </>
+            ) : (
+              ''
+            )}
           </p>
         </section>
       )}
