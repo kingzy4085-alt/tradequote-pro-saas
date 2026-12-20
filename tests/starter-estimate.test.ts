@@ -143,5 +143,10 @@ describe('positioning on the public pages', () => {
     expect([...page.matchAll(/0:\d\d/g)]).toHaveLength(7);
     expect(page).toContain('Read what the video shows');
     expect(existsSync('public/scopeiron-walkthrough-poster.jpg')).toBe(true);
+    // The whole frame stays on screen: the column can shrink below the video's
+    // intrinsic width, and the player is height-capped with contain, never cropped.
+    expect(page).toContain('grid-cols-[minmax(0,1fr)]');
+    expect(page).toContain('max-h-[80svh]');
+    expect(page).toContain('object-contain');
   });
 });
