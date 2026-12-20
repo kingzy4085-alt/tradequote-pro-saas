@@ -48,11 +48,11 @@ export default function SignupPage() {
     }
   }
 
-  async function brevo() {
+  async function resend() {
     setLoading(true);
     setError('');
     setResent(false);
-    const { error } = await getSupabaseBrowserClient().auth.brevo({
+    const { error } = await getSupabaseBrowserClient().auth.resend({
       type: 'signup',
       email: email.trim(),
       options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding` },
@@ -85,7 +85,7 @@ export default function SignupPage() {
           </div>
         )}
         <div className="flex flex-col sm:flex-row gap-3 mt-6">
-          <Button variant="secondary" disabled={loading} onClick={brevo}>
+          <Button variant="secondary" disabled={loading} onClick={resend}>
             {loading ? 'Sending...' : 'Send it again'}
           </Button>
           <Button
