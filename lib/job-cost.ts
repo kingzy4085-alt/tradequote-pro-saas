@@ -144,25 +144,39 @@ export async function loadRollup(supabase: SupabaseClient, project?: string): Pr
   // budget not adding the CO, and saved labour hours missing, beside live records.
   let liveJobs = jobs;
   try {
-    let cq = supabase.from('change_orders').select('project_id, price, budget_cost, labour_hours, material_cost, labour_rate').eq('status', 'Approved');
+    // CO money columns (price, budget_cost, material_cost, labour_rate) are revoked
+    // from authenticated (20261104000320) and served only by change_order_money.
+    // Selecting them here errored the whole query, cos came back null, and the map
+    // default overwrote the rollup's co_revenue/co_cost with $0 (PR #68 bug).
+    let cq = supabase.from('change_orders').select('id, project_id, labour_hours').eq('status', 'Approved');
     if (project) cq = cq.eq('project_id', project);
     let bq = supabase.from('job_costing').select('project_id, budget_labour_hours, budget_labour, budget_material, budget_other');
     if (project) bq = bq.eq('project_id', project);
-    const [{ data: cos }, { data: budgets }] = await Promise.all([cq, bq]);
-    if (cos || budgets) {
+    const [{ data: cos, error: coError }, { data: budgets, error: budError }] = await Promise.all([cq, bq]);
+    let money = new Map<string, Record<string, Money>>();
+    let coOk = !coError && Array.isArray(cos);
+    if (coOk && cos && cos.length) {
+      const { data: rows, error: moneyError } = await supabase.rpc('change_order_money', { p_ids: cos.map((c: { id: string }) => c.id) });
+      if (moneyError || !Array.isArray(rows)) coOk = false;
+      else money = new Map((rows as { id: string }[]).map((r) => [r.id, r as Record<string, Money>]));
+    }
+    if (coOk || (!budError && budgets)) {
       const co = new Map<string, { revenue: number; cost: number; hours: number }>();
-      for (const c of (cos ?? []) as Record<string, Money>[]) {
+      if (coOk && cos) for (const c of cos as { id: string; project_id: string | null; labour_hours: Money }[]) {
         if (!c.project_id) continue;
+        const m = money.get(c.id) ?? {};
         const cur = co.get(String(c.project_id)) ?? { revenue: 0, cost: 0, hours: 0 };
-        const storedCost = Number(c.budget_cost ?? 0);
-        cur.revenue = cents(cur.revenue + Number(c.price ?? 0));
-        cur.cost = cents(cur.cost + (storedCost > 0 ? storedCost : Number(c.material_cost ?? 0) + Number(c.labour_hours ?? 0) * Number(c.labour_rate ?? 0)));
+        const storedCost = Number(m.budget_cost ?? 0);
+        cur.revenue = cents(cur.revenue + Number(m.price ?? 0));
+        cur.cost = cents(cur.cost + (storedCost > 0 ? storedCost : Number(m.material_cost ?? 0) + Number(c.labour_hours ?? 0) * Number(m.labour_rate ?? 0)));
         cur.hours = cents(cur.hours + Number(c.labour_hours ?? 0));
         co.set(String(c.project_id), cur);
       }
-      const bud = new Map(((budgets ?? []) as Record<string, Money>[]).filter((b) => b.project_id).map((b) => [String(b.project_id), b]));
+      const bud = new Map((!budError && budgets ? budgets as Record<string, Money>[] : []).filter((b) => b.project_id).map((b) => [String(b.project_id), b]));
       liveJobs = jobs.map((j) => {
-        const c = co.get(j.project_id) ?? { revenue: 0, cost: 0, hours: 0 };
+        // On any CO read failure keep the stored rollup figures, never zero them.
+        const c = coOk ? (co.get(j.project_id) ?? { revenue: 0, cost: 0, hours: 0 })
+          : { revenue: Number(j.co_revenue ?? 0), cost: Number(j.co_cost ?? 0), hours: Number(j.co_labour_hours ?? 0) };
         const b = bud.get(j.project_id);
         const budgetLabour = b?.budget_labour ?? j.budget_labour;
         const budgetMaterial = b?.budget_material ?? j.budget_material;
