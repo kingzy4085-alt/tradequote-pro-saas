@@ -127,29 +127,41 @@ export function relatedLinksFor(slug: string, row: Row): RelatedLink[] {
       break;
     case 'hiring':
       bySearch('Employees in this role', 'employees', row.position);
+      bySearch('Employee record', 'employees', row.title);
+      bySearch('Candidates for same role', 'hiring', row.position);
       break;
     case 'equipment':
       bySearch('Maintenance on it', 'maintenance', row.asset_tag || row.title);
       bySearch('Warranty on it', 'warranty', row.asset_tag || row.title);
       bySearch('In the tool crib', 'tool-crib', row.title);
+      bySearch('Rentals like it', 'equipment-rentals', row.title);
+      bySearch('POs for it', 'purchase-orders', row.title);
       break;
     case 'equipment-rentals':
       if (projectId) add('Project hub', `/projects/${projectId}`);
       bySearch('Supplier record', 'vendors', row.supplier);
       bySearch('Other rentals from them', 'equipment-rentals', row.supplier);
+      bySearch('Bills from them', 'payables', row.supplier);
+      bySearch('Owned equipment like it', 'equipment', row.title);
       break;
     case 'fleet':
       bySearch('Maintenance on it', 'maintenance', row.unit_number || row.title);
+      bySearch('Maintenance by plate', 'maintenance', row.plate);
+      bySearch('Owned equipment', 'equipment', row.unit_number || row.title);
       break;
     case 'maintenance':
       bySearch('Owned equipment', 'equipment', row.asset);
       bySearch('Fleet', 'fleet', row.asset);
       bySearch('Tool crib', 'tool-crib', row.asset);
       bySearch('Warranty', 'warranty', row.asset);
+      bySearch('Rentals of it', 'equipment-rentals', row.asset);
+      bySearch('Parts on POs', 'purchase-orders', row.asset);
       break;
     case 'warehouse-inventory':
       bySearch('POs for it', 'purchase-orders', row.sku || row.title);
       bySearch('RFQs for it', 'rfq', row.sku || row.title);
+      bySearch('Bills for it', 'payables', row.sku || row.title);
+      bySearch('Estimates using it', 'estimates', row.title);
       break;
   }
   // Sibling registers on the same job come after the record's own cross-links,
