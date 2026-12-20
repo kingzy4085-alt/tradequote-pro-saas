@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { dbError, jsonError, readJson, requireApi } from '@/lib/api';
 import { getModule } from '@/lib/modules';
 import { QuoteChoiceSchema } from '@/lib/quote-link';
+import { SAMPLE_PREFIX } from '@/lib/first-win';
 import { TRADES, isTrade, sampleChoice, starterEstimate } from '@/lib/starter-estimate';
 
 export const dynamic = 'force-dynamic';
@@ -24,6 +25,20 @@ export async function POST(request: Request) {
   const body = parsed.data;
   const sample = 'trade' in body;
   const starter = starterEstimate(sample && isTrade(body.trade) ? sampleChoice(body.trade, ctx.company.province) : (body as { quote: z.infer<typeof QuoteChoiceSchema> }).quote, sample);
+
+  // A double submit or a retried onboarding must not stack up sample jobs: the sample is
+  // one labelled estimate, returned again instead of recreated. A quote the visitor
+  // built themselves is theirs, so that path always creates.
+  if (sample) {
+    const { data: existing } = await ctx.supabase
+      .from('estimates')
+      .select('id')
+      .like('title', `${SAMPLE_PREFIX}%`)
+      .order('created_at', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    if (existing) return NextResponse.json({ data: { id: existing.id, existing: true } });
+  }
 
   // Company and author come from database defaults tied to the session
   const { data, error } = await ctx.supabase.from('estimates').insert(starter.estimate).select('id').single();

@@ -33,7 +33,7 @@ export function escapeSearch(q: string): string {
  * even though related links and filters point people at searching them.
  */
 export function searchColumns(mod: ModuleDef): string[] {
-  const cols = ['title', 'status', 'notes', ...mod.fields.filter((f) => ['text', 'email', 'tel', 'select'].includes(f.type) && !f.hidden && !f.restricted && !f.computed).map((f) => f.key)];
+  const cols = ['title', 'status', 'notes', ...mod.fields.filter((f) => ['text', 'email', 'tel', 'select', 'textarea'].includes(f.type) && !f.hidden && !f.restricted && !f.computed).map((f) => f.key)];
   return [...new Set(cols)];
 }
 

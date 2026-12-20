@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { Alert, Badge, Button, Input, Label, Panel, Select } from '@/components/ui';
+import { invitationDaysLeft, invitationState } from '@/lib/invite-guards';
 import { ROLE_LABEL, isRole, type Role } from '@/lib/roles';
 
 interface Member {
@@ -124,18 +125,28 @@ export default function TeamManager({ currentUserId, isOwner, canWrite, members,
       </div>
 
       {invitations.length > 0 && (
-        <Panel title="Pending Invitations">
+        <Panel title="Invitations">
           <ul className="divide-y divide-slate-800">
-            {invitations.map((inv) => (
-              <li key={inv.id} className="flex items-center justify-between gap-4 py-3 text-sm">
-                <span className="text-white">
-                  {inv.email} <span className="text-slate-400">· {label(inv.role)} · expires {new Date(inv.expires_at).toLocaleDateString('en-CA')}</span>
-                </span>
-                <Button variant="danger" size="sm" disabled={busy} onClick={() => call('DELETE', { invitationId: inv.id }, 'Invitation revoked.')}>
-                  Revoke
-                </Button>
-              </li>
-            ))}
+            {invitations.map((inv) => {
+              const state = invitationState(inv);
+              const days = invitationDaysLeft(inv);
+              return (
+                <li key={inv.id} className="flex items-center justify-between gap-4 py-3 text-sm">
+                  <span className="text-white">
+                    {inv.email}{' '}
+                    <span className="text-slate-400">
+                      · {label(inv.role)} ·{' '}
+                      {state === 'expired'
+                        ? 'expired — it can no longer be accepted. Invite them again above for a fresh one.'
+                        : `expires ${new Date(inv.expires_at).toLocaleDateString('en-CA')}${days !== null && days <= 2 ? ` (${days === 0 ? 'today' : `${days} day${days === 1 ? '' : 's'} left`})` : ''}`}
+                    </span>
+                  </span>
+                  <Button variant="danger" size="sm" disabled={busy} onClick={() => call('DELETE', { invitationId: inv.id }, state === 'expired' ? 'Expired invitation cleared.' : 'Invitation revoked.')}>
+                    {state === 'expired' ? 'Clear' : 'Revoke'}
+                  </Button>
+                </li>
+              );
+            })}
           </ul>
         </Panel>
       )}
