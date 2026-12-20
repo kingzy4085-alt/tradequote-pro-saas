@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
+import { IfNavLink } from '@/components/nav-links';
 import {
   HELP_ARTICLES,
   HELP_CATEGORIES,
@@ -112,15 +113,28 @@ export function HelpCenter({ variant }: { variant: 'public' | 'app' }) {
                   ))}
                   {links.length > 0 && (
                     <p className="flex flex-wrap gap-x-5 gap-y-2 pt-1">
-                      {links.map((link) => (
-                        <Link
-                          key={link.href + link.label}
-                          href={link.href}
-                          className="inline-flex min-h-[48px] items-center font-semibold text-amber-300 underline underline-offset-4 hover:text-amber-200"
-                        >
-                          {link.label} →
-                        </Link>
-                      ))}
+                      {links.map((link) =>
+                        // Signed-in app pages go through the menu guard, so a role that cannot open
+                        // Estimates/Billing/etc. is never linked to a page that answers "not found".
+                        // Public pages (calculators, legal) are open to everyone and link plainly.
+                        link.audience === 'app' ? (
+                          <IfNavLink
+                            key={link.href + link.label}
+                            href={link.href}
+                            className="inline-flex min-h-[48px] items-center font-semibold text-amber-300 underline underline-offset-4 hover:text-amber-200"
+                          >
+                            {link.label} →
+                          </IfNavLink>
+                        ) : (
+                          <Link
+                            key={link.href + link.label}
+                            href={link.href}
+                            className="inline-flex min-h-[48px] items-center font-semibold text-amber-300 underline underline-offset-4 hover:text-amber-200"
+                          >
+                            {link.label} →
+                          </Link>
+                        ),
+                      )}
                     </p>
                   )}
                 </div>
