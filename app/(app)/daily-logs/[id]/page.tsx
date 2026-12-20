@@ -3,6 +3,7 @@ import { getPageContext } from '@/lib/context';
 import { getModule } from '@/lib/modules';
 import { hasRank } from '@/lib/roles';
 import { recordIdSchema } from '@/lib/validation';
+import { statusChoices } from '@/lib/status-guards';
 import DailyLogEditor, { type DailyLog } from './daily-log-editor';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +24,7 @@ export default async function DailyLogPage({ params }: { params: Promise<{ id: s
   return (
     <DailyLogEditor
       initial={log as DailyLog}
-      statuses={mod.statuses}
+      statuses={statusChoices('daily-logs', String((log as { status?: unknown }).status ?? '')) ?? mod.statuses}
       canWrite={ctx.canWrite && hasRank(ctx.role, mod.write)}
       canReopen={ctx.canWrite && hasRank(ctx.role, 2)}
       canDelete={ctx.canWrite && hasRank(ctx.role, mod.remove)}
