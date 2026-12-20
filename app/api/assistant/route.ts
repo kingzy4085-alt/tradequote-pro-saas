@@ -2,7 +2,6 @@ import { jsonError, readJson, requireApi } from '@/lib/api';
 import { ChatRequest, SYSTEM_PROMPT, assistantTools, capHistory, contextPrompt, runAssistantTool } from '@/lib/assistant';
 import { streamGeminiTools, streamGroqTools } from '@/lib/assistant-providers';
 import { env } from '@/lib/env';
-import { assistantSystemPrompt } from '@/lib/assistant-system-prompt';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -49,11 +48,11 @@ export async function POST(request: Request) {
   }
 
   const today = new Date().toISOString().slice(0, 10);
+  // One system prompt only: stacking duplicate prompts bloats every round,
+  // slows providers into busy/timeout failures, and invites instruction leaks.
   const systemText = [
-    assistantSystemPrompt({ companyName: ctx.company.name, province: ctx.company.province, role: ctx.role, today }),
     SYSTEM_PROMPT,
     contextPrompt({ companyName: ctx.company.name, province: ctx.company.province, role: ctx.role, today }),
-    'App tools are connected: use search_company_records for company records, lookup_costs/labour_rates for pricing (when offered), and run_calculator for sizes/quantities. Only claim a lookup when tool results are present.',
   ].join('\n\n');
 
   const history = capHistory(input.data.messages);
@@ -68,14 +67,17 @@ export async function POST(request: Request) {
       try {
         if (geminiKey) {
           const outcome = await streamGeminiTools({ key: geminiKey, model: env.geminiModel(), systemText, history, tools, runTool, signal: request.signal, send });
-          if (outcome !== 'failed') return controller.close();
+          if (outcome === 'done') return controller.close();
           if (!groqKey) {
             send({ type: 'error', text: 'The assistant is busy right now. Try again in a minute.' });
             return controller.close();
           }
         }
-        const outcome = await streamGroqTools({ key: groqKey!, model: env.groqModel(), systemText, history, tools, runTool, signal: request.signal, send });
-        if (outcome === 'failed') send({ type: 'error', text: 'The assistant is busy right now. Try again in a minute.' });
+        let outcome = await streamGroqTools({ key: groqKey!, model: env.groqModel(), systemText, history, tools, runTool, signal: request.signal, send });
+        if (outcome !== 'done' && !request.signal.aborted) {
+          outcome = await streamGroqTools({ key: groqKey!, model: env.groqModel(), systemText, history, tools, runTool, signal: request.signal, send });
+        }
+        if (outcome !== 'done') send({ type: 'error', text: 'The assistant is busy right now. Try again in a minute.' });
       } catch (err) {
         if (!request.signal.aborted) {
           console.error('Assistant failed', err);

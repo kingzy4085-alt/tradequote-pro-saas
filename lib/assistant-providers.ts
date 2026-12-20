@@ -23,18 +23,47 @@ export function geminiTools(tools: Record<string, unknown>[]) {
       functionDeclarations: tools.map((t) => ({
         name: t.name,
         description: t.description,
-        parametersJsonSchema: t.input_schema,
+        parametersJsonSchema: cleanSchema(t.input_schema),
       })),
     },
   ];
 }
 
 /** assistantTools() shape -> Groq/OpenAI tools. */
+function cleanSchema(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(cleanSchema);
+  if (!schema || typeof schema !== 'object') return schema;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(schema as Record<string, unknown>)) {
+    if (k === 'additionalProperties' || k === 'eager_input_streaming') continue;
+    out[k] = cleanSchema(v);
+  }
+  return out;
+}
+
 export function groqTools(tools: Record<string, unknown>[]) {
   return tools.map((t) => ({
     type: 'function',
-    function: { name: t.name, description: t.description, parameters: t.input_schema },
+    function: { name: t.name, description: t.description, parameters: cleanSchema(t.input_schema) },
   }));
+}
+
+/** Strip model narration about internal tools/instructions before it reaches the user. */
+export function sanitizeAssistantText(text: string): string {
+  return text
+    .split('\n')
+    .filter((line) => !/\b(search_company_records|lookup_costs|labour_rates|run_calculator|functionCall|tool[_ ]?call|system prompt|internal instruction)\b/i.test(line))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+function timeoutSignal(parent: AbortSignal, ms = 60_000): AbortSignal {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(new Error('provider timeout')), ms);
+  parent.addEventListener('abort', () => { clearTimeout(t); ctl.abort(parent.reason); }, { once: true });
+  ctl.signal.addEventListener('abort', () => clearTimeout(t), { once: true });
+  return ctl.signal;
 }
 
 function toolResponse(content: string, isError: boolean): Record<string, unknown> {
@@ -85,7 +114,7 @@ export async function streamGeminiTools(opts: {
             ...(last ? { toolConfig: { functionCallingConfig: { mode: 'NONE' } } } : {}),
             generationConfig: { maxOutputTokens: 4096, temperature: 0.3 },
           }),
-          signal: opts.signal,
+          signal: timeoutSignal(opts.signal),
         }
       );
       if (!res.ok) {
@@ -97,15 +126,15 @@ export async function streamGeminiTools(opts: {
       const calls = parts.filter((p) => p.functionCall?.name);
       const text = parts.filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('');
       if (!calls.length || last) {
-        if (!text) return sentText ? 'failed-after-text' : 'failed';
-        opts.send({ type: 'text', text });
+        const clean = sanitizeAssistantText(text);
+        if (!clean) return 'failed';
+        sentText = true;
+        opts.send({ type: 'text', text: clean });
         opts.send({ type: 'done' });
         return 'done';
       }
-      if (text) {
-        sentText = true;
-        opts.send({ type: 'text', text });
-      }
+      // Never stream pre-tool narration: it leaks internal instructions and
+      // blocks clean fallback to the backup provider if a later round fails.
       contents.push({ role: 'model', parts });
       const responses: GeminiPart[] = [];
       for (const call of calls) {
@@ -151,11 +180,12 @@ export async function streamGroqTools(opts: {
         body: JSON.stringify({
           model: opts.model,
           max_completion_tokens: 2048,
+          reasoning_effort: 'low',
           messages,
           tools: groqTools(opts.tools),
           tool_choice: last ? 'none' : 'auto',
         }),
-        signal: opts.signal,
+        signal: timeoutSignal(opts.signal),
       });
       if (!res.ok) {
         console.error('Groq error', res.status, (await res.text().catch(() => '')).slice(0, 300));
@@ -166,16 +196,14 @@ export async function streamGroqTools(opts: {
       const calls: any[] = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
       const text = typeof msg.content === 'string' ? msg.content : '';
       if (!calls.length || last) {
-        if (!text) return sentText ? 'failed-after-text' : 'failed';
-        opts.send({ type: 'text', text });
+        const clean = sanitizeAssistantText(text);
+        if (!clean) return 'failed';
+        sentText = true;
+        opts.send({ type: 'text', text: clean });
         opts.send({ type: 'done' });
         return 'done';
       }
-      if (text) {
-        sentText = true;
-        opts.send({ type: 'text', text });
-      }
-      messages.push({ role: 'assistant', content: text || null, tool_calls: calls });
+      messages.push({ role: 'assistant', content: null, tool_calls: calls });
       for (const call of calls) {
         const name = String(call.function?.name ?? '');
         opts.send({ type: 'status', text: toolStatus(name) });

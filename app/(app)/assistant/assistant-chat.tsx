@@ -23,6 +23,7 @@ export default function AssistantChat({ province }: { province: string }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
+  const hydratedRef = useRef(false);
   const endRef = useRef<HTMLDivElement>(null);
 
   const suggestions = [
@@ -38,13 +39,16 @@ export default function AssistantChat({ province }: { province: string }) {
     try {
       const saved = sessionStorage.getItem(STORAGE_KEY);
       if (saved) setMessages(JSON.parse(saved));
-    } catch {}
+    } catch {} finally { hydratedRef.current = true; }
   }, []);
 
   useEffect(() => {
-    try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-40)));
-    } catch {}
+    // Don't overwrite saved history with the initial empty state on mount.
+    if (hydratedRef.current) {
+      try {
+        sessionStorage.setItem(STORAGE_KEY, JSON.stringify(messages.slice(-40)));
+      } catch {}
+    }
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages, status]);
 
@@ -113,7 +117,7 @@ export default function AssistantChat({ province }: { province: string }) {
       setBusy(false);
       setStatus('');
       abortRef.current = null;
-      setMessages((m) => (m.length && m[m.length - 1].role === 'assistant' && !m[m.length - 1].content.trim() ? m.slice(0, -1) : m));
+      setMessages((m) => (m.length && m[m.length - 1].role === 'assistant' && !m[m.length - 1].content.trim() ? [...m.slice(0, -1), { role: 'assistant' as const, content: 'I could not answer that one — please ask again.' }] : m));
     }
   }
 

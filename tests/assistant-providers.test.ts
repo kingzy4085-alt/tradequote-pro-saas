@@ -59,3 +59,30 @@ describe('Groq tool loop', () => {
     expect(JSON.stringify(bodies[0].tools)).not.toContain('lookup_costs');
   });
 });
+
+describe('blocker regressions', () => {
+  it('never streams pre-tool narration / internal instruction', async () => {
+    let n = 0;
+    const fetchFn = vi.fn(async () => (++n === 1
+      ? jsonRes({ candidates: [{ content: { parts: [{ text: 'I must use search_company_records per internal instruction' }, { functionCall: { name: 'search_company_records', args: { module: 'estimates' } } }] } }] })
+      : jsonRes({ candidates: [{ content: { parts: [{ text: 'No draft estimates.' }] } }] })));
+    const events: any[] = [];
+    const outcome = await streamGeminiTools({ ...base, tools: assistantTools('owner'), runTool: async () => ({ content: '{"total_matching":0}', isError: false }), send: (e) => events.push(e), fetchFn: fetchFn as never });
+    expect(outcome).toBe('done');
+    expect(JSON.stringify(events)).not.toContain('search_company_records');
+    expect(events).toContainEqual({ type: 'text', text: 'No draft estimates.' });
+  });
+  it('gemini failure after tool round is fallback-safe failed, no text sent', async () => {
+    let n = 0;
+    const fetchFn = vi.fn(async () => (++n === 1
+      ? jsonRes({ candidates: [{ content: { parts: [{ text: 'checking lookup_costs' }, { functionCall: { name: 'lookup_costs', args: { query: 'breaker' } } }] } }] })
+      : ({ ok: false, status: 503, text: async () => 'busy' }) as Response));
+    const events: any[] = [];
+    const outcome = await streamGeminiTools({ ...base, tools: assistantTools('owner'), runTool: async () => ({ content: '[]', isError: false }), send: (e) => events.push(e), fetchFn: fetchFn as never });
+    expect(outcome).toBe('failed');
+    expect(events.filter((e) => e.type === 'text')).toEqual([]);
+  });
+  it('groq schemas strip additionalProperties', () => {
+    expect(JSON.stringify(groqTools(assistantTools('owner')))).not.toContain('additionalProperties');
+  });
+});
