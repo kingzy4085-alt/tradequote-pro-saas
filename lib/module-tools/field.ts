@@ -82,6 +82,10 @@ const crewSchedule: ModuleTools = {
       text: `${a.title} is booked twice: from ${a.start_date}${a.location ? ` at ${a.location}` : ''} and from ${b.start_date}${b.location ? ` at ${b.location}` : ''}.`,
     })),
     ...past(on(rows, 'Scheduled'), 'start_date', today).slice(0, 3).map((r): Finding => ({ tone: 'warn', text: `${r.title} was due to start ${r.start_date} and isn’t marked on site.` })),
+    ...past(on(rows, 'On Site'), 'end_date', today).slice(0, 3).map((r): Finding => ({ tone: 'bad', text: `${r.title} is still marked on site past its end date ${r.end_date}. Extend the booking or complete it.` })),
+    ...(on(rows, 'Scheduled', 'On Site').filter((r) => !text(r.location) && !r.project_id).length
+      ? [{ tone: 'warn' as const, text: `${plural(on(rows, 'Scheduled', 'On Site').filter((r) => !text(r.location) && !r.project_id).length, 'booking has', 'bookings have')} no site or project, so the crew does not know where to go.` }]
+      : []),
   ],
   actions: [
     step('arrive', 'On site', ['Scheduled'], 'On Site', 'Arrived on site'),
@@ -98,6 +102,17 @@ const crewSchedule: ModuleTools = {
       done: 'Dates moved.',
     },
     step('cancel', 'Cancel booking', ['Scheduled', 'On Site'], 'Cancelled', (a) => `Cancelled: ${a.what}`, [askWhat('Why')]),
+    {
+      id: 'extend',
+      label: 'Extend booking',
+      from: ['Scheduled', 'On Site'],
+      ask: [askWhen('New end date', (r, t) => addDays(text(r.end_date) || t, 7))],
+      apply: (row, a, today) =>
+        isDate(row.start_date) && a.when < String(row.start_date)
+          ? { error: 'The end date is before the start date.' }
+          : { end_date: a.when, ...logged(row, today, `Extended to ${a.when}`) },
+      done: 'Booking extended.',
+    },
   ],
   facts: (row, today) => {
     if (!['Scheduled', 'On Site'].includes(row.status)) return [];
@@ -106,10 +121,14 @@ const crewSchedule: ModuleTools = {
       ...(isDate(row.start_date) && isDate(row.end_date) && String(row.end_date) < String(row.start_date) ? [{ tone: 'bad' as const, text: 'End is before start' }] : []),
       ...(row.status === 'Scheduled' && isDate(row.start_date) && String(row.start_date) < today ? [{ tone: 'warn' as const, text: 'Start passed, not marked on site' }] : []),
       ...(!text(row.location) && !row.project_id ? [{ tone: 'warn' as const, text: 'No site or project' }] : []),
+      ...(row.status === 'On Site' && isDate(row.end_date) && String(row.end_date) < today ? [{ tone: 'bad' as const, text: `Past end date ${String(row.end_date)}` }] : []),
+      ...(isDate(row.end_date) && String(row.end_date) === today ? [{ tone: 'warn' as const, text: 'Ends today' }] : []),
+      ...(!text(row.shift) ? [{ tone: 'warn' as const, text: 'No shift picked' }] : []),
     ];
   },
   check: (f) => [
     ...(isDate(f.start_date) && isDate(f.end_date) && f.end_date < f.start_date ? ['The end date is before the start date.'] : []),
+    ...(!text(f.shift) ? ['No shift picked — days, nights or swing changes who can take it.'] : []),
     ...(!isDate(f.start_date) ? ['No start date — this booking will not show on the calendar.'] : []),
     ...(!text(f.location) && !text(f.project_id) ? ['No site or project picked — the crew will not know where to go.'] : []),
   ],
@@ -607,6 +626,11 @@ const tasks: ModuleTools = {
       ...(late.length ? [{ tone: 'bad' as const, text: `${plural(late.length, 'open task is', 'open tasks are')} overdue — oldest due ${String(late.map((r) => r.due_date).sort()[0])}.` }] : []),
       ...(loose ? [{ tone: 'warn' as const, text: `${plural(loose, 'open task has', 'open tasks have')} nobody assigned.` }] : []),
       ...(undated ? [{ tone: 'warn' as const, text: `${plural(undated, 'open task has', 'open tasks have')} no due date, so nothing will flag them late.` }] : []),
+      ...(() => {
+        const load = new Map<string, number>();
+        for (const r of live) if (text(r.assigned_to)) load.set(text(r.assigned_to), (load.get(text(r.assigned_to)) ?? 0) + 1);
+        return [...load].filter(([, n]) => n >= 5).slice(0, 3).map(([who, n]): Finding => ({ tone: 'warn', text: `${who} has ${plural(n, 'open task')} — check nothing important is buried.` }));
+      })(),
     ];
   },
   facts: (row, today) => {
@@ -617,6 +641,8 @@ const tasks: ModuleTools = {
       ...(d === 0 ? [{ tone: 'warn' as const, text: 'Due today' }] : []),
       ...(!text(row.assigned_to) ? [{ tone: 'warn' as const, text: 'Nobody assigned' }] : []),
       ...(!isDate(row.due_date) ? [{ tone: 'warn' as const, text: 'No due date' }] : []),
+      ...(d !== null && d > 0 && d <= 2 ? [{ tone: 'warn' as const, text: d === 1 ? 'Due tomorrow' : `Due in ${plural(d, 'day')}` }] : []),
+      ...(!row.project_id ? [{ tone: 'warn' as const, text: 'No project linked' }] : []),
     ];
   },
   check: (f) => [
@@ -649,6 +675,26 @@ const tasks: ModuleTools = {
     { id: 'assign', label: 'Assign', from: ['To Do', 'In Progress'], ask: [askWho('Assign to')], apply: (row, a, today) => ({ assigned_to: a.who, ...logged(row, today, `Assigned to ${a.who}`) }), done: 'Assigned.' },
     { id: 'move', label: 'Change date', from: ['To Do', 'In Progress'], ask: [askWhen('New due date', (r, t) => text(r.due_date) || t)], apply: (row, a, today) => ({ due_date: a.when, ...logged(row, today, `Due date moved to ${a.when}`) }), done: 'Date changed.' },
     step('reopen', 'Reopen', ['Done'], 'To Do', 'Reopened'),
+    {
+      id: 'snooze',
+      label: 'Push due date',
+      from: ['To Do', 'In Progress'],
+      ask: [{ key: 'days', label: 'Push by', type: 'select', options: ['1 day', '3 days', '1 week'], required: true, initial: () => '1 day' }, askWhat('Why', false)],
+      apply: (row, a, today) => {
+        const base = isDate(row.due_date) && String(row.due_date) > today ? String(row.due_date) : today;
+        const due = addDays(base, a.days === '1 week' ? 7 : a.days === '3 days' ? 3 : 1);
+        return { due_date: due, ...logged(row, today, said(`Due date pushed to ${due}`, a.what)) };
+      },
+      done: 'Due date pushed.',
+    },
+    {
+      id: 'blocked',
+      label: 'Log blocker',
+      from: ['To Do', 'In Progress'],
+      ask: [askWhat('What is it waiting on')],
+      apply: (row, a, today) => logged(row, today, `Blocked: ${a.what}`),
+      done: 'Blocker logged.',
+    },
   ],
 };
 

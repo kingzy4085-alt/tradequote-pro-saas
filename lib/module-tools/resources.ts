@@ -168,8 +168,11 @@ const employees: ModuleTools = {
           ...(num(row.hourly_cost) === null ? [{ tone: 'warn' as const, text: 'No hourly cost' }] : []),
           ...(!text(row.phone) && !text(row.email) ? [{ tone: 'warn' as const, text: 'No phone or email' }] : []),
         ],
-  check: (f) => [
+  check: (f, today) => [
     ...(f.status === 'Active' && !text(f.hourly_cost) ? ['No hourly cost — this employee’s timecard hours will not cost out on jobs.'] : []),
+    ...(f.status === 'Active' && text(f.hourly_cost) && !(Number(f.hourly_cost) > 0) ? ['Hourly cost is $0 — their hours will cost out at nothing on every job.'] : []),
+    ...(f.status === 'Active' && f.ticket_expiry && String(f.ticket_expiry) < today ? ['Ticket expiry is already past — renew it or this employee should not be on ticketed work.'] : []),
+    ...(f.status === 'Active' && !text(f.trade) ? ['No trade picked — apprentice-to-journeyperson counts will miss them.'] : []),
     ...(f.status === 'Active' && !text(f.phone) && !text(f.email) ? ['No phone or email — the crew list will have no way to reach them.'] : []),
     ...(f.status === 'Active' && !text(f.ticket_expiry) ? ['No ticket expiry date — renewals will not be flagged.'] : []),
   ],
@@ -185,6 +188,29 @@ const employees: ModuleTools = {
     step('leave', 'On leave', ['Active'], 'On Leave', (a) => said(`On leave from ${a.when}`), [askWhen('First day away', (_r, t) => t)]),
     step('back', 'Back to work', ['On Leave', 'Terminated'], 'Active', 'Back to work'),
     step('end', 'End employment', ['Active', 'On Leave'], 'Terminated', (a) => `Last day ${a.when}`, [askWhen('Last day', (_r, t) => t)]),
+    {
+      id: 'contact',
+      label: 'Update contact',
+      from: ['Active', 'On Leave'],
+      ask: [
+        { key: 'phone', label: 'Phone', type: 'text', placeholder: '306-555-0100' },
+        { key: 'email', label: 'Email', type: 'text', placeholder: 'name@example.com' },
+      ],
+      apply: (row, a, today) => {
+        if (!a.phone && !a.email) return { error: 'Enter a phone number, an email, or both.' };
+        if (a.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email)) return { error: 'That email does not look right.' };
+        return { ...(a.phone ? { phone: a.phone } : {}), ...(a.email ? { email: a.email } : {}), ...logged(row, today, 'Contact updated') };
+      },
+      done: 'Contact updated.',
+    },
+    {
+      id: 'cost',
+      label: 'Update hourly cost',
+      from: ['Active', 'On Leave'],
+      ask: [{ key: 'cost', label: 'Hourly cost ($/hr)', type: 'money', required: true, min: 0 }],
+      apply: (row, a, today) => (Number(a.cost) > 0 ? { hourly_cost: Number(a.cost), ...logged(row, today, `Hourly cost set to ${dollars(Number(a.cost))}/h`) } : { error: 'Hourly cost has to be more than $0, or their hours cost out at nothing.' }),
+      done: 'Hourly cost updated.',
+    },
   ],
   calculator: {
     title: 'What an hour really costs you',
