@@ -126,6 +126,10 @@ export function parseRecord(module: ModuleDef, input: unknown, mode: 'create' | 
   if (module.slug === 'crew-schedule' && typeof data.start_date === 'string' && typeof data.end_date === 'string' && data.end_date < data.start_date) {
     return { ok: false, errors: { end_date: 'The end date is before the start date.' } };
   }
+  // A daily log cannot hold more hours than the crew could work in a day.
+  if (module.slug === 'daily-logs' && typeof data.crew_count === 'number' && typeof data.hours === 'number' && data.hours > data.crew_count * 24) {
+    return { ok: false, errors: { hours: 'Total crew hours cannot be more than 24 hours a person. Check the crew count and hours.' } };
+  }
   if (mode === 'create' && !data.status) data.status = pickableStatuses(module)[0];
   if (mode === 'update' && Object.keys(data).length === 0) {
     return { ok: false, errors: { _: 'Nothing to update' } };

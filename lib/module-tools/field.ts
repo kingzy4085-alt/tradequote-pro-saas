@@ -1,6 +1,6 @@
 // Field modules: notes, crew bookings, incidents, inspections, punch items, tools and tasks.
 import { addDays, isDate } from '../calendar';
-import { addMonthsTo, addWorkDays, askWhat, askWhen, askWho, daysTo, dollars, logged, needNumbers, num, on, past, percent, plain, plural, repeatFindings, said, same, step, text, within } from './types';
+import { addMonthsTo, addWorkDays, askWhat, askWhen, askWho, daysTo, dollars, logged, needNumbers, num, on, past, percent, plain, plural, repeatFindings, said, same, step, text, total, within } from './types';
 import type { Finding, ModuleTools, ToolRow } from './types';
 
 const age = (row: ToolRow, today: string) => Math.max(0, -(daysTo(row.created_at, today) ?? 0));
@@ -132,6 +132,166 @@ const crewSchedule: ModuleTools = {
   },
 };
 
+
+// Sign-off records (tailgate, safety inspections, LOTO) get totals, findings and facts on the
+// list, but no workflow steps: their status is worked out from signatures on the detail page,
+// and a list step must never be a way around signing in order.
+const stale = (rows: ToolRow[], column: string, today: string, days: number) =>
+  rows.filter((r) => { const d = daysTo(r[column] ?? r.created_at, today); return d !== null && d < -days; });
+
+const dailyLogs: ModuleTools = {
+  summary: (rows, today) => {
+    const week = rows.filter((r) => { const d = daysTo(r.log_date ?? r.created_at, today); return d !== null && d <= 0 && d >= -6; });
+    return [
+      { label: 'Drafts', value: plain(on(rows, 'Draft').length), tone: on(rows, 'Draft').length ? 'warn' : 'good', statuses: ['Draft'] },
+      { label: 'Submitted', value: plain(on(rows, 'Submitted').length), statuses: ['Submitted'] },
+      { label: 'Reviewed', value: percent(on(rows, 'Reviewed').length, rows.length), statuses: ['Reviewed'] },
+      { label: 'Crew hours, 7 days', value: plain(total(week, 'hours')), caption: `${plural(week.length, 'log')} in the last 7 days` },
+    ];
+  },
+  findings: (rows, today) => {
+    const old = stale(on(rows, 'Draft'), 'log_date', today, 2);
+    const bare = on(rows, 'Draft', 'Submitted').filter((r) => !text(r.work_done)).length;
+    const odd = rows.filter((r) => { const crew = num(r.crew_count); const hours = num(r.hours); return crew !== null && hours !== null && crew > 0 && hours > crew * 16; }).length;
+    return [
+      ...(old.length ? [{ tone: 'warn' as const, text: `${plural(old.length, 'draft log is', 'draft logs are')} more than 2 days old — submit or sign them while the day is still fresh.` }] : []),
+      ...(bare ? [{ tone: 'warn' as const, text: `${plural(bare, 'log has', 'logs have')} nothing under work completed.` }] : []),
+      ...(odd ? [{ tone: 'bad' as const, text: `${plural(odd, 'log shows', 'logs show')} more than 16 hours a person — check the crew count and hours.` }] : []),
+    ];
+  },
+  facts: (row, today) => {
+    const crew = num(row.crew_count); const hours = num(row.hours);
+    return [
+      ...(row.status === 'Draft' && stale([row], 'log_date', today, 2).length ? [{ tone: 'warn' as const, text: 'Draft over 2 days old' }] : []),
+      ...(!isDate(row.log_date) ? [{ tone: 'warn' as const, text: 'No date' }] : []),
+      ...(!text(row.crew_lead) ? [{ tone: 'warn' as const, text: 'No crew lead' }] : []),
+      ...(crew !== null && hours !== null && crew > 0 && hours > crew * 16 ? [{ tone: 'bad' as const, text: 'Hours look too high for the crew' }] : []),
+    ];
+  },
+  check: (f) => {
+    const crew = num(f.crew_count); const hours = num(f.hours);
+    return [
+      ...(!isDate(f.log_date) ? ['No date — this log will not land on the calendar or in the week’s hours.'] : []),
+      ...(crew !== null && hours !== null && crew > 0 && hours > crew * 16 ? ['That is more than 16 hours a person. Check the crew count and total hours.'] : []),
+      ...(crew === 0 && hours !== null && hours > 0 ? ['Crew count is zero but hours are entered.'] : []),
+    ];
+  },
+  actions: [
+    step('submit', 'Submit', ['Draft'], 'Submitted', 'Submitted for review'),
+    step('review', 'Mark reviewed', ['Submitted'], 'Reviewed', (a) => `Reviewed by ${a.who}`, [askWho('Reviewed by')]),
+    step('reopen', 'Back to draft', ['Submitted', 'Reviewed'], 'Draft', (a) => `Back to draft: ${a.what}`, [askWhat('Why')]),
+  ],
+  calculator: {
+    title: 'Total crew hours',
+    help: 'Crew size times hours each, the figure that goes on the log and backs up timecards.',
+    inputs: [
+      { key: 'crew', label: 'People on site' },
+      { key: 'each', label: 'Hours each' },
+    ],
+    run: (v) => {
+      const n = needNumbers(v, { crew: 'the crew size', each: 'the hours each' });
+      if (typeof n === 'string') return n;
+      if (!n.crew || !n.each) return 'Crew size and hours each both have to be more than zero.';
+      if (n.each > 24) return 'Hours each cannot be more than 24 in a day.';
+      return { lines: [['Total crew hours', plain(n.crew * n.each)]], fill: { crew_count: String(n.crew), hours: String(n.crew * n.each) } };
+    },
+  },
+};
+
+const tailgateLogs: ModuleTools = {
+  summary: (rows, today) => {
+    const month = rows.filter((r) => { const d = daysTo(r.meeting_date ?? r.created_at, today); return d !== null && d <= 0 && d >= -29; });
+    return [
+      { label: 'Needs sign-off', value: plain(on(rows, 'Needs Sign-off').length), tone: on(rows, 'Needs Sign-off').length ? 'warn' : 'good', statuses: ['Needs Sign-off'] },
+      { label: 'Completed', value: percent(on(rows, 'Completed').length, rows.length), statuses: ['Completed'] },
+      { label: 'Meetings, 30 days', value: plain(month.length) },
+      { label: 'Attendees, 30 days', value: plain(total(month, 'attendees_count')) },
+    ];
+  },
+  findings: (rows, today) => {
+    const old = stale(on(rows, 'Needs Sign-off'), 'meeting_date', today, 1);
+    const empty = on(rows, 'Completed').filter((r) => !(num(r.attendees_count) ?? 0)).length;
+    return [
+      ...(old.length ? [{ tone: 'warn' as const, text: `${plural(old.length, 'tailgate meeting is', 'tailgate meetings are')} still waiting on supervisor sign-off from before yesterday.` }] : []),
+      ...(empty ? [{ tone: 'bad' as const, text: `${plural(empty, 'completed meeting shows', 'completed meetings show')} no attendees — check the sign-in sheet.` }] : []),
+    ];
+  },
+  facts: (row, today) => [
+    ...(row.status === 'Needs Sign-off' && stale([row], 'meeting_date', today, 1).length ? [{ tone: 'warn' as const, text: 'Sign-off overdue' }] : []),
+    ...(!isDate(row.meeting_date) ? [{ tone: 'warn' as const, text: 'No date' }] : []),
+    ...(!text(row.topic) ? [{ tone: 'warn' as const, text: 'No topic' }] : []),
+  ],
+  check: (f) => [
+    ...(!text(f.topic) ? ['No topic — attendees sign for the hazards and controls, so name what was covered.'] : []),
+    ...(!isDate(f.meeting_date) ? ['No date — the meeting cannot be signed off without one.'] : []),
+  ],
+  actions: [],
+};
+
+const safetyInspections: ModuleTools = {
+  summary: (rows) => {
+    const unsafe = rows.filter((r) => r.result === 'Unsafe: Work Stopped' && r.status !== 'Signed Off').length;
+    const corrective = rows.filter((r) => r.result === 'Corrective Action Needed' && r.status !== 'Signed Off').length;
+    return [
+      { label: 'Drafts', value: plain(on(rows, 'Draft').length), tone: on(rows, 'Draft').length ? 'warn' : 'good', statuses: ['Draft'] },
+      { label: 'Signed off', value: percent(on(rows, 'Signed Off').length, rows.length), statuses: ['Signed Off'] },
+      { label: 'Corrective action open', value: plain(corrective), tone: corrective ? 'warn' : 'good' },
+      { label: 'Work stopped, unsigned', value: plain(unsafe), tone: unsafe ? 'bad' : 'good' },
+    ];
+  },
+  findings: (rows, today) => {
+    const unsafe = rows.filter((r) => r.result === 'Unsafe: Work Stopped' && r.status !== 'Signed Off');
+    const old = stale(on(rows, 'Draft'), 'record_date', today, 2);
+    return [
+      ...unsafe.slice(0, 3).map((r): Finding => ({ tone: 'bad', text: `${r.title}: work was stopped and the inspection is not signed off yet.` })),
+      ...(old.length ? [{ tone: 'warn' as const, text: `${plural(old.length, 'draft inspection is', 'draft inspections are')} more than 2 days old.` }] : []),
+    ];
+  },
+  facts: (row, today) => [
+    ...(row.result === 'Unsafe: Work Stopped' && row.status !== 'Signed Off' ? [{ tone: 'bad' as const, text: 'Work stopped — sign off' }] : []),
+    ...(row.result === 'Corrective Action Needed' && row.status !== 'Signed Off' ? [{ tone: 'warn' as const, text: 'Corrective action open' }] : []),
+    ...(row.status === 'Draft' && stale([row], 'record_date', today, 2).length ? [{ tone: 'warn' as const, text: 'Draft over 2 days old' }] : []),
+    ...(!text(row.location) ? [{ tone: 'warn' as const, text: 'No area / location' }] : []),
+  ],
+  check: (f) => [
+    ...(!text(f.location) ? ['No area or location — the inspector signs for a place, so name it.'] : []),
+    ...(f.result === 'Corrective Action Needed' && !text(f.corrective_actions) ? ['Corrective action is needed but none is written down — say what, by whom and by when.'] : []),
+  ],
+  actions: [],
+};
+
+const lotoPermits: ModuleTools = {
+  summary: (rows, today) => {
+    const open = on(rows, 'Locked Out', 'Verified Zero Energy');
+    const oldest = Math.max(0, ...open.map((r) => -(daysTo(r.record_date ?? r.created_at, today) ?? 0)));
+    return [
+      { label: 'Drafts', value: plain(on(rows, 'Draft').length), statuses: ['Draft'] },
+      { label: 'Locked out now', value: plain(open.length), tone: open.length ? 'warn' : 'good', statuses: ['Locked Out', 'Verified Zero Energy'] },
+      { label: 'Released', value: percent(on(rows, 'Released').length, rows.length), statuses: ['Released'] },
+      { label: 'Oldest open permit', value: open.length ? plural(oldest, 'day') : '—', tone: oldest >= 1 ? 'bad' : 'plain' },
+    ];
+  },
+  findings: (rows, today) => {
+    const left = stale(on(rows, 'Locked Out', 'Verified Zero Energy'), 'record_date', today, 0);
+    const bare = on(rows, 'Draft').filter((r) => !text(r.lock_number) || !text(r.isolation_points)).length;
+    return [
+      ...left.slice(0, 3).map((r): Finding => ({ tone: 'bad', text: `${r.title} is still locked out from ${String(r.record_date ?? 'an earlier day')} — confirm the lock is meant to stay on, or release the permit.` })),
+      ...(bare ? [{ tone: 'warn' as const, text: `${plural(bare, 'draft permit is', 'draft permits are')} missing a lock number or isolation points, so lock-on cannot be signed.` }] : []),
+    ];
+  },
+  facts: (row, today) => [
+    ...(['Locked Out', 'Verified Zero Energy'].includes(row.status) && stale([row], 'record_date', today, 0).length ? [{ tone: 'bad' as const, text: 'Still locked out from an earlier day' }] : []),
+    ...(row.status === 'Draft' && !text(row.lock_number) ? [{ tone: 'warn' as const, text: 'No lock #' }] : []),
+    ...(row.status === 'Draft' && !text(row.isolation_points) ? [{ tone: 'warn' as const, text: 'No isolation points' }] : []),
+    ...(!text(row.authorized_person) ? [{ tone: 'warn' as const, text: 'No authorized person' }] : []),
+  ],
+  check: (f) => [
+    ...(!text(f.lock_number) ? ['No lock number — lock-on cannot be signed without it.'] : []),
+    ...(!text(f.isolation_points) ? ['No isolation points listed — name every breaker, disconnect and valve locked.'] : []),
+  ],
+  actions: [],
+};
+
 const RECORDABLE = ['Medical Aid', 'Lost Time'];
 
 const safetyLogs: ModuleTools = {
@@ -150,13 +310,35 @@ const safetyLogs: ModuleTools = {
       { label: 'Recordable this year', value: plain(year.filter((r) => RECORDABLE.includes(String(r.incident_type))).length), caption: `${plural(year.filter((r) => r.incident_type === 'Near Miss').length, 'near miss', 'near misses')} reported` },
     ];
   },
-  facts: (row) => (row.status !== 'Resolved' && RECORDABLE.includes(String(row.incident_type)) ? [{ tone: 'bad', text: 'Check your WCB or WSIB reporting deadline' }] : []),
+  findings: (rows, today) => {
+    const open = on(rows, 'Open', 'Under Investigation');
+    const old = stale(open, 'incident_date', today, 7);
+    const severe = open.filter((r) => r.severity === 'High' || r.severity === 'Critical');
+    const bare = open.filter((r) => !text(r.notes)).length;
+    return [
+      ...severe.slice(0, 3).map((r): Finding => ({ tone: 'bad', text: `${r.title} is ${String(r.severity).toLowerCase()} severity and still ${r.status.toLowerCase()}.` })),
+      ...(old.length ? [{ tone: 'warn' as const, text: `${plural(old.length, 'open incident is', 'open incidents are')} more than a week old — investigate or resolve them.` }] : []),
+      ...(bare ? [{ tone: 'warn' as const, text: `${plural(bare, 'open incident has', 'open incidents have')} no notes — what happened, who was involved and what was done right away belong on the record.` }] : []),
+    ];
+  },
+  facts: (row, today) => [
+    ...(row.status !== 'Resolved' && RECORDABLE.includes(String(row.incident_type)) ? [{ tone: 'bad' as const, text: 'Check your WCB or WSIB reporting deadline' }] : []),
+    ...(row.status !== 'Resolved' && (row.severity === 'High' || row.severity === 'Critical') ? [{ tone: 'bad' as const, text: `${String(row.severity)} severity, still open` }] : []),
+    ...(row.status !== 'Resolved' && stale([row], 'incident_date', today, 7).length ? [{ tone: 'warn' as const, text: 'Open over a week' }] : []),
+    ...(!isDate(row.incident_date) ? [{ tone: 'warn' as const, text: 'No incident date' }] : []),
+    ...(row.status !== 'Resolved' && !text(row.notes) ? [{ tone: 'warn' as const, text: 'No notes yet' }] : []),
+  ],
   actions: [
     step('investigate', 'Investigate', ['Open'], 'Under Investigation', (a) => `Investigation led by ${a.who}`, [askWho('Who is leading it')]),
     step('resolve', 'Resolve', ['Open', 'Under Investigation'], 'Resolved', (a) => said(`Cause: ${a.cause}`, `Corrective action: ${a.what}`), [{ key: 'cause', label: 'Root cause', type: 'text', required: true }, askWhat('Corrective action taken')]),
     step('reopen', 'Reopen', ['Resolved'], 'Open', (a) => `Reopened: ${a.what}`, [askWhat('Why')]),
   ],
-  check: (f) => (RECORDABLE.includes(String(f.incident_type)) && !text(f.incident_date) ? ['Add the date of the injury, and note when you were told about it. Your WCB or WSIB sets the reporting deadline.'] : []),
+  check: (f) => [
+    ...(RECORDABLE.includes(String(f.incident_type)) && !text(f.incident_date) ? ['Add the date of the injury, and note when you were told about it. Your WCB or WSIB sets the reporting deadline.'] : []),
+    ...(!isDate(f.incident_date) ? ['No incident date — reporting deadlines and the days-since count run from it.'] : []),
+    ...(!text(f.notes) ? ['No notes — what happened, who was involved, witnesses and what was done right away.'] : []),
+    ...((f.severity === 'High' || f.severity === 'Critical') && !text(f.project_id) ? ['High or critical severity with no project picked — link the job so it shows on the project record.'] : []),
+  ],
   calculator: {
     title: 'Injury frequency (TRIF and LTIF)',
     help: 'The figures owners and general contractors ask for at prequalification, per 200,000 hours worked.',
@@ -391,6 +573,10 @@ const tasks: ModuleTools = {
 };
 
 export const FIELD_TOOLS: Record<string, ModuleTools> = {
+  'daily-logs': dailyLogs,
+  'tailgate-logs': tailgateLogs,
+  'safety-inspections': safetyInspections,
+  'loto-permits': lotoPermits,
   'field-logs': fieldLogs,
   'crew-schedule': crewSchedule,
   'safety-logs': safetyLogs,

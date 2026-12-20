@@ -1,0 +1,94 @@
+// Safety suite list depth: daily logs, tailgate, safety inspections, LOTO and safety logs
+// totals/findings/facts/checks, plus the daily-log hours guard. Sign-off itself is covered
+// by tests/safety.test.ts against the database rules.
+import { describe, expect, it } from 'vitest';
+import { getModule } from '@/lib/modules';
+import { getModuleTools, summarize, type ToolRow } from '@/lib/module-tools';
+import { parseRecord } from '@/lib/validation';
+
+const TODAY = '2026-12-20';
+const row = (extra: Record<string, unknown>): ToolRow => ({ id: 'x', title: 'Sample', status: '', notes: null, ...extra }) as ToolRow;
+const tools = (slug: string) => getModuleTools(slug)!;
+
+describe('daily logs', () => {
+  it('counts drafts, reviewed share and crew hours for the week', () => {
+    const out = summarize(tools('daily-logs'), [
+      row({ status: 'Draft', log_date: '2026-12-20', hours: 40 }),
+      row({ status: 'Reviewed', log_date: '2026-12-19', hours: 32 }),
+      row({ status: 'Reviewed', log_date: '2026-12-01', hours: 99 }),
+    ], TODAY);
+    expect(out.tiles.map((t) => t.value)).toEqual(['1', '0', '67%', '72']);
+  });
+
+  it('flags stale drafts, blank work and impossible hours', () => {
+    const t = tools('daily-logs');
+    const bad = row({ status: 'Draft', log_date: '2026-12-10', crew_count: 2, hours: 40, work_done: '' });
+    expect(t.facts!(bad, TODAY).map((f) => f.text)).toContain('Hours look too high for the crew');
+    expect(t.findings!([bad], TODAY).map((f) => f.text).join(' ')).toMatch(/more than 2 days old/);
+    expect(t.check!({ log_date: '', crew_count: '0', hours: '8' }, TODAY).join(' ')).toMatch(/Crew count is zero/);
+  });
+
+  it('calculator fills crew count and total hours', () => {
+    const out = tools('daily-logs').calculator!.run({ crew: '6', each: '9.5' }, TODAY);
+    expect(typeof out).not.toBe('string');
+    if (typeof out !== 'string') expect(out.fill).toEqual({ crew_count: '6', hours: '57' });
+    expect(tools('daily-logs').calculator!.run({ crew: '6', each: '25' }, TODAY)).toMatch(/more than 24/);
+  });
+
+  it('server refuses negative or impossible crew hours', () => {
+    const mod = getModule('daily-logs')!;
+    expect(parseRecord(mod, { title: 'Day', crew_count: -1 }, 'create').ok).toBe(false);
+    expect(parseRecord(mod, { title: 'Day', crew_count: 2, hours: 49 }, 'create').ok).toBe(false);
+    expect(parseRecord(mod, { title: 'Day', crew_count: 2, hours: 20 }, 'create').ok).toBe(true);
+  });
+});
+
+describe('tailgate meetings', () => {
+  it('counts sign-off backlog and attendees, with no list steps around sign-off', () => {
+    const t = tools('tailgate-logs');
+    expect(t.actions).toEqual([]);
+    const out = summarize(t, [
+      row({ status: 'Needs Sign-off', meeting_date: '2026-12-18', attendees_count: 5 }),
+      row({ status: 'Completed', meeting_date: '2026-12-20', attendees_count: 7 }),
+    ], TODAY);
+    expect(out.tiles.map((x) => x.value)).toEqual(['1', '50%', '2', '12']);
+    expect(out.findings.map((f) => f.text).join(' ')).toMatch(/waiting on supervisor sign-off/);
+    expect(t.check!({}, TODAY).join(' ')).toMatch(/No topic/);
+  });
+});
+
+describe('safety inspections', () => {
+  it('surfaces work stopped and corrective action still unsigned', () => {
+    const t = tools('safety-inspections');
+    expect(t.actions).toEqual([]);
+    const stopped = row({ title: 'Unit 3 walk', status: 'Draft', record_date: '2026-12-20', result: 'Unsafe: Work Stopped', location: 'Unit 3' });
+    const out = summarize(t, [stopped, row({ status: 'Signed Off', result: 'Satisfactory' })], TODAY);
+    expect(out.tiles.map((x) => x.value)).toEqual(['1', '50%', '0', '1']);
+    expect(out.findings[0].text).toMatch(/work was stopped/);
+    expect(t.facts!(stopped, TODAY)[0].text).toMatch(/Work stopped/);
+    expect(t.check!({ result: 'Corrective Action Needed', corrective_actions: '' }, TODAY).join(' ')).toMatch(/none is written down/);
+  });
+});
+
+describe('LOTO permits', () => {
+  it('flags locks left on from an earlier day and drafts that cannot be signed', () => {
+    const t = tools('loto-permits');
+    expect(t.actions).toEqual([]);
+    const left = row({ title: 'LOTO-1 Conveyor', status: 'Locked Out', record_date: '2026-12-19', lock_number: 'A1', isolation_points: 'MCC-2', authorized_person: 'Sam' });
+    const out = summarize(t, [left, row({ status: 'Draft', record_date: '2026-12-20' })], TODAY);
+    expect(out.tiles.map((x) => x.value)).toEqual(['1', '1', '0%', '1 day']);
+    expect(out.findings.map((f) => f.text).join(' ')).toMatch(/still locked out/);
+    expect(out.findings.map((f) => f.text).join(' ')).toMatch(/missing a lock number/);
+    expect(t.facts!(left, TODAY)[0].tone).toBe('bad');
+  });
+});
+
+describe('safety logs', () => {
+  it('flags severe, stale and undocumented open incidents', () => {
+    const t = tools('safety-logs');
+    const bad = row({ title: 'Near miss', status: 'Open', incident_type: 'Near Miss', severity: 'Critical', incident_date: '2026-12-01', notes: '' });
+    expect(t.findings!([bad], TODAY).map((f) => f.text).join(' ')).toMatch(/critical severity/);
+    expect(t.facts!(bad, TODAY).map((f) => f.text)).toContain('Open over a week');
+    expect(t.check!({ incident_type: 'Lost Time', severity: 'High', incident_date: '', notes: '', project_id: '' }, TODAY).length).toBeGreaterThanOrEqual(3);
+  });
+});
