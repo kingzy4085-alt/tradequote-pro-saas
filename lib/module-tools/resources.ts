@@ -1,6 +1,17 @@
 // Resources: suppliers, subtrades, people, equipment, vehicles and stock.
 import { addDays } from '../calendar';
-import { askWhat, askWhen, askWho, cents, daysTo, dollars, logged, loggedOn, needNumbers, num, on, past, percent, plain, plural, repeatFindings, said, step, text, total, within } from './types';
+import { askWhat, askWhen, askWho, cents, daysTo, dollars, logged, loggedOn, needNumbers, num, on, past, percent, plain, plural, repeatFindings, said, same, step, text, total, within } from './types';
+
+/** Latest dated note line matching `re`: the day it was logged and the match (for dates written in the line). */
+function latestLog(row: ToolRow, re: RegExp): { logged: string; match: RegExpExecArray } | null {
+  let found: { logged: string; match: RegExpExecArray } | null = null;
+  for (const line of text(row.notes).split('\n')) {
+    if (!/^\d{4}-\d{2}-\d{2}: /.test(line)) continue;
+    const match = re.exec(line.slice(12));
+    if (match) found = { logged: line.slice(0, 10), match };
+  }
+  return found;
+}
 import type { AskField, Finding, ModuleTools, ToolRow } from './types';
 
 const askNumber = (key: string, label: string, required = true, initial?: AskField['initial']): AskField => ({ key, label, type: 'number', required, min: 0, initial });
@@ -207,17 +218,72 @@ const hiring: ModuleTools = {
       { label: 'Hired', value: plain(hired), caption: `${percent(hired, hired + on(rows, 'Declined').length)} of those decided`, statuses: ['Hired'] },
     ];
   },
-  facts: (row, today) => {
-    const waited = -(daysTo(row.updated_at ?? row.created_at, today) ?? 0);
-    return ['Applied', 'Interview', 'Offer'].includes(row.status) && waited > 7 ? [{ tone: 'warn', text: `No news for ${plural(waited, 'day')}` }] : [];
+  findings: (rows, today) => {
+    const live = on(rows, 'Applied', 'Interview', 'Offer');
+    const stale = live.filter((r) => hiringStaleDays(r, today) > 7).length;
+    const unreachable = live.filter((r) => !text(r.phone) && !text(r.email)).length;
+    return [
+      ...repeatFindings(live, 'email', 'Same email twice:'),
+      ...repeatFindings(live, 'phone', 'Same phone twice:'),
+      ...(stale ? [{ tone: 'warn' as const, text: `${plural(stale, 'candidate has', 'candidates have')} had no news for over a week. Good tradespeople do not wait.` }] : []),
+      ...(unreachable ? [{ tone: 'warn' as const, text: `${plural(unreachable, 'candidate has', 'candidates have')} no phone or email, so there is no way to reach them.` }] : []),
+    ];
   },
+  facts: (row, today) => {
+    if (!['Applied', 'Interview', 'Offer'].includes(row.status)) return [];
+    const out: Finding[] = [];
+    if (!text(row.phone) && !text(row.email)) out.push({ tone: 'warn', text: 'No phone or email' });
+    const interview = latestLog(row, /^Interview (\d{4}-\d{2}-\d{2})/);
+    if (row.status === 'Interview' && interview) {
+      const d = daysTo(interview.match[1], today);
+      if (d !== null && d < 0) out.push({ tone: 'warn', text: `Interview was ${plural(-d, 'day')} ago — decide or book the next step` });
+      else if (d !== null) out.push({ tone: 'good', text: d === 0 ? 'Interview today' : `Interview in ${plural(d, 'day')}` });
+    }
+    const waited = hiringStaleDays(row, today);
+    if (waited > 7) out.push({ tone: 'warn', text: row.status === 'Offer' ? `Offer out ${plural(waited, 'day')} with no answer` : `No news for ${plural(waited, 'day')}` });
+    return out;
+  },
+  check: (f) => [
+    ...(!text(f.phone) && !text(f.email) ? ['No phone or email — there will be no way to reach this candidate.'] : []),
+    ...(!text(f.position) ? ['No position — the pipeline will not show what job this is for.'] : []),
+  ],
   actions: [
     step('interview', 'Book interview', ['Applied', 'Interview'], 'Interview', (a) => `Interview ${a.when} with ${a.who}`, [askWhen('Interview date', (_r, t) => addDays(t, 2)), askWho('Interviewer')]),
     step('offer', 'Make offer', ['Interview'], 'Offer', (a) => `Offered ${dollars(Number(a.wage))}/h, start ${a.when}`, [{ key: 'wage', label: 'Wage offered ($/hr)', type: 'money', required: true, min: 0 }, askWhen('Start date')]),
     step('hire', 'Hired', ['Offer'], 'Hired', 'Offer accepted'),
     step('decline', 'Declined', ['Applied', 'Interview', 'Offer'], 'Declined', (a) => `Declined: ${a.what}`, [askWhat('Reason')]),
+    step('reopen', 'Reopen', ['Declined'], 'Applied', 'Back in the pipeline'),
   ],
+  calculator: {
+    title: 'What this hire costs',
+    help: 'The wage plus payroll burden, over a week, a month and the first year. Use your own burden rate.',
+    inputs: [
+      { key: 'wage', label: 'Wage ($/hr)' },
+      { key: 'hours', label: 'Hours a week', initial: '40' },
+      { key: 'burden', label: 'Vacation, CPP, EI, WCB and benefits (%)', initial: '25' },
+      { key: 'weeks', label: 'Weeks worked a year', initial: '50' },
+    ],
+    run: (v) => {
+      const n = needNumbers(v, { wage: 'the wage', hours: 'the hours a week', burden: 'the burden', weeks: 'the weeks worked' });
+      if (typeof n === 'string') return n;
+      if (!n.hours || n.hours > 80 || !n.weeks || n.weeks > 52) return 'Hours a week run 1 to 80, and weeks a year 1 to 52.';
+      const weekly = cents(n.wage * n.hours * (1 + n.burden / 100));
+      return { lines: [['Cost a week', dollars(weekly)], ['Cost a month', dollars((weekly * n.weeks) / 12)], ['First year', dollars(weekly * n.weeks)]], note: 'Before truck, tools, training and the hours a new hand is not yet billable.' };
+    },
+  },
 };
+
+/** Days since the last pipeline step was logged, so editing a typo never resets the clock. */
+function hiringStaleDays(row: ToolRow, today: string): number {
+  const stepped = latestLog(row, /^(Interview|Offered|Declined|Back in the pipeline)/)?.logged;
+  return -(daysTo(stepped ?? row.created_at, today) ?? 0);
+}
+
+/** Days until the due-back date written when it was sent out; negative once late, null if none was set. */
+function equipmentDueBack(row: ToolRow, today: string): number | null {
+  const due = latestLog(row, /due back (\d{4}-\d{2}-\d{2})/)?.match[1];
+  return due ? daysTo(due, today) : null;
+}
 
 const equipment: ModuleTools = {
   summary: (rows) => {
@@ -230,15 +296,47 @@ const equipment: ModuleTools = {
       { label: 'In use', value: percent(on(rows, 'On Site').length, working), caption: 'Share of working equipment on a job' },
     ];
   },
-  findings: (rows) => {
+  findings: (rows, today) => {
     const bare = on(rows, 'On Site').filter((r) => !text(r.location)).length;
-    return [...repeatFindings(rows, 'asset_tag', 'Asset tag'), ...repeatFindings(rows, 'serial_number', 'Serial number'), ...(bare ? [{ tone: 'warn' as const, text: `${plural(bare, 'item is', 'items are')} on site with no location.` }] : [])];
+    const untagged = on(rows, 'In Yard', 'On Site', 'In Repair').filter((r) => !text(r.asset_tag)).length;
+    const late = on(rows, 'On Site').filter((r) => equipmentDueBack(r, today) !== null && equipmentDueBack(r, today)! < 0).length;
+    return [
+      ...repeatFindings(rows, 'asset_tag', 'Asset tag'),
+      ...repeatFindings(rows, 'serial_number', 'Serial number'),
+      ...(late ? [{ tone: 'bad' as const, text: `${plural(late, 'item is', 'items are')} past the day it was due back.` }] : []),
+      ...(bare ? [{ tone: 'warn' as const, text: `${plural(bare, 'item is', 'items are')} on site with no location.` }] : []),
+      ...(untagged ? [{ tone: 'warn' as const, text: `${plural(untagged, 'item has', 'items have')} no asset tag, so two of the same thing cannot be told apart.` }] : []),
+    ];
   },
+  facts: (row, today) => {
+    const out: Finding[] = [];
+    if (row.status === 'On Site') {
+      const due = equipmentDueBack(row, today);
+      if (due !== null && due < 0) out.push({ tone: 'bad', text: `Due back ${plural(-due, 'day')} ago` });
+      else if (due !== null && due <= 3) out.push({ tone: 'warn', text: due === 0 ? 'Due back today' : `Due back in ${plural(due, 'day')}` });
+      const sent = latestLog(row, /^To .+ with /)?.logged;
+      const outDays = sent ? -(daysTo(sent, today) ?? 0) : 0;
+      if (due === null && outDays > 30) out.push({ tone: 'warn', text: `Out ${plural(outDays, 'day')} with no due-back date` });
+      if (!text(row.location)) out.push({ tone: 'warn', text: 'No location recorded' });
+    }
+    if (row.status === 'In Repair') {
+      const since = latestLog(row, / for repair:/)?.logged;
+      const days = since ? -(daysTo(since, today) ?? 0) : 0;
+      if (days > 7) out.push({ tone: 'warn', text: `In repair ${plural(days, 'day')} — chase the shop` });
+    }
+    if (row.status !== 'Retired' && !text(row.asset_tag)) out.push({ tone: 'warn', text: 'No asset tag' });
+    return out;
+  },
+  check: (f) => [
+    ...(f.status !== 'Retired' && !text(f.asset_tag) ? ['No asset tag — this item cannot be told apart from another of the same thing.'] : []),
+    ...(f.status === 'On Site' && !text(f.location) ? ['On site with no location — nobody will know where to find it.'] : []),
+  ],
   actions: [
-    step('send', 'Send to site', ['In Yard', 'On Site'], 'On Site', (a) => `To ${a.where} with ${a.who}`, [{ key: 'where', label: 'Which site', type: 'text', required: true }, askWho('Who has it')], (a) => ({ location: a.where })),
+    step('send', 'Send to site', ['In Yard', 'On Site'], 'On Site', (a) => said(`To ${a.where} with ${a.who}`, a.when && `due back ${a.when}`), [{ key: 'where', label: 'Which site', type: 'text', required: true }, askWho('Who has it'), askWhen('Due back (optional)', undefined, false)], (a) => ({ location: a.where })),
     step('return', 'Back in yard', ['On Site', 'In Repair'], 'In Yard', 'Back in the yard', [], () => ({ location: 'Yard' })),
     step('repair', 'Send for repair', ['In Yard', 'On Site'], 'In Repair', (a) => `To ${a.who} for repair: ${a.what}`, [askWho('Repair shop'), askWhat('What is wrong')], (a) => ({ location: a.who })),
     step('retire', 'Retire', ['In Yard', 'On Site', 'In Repair'], 'Retired', (a) => `Retired: ${a.what}`, [askWhat('Sold, scrapped or stolen')]),
+    step('restore', 'Restore', ['Retired'], 'In Yard', 'Restored to the yard', [], () => ({ location: 'Yard' })),
   ],
   calculator: {
     title: 'Buy it or rent it',
@@ -262,10 +360,11 @@ const equipment: ModuleTools = {
   },
 };
 
-/** Days a rental has run since it was entered, and what that comes to at the daily rate. */
+/** Days a rental has run since it started (the start date logged on it, else the day it was entered), at the daily rate. */
 export function rentalSoFar(row: ToolRow, today: string): { days: number; cost: number } | null {
   const rate = num(row.daily_rate);
-  const started = daysTo(row.created_at, today);
+  const loggedStart = latestLog(row, /^On rent from (\d{4}-\d{2}-\d{2})/)?.match[1];
+  const started = daysTo(loggedStart ?? row.created_at, today);
   if (rate === null || started === null) return null;
   const stopped = row.status !== 'On Rent' ? daysTo(row.off_rent_date, today) : 0;
   const days = Math.max(1, Math.min(0, stopped ?? 0) - started + 1);
@@ -296,24 +395,49 @@ const rentals: ModuleTools = {
     return [
       { label: 'On rent', value: plain(live.length), statuses: ['On Rent'] },
       { label: 'Costing you each day', value: dollars(total(live, 'daily_rate')) },
-      { label: 'Run up so far', value: dollars(soFar), caption: 'Since each was entered, at the daily rate' },
+      { label: 'Run up so far', value: dollars(soFar), caption: 'From each start date, at the daily rate' },
       { label: 'Past off-rent date', value: plain(late.length), tone: late.length ? 'bad' : 'good' },
     ];
   },
-  findings: (rows) => {
+  findings: (rows, today) => {
     const waiting = on(rows, 'Called Off').length;
-    return waiting ? [{ tone: 'warn', text: `${plural(waiting, 'rental is', 'rentals are')} called off and waiting for pickup. Keep the call-off number until the last bill is right.` }] : [];
+    const late = past(on(rows, 'On Rent'), 'off_rent_date', today);
+    const burn = total(late, 'daily_rate');
+    return [
+      ...(late.length ? [{ tone: 'bad' as const, text: `${plural(late.length, 'rental is', 'rentals are')} past the off-rent date and still costing ${dollars(burn)} a day.` }] : []),
+      ...(waiting ? [{ tone: 'warn' as const, text: `${plural(waiting, 'rental is', 'rentals are')} called off and waiting for pickup. Keep the call-off number until the last bill is right.` }] : []),
+    ];
   },
   facts: (row, today) => {
-    const ran = row.status === 'On Rent' ? rentalSoFar(row, today) : null;
-    return ran ? [{ tone: 'warn', text: `${plural(ran.days, 'day')}, about ${dollars(ran.cost)}` }] : [];
+    const out: Finding[] = [];
+    if (row.status === 'On Rent') {
+      const ran = rentalSoFar(row, today);
+      if (ran) out.push({ tone: 'warn', text: `${plural(ran.days, 'day')}, about ${dollars(ran.cost)}` });
+      const off = daysTo(row.off_rent_date, today);
+      if (off !== null && off < 0) out.push({ tone: 'bad', text: `Past off-rent by ${plural(-off, 'day')}` });
+      else if (off !== null && off <= 2) out.push({ tone: 'warn', text: off === 0 ? 'Off-rent today' : `Off-rent in ${plural(off, 'day')}` });
+      if (!text(row.supplier)) out.push({ tone: 'warn', text: 'No supplier recorded' });
+      if (!(num(row.daily_rate) ?? 0)) out.push({ tone: 'warn', text: 'No daily rate — the running cost is invisible' });
+    }
+    if (row.status === 'Called Off') {
+      const called = loggedOn(row, 'Called off');
+      const waited = called ? -(daysTo(called, today) ?? 0) : 0;
+      out.push({ tone: waited > 3 ? 'bad' : 'warn', text: waited > 0 ? `Waiting for pickup ${plural(waited, 'day')}` : 'Waiting for pickup' });
+    }
+    return out;
   },
   actions: [
     step('calloff', 'Call off', ['On Rent'], 'Called Off', (a) => `Called off ${a.when}, confirmation ${a.ref}`, [askWhen('Off rent from', (_r, t) => t), { key: 'ref', label: 'Confirmation number', type: 'text', required: true }], (a) => ({ off_rent_date: a.when })),
     step('returned', 'Returned', ['Called Off', 'On Rent'], 'Returned', (a) => said(`Returned ${a.when}`, a.what), [askWhen('Picked up or dropped off', (_r, t) => t), askWhat('Condition and fuel', false)], (a, row) => (row.status === 'On Rent' ? { off_rent_date: a.when } : {})),
     { id: 'extend', label: 'Keep longer', from: ['On Rent'], ask: [askWhen('New off-rent date', (r, t) => text(r.off_rent_date) || t)], apply: (row, a, today) => (a.when < today ? { error: 'That date has passed.' } : { off_rent_date: a.when, ...logged(row, today, `Kept until ${a.when}`) }), done: 'Off-rent date changed.' },
+    { id: 'startdate', label: 'Set start date', from: ['On Rent', 'Called Off'], ask: [askWhen('On rent from')], apply: (row, a, today) => (a.when > today ? { error: 'The start date cannot be in the future.' } : { ...logged(row, today, `On rent from ${a.when}`) }), done: 'Start date set. The running cost counts from it.' },
   ],
-  check: (f) => (!text(f.off_rent_date) ? ['Add an off-rent date, so you are reminded before it runs on.'] : []),
+  check: (f) => [
+    ...(!text(f.off_rent_date) ? ['Add an off-rent date, so you are reminded before it runs on.'] : []),
+    ...(!text(f.supplier) ? ['No supplier — the call-off call will start with finding the number.'] : []),
+    ...(!(num(f.daily_rate) ?? 0) ? ['No daily rate — what this rental is costing will not show anywhere.'] : []),
+    ...(!text(f.project_id) ? ['No project — this rental cost will not land on a job.'] : []),
+  ],
   calculator: {
     title: 'Cheapest way to rent it',
     help: 'Finds the best mix of daily, weekly and 4-week rates for the days you need.',
@@ -322,50 +446,84 @@ const rentals: ModuleTools = {
       { key: 'day', label: 'Daily rate ($)' },
       { key: 'week', label: 'Weekly rate ($)', initial: '0' },
       { key: 'month', label: '4-week rate ($)', initial: '0' },
+      { key: 'delivery', label: 'Delivery and pickup ($)', initial: '0' },
+      { key: 'waiver', label: 'Damage waiver (%)', initial: '0' },
     ],
     run: (v) => {
-      const n = needNumbers(v, { days: 'the days needed', day: 'the daily rate', week: 'the weekly rate', month: 'the 4-week rate' });
+      const n = needNumbers(v, { days: 'the days needed', day: 'the daily rate', week: 'the weekly rate', month: 'the 4-week rate', delivery: 'delivery and pickup', waiver: 'the damage waiver' });
       if (typeof n === 'string') return n;
       const days = Math.ceil(n.days);
       if (!days || days > 1500 || !n.day) return 'Enter the daily rate, and from 1 to 1,500 days.';
       const best = cheapestRental(days, n);
+      const totalCost = cents(best.cost * (1 + n.waiver / 100) + n.delivery);
       const mix = [best.months && plural(best.months, '4-week period'), best.weeks && plural(best.weeks, 'week'), best.days && plural(best.days, 'day')].filter(Boolean).join(' + ');
-      return { lines: [['Book it as', mix], ['Cost', dollars(best.cost)], ['Saved against the daily rate', dollars(days * n.day - best.cost)]], note: 'Before delivery, damage waiver, fuel and tax.', fill: { daily_rate: String(cents(best.cost / days)) } };
+      return { lines: [['Book it as', mix], ['Rent', dollars(best.cost)], ['All-in cost', dollars(totalCost)], ['Saved against the daily rate', dollars(days * n.day - best.cost)]], note: 'All-in adds delivery, pickup and the damage waiver. Before fuel and tax. The daily rate saved is the all-in cost spread over the days.', fill: { daily_rate: String(cents(totalCost / days)) } };
     },
   },
 };
+
+/** Service is due by kilometres (within 500) or by date (reached), whichever comes first. */
+function fleetServiceDue(row: ToolRow, today: string): boolean {
+  const at = num(row.next_service_km);
+  const now = num(row.mileage);
+  const byKm = at !== null && now !== null && at - now <= 500;
+  const byDate = (daysTo(row.next_service_date, today) ?? 1) <= 0;
+  return byKm || byDate;
+}
 
 const fleet: ModuleTools = {
   summary: (rows, today) => {
     const due = on(rows, 'Service Due').length;
     const out = on(rows, 'Out of Service').length;
+    const rolling = on(rows, 'Operational', 'Service Due');
+    const soon = within(rolling, 'next_service_date', today, 30).length;
+    const overdue = past(rolling, 'next_service_date', today).length;
     return [
       { label: 'On the road', value: plain(on(rows, 'Operational').length), statuses: ['Operational'] },
       { label: 'Service due', value: plain(due), tone: due ? 'warn' : 'good', statuses: ['Service Due'] },
       { label: 'Out of service', value: plain(out), tone: out ? 'bad' : 'good', statuses: ['Out of Service'] },
-      { label: 'Service in 30 days', value: plain(within(rows, 'next_service_date', today, 30).length) },
+      { label: 'Service in 30 days', value: plain(soon), tone: overdue ? 'bad' : soon ? 'warn' : 'good', caption: overdue ? `${plural(overdue, 'vehicle is', 'vehicles are')} already past the service date` : undefined },
     ];
   },
-  findings: (rows) => [...repeatFindings(rows, 'unit_number', 'Unit number'), ...repeatFindings(rows, 'plate', 'Plate')],
-  facts: (row) => {
+  findings: (rows, today) => {
+    const overdue = on(rows, 'Operational', 'Service Due').filter((r) => fleetServiceDue(r, today) && r.status === 'Operational').length;
+    return [
+      ...repeatFindings(rows, 'unit_number', 'Unit number'),
+      ...repeatFindings(rows, 'plate', 'Plate'),
+      ...(overdue ? [{ tone: 'warn' as const, text: `${plural(overdue, 'vehicle is', 'vehicles are')} due for service by date or kilometres but still marked Operational.` }] : []),
+    ];
+  },
+  facts: (row, today) => {
+    if (row.status === 'Out of Service') return [];
+    const out: Finding[] = [];
     const at = num(row.next_service_km);
     const now = num(row.mileage);
-    if (at === null || now === null) return [];
-    const left = at - now;
-    return left < 0 ? [{ tone: 'bad', text: `${plain(-left, 0)} km past service` }] : left <= 1000 ? [{ tone: 'warn', text: `${plain(left, 0)} km to service` }] : [];
+    if (at !== null && now !== null) {
+      const left = at - now;
+      if (left < 0) out.push({ tone: 'bad', text: `${plain(-left, 0)} km past service` });
+      else if (left <= 500) out.push({ tone: 'warn', text: `${plain(left, 0)} km to service` });
+    }
+    const d = daysTo(row.next_service_date, today);
+    if (d !== null && d < 0) out.push({ tone: 'bad', text: `Service date passed ${plural(-d, 'day')} ago` });
+    else if (d !== null && d <= 30) out.push({ tone: 'warn', text: d === 0 ? 'Service due today' : `Service in ${plural(d, 'day')}` });
+    return out;
   },
+  check: (f) => [
+    ...(!text(f.unit_number) && !text(f.plate) ? ['No unit number or plate — this vehicle cannot be told apart from the rest of the fleet.'] : []),
+    ...(num(f.next_service_km) !== null && num(f.mileage) !== null && num(f.next_service_km)! <= num(f.mileage)! ? ['The next service is at or behind the odometer. It will read as past due until it is serviced or corrected.'] : []),
+    ...(!text(f.next_service_date) && num(f.next_service_km) === null ? ['No next service date or kilometres — nothing will flag this vehicle when service comes due.'] : []),
+  ],
   actions: [
     {
       id: 'odometer',
       label: 'Update km',
       from: ['Operational', 'Service Due', 'Out of Service'],
       ask: [askNumber('km', 'Odometer (km)')],
-      apply: (row, a) => {
+      apply: (row, a, today) => {
         const km = Number(a.km);
         const now = num(row.mileage);
         if (now !== null && km < now) return { error: `The last reading was ${plain(now, 0)} km. Edit the vehicle if that was wrong.` };
-        const at = num(row.next_service_km);
-        return { mileage: km, ...(row.status === 'Operational' && at !== null && at - km <= 500 ? { status: 'Service Due' } : {}) };
+        return { mileage: km, ...(row.status === 'Operational' && fleetServiceDue({ ...row, mileage: km }, today) ? { status: 'Service Due' } : {}) };
       },
       done: 'Odometer updated.',
     },
@@ -377,11 +535,20 @@ const fleet: ModuleTools = {
       apply: (row, a, today) =>
         Number(a.next) <= Number(a.km)
           ? { error: 'The next service has to be after this one.' }
-          : { status: 'Operational', mileage: Math.max(num(row.mileage) ?? 0, Number(a.km)), next_service_km: Number(a.next), next_service_date: a.when || null, ...logged(row, today, said(`Serviced at ${plain(Number(a.km), 0)} km, next at ${plain(Number(a.next), 0)} km`, a.what)) },
+          : { status: 'Operational', mileage: Math.max(num(row.mileage) ?? 0, Number(a.km)), next_service_km: Number(a.next), ...(a.when ? { next_service_date: a.when } : {}), ...logged(row, today, said(`Serviced at ${plain(Number(a.km), 0)} km, next at ${plain(Number(a.next), 0)} km`, a.what)) },
       done: 'Service recorded.',
     },
     step('down', 'Take off road', ['Operational', 'Service Due'], 'Out of Service', (a) => `Out of service: ${a.what}`, [askWhat('Why')]),
-    step('up', 'Back on road', ['Out of Service'], 'Operational', 'Back in service'),
+    {
+      id: 'up',
+      label: 'Back on road',
+      from: ['Out of Service'],
+      apply: (row, _a, today) => {
+        const due = fleetServiceDue(row, today);
+        return { status: due ? 'Service Due' : 'Operational', ...logged(row, today, due ? 'Back in service, service due' : 'Back in service') };
+      },
+      done: 'Back on the road.',
+    },
   ],
   calculator: {
     title: 'Cost of a trip',
@@ -406,7 +573,7 @@ const fleet: ModuleTools = {
 const maintenance: ModuleTools = {
   summary: (rows, today) => {
     const booked = on(rows, 'Scheduled');
-    const late = past(booked, 'due_date', today).length;
+    const late = past(on(rows, 'Scheduled', 'In Progress'), 'due_date', today).length;
     const year = on(rows, 'Complete').filter((r) => String(loggedOn(r, 'Complete') ?? r.due_date ?? r.created_at ?? '').startsWith(today.slice(0, 4)));
     return [
       { label: 'Due in 14 days', value: plain(within(booked, 'due_date', today, 14).length) },
@@ -415,20 +582,47 @@ const maintenance: ModuleTools = {
       { label: 'Spent this year', value: dollars(total(year, 'cost')), statuses: ['Complete'] },
     ];
   },
-  findings: (rows) => {
-    const assets = new Map<string, { n: number; sum: number }>();
+  findings: (rows, today) => {
+    const assets = new Map<string, { name: string; n: number; sum: number }>();
     for (const r of on(rows, 'Complete')) {
       if (!text(r.asset)) continue;
-      const a = assets.get(text(r.asset)) ?? { n: 0, sum: 0 };
-      assets.set(text(r.asset), { n: a.n + 1, sum: a.sum + (num(r.cost) ?? 0) });
+      const key = same(r.asset);
+      const a = assets.get(key) ?? { name: text(r.asset), n: 0, sum: 0 };
+      assets.set(key, { name: a.name, n: a.n + 1, sum: a.sum + (num(r.cost) ?? 0) });
     }
-    const worst = [...assets].sort((a, b) => b[1].sum - a[1].sum)[0];
-    return worst && worst[1].n > 1 && worst[1].sum > 0 ? [{ tone: 'warn', text: `${worst[0]} has cost the most: ${dollars(worst[1].sum)} over ${plural(worst[1].n, 'job')}.` }] : [];
+    const worst = [...assets.values()].sort((a, b) => b.sum - a.sum)[0];
+    const late = past(on(rows, 'Scheduled', 'In Progress'), 'due_date', today).length;
+    return [
+      ...(late ? [{ tone: 'bad' as const, text: `${plural(late, 'work order is', 'work orders are')} past due, including any already started.` }] : []),
+      ...(worst && worst.n > 1 && worst.sum > 0 ? [{ tone: 'warn' as const, text: `${worst.name} has cost the most: ${dollars(worst.sum)} over ${plural(worst.n, 'job')}.` }] : []),
+    ];
   },
+  facts: (row, today) => {
+    if (row.status === 'Complete') return [];
+    const d = daysTo(row.due_date, today);
+    const out: Finding[] = [];
+    if (d !== null && d < 0) out.push({ tone: 'bad', text: `Overdue by ${plural(-d, 'day')}` });
+    else if (d !== null && d <= 7) out.push({ tone: 'warn', text: d === 0 ? 'Due today' : `Due in ${plural(d, 'day')}` });
+    else if (d === null) out.push({ tone: 'warn', text: 'No due date' });
+    if (!text(row.asset)) out.push({ tone: 'warn', text: 'No asset named' });
+    return out;
+  },
+  check: (f) => [
+    ...(!text(f.asset) ? ['No asset named — the cost will not add up against the truck or tool it belongs to.'] : []),
+    ...(f.status !== 'Complete' && !text(f.due_date) ? ['No due date — this work will never flag as overdue.'] : []),
+  ],
   actions: [
     step('start', 'Start', ['Scheduled'], 'In Progress', 'Started'),
     step('complete', 'Complete', ['Scheduled', 'In Progress'], 'Complete', (a) => said(`Complete, ${dollars(Number(a.amount))}`, a.what), [{ key: 'amount', label: 'Cost ($)', type: 'money', required: true, min: 0, initial: (r) => String(num(r.cost) ?? '') }, askWhat('Work done', false)], (a) => ({ cost: Number(a.amount) })),
     { id: 'move', label: 'Change date', from: ['Scheduled', 'In Progress'], ask: [askWhen('New date', (r, t) => text(r.due_date) || t)], apply: (row, a, today) => ({ due_date: a.when, ...logged(row, today, `Moved to ${a.when}`) }), done: 'Date changed.' },
+    {
+      id: 'again',
+      label: 'Schedule again',
+      from: ['Complete'],
+      ask: [askWhen('Next due', (_r, t) => addDays(t, 90))],
+      apply: (row, a, today) => (a.when < today ? { error: 'Pick a date from today on.' } : { status: 'Scheduled', due_date: a.when, cost: null, ...logged(row, today, `Scheduled again for ${a.when}`) }),
+      done: 'Scheduled again. The last completion stays in the notes.',
+    },
   ],
   calculator: {
     title: 'Repair it or replace it',
@@ -473,13 +667,27 @@ const warehouse: ModuleTools = {
   },
   findings: (rows) => {
     const short = rows.filter((r) => num(r.reorder_point) !== null && ['Low', 'Out of Stock'].includes(stockLevel(r) ?? ''));
-    const list = short.slice(0, 5).map((r) => `${r.title} (more than ${plain(num(r.reorder_point)! - num(r.quantity)!)})`);
+    const list = short.slice(0, 5).map((r) => `${r.title} (order at least ${plain(num(r.reorder_point)! - num(r.quantity)! + 1)})`);
     return [...repeatFindings(rows, 'sku', 'SKU'), ...(short.length ? [{ tone: 'warn' as const, text: `Order to get back above the reorder point: ${list.join(', ')}${short.length > 5 ? ` and ${short.length - 5} others` : ''}.` }] : [])];
   },
-  facts: (row) => (num(row.quantity) === null ? [{ tone: 'warn', text: 'Never counted' }] : []),
+  facts: (row) => {
+    const have = num(row.quantity);
+    if (have === null) return [{ tone: 'warn', text: 'Never counted' }];
+    const level = stockLevel(row);
+    const point = num(row.reorder_point);
+    if (level === 'Out of Stock') return [{ tone: 'bad', text: point !== null ? `Out of stock — order at least ${plain(point + 1)}` : 'Out of stock' }];
+    if (level === 'Low' && point !== null) return [{ tone: 'warn', text: `Low — order at least ${plain(point - have + 1)} to get above the reorder point` }];
+    if (point === null) return [{ tone: 'warn', text: 'No reorder point — no warning before it runs out' }];
+    return [];
+  },
+  check: (f) => [
+    ...(!text(f.sku) ? ['No SKU — this item will be hard to reorder or match to a supplier bill.'] : []),
+    ...(!text(f.bin) ? ['No bin — the crew will hunt for it.'] : []),
+    ...(num(f.reorder_point) === null ? ['No reorder point — nothing warns before this runs out.'] : []),
+  ],
   // The database sets Low and Out of Stock itself when the quantity is saved
   actions: [
-    { id: 'receive', label: 'Receive', from: STOCKED, ask: [askNumber('count', 'How many came in'), { key: 'ref', label: 'PO or packing slip', type: 'text' }], apply: (row, a, today) => (Number(a.count) > 0 ? { quantity: cents((num(row.quantity) ?? 0) + Number(a.count)), ...logged(row, today, said(`Received ${plain(Number(a.count))}`, a.ref)) } : { error: 'Enter more than zero.' }), done: 'Stock added.' },
+    { id: 'receive', label: 'Receive', from: STOCKED, ask: [askNumber('count', 'How many came in'), { key: 'ref', label: 'PO or packing slip', type: 'text' }, { key: 'unitcost', label: 'Unit cost ($, optional)', type: 'money', min: 0 }], apply: (row, a, today) => (Number(a.count) > 0 ? { quantity: cents((num(row.quantity) ?? 0) + Number(a.count)), ...logged(row, today, said(`Received ${plain(Number(a.count))}`, a.ref, a.unitcost && `at ${dollars(Number(a.unitcost))} each`)) } : { error: 'Enter more than zero.' }), done: 'Stock added.' },
     {
       id: 'issue',
       label: 'Use on a job',
@@ -503,12 +711,14 @@ const warehouse: ModuleTools = {
       { key: 'use', label: 'Used in a week' },
       { key: 'lead', label: 'Delivery takes (days)' },
       { key: 'spare', label: 'Extra to keep (weeks)', initial: '1' },
+      { key: 'cover', label: 'Weeks of cover to order up to', initial: '4' },
     ],
     run: (v) => {
-      const n = needNumbers(v, { use: 'the weekly use', lead: 'the delivery time', spare: 'the extra to keep' });
+      const n = needNumbers(v, { use: 'the weekly use', lead: 'the delivery time', spare: 'the extra to keep', cover: 'the weeks of cover' });
       if (typeof n === 'string') return n;
       const point = Math.ceil((n.use * n.lead) / 7 + n.use * n.spare - 1e-9);
-      return { lines: [['Reorder at', plain(point)]], fill: { reorder_point: String(point) } };
+      const upTo = Math.max(point + 1, Math.ceil(n.use * n.cover - 1e-9));
+      return { lines: [['Reorder at', plain(point)], ['Order up to', plain(upTo)]], note: 'When stock hits the reorder point, order enough to get back up to the cover level.', fill: { reorder_point: String(point) } };
     },
   },
 };
