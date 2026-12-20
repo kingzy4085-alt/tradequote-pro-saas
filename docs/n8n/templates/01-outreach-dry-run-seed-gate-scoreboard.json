@@ -1,0 +1,322 @@
+{
+  "name": "ScopeIron Blueprint: Outreach Dry-Run, Seed Gate, Scoreboard",
+  "nodes": [
+    {
+      "id": "85956f96-9aad-4f5e-a43a-47397b7351c5",
+      "name": "Weekdays 09:00 Regina",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * 1-5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "f1a13abe-086d-4412-a7ae-2b5f811ac82b",
+      "name": "Run now (manual)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        420
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "1aca0297-951e-40a3-b8a2-09270b183ebc",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "baseUrl",
+              "value": "https://scopeiron.ca",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "dryRun",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "84559458-eb3f-4d7f-92cb-56ab822c5836",
+      "name": "Preview batch (dry run)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.baseUrl }}/api/cron/outreach",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { dryRun: true, checkSender: true } }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": null,
+          "name": "ScopeIron CRON_SECRET (Bearer)"
+        }
+      }
+    },
+    {
+      "id": "6ebee7c5-2471-4272-b448-d80c70d9292f",
+      "name": "Seed preview (dry run, own inboxes only)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        680,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.baseUrl }}/api/cron/outreach",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { seed: true, dryRun: true, checkSender: true } }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": null,
+          "name": "ScopeIron CRON_SECRET (Bearer)"
+        }
+      }
+    },
+    {
+      "id": "b7d9add7-0a3e-402b-8fdd-4e282b680884",
+      "name": "Seed gate: seedReady?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        900,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Preview batch (dry run)').first().json.outreach.seedReady }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "a4d829de-912b-49d4-9af7-0b124be14b8e",
+      "name": "Scoreboard (read-only counts)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        300
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.baseUrl }}/api/cron/outreach",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { scoreboard: true } }}"
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": null,
+          "name": "ScopeIron CRON_SECRET (Bearer)"
+        }
+      }
+    },
+    {
+      "id": "5b49a8df-960a-4c81-af28-4dc714e94b70",
+      "name": "Summarize run + stop conditions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Blueprint only: this workflow has NO live-send node. Sending stays OFF until Kyle\n// separately approves seed + sending_enabled + OUTREACH_ENABLED in the app.\nconst preview = $('Preview batch (dry run)').first().json ?? {};\nconst seed = $('Seed preview (dry run, own inboxes only)').first().json ?? {};\nconst board = $('Scoreboard (read-only counts)').first().json ?? {};\nconst o = preview.outreach ?? {};\nconst blockers = [];\nif (preview.ok !== true) blockers.push('preview did not return ok (check Bearer credential / 401)');\nif (o.seedReady !== true) blockers.push('seedReady is false: no successful own-inbox seed in last 30 days');\nif (o.sendingEnabled !== true) blockers.push('sendingEnabled is false (expected while outreach is OFF)');\nif (o.brevoConfigured !== true) blockers.push('Brevo is not configured in the app');\nif (o.addressConfigured !== true) blockers.push('business mailing address is not configured (CASL)');\nif ((o.sentToday ?? 0) >= (o.dailyCap ?? 0)) blockers.push('daily cap already reached');\nreturn [{ json: { ok: preview.ok === true && board.ok === true, dryRun: true,\n  seedReady: o.seedReady === true, sendingEnabled: o.sendingEnabled === true,\n  wouldSend: o.wouldSend ?? null, dailyCap: o.dailyCap ?? null, sentToday: o.sentToday ?? null,\n  seedPreview: seed.seed ?? null, scoreboard: board.scoreboard ?? null, blockers,\n  stop: 'STOP: dry run only. Do not add a live-send node or flip any switch from this workflow.' } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Weekdays 09:00 Regina": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now (manual)": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Preview batch (dry run)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preview batch (dry run)": {
+      "main": [
+        [
+          {
+            "node": "Seed preview (dry run, own inboxes only)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seed preview (dry run, own inboxes only)": {
+      "main": [
+        [
+          {
+            "node": "Seed gate: seedReady?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Seed gate: seedReady?": {
+      "main": [
+        [
+          {
+            "node": "Scoreboard (read-only counts)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Scoreboard (read-only counts)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scoreboard (read-only counts)": {
+      "main": [
+        [
+          {
+            "node": "Summarize run + stop conditions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "timezone": "America/Regina",
+    "executionTimeout": 600,
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
