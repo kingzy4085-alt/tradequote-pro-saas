@@ -140,14 +140,46 @@ export async function loadRollup(supabase: SupabaseClient, project?: string): Pr
     if (project) q = q.eq('project_id', project);
     ({ data: invoices, error: invError } = await q);
   } catch { return jobs; }
-  if (invError || !invoices) return jobs;
+  // Approved COs + budget fields read live too: stored rollup showed CO row $0 and
+  // budget not adding the CO, and saved labour hours missing, beside live records.
+  let liveJobs = jobs;
+  try {
+    let cq = supabase.from('change_orders').select('project_id, price, budget_cost, labour_hours, material_cost, labour_rate').eq('status', 'Approved');
+    if (project) cq = cq.eq('project_id', project);
+    let bq = supabase.from('job_costing').select('project_id, budget_labour_hours, budget_labour, budget_material, budget_other');
+    if (project) bq = bq.eq('project_id', project);
+    const [{ data: cos }, { data: budgets }] = await Promise.all([cq, bq]);
+    if (cos || budgets) {
+      const co = new Map<string, { revenue: number; cost: number; hours: number }>();
+      for (const c of (cos ?? []) as Record<string, Money>[]) {
+        if (!c.project_id) continue;
+        const cur = co.get(String(c.project_id)) ?? { revenue: 0, cost: 0, hours: 0 };
+        const storedCost = Number(c.budget_cost ?? 0);
+        cur.revenue = cents(cur.revenue + Number(c.price ?? 0));
+        cur.cost = cents(cur.cost + (storedCost > 0 ? storedCost : Number(c.material_cost ?? 0) + Number(c.labour_hours ?? 0) * Number(c.labour_rate ?? 0)));
+        cur.hours = cents(cur.hours + Number(c.labour_hours ?? 0));
+        co.set(String(c.project_id), cur);
+      }
+      const bud = new Map(((budgets ?? []) as Record<string, Money>[]).filter((b) => b.project_id).map((b) => [String(b.project_id), b]));
+      liveJobs = jobs.map((j) => {
+        const c = co.get(j.project_id) ?? { revenue: 0, cost: 0, hours: 0 };
+        const b = bud.get(j.project_id);
+        const budgetLabour = b?.budget_labour ?? j.budget_labour;
+        const budgetMaterial = b?.budget_material ?? j.budget_material;
+        const budgetOther = b?.budget_other ?? j.budget_other;
+        const budget = cents(Number(budgetLabour ?? 0) + Number(budgetMaterial ?? 0) + Number(budgetOther ?? 0) + c.cost);
+        return { ...j, budget_labour_hours: b?.budget_labour_hours ?? j.budget_labour_hours, budget_labour: budgetLabour, budget_material: budgetMaterial, budget_other: budgetOther, co_revenue: c.revenue, co_cost: c.cost, co_labour_hours: c.hours, budget, cost_used_pct: budget > 0 ? cents(Number(j.actual_cost ?? 0) / budget * 100) : null, status: jobStatus(j.actual_cost, budget, j.status) };
+      });
+    }
+  } catch { /* stored rollup stands */ }
+  if (invError || !invoices) return liveJobs;
   const billed = new Map<string, number>(); const paid = new Map<string, number>();
   for (const i of invoices as { project_id: string | null; status: string; amount: Money; holdback_amount: Money }[]) {
     if (!i.project_id) continue;
     billed.set(i.project_id, cents((billed.get(i.project_id) ?? 0) + Number(i.amount ?? 0)));
     if (i.status === 'Paid') paid.set(i.project_id, cents((paid.get(i.project_id) ?? 0) + Number(i.amount ?? 0) - Number(i.holdback_amount ?? 0)));
   }
-  return jobs.map((j) => ({ ...j, billed_amount: billed.get(j.project_id) ?? 0, paid_amount: paid.get(j.project_id) ?? 0 }));
+  return liveJobs.map((j) => ({ ...j, billed_amount: billed.get(j.project_id) ?? 0, paid_amount: paid.get(j.project_id) ?? 0 }));
 }
 
 const RECONCILE_BATCH = 200;
