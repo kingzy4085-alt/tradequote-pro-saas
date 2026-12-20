@@ -58,6 +58,7 @@ describe('calendar date math', () => {
     expect(addMonths('2026-01-15', -1)).toBe('2025-12-15');
     expect(stepDate('week', '2026-11-11', -1)).toBe('2026-11-04');
     expect(stepDate('month', '2026-11-11', 1)).toBe('2026-12-11');
+    expect(stepDate('day', '2026-11-30', 1)).toBe('2026-12-01');
   });
 
   it('lays a month out in whole weeks and bounds each view', () => {
@@ -72,6 +73,8 @@ describe('calendar date math', () => {
     expect(viewRange('week', '2026-11-11')).toEqual({ from: '2026-11-08', to: '2026-11-14' });
     expect(viewRange('agenda', '2026-11-11')).toEqual({ from: '2026-11-01', to: '2026-11-30' });
     expect(viewRange('agenda', '2026-12-31')).toEqual({ from: '2026-12-01', to: '2026-12-31' });
+    expect(viewRange('day', '2026-11-11')).toEqual({ from: '2026-11-11', to: '2026-11-11' });
+    expect(rangeLabel('day', '2026-11-11')).toBe('Wed, Nov 11, 2026');
     expect(stepDate('agenda', '2026-01-31', 1)).toBe('2026-02-28');
     expect(daysBetween('2026-10-31', '2026-11-02')).toEqual(['2026-10-31', '2026-11-01', '2026-11-02']);
     expect(rangeLabel('agenda', '2026-11-11')).toBe('November 2026');
@@ -100,8 +103,10 @@ describe('calendar date math', () => {
   });
 
   it('opens a new record on the picked day, only for people who can save one', () => {
-    expect(quickAdds('owner', true, '2026-12-14').map((a) => a.href)).toEqual(['/crew-schedule?new=1&date=2026-12-14', '/tasks?new=1&date=2026-12-14', '/inspections?new=1&date=2026-12-14']);
-    expect(quickAdds('electrician', true, '2026-12-14').map((a) => a.label)).toEqual(['Add task']);
+    expect(quickAdds('owner', true, '2026-12-14').map((a) => a.href)).toEqual(['/crew-schedule?new=1&date=2026-12-14', '/tasks?new=1&date=2026-12-14', '/inspections?new=1&date=2026-12-14', '/daily-logs?new=1&date=2026-12-14', '/tailgate-logs?new=1&date=2026-12-14', '/punch-list?new=1&date=2026-12-14']);
+    expect(newRecordFill('daily-logs', '2026-12-14')).toEqual({ log_date: '2026-12-14' });
+    expect(newRecordFill('punch-list', '2026-12-14')).toEqual({ due_date: '2026-12-14' });
+    expect(quickAdds('electrician', true, '2026-12-14').map((a) => a.label)).toEqual(['Add task', 'Daily log', 'Tailgate', 'Punch item']);
     expect(quickAdds('owner', false, '2026-12-14')).toEqual([]);
     expect(newRecordFill('crew-schedule', '2026-12-14')).toEqual({ start_date: '2026-12-14' });
     expect(newRecordFill('tasks', '2026-12-14')).toEqual({ due_date: '2026-12-14' });
@@ -177,16 +182,16 @@ describe('calendar page', () => {
     expect(page).not.toContain('Nothing dated yet');
   });
 
-  it('offers month, week and agenda, with the open one marked', () => {
-    for (const view of ['month', 'week', 'agenda'] as const) {
+  it('offers month, week, day and agenda, with the open one marked', () => {
+    for (const view of ['month', 'week', 'day', 'agenda'] as const) {
       const page = html({ view });
-      for (const other of ['month', 'week', 'agenda']) expect(page).toContain(`href="/calendar?view=${other}&amp;date=2026-11-11"`);
+      for (const other of ['month', 'week', 'day', 'agenda']) expect(page).toContain(`href="/calendar?view=${other}&amp;date=2026-11-11"`);
       expect(page.match(/aria-current="page"/g)).toHaveLength(1);
     }
   });
 
   it('keeps 48px targets on phones', () => {
-    for (const view of ['month', 'week', 'agenda'] as const) {
+    for (const view of ['month', 'week', 'day', 'agenda'] as const) {
       const phone = html({ view }).replace(/<a [^>]*title=[^>]*>/g, ''); // chips inside day cells only show on a desk
       const targets = [...tags(phone, 'a'), ...tags(phone, 'button').filter((b) => !b.includes('text-amber-400'))];
       expect(targets.length).toBeGreaterThan(5);
@@ -203,10 +208,16 @@ describe('calendar page', () => {
     const agenda = html({ view: 'agenda' });
     expect(tags(agenda, 'section')).toHaveLength(4); // Nov 10, 11, 12 and 20
     expect(agenda).toContain('Bid 4');
+    const day = html({ view: 'day' });
+    expect(day).toContain('Wed, Nov 11, 2026');
+    expect(day).toContain('Crew A');
+    expect(day).toContain('href="/daily-logs?new=1&amp;date=2026-11-11"');
+    expect(html({ view: 'week', onPickDay: () => {} })).toContain('aria-label="Add to Wed, Nov 11"');
+    expect(html({ view: 'agenda', onPickDay: () => {} })).toContain('aria-label="Add to Wed, Nov 11"');
   });
 
   it('says so when nothing is dated, with a way to add something', () => {
-    for (const view of ['month', 'week', 'agenda'] as const) expect(html({ view, items: [] })).toContain('Nothing dated yet');
+    for (const view of ['month', 'week', 'day', 'agenda'] as const) expect(html({ view, items: [] })).toContain('Nothing dated yet');
     expect(html({ items: [] })).toContain('href="/tasks?new=1&amp;date=2026-11-11"');
     expect(html({ items: [], canWrite: false })).not.toContain('new=1');
     const filtered = html({ items: [], only: ['tasks'] });

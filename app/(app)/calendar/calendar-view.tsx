@@ -44,7 +44,7 @@ const TAP = `inline-flex items-center justify-center min-h-[48px] lg:min-h-0 rou
 const NAV = `${TAP} px-4 py-2 border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200`;
 const NAV_ON = `${TAP} px-4 py-2 border-amber-500 bg-amber-500 text-slate-950`;
 
-const VIEW_LABEL: Record<View, string> = { month: 'Month', week: 'Week', agenda: 'Agenda' };
+const VIEW_LABEL: Record<View, string> = { month: 'Month', week: 'Week', day: 'Day', agenda: 'Agenda' };
 
 export interface CalendarViewProps {
   view: View;
@@ -66,7 +66,7 @@ type Sources = Map<string, CalendarSource>;
 const bySourceKey = (sources: CalendarSource[]): Sources => new Map(sources.map((source) => [source.key, source]));
 
 function Toolbar({ view, date, today, only }: CalendarViewProps) {
-  const unit = view === 'week' ? 'week' : 'month';
+  const unit = view === 'day' ? 'day' : view === 'week' ? 'week' : 'month';
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
       <div className="flex flex-wrap items-center gap-2">
@@ -249,7 +249,7 @@ function Grid({ view, date, today, sources, items, onPickDay }: CalendarViewProp
   );
 }
 
-function DayList({ days, today, sources, items }: { days: string[]; today: string; sources: CalendarSource[]; items: CalendarItem[] }) {
+function DayList({ days, today, sources, items, onPickDay, canWrite }: { days: string[]; today: string; sources: CalendarSource[]; items: CalendarItem[]; onPickDay?: (day: string) => void; canWrite?: boolean }) {
   const byKey = bySourceKey(sources);
   return (
     <div className="space-y-4">
@@ -257,10 +257,17 @@ function DayList({ days, today, sources, items }: { days: string[]; today: strin
         const all = itemsOnDay(items, day);
         return (
           <section key={day} aria-label={dayLabel(day)}>
-            <h3 className={`mb-2 text-sm font-semibold ${day === today ? 'text-amber-400' : 'text-slate-300'}`}>
-              {dayLabel(day)}
-              {day === today ? ' · Today' : ''}
-            </h3>
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <h3 className={`text-sm font-semibold ${day === today ? 'text-amber-400' : 'text-slate-300'}`}>
+                {dayLabel(day)}
+                {day === today ? ' · Today' : ''}
+              </h3>
+              {canWrite && onPickDay && (
+                <button type="button" onClick={() => onPickDay(day)} aria-haspopup="dialog" aria-label={`Add to ${dayLabel(day)}`} className={`${NAV} px-3`}>
+                  + Add
+                </button>
+              )}
+            </div>
             {all.length === 0 ? (
               <p className="text-sm text-slate-400">Nothing scheduled.</p>
             ) : (
@@ -320,11 +327,25 @@ export default function CalendarView(props: CalendarViewProps) {
             <Grid {...props} />
           </div>
           <div className="lg:hidden">
-            <DayList days={weekDays(date)} today={today} sources={sources} items={items} />
+            <DayList days={weekDays(date)} today={today} sources={sources} items={items} onPickDay={props.onPickDay} canWrite={props.canWrite} />
           </div>
         </>
       )}
-      {view === 'agenda' && <DayList days={daysBetween(from, to).filter((day) => itemsOnDay(items, day).length > 0)} today={today} sources={sources} items={items} />}
+      {view === 'day' && (
+        <>
+          <DayList days={[date]} today={today} sources={sources} items={items} onPickDay={props.onPickDay} canWrite={props.canWrite} />
+          {props.canWrite && (
+            <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-800 pt-4" aria-label="Quick add">
+              {quickAdds(props.role, props.canWrite, date).map((add) => (
+                <ButtonLink key={add.href} href={add.href} variant="secondary" size="sm">
+                  {add.label}
+                </ButtonLink>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+      {view === 'agenda' && <DayList days={daysBetween(from, to).filter((day) => itemsOnDay(items, day).length > 0)} today={today} sources={sources} items={items} onPickDay={props.onPickDay} canWrite={props.canWrite} />}
     </>
   );
 }
