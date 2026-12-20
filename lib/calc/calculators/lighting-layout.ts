@@ -70,7 +70,7 @@ export const lightingLayout: Calculator = {
     if (p.s('fixture') === 'highbay' && p.n('height') < 5) warnings.push('High bays are normally mounted at 5 m or higher; a panel or low bay may suit this ceiling.');
     if (p.s('fixture') === 'panel' && p.n('height') > 4.5) warnings.push('Panels above 4.5 m give poor uniformity; consider high bays.');
     const lpd = (n * watts) / area;
-    const takeoff = compact([fx ? core(fx.code, n) : null, !fx ? { description: `LED fixture, ${lumens} lm`, quantity: n, unit: 'ea', materialUnitCost: 0 } : null]);
+    const takeoff = compact([fx ? core(fx.code, n) : null, !fx ? { description: `LED fixture, ${lumens} lm`, quantity: n, unit: 'ea' } : null]);
     return {
       summary: [
         { label: 'Fixtures', value: `${n} (${cols} x ${rows} grid)`, emphasis: true },
