@@ -2,13 +2,14 @@ import { isDate } from '../calendar';
 import { CONTROLS_TOOLS } from './controls';
 import { FIELD_TOOLS } from './field';
 import { MONEY_TOOLS } from './money';
+import { PEOPLE_TOOLS } from './people';
 import { RESOURCE_TOOLS } from './resources';
 import { nextNumber, num, rolled, text } from './types';
 import type { Answers, Finding, ModuleAction, ModuleTools, Patch, Tile, ToolRow } from './types';
 
 export type * from './types';
 
-export const MODULE_TOOLS: Record<string, ModuleTools> = { ...FIELD_TOOLS, ...CONTROLS_TOOLS, ...MONEY_TOOLS, ...RESOURCE_TOOLS };
+export const MODULE_TOOLS: Record<string, ModuleTools> = { ...FIELD_TOOLS, ...CONTROLS_TOOLS, ...MONEY_TOOLS, ...RESOURCE_TOOLS, ...PEOPLE_TOOLS };
 
 export function getModuleTools(slug: string): ModuleTools | undefined {
   return Object.hasOwn(MODULE_TOOLS, slug) ? MODULE_TOOLS[slug] : undefined;

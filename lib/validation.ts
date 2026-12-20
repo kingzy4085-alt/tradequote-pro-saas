@@ -122,8 +122,8 @@ export function parseRecord(module: ModuleDef, input: unknown, mode: 'create' | 
     return { ok: false, errors };
   }
   const data = Object.fromEntries(Object.entries(result.data).filter(([, v]) => v !== undefined));
-  // A crew booking that ends before it starts breaks the calendar and double-booking checks.
-  if (module.slug === 'crew-schedule' && typeof data.start_date === 'string' && typeof data.end_date === 'string' && data.end_date < data.start_date) {
+  // A job or crew booking that ends before it starts breaks the calendar and every days-left figure.
+  if (['crew-schedule', 'projects'].includes(module.slug) && typeof data.start_date === 'string' && typeof data.end_date === 'string' && data.end_date < data.start_date) {
     return { ok: false, errors: { end_date: 'The end date is before the start date.' } };
   }
   // A daily log cannot hold more hours than the crew could work in a day.

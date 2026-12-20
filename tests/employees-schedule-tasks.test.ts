@@ -23,7 +23,7 @@ describe('employees tools', () => {
     expect(facts).toContain('No ticket expiry date');
     expect(facts).toContain('No hourly cost');
     expect(facts).toContain('No phone or email');
-    expect(tools.check!({ status: 'Active' }, TODAY)).toHaveLength(3);
+    expect(tools.check!({ status: 'Active' }, TODAY)).toHaveLength(4);
   });
   it('is quiet for a complete active employee', () => {
     const complete = row({ status: 'Active', ticket_expiry: '2028-01-01', hourly_cost: 45, phone: '306-555-0100', email: 'a@example.com' });
@@ -34,7 +34,7 @@ describe('employees tools', () => {
 describe('crew schedule tools', () => {
   const tools = getModuleTools('crew-schedule')!;
   it('flags missing start/site and passed start', () => {
-    expect(tools.facts!(row({ status: 'Scheduled' }), TODAY).map((f) => f.text)).toEqual(['No start date', 'No site or project']);
+    expect(tools.facts!(row({ status: 'Scheduled' }), TODAY).map((f) => f.text)).toEqual(['No start date', 'No site or project', 'No shift picked']);
     expect(tools.facts!(row({ status: 'Scheduled', start_date: '2026-12-01', location: 'Site' }), TODAY).map((f) => f.text)).toContain('Start passed, not marked on site');
   });
   it('server refuses end before start', () => {
@@ -47,8 +47,8 @@ describe('crew schedule tools', () => {
 describe('tasks tools', () => {
   const tools = getModuleTools('tasks')!;
   it('flags overdue, unassigned, undated', () => {
-    expect(tools.facts!(row({ status: 'To Do', due_date: '2026-12-17' }), TODAY).map((f) => f.text)).toEqual(['Overdue by 2 days', 'Nobody assigned']);
-    expect(tools.facts!(row({ status: 'In Progress', assigned_to: 'Mike' }), TODAY).map((f) => f.text)).toEqual(['No due date']);
+    expect(tools.facts!(row({ status: 'To Do', due_date: '2026-12-17' }), TODAY).map((f) => f.text)).toEqual(['Overdue by 2 days', 'Nobody assigned', 'No project linked']);
+    expect(tools.facts!(row({ status: 'In Progress', assigned_to: 'Mike' }), TODAY).map((f) => f.text)).toEqual(['No due date', 'No project linked']);
     expect(tools.facts!(row({ status: 'Done' }), TODAY)).toEqual([]);
     expect(tools.check!({}, TODAY)).toHaveLength(2);
   });

@@ -53,7 +53,7 @@ function answersFor(action: ModuleAction, r: ToolRow): Answers {
 describe('every module’s tools fit the module', () => {
   it('covers every module that has no page of its own', () => {
     // These have their own editors, boards or record pages
-    const own = ['timecards', 'crm', 'estimates', 'proposals', 'projects', 'change-orders', 'job-costing', 'progress-billing', 'invoices'];
+    const own = ['timecards', 'estimates', 'proposals', 'change-orders', 'job-costing', 'progress-billing', 'invoices'];
     expect(MODULES.map((m) => m.slug).filter((s) => !own.includes(s)).sort()).toEqual([...SLUGS].sort());
   });
 
@@ -299,8 +299,10 @@ const totals = async (slug: string, query = '') => {
 
 async function insert(slug: string, values: Record<string, unknown>, who: U = 'owner'): Promise<Record<string, unknown>> {
   const keys = Object.keys(values);
-  const [made] = await t.as<Record<string, unknown>>(who, `insert into public.${getModule(slug)!.table} (${keys.map((k) => `"${k}"`).join(', ')}) values (${keys.map((_, i) => `$${i + 1}`).join(', ')}) returning *`, keys.map((k) => values[k]));
-  return made;
+  // returning * would trip rank-gated money columns (projects); read the row back as system instead
+  const [made] = await t.as<Record<string, unknown>>(who, `insert into public.${getModule(slug)!.table} (${keys.map((k) => `"${k}"`).join(', ')}) values (${keys.map((_, i) => `$${i + 1}`).join(', ')}) returning id`, keys.map((k) => values[k]));
+  const [full] = await t.asSystem<Record<string, unknown>>(`select * from public.${getModule(slug)!.table} where id = $1`, [made.id]);
+  return full;
 }
 
 describe('through the API on the real database rules', () => {
@@ -426,8 +428,8 @@ describe('screens', () => {
     const calc = getModuleTools(slug)!.calculator;
     if (calc) expect(html).toContain('Calculator');
   });
-  it('a module with its own page shows none of it', () => {
-    expect(renderToStaticMarkup(createElement(ModulePage, { slug: 'crm', canWrite: true, canDelete: true }))).not.toContain('aria-label="Totals"');
+  it('a module with its own editor page shows none of it', () => {
+    expect(renderToStaticMarkup(createElement(ModulePage, { slug: 'estimates', canWrite: true, canDelete: true }))).not.toContain('aria-label="Totals"');
   });
   it('tiles that filter are buttons, and findings are listed', () => {
     const html = renderToStaticMarkup(createElement(ModuleSummary, { data: { tiles: [{ label: 'Open', value: '3', statuses: ['Open'] }, { label: 'Late', value: '1' }], findings: [{ tone: 'warn', text: 'RFI-002 is on 2 records.' }] }, failed: false, active: ['Open'], onFilter: () => {} }));
