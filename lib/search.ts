@@ -51,8 +51,6 @@ export interface SearchTarget {
   columns: string[];
 }
 
-// Select fields are text in the database too: searching "Critical" or "Rework" has to find
-// the deficiency or non-conformance carrying that severity or disposition.
 const TEXT_TYPES = new Set(['text', 'email', 'tel', 'select']);
 
 /** What this role can search. A module the role can't read is never queried at all. */
