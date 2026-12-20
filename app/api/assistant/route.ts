@@ -1,6 +1,6 @@
 import { jsonError, readJson, requireApi } from '@/lib/api';
-import { ChatRequest, SYSTEM_PROMPT, assistantTools, capHistory, contextPrompt, runAssistantTool, type AssistantToolContext } from '@/lib/assistant';
-import { streamGeminiWithTools, streamGroqWithTools, type AssistantToolDef } from '@/lib/assistant-provider';
+import { ChatRequest, SYSTEM_PROMPT, assistantTools, capHistory, contextPrompt, runAssistantTool } from '@/lib/assistant';
+import { streamGeminiTools, streamGroqTools } from '@/lib/assistant-providers';
 import { env } from '@/lib/env';
 import { assistantSystemPrompt } from '@/lib/assistant-system-prompt';
 
@@ -53,59 +53,29 @@ export async function POST(request: Request) {
     assistantSystemPrompt({ companyName: ctx.company.name, province: ctx.company.province, role: ctx.role, today }),
     SYSTEM_PROMPT,
     contextPrompt({ companyName: ctx.company.name, province: ctx.company.province, role: ctx.role, today }),
-    'App tools are connected for this user: use them for company records, prices, labour rates and calculator sizes instead of guessing, and only report what the tool results show. Use web search only to confirm current code editions and public facts.',
+    'App tools are connected: use search_company_records for company records, lookup_costs/labour_rates for pricing (when offered), and run_calculator for sizes/quantities. Only claim a lookup when tool results are present.',
   ].join('\n\n');
 
   const history = capHistory(input.data.messages);
-  const messages = [{ role: 'system' as const, content: systemText }, ...history.map((m) => ({ role: m.role, content: m.content }))];
-
-  const tools = assistantTools(ctx.role) as unknown as AssistantToolDef[];
-  const toolContext: AssistantToolContext = {
-    supabase: ctx.supabase,
-    role: ctx.role,
-    companyId: ctx.company.id,
-    province: ctx.company.province,
-  };
-  const runTool = (name: string, input: unknown) => runAssistantTool(toolContext, name, input);
+  const tools = assistantTools(ctx.role);
+  const runTool = (name: string, toolInput: unknown) =>
+    runAssistantTool({ supabase: ctx.supabase, role: ctx.role, companyId: ctx.company.id, province: ctx.company.province }, name, toolInput);
 
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (event: object) => controller.enqueue(encoder.encode(JSON.stringify(event) + '\n'));
       try {
-        // 1) Gemini (free tier) with app tools + Google Search, streamed
         if (geminiKey) {
-          const outcome = await streamGeminiWithTools({
-            apiKey: geminiKey,
-            model: env.geminiModel(),
-            systemText,
-            history,
-            tools,
-            runTool,
-            send,
-            signal: request.signal,
-          });
+          const outcome = await streamGeminiTools({ key: geminiKey, model: env.geminiModel(), systemText, history, tools, runTool, signal: request.signal, send });
           if (outcome !== 'failed') return controller.close();
           if (!groqKey) {
             send({ type: 'error', text: 'The assistant is busy right now. Try again in a minute.' });
             return controller.close();
           }
-          // otherwise fall through to Groq
         }
-
-        // 2) Groq backup, same tools
-        const outcome = await streamGroqWithTools({
-          apiKey: groqKey!,
-          model: env.groqModel(),
-          messages,
-          tools,
-          runTool,
-          send,
-          signal: request.signal,
-        });
-        if (outcome === 'failed' && !request.signal.aborted) {
-          send({ type: 'error', text: 'The assistant is busy right now. Try again in a minute.' });
-        }
+        const outcome = await streamGroqTools({ key: groqKey!, model: env.groqModel(), systemText, history, tools, runTool, signal: request.signal, send });
+        if (outcome === 'failed') send({ type: 'error', text: 'The assistant is busy right now. Try again in a minute.' });
       } catch (err) {
         if (!request.signal.aborted) {
           console.error('Assistant failed', err);
@@ -124,4 +94,7 @@ export async function POST(request: Request) {
     },
   });
 }
+
+
+
 
