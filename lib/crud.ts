@@ -11,7 +11,7 @@ import { ATTACHMENTS_BUCKET, isAttachmentModule, recordFilePaths, recordNoun } f
 import { LINK_OPTION_LIMIT, parsePage } from '@/lib/pagination';
 import { RECORD_MODULES, deleteBlock, recordConfig, withDerivedRecordState } from '@/lib/records';
 import { IMMEDIATE_MODULES, notifyImmediateAlerts } from '@/lib/automation';
-import { statusGuarded, statusMoveAllowed, statusMoveRefusal } from '@/lib/status-guards';
+import { EVIDENCE_COLUMNS, fieldEvidenceProblem, statusGuarded, statusMoveAllowed, statusMoveRefusal } from '@/lib/status-guards';
 import { complianceStatus } from '@/lib/module-tools/resources';
 
 type Params = { params: Promise<{ module: string; id?: string }> };
@@ -77,7 +77,7 @@ export async function listRecords(request: Request, { params }: Params) {
     .select(signed ? `${listColumns(mod)}, signatures` : listColumns(mod), { count: 'exact' })
     .order('created_at', { ascending: false })
     .order('id', { ascending: false });
-  if (q) { if (uuidSchema.safeParse(q).success) query = query.eq('id', q); else { const cols = ['title', ...mod.fields.filter((f) => ['text','email','tel'].includes(f.type) && !f.hidden && !f.restricted && !f.computed).map((f) => f.key)]; query = query.or(cols.map((c) => `${c}.ilike.%${escapeSearch(q).replace(/[,()"]/g, ' ')}%`).join(',')); } }
+  if (q) { if (uuidSchema.safeParse(q).success) query = query.eq('id', q); else { const cols = ['title', 'status', 'notes', ...mod.fields.filter((f) => ['text','email','tel','select','textarea'].includes(f.type) && !f.hidden && !f.restricted && !f.computed).map((f) => f.key)]; query = query.or(cols.map((c) => `${c}.ilike.%${escapeSearch(q).replace(/[,()"]/g, ' ')}%`).join(',')); } }
   // A status filter on a signed record has to match the derived status, so it
   // is applied below after deriving, not against the cached column.
   if (!signed && statuses.length === 1) query = query.eq('status', statuses[0]);
@@ -169,14 +169,22 @@ export async function updateRecord(request: Request, { params }: Params) {
 
   // Guarded workflows only move along their steps. The check runs against the
   // record as it stands now, so a stale form cannot jump a status either.
-  if (statusGuarded(mod.slug) && typeof parsed.data.status === 'string') {
-    const { data: current, error: readError } = await ctx.supabase.from(mod.table).select('status').eq('id', id!).maybeSingle();
+  // Field/safety statuses also have to carry their evidence on the record as
+  // it will stand, so an edit that clears it is refused like a jump would be.
+  const evidenceColumns = EVIDENCE_COLUMNS[mod.slug];
+  if ((statusGuarded(mod.slug) && typeof parsed.data.status === 'string') || evidenceColumns) {
+    const columns = [...new Set(['status', ...(evidenceColumns ?? [])])].join(', ');
+    const { data: current, error: readError } = await ctx.supabase.from(mod.table).select(columns).eq('id', id!).maybeSingle();
     if (readError) return dbError(readError, `updating ${mod.label}`);
     if (!current) return jsonError(404, 'Not found');
-    const from = String((current as { status: string }).status);
-    if (!statusMoveAllowed(mod.slug, from, parsed.data.status)) {
+    const from = String((current as unknown as { status: string }).status);
+    if (typeof parsed.data.status === 'string' && !statusMoveAllowed(mod.slug, from, parsed.data.status)) {
       const message = statusMoveRefusal(mod.recordLabel ?? mod.titleLabel, from, parsed.data.status);
       return jsonError(400, message, { status: message });
+    }
+    if (evidenceColumns) {
+      const problem = fieldEvidenceProblem(mod.slug, { ...(current as unknown as Record<string, unknown>), ...parsed.data });
+      if (problem) return jsonError(400, problem.message, { [problem.field]: problem.message });
     }
   }
   if (mod.slug === 'sub-compliance') {

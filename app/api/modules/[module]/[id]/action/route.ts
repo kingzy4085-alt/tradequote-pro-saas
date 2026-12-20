@@ -6,6 +6,7 @@ import { recordColumns } from '@/lib/crud';
 import { actionsFor, readAnswers, runAction, type ToolRow } from '@/lib/module-tools';
 import { moduleWithTools } from '@/lib/module-tools/resolve';
 import { parseRecord, recordIdSchema } from '@/lib/validation';
+import { fieldEvidenceProblem } from '@/lib/status-guards';
 
 export const dynamic = 'force-dynamic';
 
@@ -45,6 +46,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ mod
   // The same checks an ordinary edit goes through, so a step can't save what the form couldn't
   const parsed = parseRecord(mod, result.patch, 'update');
   if (!parsed.ok) return jsonError(400, Object.values(parsed.errors)[0] ?? 'Some values were not valid', parsed.errors);
+  // A field/safety step lands on a status that must carry its evidence on the
+  // record as it will stand (an empty log can't be submitted, a failed
+  // inspection needs its defects, and so on).
+  const problem = fieldEvidenceProblem(mod.slug, { ...(row as Record<string, unknown>), ...parsed.data });
+  if (problem) return jsonError(400, problem.message, { [problem.field]: problem.message });
 
   // Only if nobody changed the record since it was read: two people can't both take the last coil off the shelf
   const version = row.updated_at as string | null;

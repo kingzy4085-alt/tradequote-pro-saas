@@ -33,6 +33,19 @@ const CONTROLS_WITH_PROJECT = new Set([
   'quality-control', 'non-conformance', 'tasks', 'change-orders',
 ]);
 
+/** Sibling field/safety registers worth jumping to from a project-linked field record. */
+const FIELD_SIBLINGS: [slug: string, label: string][] = [
+  ['daily-logs', 'Daily logs'],
+  ['tailgate-logs', 'Tailgate meetings'],
+  ['safety-inspections', 'Safety inspections'],
+  ['safety-logs', 'Safety logs'],
+  ['loto-permits', 'LOTO permits'],
+  ['inspections', 'Inspections'],
+  ['punch-list', 'Punch list'],
+];
+
+const FIELD_WITH_PROJECT = new Set(FIELD_SIBLINGS.map(([slug]) => slug));
+
 /**
  * The related records worth one tap from this row. Empty for modules with
  * nothing to link to, and terms too short to search on are skipped so a link
@@ -52,6 +65,13 @@ export function relatedLinksFor(slug: string, row: Row): RelatedLink[] {
   if (CONTROLS_WITH_PROJECT.has(slug) && projectId) {
     add('Project hub', `/projects/${projectId}`);
     for (const [sibling, label] of PROJECT_SIBLINGS) {
+      if (sibling !== slug) add(label, onProject(sibling, projectId));
+    }
+  }
+
+  if (FIELD_WITH_PROJECT.has(slug) && projectId) {
+    add('Project hub', `/projects/${projectId}`);
+    for (const [sibling, label] of FIELD_SIBLINGS) {
       if (sibling !== slug) add(label, onProject(sibling, projectId));
     }
   }
@@ -116,6 +136,11 @@ export function relatedLinksFor(slug: string, row: Row): RelatedLink[] {
       bySearch('Fleet', 'fleet', row.asset);
       bySearch('Tool crib', 'tool-crib', row.asset);
       bySearch('Warranty', 'warranty', row.asset);
+      break;
+    case 'tool-crib':
+      bySearch('Holder in employees', 'employees', row.assigned_to);
+      bySearch('Other tools they hold', 'tool-crib', row.assigned_to);
+      bySearch('Equipment like this', 'equipment', row.title);
       break;
     case 'warehouse-inventory':
       bySearch('POs for it', 'purchase-orders', row.sku || row.title);

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { pickableStatuses, type FieldDef, type ModuleDef } from './modules';
-import { CREATE_START_STATUS } from './status-guards';
+import { CREATE_START_STATUS, fieldEvidenceProblem } from './status-guards';
 
 const TEXT_MAX = 300;
 const LONG_TEXT_MAX = 10_000;
@@ -185,6 +185,12 @@ export function parseRecord(module: ModuleDef, input: unknown, mode: 'create' | 
   }
   if (mode === 'create' && module.slug === 'equipment-rentals' && ['Called Off', 'Returned'].includes(String(data.status)) && !data.off_rent_date) {
     return { ok: false, errors: { off_rent_date: 'Enter the off-rent date, so the rental cost stops on the right day.' } };
+  }
+  // A field/safety record created part-way through its workflow (an imported
+  // tool already checked out, say) still has to carry that status's evidence.
+  if (mode === 'create') {
+    const problem = fieldEvidenceProblem(module.slug, { ...data, status: data.status ?? pickableStatuses(module)[0] });
+    if (problem) return { ok: false, errors: { [problem.field]: problem.message } };
   }
   if (mode === 'create' && !data.status) data.status = pickableStatuses(module)[0];
   if (mode === 'update' && Object.keys(data).length === 0) {
