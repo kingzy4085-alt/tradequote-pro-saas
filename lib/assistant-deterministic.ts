@@ -154,23 +154,40 @@ async function voltageDropAnswer(tc: AssistantToolContext, question: string): Pr
   const material = /\b(aluminum|aluminium)\b/.test(q) ? 'al' : 'cu';
   const volts = /(\d{3})\s*v\b/.exec(q)?.[1];
   const system = volts === '600' ? 'ac3-600' : volts === '480' ? 'ac3-480' : volts === '208' ? 'ac3-208' : volts === '120' ? 'ac1-120' : 'ac1-240';
+  const baseInput = {
+    system,
+    material,
+    length: Number((lengthM ?? lengthFt)![1]),
+    lengthUnit: lengthM ? 'm' : 'ft',
+    load: amps,
+    circuit: /\bsubpanel|feeder|panel\b/.test(q) ? 'feeder' : 'branch',
+  };
+  const probe = await runAssistantTool(tc, 'run_calculator', {
+    id: 'voltage-drop',
+    input: { ...baseInput, size: '12' },
+  });
+  if (probe.isError) return null;
+  const probeData = JSON.parse(probe.content);
+  // The probe run only finds the smallest passing size. Its own detail
+  // (drop, Pass/Fail, takeoff) describes the 12 AWG probe size, so showing
+  // it under a headline naming a different size contradicts itself.
+  // Re-run at the recommended size (or the largest size when none passes)
+  // and present only that run, so headline, detail and takeoff all agree.
+  const recommended: string | null = probeData.values?.smallest_size ?? null;
+  const checkedSize = recommended ?? '500';
   const out = await runAssistantTool(tc, 'run_calculator', {
     id: 'voltage-drop',
-    input: {
-      system,
-      material,
-      size: '12',
-      length: Number((lengthM ?? lengthFt)![1]),
-      lengthUnit: lengthM ? 'm' : 'ft',
-      load: amps,
-      circuit: /\bsubpanel|feeder|panel\b/.test(q) ? 'feeder' : 'branch',
-    },
+    input: { ...baseInput, size: checkedSize },
   });
   if (out.isError) return null;
   const data = JSON.parse(out.content);
   const summary: any[] = Array.isArray(data.summary) ? data.summary : [];
   const smallest = summary.find((s) => /smallest size/i.test(s.label))?.value;
-  const lines = summary.map((s) => `- ${s.label}: **${s.value}**`);
+  const sizeLabel = /^\d{3}$/.test(checkedSize) ? `${checkedSize} kcmil` : `${checkedSize} AWG`;
+  const lines = [
+    `- Size checked: **${sizeLabel}**`,
+    ...summary.map((s) => `- ${s.label}: **${s.value}**`),
+  ];
   const takeoff = data.takeoff?.lines ?? data.takeoff;
   const priced = Array.isArray(takeoff)
     ? takeoff.filter((l: any) => l.materialUnitCost > 0).map((l: any) => `- ${l.description}: ${l.quantity} ${l.unit} × ${money(l.materialUnitCost)}`)
@@ -180,7 +197,7 @@ async function voltageDropAnswer(tc: AssistantToolContext, question: string): Pr
     ``,
     ...(smallest ? [`**Smallest size that keeps voltage drop within the limit: ${smallest}**`, ``] : []),
     ...lines,
-    ...(priced.length ? [``, `Priced takeoff at the size checked:`, ...priced] : []),
+    ...(priced.length ? [``, `Priced takeoff at ${sizeLabel}:`, ...priced] : []),
     ...(data.warnings?.length ? [``, ...data.warnings.map((w: string) => `- ${w}`)] : []),
     ``,
     `Voltage drop is only half the check — the conductor still has to pass ampacity/termination rules for the actual installation method. Confirm against the CEC as adopted in your province and with the AHJ.`,
