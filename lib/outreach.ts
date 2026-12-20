@@ -149,6 +149,12 @@ export interface SeedSummary {
   outreachEnabled: boolean;
   brevoConfigured: boolean;
   addressConfigured: boolean;
+  /** The step-1 template loads and carries the CASL address + unsubscribe placeholders. */
+  templateReady: boolean;
+  /** UNSUBSCRIBE_SECRET (or its CRON_SECRET fallback) is set, so unsubscribe links can be signed. */
+  unsubscribeConfigured: boolean;
+  /** Every blocker for a real seed, in plain words. Empty means ready — it never means approved. */
+  blockers: string[];
   results: { email: string; outcome: 'would send' | 'sent' | 'opted out' | 'failed'; detail?: string }[];
 }
 
@@ -160,11 +166,37 @@ export interface SeedSummary {
 export async function runSeedTest(admin: Db, options: { dryRun?: boolean } = {}): Promise<SeedSummary> {
   const dryRun = options.dryRun !== false;
   const apiKey = (process.env.BREVO_API_KEY || '').trim();
-  const summary: SeedSummary = { dryRun, results: [], outreachEnabled: outreachEnabled(), brevoConfigured: !!apiKey, addressConfigured: !!(process.env.BUSINESS_MAILING_ADDRESS || '').trim() };
+  let templateReady = false;
+  try {
+    const t = loadTemplate(TEMPLATE);
+    templateReady = [t.html, t.text].every((part) => part.includes('{{BUSINESS_ADDRESS}}') && part.includes('{{UNSUBSCRIBE_URL}}'));
+  } catch {
+    templateReady = false;
+  }
+  const unsubscribeConfigured = !!((process.env.UNSUBSCRIBE_SECRET || process.env.CRON_SECRET || '').trim());
+  const summary: SeedSummary = {
+    dryRun,
+    results: [],
+    outreachEnabled: outreachEnabled(),
+    brevoConfigured: !!apiKey,
+    addressConfigured: !!(process.env.BUSINESS_MAILING_ADDRESS || '').trim(),
+    templateReady,
+    unsubscribeConfigured,
+    blockers: [],
+  };
+  summary.blockers = [
+    ...(summary.outreachEnabled ? [] : ['OUTREACH_ENABLED is not set to true']),
+    ...(summary.brevoConfigured ? [] : ['BREVO_API_KEY is not set']),
+    ...(summary.addressConfigured ? [] : ['BUSINESS_MAILING_ADDRESS is not set']),
+    ...(templateReady ? [] : ['the step-1 template is missing its business-address or unsubscribe placeholder']),
+    ...(unsubscribeConfigured ? [] : ['UNSUBSCRIBE_SECRET / CRON_SECRET is not set, so unsubscribe links cannot be signed']),
+  ];
   const stop = (reason: string) => ({ ...summary, reason });
   if (!dryRun && !outreachEnabled()) return stop('OUTREACH_ENABLED is not set to true');
   if (!dryRun && !apiKey) return stop('BREVO_API_KEY is not set');
   if (!(process.env.BUSINESS_MAILING_ADDRESS || '').trim()) return stop('BUSINESS_MAILING_ADDRESS is not set');
+  if (!templateReady) return stop('the email template could not be loaded, or is missing its business-address or unsubscribe placeholder');
+  if (!unsubscribeConfigured) return stop('UNSUBSCRIBE_SECRET / CRON_SECRET is not set, so unsubscribe links cannot be signed');
 
   for (const email of SEED_INBOXES) {
     const optedOut = await isOptedOut(admin, email);

@@ -1,17 +1,21 @@
+import { planPriceLabel } from '@/lib/plan';
+
 export const metadata = { title: 'Terms of Service · Scope Iron Pro' };
 export default function TermsPage() {
   return (
     <>
       <h1>Terms of Service</h1>
-<p>Last updated: December 17, 2026</p>
+      <p>Last updated: December 20, 2026</p>
       <p>These terms are an agreement between your company and Ingzys Automation for the use of Scope Iron Pro.</p>
       <h2>Subscription and trial</h2>
       <p>
-        New companies get a 7-day free trial. After that, the subscription is billed monthly in Canadian dollars until cancelled. You can cancel at any time from the Billing
-        page; access continues to the end of the paid period. We do not currently add sales tax to the subscription price.
+        New companies get a 7-day free trial, with no credit card required to start. After that, the subscription is {planPriceLabel()} CAD a month for the whole
+        company, billed monthly in Canadian dollars until cancelled. We do not currently add GST, PST or other sales tax to the subscription price; if that
+        changes, the price wording will say so before you are charged. You can cancel at any time from the Billing page; access continues to the end of the paid
+        period.
       </p>
       <h2>Your data</h2>
-      <p>Your company owns the records it enters. You grant us permission to host and process them only to provide the service. You can export or request deletion of your data.</p>
+      <p>Your company owns the records it enters. You grant us permission to host and process them only to provide the service. You can export or request deletion of your data. The service providers that process data for us are named in the <a className="underline text-amber-300" href="/legal/privacy">privacy information</a>.</p>
       <h2>AI Assistant</h2>
       <p>
         The AI Assistant provides general information to help your team. It can be wrong. It is not engineering, legal or code-compliance advice, and it does not replace the
@@ -27,7 +31,10 @@ export default function TermsPage() {
       <h2>Governing law</h2>
       <p>These terms are governed by the laws of Saskatchewan and the federal laws of Canada that apply there.</p>
       <h2>Contact</h2>
-      <p>Ingzys Automation, Moose Jaw, Saskatchewan, Canada, kingzy4085@gmail.com.</p>
+      <p>
+        Ingzys Automation, Moose Jaw, Saskatchewan, Canada. Written support only, no sales calls:{' '}
+        <a className="underline text-amber-300" href="mailto:support@scopeiron.ca">support@scopeiron.ca</a>.
+      </p>
     </>
   );
 }

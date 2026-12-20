@@ -2,7 +2,7 @@ Subject: A free quote calculator for {{COMPANY_NAME}}
 
 {{GREETING}}
 
-I'm Kyle, an apprentice electrician in Saskatchewan. I built Scope Iron Pro because too many quotes get priced at the kitchen table after a full day on the tools.
+I'm Kyle, an electrician in Saskatchewan. I built Scope Iron Pro because too many quotes get priced at the kitchen table after a full day on the tools.
 
 There's a free calculator on the site. Pick a job, such as a 200 A service upgrade, an EV charger or a panel change. Set your province, labour rate and markup, and you get materials, labour hours, tax and a total in Canadian dollars.
 
