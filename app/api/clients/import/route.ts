@@ -32,8 +32,8 @@ export async function POST(request: Request) {
   // Confirming writes, so it goes through the same write gate as every other write
   // route: write rank for the module, and a live trial/subscription.
   if (confirm) {
-    const writer = await requireApi({ minRank: crm.write, write: true });
-    if (writer instanceof Response) return writer;
+    const ctx = await requireApi({ minRank: crm.write, write: true });
+    if (ctx instanceof Response) return ctx;
   }
 
   const { data: existing, error: readError } = await ctx.supabase
