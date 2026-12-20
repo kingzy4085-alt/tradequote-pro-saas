@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Button, FieldError, Input, Label, Select, Textarea } from '@/components/ui';
 import { getModule, pickableStatuses, sentenceLabel } from '@/lib/modules';
+import { statusChoices } from '@/lib/status-guards';
 
 /**
  * Edit and delete on a record's own page (clients, projects), using the same module
@@ -162,7 +163,7 @@ export default function RecordEditDelete({
             <Select
               id="record-status"
               value={form.status}
-              options={[...new Set([form.status, ...pickableStatuses(mod)])].filter(Boolean)}
+              options={statusChoices(slug, record.status) ?? [...new Set([form.status, ...pickableStatuses(mod)])].filter(Boolean)}
               onChange={(e) => setForm({ ...form, status: e.target.value })}
             />
             <FieldError message={fieldErrors.status} />

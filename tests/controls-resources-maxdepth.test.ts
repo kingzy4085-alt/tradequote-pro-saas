@@ -26,9 +26,9 @@ describe('controls/resources status guards', () => {
     expect(statusMoveAllowed('drawings', 'Superseded', 'Issued for Construction')).toBe(false);
     expect(statusMoveAllowed('equipment', 'Retired', 'In Yard')).toBe(true);
     expect(statusMoveAllowed('rfis', 'Open', 'Open')).toBe(true);
-    expect(statusMoveAllowed('tasks', 'To Do', 'Done')).toBe(true); // unguarded module
+    expect(statusMoveAllowed('tasks', 'To Do', 'Done')).toBe(true); // guarded in the people/field lane
     expect(statusChoices('rfis', 'Open')).toEqual(['Open', 'Answered']);
-    expect(statusChoices('tasks', 'To Do')).toBeNull();
+    expect(statusChoices('tasks', 'To Do')).toEqual(['To Do', 'In Progress', 'Done']);
   });
 
   it('every guarded transition names real statuses of its module', () => {

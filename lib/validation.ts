@@ -147,6 +147,35 @@ export function parseRecord(module: ModuleDef, input: unknown, mode: 'create' | 
   if (module.slug === 'tool-crib' && data.status === 'Checked Out' && mode === 'create' && !data.assigned_to) {
     return { ok: false, errors: { assigned_to: 'Who has the tool? A checked-out tool needs a name on it.' } };
   }
+  // A tool out of the crib needs a holder and a return date on any save that
+  // carries both fields (the edit form always does), and a tool back in the
+  // crib must not still show a holder — that stale name is who gets chased.
+  if (module.slug === 'tool-crib' && typeof data.status === 'string') {
+    if (['Checked Out', 'Out for Calibration'].includes(data.status)) {
+      if ('assigned_to' in data && !data.assigned_to) {
+        return { ok: false, errors: { assigned_to: data.status === 'Checked Out' ? 'Who has the tool? A checked-out tool needs a name on it.' : 'Which lab has it? Name who it went to.' } };
+      }
+      if ('due_back' in data && !data.due_back) {
+        return { ok: false, errors: { due_back: 'Enter a due-back date, or nothing will flag this tool late.' } };
+      }
+    }
+    if (['Available', 'In Repair', 'Lost', 'Retired'].includes(data.status) && data.assigned_to) {
+      return { ok: false, errors: { assigned_to: 'This tool is not checked out, so clear who it was assigned to — use Check in so the return is logged.' } };
+    }
+  }
+  // One person, one day: regular plus overtime cannot pass 24 hours.
+  if (module.slug === 'timecards') {
+    const regular = typeof data.regular_hours === 'number' ? data.regular_hours : null;
+    const overtime = typeof data.overtime_hours === 'number' ? data.overtime_hours : null;
+    if ((regular !== null && regular > 24) || (overtime !== null && overtime > 24) || (regular !== null && overtime !== null && regular + overtime > 24)) {
+      return { ok: false, errors: { regular_hours: 'Regular plus overtime cannot be more than 24 hours in a day. Check the hours.' } };
+    }
+  }
+  // An hourly cost nobody would pay is a typed extra zero, and it would
+  // poison every job-cost figure the employee touches.
+  if (module.slug === 'employees' && typeof data.hourly_cost === 'number' && data.hourly_cost > 1000) {
+    return { ok: false, errors: { hourly_cost: 'That hourly cost is over $1,000 an hour. Check for an extra zero.' } };
+  }
   // Money dates have to run forwards, or aging and holdback release lie.
   if (module.slug === 'invoices') {
     if (typeof data.issue_date === 'string' && typeof data.due_date === 'string' && data.due_date < data.issue_date) {
