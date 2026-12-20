@@ -391,17 +391,37 @@ const inspections: ModuleTools = {
       { label: 'Pass rate', value: percent(on(rows, 'Passed').length, decided) },
     ];
   },
-  findings: (rows) => {
+  findings: (rows, today) => {
     const bare = on(rows, 'Scheduled').filter((r) => !text(r.permit_number)).length;
-    return bare ? [{ tone: 'warn', text: `${plural(bare, 'booked inspection has', 'booked inspections have')} no permit number.` }] : [];
+    const stale = past(on(rows, 'Scheduled'), 'inspection_date', today);
+    const failed = on(rows, 'Failed');
+    return [
+      ...(stale.length ? [{ tone: 'bad' as const, text: `${plural(stale.length, 'scheduled inspection is', 'scheduled inspections are')} past the date with no result recorded.` }] : []),
+      ...(failed.length ? [{ tone: 'bad' as const, text: `${plural(failed.length, 'failed inspection needs', 'failed inspections need')} corrections and a re-inspection booked.` }] : []),
+      ...(bare ? [{ tone: 'warn' as const, text: `${plural(bare, 'booked inspection has', 'booked inspections have')} no permit number.` }] : []),
+    ];
   },
-  facts: (row) => (row.status === 'Scheduled' && !text(row.permit_number) ? [{ tone: 'warn', text: 'No permit #' }] : []),
+  facts: (row, today) => {
+    const d = daysTo(row.inspection_date, today);
+    return [
+      ...(row.status === 'Scheduled' && d !== null && d < 0 ? [{ tone: 'bad' as const, text: `Date passed ${plural(-d, 'day')} ago, no result` }] : []),
+      ...(row.status === 'Scheduled' && d === 0 ? [{ tone: 'warn' as const, text: 'Inspection today' }] : []),
+      ...(row.status === 'Failed' ? [{ tone: 'bad' as const, text: 'Corrections + re-inspection needed' }] : []),
+      ...(row.status === 'Scheduled' && !text(row.permit_number) ? [{ tone: 'warn' as const, text: 'No permit #' }] : []),
+      ...(row.status === 'Scheduled' && !text(row.inspector) ? [{ tone: 'warn' as const, text: 'No inspector/authority named' }] : []),
+      ...(row.status === 'Scheduled' && !isDate(row.inspection_date) ? [{ tone: 'warn' as const, text: 'No date booked' }] : []),
+    ];
+  },
   actions: [
     step('pass', 'Passed', ['Scheduled', 'Re-inspect'], 'Passed', (a) => said('Passed', a.what), [askWhat('Inspector’s notes', false)]),
     step('fail', 'Failed', ['Scheduled', 'Re-inspect'], 'Failed', (a) => `Failed: ${a.what}`, [askWhat('Defects to correct')]),
     step('rebook', 'Book re-inspection', ['Failed', 'Re-inspect'], 'Scheduled', (a) => said(`Corrected: ${a.what}`, `Re-inspection booked for ${a.when}`), [askWhat('What was corrected'), askWhen('New date')], (a) => ({ inspection_date: a.when })),
   ],
-  check: (f) => (!text(f.permit_number) ? ['No permit number yet. The inspector will ask for it.'] : []),
+  check: (f) => [
+    ...(!text(f.permit_number) ? ['No permit number yet. The inspector will ask for it.'] : []),
+    ...(!text(f.inspector) ? ['Name the inspector or authority, so the crew knows who is coming.'] : []),
+    ...(!isDate(f.inspection_date) ? ['No inspection date — it will not show on the calendar or flag late.'] : []),
+  ],
   calculator: {
     title: 'When to call the inspector',
     help: 'Counts back from the day you want to close up. Use the notice your own inspection authority asks for. Weekends are skipped but holidays aren’t, so allow for any in your province.',
@@ -450,13 +470,29 @@ const punchList: ModuleTools = {
     const list = [...trades].sort((a, b) => b[1] - a[1]).slice(0, 5);
     return list.length > 1 || trades.has('nobody assigned') ? [{ tone: 'warn', text: `Open by trade: ${list.map(([t, c]) => `${t} ${c}`).join(', ')}.` }] : [];
   },
+  facts: (row, today) => {
+    if (!LIVE_PUNCH.includes(row.status)) return [];
+    const d = daysTo(row.due_date, today);
+    return [
+      ...(isBlocker(row) ? [{ tone: 'bad' as const, text: 'Inspection blocker' }] : []),
+      ...(d !== null && d < 0 ? [{ tone: 'bad' as const, text: `Overdue by ${plural(-d, 'day')}` }] : []),
+      ...(d === 0 ? [{ tone: 'warn' as const, text: 'Due today' }] : []),
+      ...(!text(row.assigned_trade) ? [{ tone: 'warn' as const, text: 'No trade assigned' }] : []),
+      ...(!isDate(row.due_date) ? [{ tone: 'warn' as const, text: 'No due date' }] : []),
+      ...(!text(row.location) ? [{ tone: 'warn' as const, text: 'No location' }] : []),
+    ];
+  },
   actions: [
     step('start', 'Start', ['Open'], 'In Progress', 'Started'),
     step('ready', 'Ready for review', ['Open', 'In Progress'], 'Ready for Review', (a) => said('Ready for review', a.what), [askWhat('What was done', false)]),
     step('accept', 'Accept and close', ['Ready for Review'], 'Closed', (a) => `Accepted by ${a.who}`, [askWho('Checked by')]),
     step('reject', 'Send back', ['Ready for Review', 'Closed'], 'In Progress', (a) => `Sent back: ${a.what}`, [askWhat('What still needs doing')]),
   ],
-  check: (f) => (isBlocker(f) && !text(f.due_date) ? ['An inspection blocker needs a due date, or nobody is reminded about it.'] : []),
+  check: (f) => [
+    ...(isBlocker(f) && !text(f.due_date) ? ['An inspection blocker needs a due date, or nobody is reminded about it.'] : []),
+    ...(!text(f.assigned_trade) ? ['No trade assigned — this item will sit until someone owns it.'] : []),
+    ...(!text(f.location) ? ['Add the room/area, so the crew can find it without hunting.'] : []),
+  ],
   calculator: {
     title: 'Pace to turnover',
     help: 'How many items a day have to close to be finished by the turnover date.',
@@ -487,14 +523,36 @@ const toolCrib: ModuleTools = {
     return [
       { label: 'In the crib', value: plain(on(rows, 'Available').length), statuses: ['Available'] },
       { label: 'Checked out', value: plain(on(rows, 'Checked Out').length), caption: late ? `${late} late back` : undefined, tone: late ? 'bad' : 'plain', statuses: ['Checked Out'] },
-      { label: 'Out for calibration', value: plain(on(rows, 'Out for Calibration').length), statuses: ['Out for Calibration'] },
-      { label: 'Lost', value: plain(lost), tone: lost ? 'bad' : 'good', statuses: ['Lost'] },
+      { label: 'Out for calibration', value: plain(on(rows, 'Out for Calibration').length), caption: past(on(rows, 'Out for Calibration'), 'due_back', today).length ? `${past(on(rows, 'Out for Calibration'), 'due_back', today).length} late back` : undefined, tone: past(on(rows, 'Out for Calibration'), 'due_back', today).length ? 'bad' : 'plain', statuses: ['Out for Calibration'] },
+      { label: 'In repair / lost', value: plain(on(rows, 'In Repair').length + lost), tone: on(rows, 'In Repair').length + lost ? 'bad' : 'good', statuses: ['In Repair', 'Lost'] },
     ];
   },
-  findings: (rows) => {
+  findings: (rows, today) => {
     const open = on(rows, 'Checked Out').filter((r) => !r.due_back).length;
-    return [...repeatFindings(rows, 'tool_number', 'Tool number'), ...(open ? [{ tone: 'warn' as const, text: `${plural(open, 'tool is', 'tools are')} out with no return date.` }] : [])];
+    const late = past(on(rows, 'Checked Out', 'Out for Calibration'), 'due_back', today);
+    const unnumbered = rows.filter((r) => r.status !== 'Retired' && !text(r.tool_number)).length;
+    return [
+      ...repeatFindings(rows, 'tool_number', 'Tool number'),
+      ...(late.length ? [{ tone: 'bad' as const, text: `${plural(late.length, 'tool is', 'tools are')} late back — oldest due ${String(late.map((r) => r.due_back).sort()[0])}.` }] : []),
+      ...(open ? [{ tone: 'warn' as const, text: `${plural(open, 'tool is', 'tools are')} out with no return date.` }] : []),
+      ...(unnumbered ? [{ tone: 'warn' as const, text: `${plural(unnumbered, 'tool has', 'tools have')} no tool number, so it cannot be searched or scanned at the counter.` }] : []),
+    ];
   },
+  facts: (row, today) => {
+    const d = daysTo(row.due_back, today);
+    return [
+      ...(['Checked Out', 'Out for Calibration'].includes(row.status) && d !== null && d < 0 ? [{ tone: 'bad' as const, text: `Late back by ${plural(-d, 'day')}` }] : []),
+      ...(['Checked Out', 'Out for Calibration'].includes(row.status) && d === 0 ? [{ tone: 'warn' as const, text: 'Due back today' }] : []),
+      ...(row.status === 'Checked Out' && !text(row.assigned_to) ? [{ tone: 'bad' as const, text: 'Out with nobody named' }] : []),
+      ...(row.status === 'In Repair' ? [{ tone: 'bad' as const, text: 'Damaged — do not issue' }] : []),
+      ...(row.status !== 'Retired' && !text(row.tool_number) ? [{ tone: 'warn' as const, text: 'No tool #' }] : []),
+    ];
+  },
+  check: (f) => [
+    ...(!text(f.tool_number) ? ['No tool number — the crib cannot search, scan or tell duplicates apart.'] : []),
+    ...(f.status === 'Checked Out' && !text(f.assigned_to) ? ['Checked out with nobody named. Put a name on it.'] : []),
+    ...(f.status === 'Checked Out' && !isDate(f.due_back) ? ['No due-back date — nothing will flag it late.'] : []),
+  ],
   actions: [
     step('checkout', 'Check out', ['Available'], 'Checked Out', (a) => `Out to ${a.who}, due ${a.when}`, [askWho('Who is taking it'), askWhen('Due back', (_r, t) => addDays(t, 7))], (a) => ({ assigned_to: a.who, due_back: a.when })),
     {
@@ -502,12 +560,14 @@ const toolCrib: ModuleTools = {
       label: 'Check in',
       from: ['Checked Out', 'Out for Calibration'],
       ask: [{ key: 'condition', label: 'Condition', type: 'select', options: ['Good', 'Worn', 'Damaged'], required: true, initial: () => 'Good' }, askWhat('Notes', false)],
-      apply: (row, a, today) => ({ status: 'Available', assigned_to: null, due_back: null, ...logged(row, today, said(`In from ${text(row.assigned_to) || 'unknown'}, condition: ${a.condition}`, a.what)) }),
-      done: 'Back in the crib.',
+      apply: (row, a, today) => ({ status: a.condition === 'Damaged' ? 'In Repair' : 'Available', assigned_to: null, due_back: null, ...logged(row, today, said(`In from ${text(row.assigned_to) || 'unknown'}, condition: ${a.condition}${a.condition === 'Damaged' ? ' — sent to repair, not issued' : ''}`, a.what)) }),
+      done: 'Checked in.',
     },
     step('calibrate', 'Send for calibration', ['Available'], 'Out for Calibration', (a) => `Sent to ${a.who} for calibration, due ${a.when}`, [askWho('Calibration lab'), askWhen('Expected back', (_r, t) => addDays(t, 14))], (a) => ({ assigned_to: a.who, due_back: a.when })),
     step('lost', 'Mark lost', ['Available', 'Checked Out', 'Out for Calibration'], 'Lost', (a) => `Lost: ${a.what}`, [askWhat('Last seen')]),
     step('found', 'Found', ['Lost'], 'Available', 'Found and back in the crib', [], () => ({ assigned_to: null, due_back: null })),
+    step('repaired', 'Back from repair', ['In Repair'], 'Available', (a) => said('Repaired and back in the crib', a.what), [askWhat('What was repaired', false)]),
+    step('retire', 'Retire', ['Available', 'In Repair', 'Lost'], 'Retired', (a) => `Retired: ${a.what}`, [askWhat('Why retired')], () => ({ assigned_to: null, due_back: null })),
   ],
   calculator: {
     title: 'Next calibration date',

@@ -392,7 +392,7 @@ export default async function CommandCenter() {
       <Panel title="Modules" description="Everything your role has access to." roomy>
         <div className="space-y-6">
           {MODULE_GROUPS.map((group) => {
-            const mods = MODULES.filter((m) => m.group === group && hasRank(ctx.role, m.read));
+            const mods = MODULES.filter((m) => m.group === group && !m.hidden && hasRank(ctx.role, m.read));
             if (!mods.length) return null;
             return (
               <div key={group}>

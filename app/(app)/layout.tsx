@@ -48,7 +48,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     ...MODULE_GROUPS.map((group) => ({
       label: group,
       more: starting,
-      items: MODULES.filter((m) => m.group === group && hasRank(ctx.role, m.read) && !(starting && FIRST_MODULES.includes(m.slug))).map((m) => ({ href: `/${m.slug}`, label: m.label })),
+      items: MODULES.filter((m) => m.group === group && !m.hidden && hasRank(ctx.role, m.read) && !(starting && FIRST_MODULES.includes(m.slug))).map((m) => ({ href: `/${m.slug}`, label: m.label })),
     })).filter((g) => g.items.length > 0),
     {
       label: 'Company',

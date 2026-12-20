@@ -30,6 +30,9 @@ const SEARCHED: [slug: string, columns: string[]][] = [
   ['vendors', []],
   ['employees', []],
   ['equipment', []],
+  ['tool-crib', ['tool_number', 'assigned_to']],
+  ['punch-list', ['assigned_trade', 'location']],
+  ['inspections', ['inspector', 'permit_number']],
 ];
 
 export const SEARCH_MIN_LENGTH = 2;
