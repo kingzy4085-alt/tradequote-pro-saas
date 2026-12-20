@@ -199,6 +199,23 @@ export function isLocked(config: RecordConfig, signatures: RecordSignature[]): b
   return slotIndex(config, signatures[signatures.length - 1]?.slot) === config.slots.length - 1;
 }
 
+/** Attendee sign-in is proven by signatures themselves; attendees_count is only a cached count and can lag/null. */
+export function hasAttendeeSignIn(signatures: unknown, attendeesCount?: unknown): boolean {
+  if (Array.isArray(signatures) && signatures.some((s) => s && typeof s === 'object' && (s as { slot?: unknown }).slot === 'attendee')) return true;
+  return Number(attendeesCount) > 0;
+}
+
+/** Status follows signatures even if the stored status column lags (e.g. inspection still Draft after sign). */
+export function derivedStatus(config: RecordConfig, signatures: RecordSignature[], fallback?: string): string {
+  const last = config.slots[slotIndex(config, signatures[signatures.length - 1]?.slot)];
+  return last?.status ?? fallback ?? config.start;
+}
+
+/** Signature timestamp across shapes (signed_at, legacy at). */
+export function signatureTime(signature: RecordSignature): string {
+  return formatSignedAt(signature.signed_at ?? (signature as { at?: string }).at);
+}
+
 /** The slots that can be signed right now: more of the current one if it takes many signers, then the next. */
 export function nextSlots(config: RecordConfig, signatures: RecordSignature[]): RecordSlot[] {
   const last = slotIndex(config, signatures[signatures.length - 1]?.slot);

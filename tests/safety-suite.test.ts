@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { getModule } from '@/lib/modules';
 import { getModuleTools, summarize, type ToolRow } from '@/lib/module-tools';
 import { parseRecord } from '@/lib/validation';
-import { nextSlots, recordConfig } from '@/lib/records';
+import { derivedStatus, hasAttendeeSignIn, nextSlots, recordConfig, signatureTime } from '@/lib/records';
 
 const TODAY = '2026-12-20';
 const row = (extra: Record<string, unknown>): ToolRow => ({ id: 'x', title: 'Sample', status: '', notes: null, ...extra }) as ToolRow;
@@ -110,6 +110,16 @@ describe('tailgate completion', () => {
     const config = recordConfig('tailgate-logs')!;
     expect(nextSlots(config, []).map((s) => s.key)).toEqual(['attendee']);
     expect(nextSlots(config, [{ slot: 'attendee', name: 'Sam', signature: 'x', signed_at: '2026-12-20' }]).map((s) => s.key)).toContain('supervisor');
+  });
+  it('attendee signature counts even when cached count lags/null', () => {
+    expect(hasAttendeeSignIn([{ slot: 'attendee', name: 'Sam' }], null)).toBe(true);
+    expect(hasAttendeeSignIn([], 0)).toBe(false);
+    expect(hasAttendeeSignIn(null, '2')).toBe(true);
+  });
+  it('status derives from signatures and timestamp falls back to legacy at', () => {
+    const insp = recordConfig('safety-inspections')!;
+    expect(derivedStatus(insp, [{ slot: 'inspector', name: 'Sam', signature: 'x', signed_at: '2026-12-20' }], 'Draft')).toBe('Signed Off');
+    expect(signatureTime({ slot: 'attendee', name: 'Sam', signature: 'x', signed_at: undefined as never, at: '2026-12-20T15:00:00Z' } as never)).not.toBe('—');
   });
 });
 
