@@ -76,6 +76,9 @@ export const MODULE_TEMPLATES: Record<string, ModuleTemplate[]> = {
     { title: 'Temporary power inspection', notes: lines('Temp panel / generator: __', 'GFCI protection tested: yes / no') },
     { title: 'Final electrical inspection', notes: lines('Panel directories filled in, cover plates on, devices tested', 'Deficiencies from last visit closed: __') },
     { title: 'Fire alarm verification', notes: lines('Verified by: __ (certified technician)', 'Report number: __') },
+    { title: 'Plumbing rough-in inspection', notes: lines('DWV pressure/head test ready', 'Water lines capped and tested', 'Permit on site: yes / no') },
+    { title: 'HVAC / gas inspection', notes: lines('Gas pressure test ready', 'Venting and combustion air complete', 'Permit on site: yes / no') },
+    { title: 'Framing / building inspection', notes: lines('Framing, bracing and firestopping ready before cover', 'Permit on site: yes / no') },
     { title: 'Owner / engineer walkthrough', notes: lines('Attendees: __', 'Deficiencies go on the punch list.') },
   ],
 
@@ -89,6 +92,12 @@ export const MODULE_TEMPLATES: Record<string, ModuleTemplate[]> = {
     { title: 'Firestopping missing at electrical penetration', values: { priority: 'Critical / Inspection Blocker', assigned_trade: 'Electrical' }, notes: 'Wall / floor and location: __' },
     { title: 'Conduit or cable not supported', values: { priority: 'High', assigned_trade: 'Electrical' }, notes: 'Run and location: __' },
     { title: 'Fixture lens missing or not aimed', values: { priority: 'Normal', assigned_trade: 'Electrical' }, notes: 'Fixture type and room: __' },
+    { title: 'Leak / drip at fixture or joint', values: { priority: 'High', assigned_trade: 'Plumbing' }, notes: 'Fixture and location: __' },
+    { title: 'Drain slow or not vented properly', values: { priority: 'High', assigned_trade: 'Plumbing' }, notes: 'Fixture and location: __' },
+    { title: 'No heat / no cooling in zone', values: { priority: 'High', assigned_trade: 'HVAC' }, notes: 'Zone, thermostat and equipment: __' },
+    { title: 'Duct joint leaking / not sealed', values: { priority: 'Normal', assigned_trade: 'HVAC' }, notes: 'Run and location: __' },
+    { title: 'Drywall damage / paint touch-up', values: { priority: 'Normal', assigned_trade: 'General Carpenter' }, notes: 'Room and wall: __' },
+    { title: 'Door not latching / hardware missing', values: { priority: 'Normal', assigned_trade: 'General Carpenter' }, notes: 'Door and location: __' },
   ],
 
   commissioning: [

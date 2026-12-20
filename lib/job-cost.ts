@@ -176,7 +176,7 @@ export const PROJECT_TABS = [
   { slug: 'submittals', label: 'Submittals' },
   { slug: 'drawings', label: 'Drawings' },
   { slug: 'daily-logs', label: 'Daily Logs' },
-  { slug: 'field-logs', label: 'Field Logs' },
+  { slug: 'inspections', label: 'Inspections' },
   { slug: 'timecards', label: 'Timecards' },
   { slug: 'invoices', label: 'Invoices' },
   { slug: 'progress-billing', label: 'Draws' },
