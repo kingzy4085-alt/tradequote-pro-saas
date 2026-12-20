@@ -1,78 +1,130 @@
-# Listing ScopeIron where buyers look
+# Scope Iron Pro — launch listings (truth refresh, 2026-12-20)
 
-Nobody but you can publish these: each one needs your own account and a live site. This file makes each listing a copy-and-paste job.
+Docs only. Nothing in this file authorizes submitting, posting, or creating an
+account anywhere. Ready-to-paste copy lives in `docs/directory-listings.md`;
+`tests/directory-copy.test.ts` guards both files against stale or banned claims.
 
-## What every platform needs first
+## Exact-approval gate (read first)
 
-Do these once. No store or directory will accept the app without them.
+No directory submission, profile creation, post, or review request happens
+without Kyle's exact approval naming the specific directory and the final copy
+being sent. General build approval does not cover submissions. Before asking,
+the submitter confirms every item in the submission checklist below and shows
+Kyle the exact fields, screenshots, and any fee or membership requirement.
 
-1. **A live site on your own domain.** The app is not deployed yet (see `STATUS.md`, "What is left: only the owner can do").
-2. **A decided price, with Stripe live.** Listings ask for it, and `$299 CAD` in `lib/plan.ts` is still a placeholder.
-3. **Finished Privacy Policy and Terms.** Every platform links to them, and today both are drafts.
-4. **A support email address** that someone reads.
-5. **Six to eight screenshots and a square logo.** Take the screenshots from the live site: Command Center, an estimate, the quote pipeline, a proposal as the client sees it, a daily log on a phone, job costing. Icons are in `public/`.
-6. **The exposed API key revoked** (`STATUS.md`). Do not draw attention to a public repo that still has a working key in it.
+## Single source of truth for every listing
 
-## Free places to list
+| Field | Value |
+| --- | --- |
+| Product name | Scope Iron Pro |
+| Website | https://scopeiron.ca |
+| Public support email | support@scopeiron.ca (the only public contact) |
+| Price | $299 CAD/month for the whole crew — one plan, no tax qualifier on the price |
+| Trial | 7-day free trial, no credit card required |
+| Trades | Electrical, plumbing, HVAC, and general carpenter contractors (four only) |
+| Geography | Saskatchewan and Alberta first, available Canada-wide |
+| Model | Faceless, asynchronous, self-serve: sign up online, written support by email, no phone or video sales/support |
+| Core workflow | Estimating/quoting, signed proposals, change orders, progress billing, timecards and safety records, job costing, trade calculators |
+| Calculator pricing | Reference prices are labelled with source and date in the app; they are not live supplier quotes and must be verified before quoting a job |
 
-Fees and rules change, so confirm each on sign-up. As far as I know these were free at the time of writing.
+Never publish a personal email address or personal phone number in any
+listing. Never invent testimonials, reviews, ratings, customer counts, logos,
+awards, memberships, or endorsements. No guaranteed-outcome, savings, or
+superiority claims. If a directory field cannot be answered truthfully, leave
+it blank or stop and ask Kyle — do not fill it with a plausible guess.
 
-| Platform | Why it suits this product | What it asks for |
-| --- | --- | --- |
-| Capterra, GetApp, Software Advice | Where contractors compare estimating and construction software. One submission covers all three. | Company details, description, category, pricing, screenshots. Paid clicks are optional. |
-| G2 | The other big comparison site. A free profile lets customers leave reviews. | Description, category, screenshots, a work email. |
-| Google Business Profile | Puts the business on Google Search and Maps. | Business name, address or service area, phone, website. |
-| LinkedIn company page | Plant managers and owners check it before a call. | Logo, description, website. |
-| AlternativeTo | People searching for an alternative to the tool they have. | Description, tags, the tools it replaces. |
-| SaaSHub | Similar to AlternativeTo, with comparison pages. | Description, category, pricing. |
-| Product Hunt | One day of attention from a technical audience. Good for early feedback, not for contractors. | Tagline, description, images, a launch date. |
-| Microsoft Store | The app installs like a desktop program, so it can be listed as an app. Package the live site with PWABuilder. | A Partner Center developer account (check the current fee), the live URL, screenshots. |
+## Kyle-confirm fields (do not submit until answered)
 
-**Not free, so not on this list:** Google Play (a one-time developer fee, plus packaging the site as an Android app) and the Apple App Store (a yearly fee, plus a native wrapper). Phone users can install the app today from the browser: "Install app" in Chrome, "Add to Home Screen" in Safari.
+These are deliberately blank in the copy pack; directories often require them:
 
-## What to expect
+1. **Founding year** — the year to list for the company/product.
+2. **Seat terms** — exactly what "whole crew" covers (any seat cap, what counts
+   as a seat, whether office and field users count the same). Until confirmed,
+   copy says "for the whole crew" and never promises a specific seat count.
+3. **Vendor/legal name** — the legal name to enter on vendor forms
+   (e.g. the operating business name behind Scope Iron Pro).
+4. **Listed location** — city-level location (Moose Jaw, Saskatchewan) or
+   province-level only (Saskatchewan, Canada). No street address either way.
+5. **Category picks** — final category per directory, chosen from that
+   directory's current taxonomy at submission time.
 
-A listing makes the product findable. It does not send buyers by itself: on the comparison sites, products with recent reviews are the ones shown first. Ask your first three customers for a review on Capterra and G2 as soon as they are happy. That does more than any number of extra listings.
+## What was stale in the previous version (audit, 2026-12-20)
 
-## Listing text, ready to paste
+- Said the app was undeployed and the $299 price was a placeholder.
+  Both are settled: scopeiron.ca is live and $299 CAD/month is the price.
+- Named the product "ScopeIron" and positioned it for electrical/industrial
+  contractors only. Current positioning is Scope Iron Pro for four trades:
+  electrical, plumbing, HVAC, and general carpenter contractors.
+- Quoted a fourteen-day trial in the sample pricing line. The trial is 7 days,
+  no credit card.
+- Left pricing as a fill-in-the-blank. It is now fixed copy (above).
+- Suggested a Google Business Profile (needs a public phone/address) and a
+  LinkedIn page framed around calls. Both conflict with the faceless,
+  no-phone model; they are deprioritized below, not default steps.
+- Told Kyle to ask the first three customers for reviews as a launch step.
+  Review requests only go to real, happy customers, with no incentive and no
+  scripting, and only after exact approval (see checklist).
+- Listed an exposed-API-key cleanup and draft legal pages as listing blockers
+  without current verification. Listing readiness is now checked against the
+  live site at submission time instead of repeating unverified blockers.
 
-Check every line against the live app before you publish. Do not add a claim the app cannot back.
+## Directory priority
 
-**Name:** ScopeIron
+Fees, categories, and rules change; confirm each on the directory's own site
+at submission time. Order reflects where Canadian trade contractors actually
+compare tools, filtered by the faceless/self-serve model:
 
-**Tagline (under 60 characters):** Estimating and job control for electrical contractors
+1. **G2 and Capterra/GetApp/Software Advice** (front-door comparison sites) —
+   one Capterra-network submission typically covers GetApp and Software
+   Advice; verify at submission. Expect vendor verification using the
+   support@scopeiron.ca domain email. Reviews drive ranking, and there are
+   none yet — the profile is a findability asset, not a lead promise.
+2. **AlternativeTo and SaaSHub** — "alternative to" and comparison pages for
+   buyers leaving per-seat field-service tools. Name alternatives factually;
+   make no superiority or feature-parity claim that cannot be backed.
+3. **Saskatchewan/Alberta association and supplier directories** — provincial
+   construction/trade association directories, chamber member directories, and
+   supplier listings where SK/AB contractors already look. Many require paid
+   membership; that is a spend decision for Kyle, and listing must never imply
+   membership, certification, or endorsement that does not exist.
+4. **Deprioritized / skip unless Kyle says otherwise:** Google Business
+   Profile (public phone/address expectations conflict with the model),
+   Product Hunt (technical audience, not contractors), Microsoft Store /
+   app stores (packaging and developer fees), LinkedIn company page (only if
+   it can be run faceless with email contact, no calls).
 
-**Short description (under 160 characters):** Estimates, signed proposals, change orders, progress billing, job costing, timecards and safety records for Canadian industrial and electrical contractors.
+## Submission checklist (per directory, before asking Kyle)
 
-**Long description:**
+- [ ] Exact approval requested from Kyle naming this directory, the final
+      copy, screenshots, category, and any fee/membership cost.
+- [ ] Copy pasted from `docs/directory-listings.md` with no edits that add
+      claims; Kyle-confirm fields answered by Kyle, not guessed.
+- [ ] Price entered as $299 CAD/month, whole crew, 7-day trial, no credit
+      card; currency set to CAD where the form allows; no tax qualifier added.
+- [ ] Trades listed as exactly the four core trades; geography Saskatchewan
+      and Alberta first, Canada-wide availability.
+- [ ] Only contact shown is support@scopeiron.ca and https://scopeiron.ca;
+      no personal email, no phone number, no street address, no founder photo.
+- [ ] Screenshots are current, from the live app, with no real customer data
+      and no test/proof records visible; logo is the current Scope Iron Pro mark.
+- [ ] Privacy Policy and Terms URLs point at the live pages on scopeiron.ca
+      and load correctly on the day of submission.
+- [ ] No testimonials, ratings, customer counts, awards, memberships, or
+      endorsement language anywhere in the submission.
+- [ ] Calculator/reference-pricing language, if used, keeps the source-and-date
+      labelling and the verify-before-quoting note.
+- [ ] Account credentials, if an account is created after approval, are stored
+      in the secure vault — never in this repo or in chat.
+- [ ] After approval and submission: record the listing URL, date, and copy
+      version used in this file, so future edits stay truthful.
 
-ScopeIron is operations software built for Canadian industrial and electrical contractors. Price a shutdown or a service job with saved assemblies, add a non-productive time allowance for lockout and site orientation, and include the permit and inspection fee for your province. Send the proposal as a link: your client reads it and accepts with a signature, with no account to create.
+## After listings are live
 
-Once the job is won, the same numbers follow it. Change orders are signed before the work starts, progress invoices handle holdback and show your GST/HST number, and job costing compares what you bid with what the job is costing, using approved timecards. In the field, crews fill in daily logs with photos, lockout/tagout permits, tailgate meetings and safety inspections from a phone, with sign-off.
-
-Every company's data is separated in the database, and each role sees only what it should: an electrician sees their own timecards, not your margins.
-
-**Category:** Construction estimating software. Second choice: construction management or field service management.
-
-**Keywords:** electrical estimating, industrial electrical contractor, shutdown estimating, change orders, progress billing, holdback, job costing, lockout tagout, tailgate meeting, daily log, Canada
-
-**Feature list:**
-
-- Estimates with labour, material, markup and tax, built from saved assemblies
-- Non-productive time allowance for lockout/tagout and orientation
-- Permit and inspection fee line for your province
-- Proposals a client accepts and signs from a link, with a printable signed copy
-- Quote pipeline with follow-up reminders and win rate
-- Change orders with client signature
-- Progress invoices with holdback and GST/HST number
-- Job costing against budget, from approved timecards
-- Timecards with approval and payroll export
-- Daily logs with job photos
-- Lockout/tagout permits, tailgate meetings and safety inspections with sign-off
-- Alerts for overdue invoices, expiring insurance and WCB clearances
-- Five roles, from owner to electrician
-- Works on a phone and installs like an app
-
-**Pricing line:** fill in once the price is decided, for example "One plan, [price] CAD per month for the whole company. 14-day free trial, no card needed."
-
-**Do not claim yet:** tiered plans (there is one plan), an AI assistant (built, but not yet run with a real key), offline use, accounting integration, file attachments on drawings.
+- Keep price, trial, trades, and contact identical everywhere; a price or
+  trial change updates this file, `docs/directory-listings.md`, and every live
+  listing in the same pass.
+- Reviews: only real customers, asked plainly, no incentives, no pre-written
+  text, no review gating. An empty review section is honest; a manufactured
+  one is a platform-rules and trust problem.
+- Re-check each listing quarterly against the truth table above; directories
+  sometimes edit or re-categorize profiles without notice.
