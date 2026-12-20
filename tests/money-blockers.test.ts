@@ -23,3 +23,13 @@ describe('money blockers', () => {
     expect(read('app/(app)/job-costing/[project]/job-editor.tsx')).toContain('budgetDirty');
   });
 });
+
+describe('job costing CO/budget/delete', () => {
+  it('rollup reads approved COs and budget live; delete hidden approved CO/sent invoice', () => {
+    expect(read('lib/job-cost.ts')).toContain("from('change_orders')");
+    expect(read('lib/job-cost.ts')).toContain("from('job_costing')");
+    expect(read('components/module-page.tsx')).toContain("slug === 'change-orders' && row.status === 'Approved'");
+    expect(read('components/module-page.tsx')).toContain("slug === 'invoices' && row.status !== 'Draft'");
+    expect(read('app/(app)/job-costing/[project]/job-editor.tsx')).toContain('submittedBudget');
+  });
+});

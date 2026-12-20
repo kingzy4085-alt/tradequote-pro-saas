@@ -652,6 +652,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                   const late = overdueWord(slug, row, today);
                   // A receivable from an invoice follows it, and the database refuses any edit or delete here
                   const followsInvoice = slug === 'receivables' && !!row.invoice_id;
+                  const deleteLocked = (slug === 'change-orders' && row.status === 'Approved') || (slug === 'invoices' && row.status !== 'Draft');
                   const signedLocked = (slug === 'daily-logs' && !!row.signed_at) || (slug === 'tailgate-logs' && (row.status === 'Completed' || Number(row.attendees_count) > 0)) || (slug === 'safety-inspections' && row.status === 'Signed Off') || (slug === 'loto-permits' && row.status !== 'Draft');
                   const files = filesHref(slug, row.id);
                   return (
@@ -710,12 +711,12 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                             Edit
                           </Button>
                         )}
-                        {canDelete && !followsInvoice && !signedLocked && confirmingDeleteId !== row.id && (
+                        {canDelete && !followsInvoice && !signedLocked && !deleteLocked && confirmingDeleteId !== row.id && (
                           <Button variant="danger" size="sm" disabled={deletingId === row.id} aria-label={`Delete: ${row.title}`} onClick={() => { setRowError(null); setConfirmingDeleteId(row.id); }}>
                             Delete
                           </Button>
                         )}
-                        {canDelete && !followsInvoice && !signedLocked && confirmingDeleteId === row.id && (
+                        {canDelete && !followsInvoice && !signedLocked && !deleteLocked && confirmingDeleteId === row.id && (
                           <>
                             <span className="block text-xs text-red-300">Delete &ldquo;{row.title}&rdquo;{takesFiles ? ' and its files' : ''}? This can&rsquo;t be undone.</span>
                             <Button variant="danger" size="sm" disabled={deletingId === row.id} aria-label={`Yes, delete: ${row.title}`} onClick={() => remove(row)}>

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, ButtonLink, FieldError, Input, Label, PageHeader, Panel, Select, StatCard } from '@/components/ui';
 import { formatMoney, formatValue } from '@/lib/format';
 import { ENTRY_CATEGORIES, apiCall, statusTone, type CostEntry, type JobCost } from '@/lib/job-cost';
@@ -22,8 +22,18 @@ export default function JobEditor({ job, entries, today, canWrite, unpricedCards
   const [notice, setNotice] = useState('');
   const [budgetDirty, setBudgetDirty] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState<CostEntry | null>(null);
-  // Keep budget fields in step with refreshed server values (hours reset bug), without clobbering typing.
-  useEffect(() => { if (!budgetDirty) setBudget({ hours: asText(job.budget_labour_hours), labour: asText(job.budget_labour), material: asText(job.budget_material), other: asText(job.budget_other) }); }, [job.budget_labour_hours, job.budget_labour, job.budget_material, job.budget_other, budgetDirty]);
+  // Keep typed budget until refreshed server values match what was saved: clearing
+  // dirty on save let the sync effect reset hours to the stale pre-save prop.
+  const submittedBudget = useRef<typeof budget | null>(null);
+  useEffect(() => {
+    const server = { hours: asText(job.budget_labour_hours), labour: asText(job.budget_labour), material: asText(job.budget_material), other: asText(job.budget_other) };
+    if (submittedBudget.current) {
+      const match = (Object.keys(server) as (keyof typeof server)[]).every((k) => Number(server[k] || 0) === Number(submittedBudget.current![k] || 0));
+      if (match) { submittedBudget.current = null; setBudgetDirty(false); setBudget(server); }
+      return;
+    }
+    if (!budgetDirty) setBudget(server);
+  }, [job.budget_labour_hours, job.budget_labour, job.budget_material, job.budget_other, budgetDirty]);
   const closed = job.status === 'Closed';
 
   async function run(name: string, work: () => Promise<unknown>, done: string, onError = setError) {
@@ -46,7 +56,7 @@ export default function JobEditor({ job, entries, today, canWrite, unpricedCards
 
   const saveBudget = (e: React.FormEvent) => {
     e.preventDefault();
-    return run('budget', async () => { await apiCall(`/api/job-costing/${job.project_id}`, 'PATCH', budget); setBudgetDirty(false); }, 'Budget saved.');
+    submittedBudget.current = budget; return run('budget', async () => { await apiCall(`/api/job-costing/${job.project_id}`, 'PATCH', budget); }, 'Budget saved.');
   };
 
   const setClosed = (value: boolean) => run('close', () => apiCall(`/api/job-costing/${job.project_id}`, 'PATCH', { closed: value }), value ? 'Job closed.' : 'Job reopened.');
