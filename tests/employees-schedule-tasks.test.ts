@@ -50,7 +50,7 @@ describe('tasks tools', () => {
     expect(tools.facts!(row({ status: 'To Do', due_date: '2026-12-17' }), TODAY).map((f) => f.text)).toEqual(['Overdue by 2 days', 'Nobody assigned', 'No project linked']);
     expect(tools.facts!(row({ status: 'In Progress', assigned_to: 'Mike' }), TODAY).map((f) => f.text)).toEqual(['No due date', 'No project linked']);
     expect(tools.facts!(row({ status: 'Done' }), TODAY)).toEqual([]);
-    expect(tools.check!({}, TODAY)).toHaveLength(2);
+    expect(tools.check!({}, TODAY)).toHaveLength(3); // unassigned, undated, unlinked
   });
   it('calculator fills a working-day due date', () => {
     const result = tools.calculator!.run({ hours: '12', perDay: '4', start: '2026-12-21' }, TODAY);
