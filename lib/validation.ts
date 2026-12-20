@@ -163,6 +163,14 @@ export function parseRecord(module: ModuleDef, input: unknown, mode: 'create' | 
   // The status a new record lands on when none was picked, settled before the
   // guards below so a default Pass/Active is checked like a picked one.
   if (mode === 'create' && !data.status) data.status = pickableStatuses(module)[0];
+  // A supplier cannot be entered as Preferred with paperwork already lapsed:
+  // the Make Preferred button refuses that, and creating one must not bypass it.
+  if (mode === 'create' && module.slug === 'vendors' && data.status === 'Preferred') {
+    const today = new Date().toISOString().slice(0, 10);
+    if ((typeof data.insurance_expiry === 'string' && data.insurance_expiry < today) || (typeof data.wcb_clearance_expiry === 'string' && data.wcb_clearance_expiry < today)) {
+      return { ok: false, errors: { status: 'Their paperwork on file has lapsed. Update it before making them preferred.' } };
+    }
+  }
   // Controls/resources workflows start at the beginning; the workflow buttons
   // record who answered, passed, hired or closed it from there.
   const startStatus = CREATE_START_STATUS[module.slug];

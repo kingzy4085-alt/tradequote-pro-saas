@@ -1,4 +1,4 @@
-// Status guards for project-controls and resources modules: a record starts at
+// Status guards for project-controls, resources and money modules: a record starts at
 // the beginning of its workflow, and afterwards only moves along the steps its
 // workflow buttons offer. The generic status picker used to let anyone jump
 // straight to Answered / Passed / Hired / Closed with no name, answer or
@@ -15,6 +15,16 @@ export const CREATE_START_STATUS: Record<string, string> = {
   'defect-liability': 'Open',
   hiring: 'Applied',
   maintenance: 'Scheduled',
+  // Money records start at the beginning too: a bill entered already Paid, an
+  // order entered already Received or a receivable entered already Collected
+  // skips the approval, receiving and collection steps that record who did
+  // it, when, and against what reference.
+  invoices: 'Draft',
+  'change-orders': 'Draft',
+  // progress-billing needs no entry: Draft is its only pickable status
+  receivables: 'Current',
+  payables: 'To Approve',
+  'purchase-orders': 'Draft',
 };
 
 /** Allowed status moves per module, mirroring the workflow actions in lib/module-tools. */
@@ -49,7 +59,8 @@ export const STATUS_TRANSITIONS: Record<string, Record<string, string[]>> = {
     Expired: ['Claimed', 'Active', 'Expiring'],
     Claimed: ['Active', 'Expiring', 'Expired'],
   },
-  vendors: { Preferred: ['Approved', 'On Hold'], Approved: ['Preferred', 'On Hold'], 'On Hold': ['Approved'] },
+  // Preferred is workflow-only: the button refuses lapsed paperwork, the picker must not bypass it
+  vendors: { Preferred: ['Approved', 'On Hold'], Approved: ['On Hold'], 'On Hold': ['Approved'] },
   employees: { Active: ['On Leave', 'Terminated'], 'On Leave': ['Active', 'Terminated'], Terminated: ['Active'] },
   hiring: {
     Applied: ['Interview', 'Declined'],
@@ -71,6 +82,45 @@ export const STATUS_TRANSITIONS: Record<string, Record<string, string[]>> = {
     'Out of Service': ['Operational', 'Service Due'],
   },
   maintenance: { Scheduled: ['In Progress', 'Complete'], 'In Progress': ['Complete', 'Scheduled'], Complete: ['Scheduled'] },
+  // Money: the generic picker/API may only make moves that need no extra
+  // evidence. Moves with a guard or a capture (approve/pay a bill, issue or
+  // receive an order, collect or reopen a receivable, reopen a paid bill or
+  // a closed order) happen through the workflow buttons in
+  // lib/module-tools/money.ts, which record the date, reference or reason;
+  // the action route applies those directly and is not limited by this map.
+  // Invoice and change-order moves below mirror their detail-page buttons,
+  // which move status through this same generic route: a draft invoice
+  // cannot jump to Paid, a void one cannot come back, a paid one can only
+  // undo to Sent, and an approved change order can only reopen through its
+  // signed-approval route, never by picking Draft here.
+  invoices: {
+    Draft: ['Sent', 'Void'],
+    Sent: ['Paid', 'Draft', 'Void'],
+    Overdue: ['Paid', 'Draft', 'Void'],
+    Paid: ['Sent'],
+    Void: [],
+  },
+  'change-orders': {
+    Draft: ['Sent'],
+    Sent: ['Rejected', 'Draft'],
+    Rejected: ['Draft'],
+    Approved: [],
+  },
+  // A draw follows its invoice; the one generic move is the old-app recovery
+  // back to Draft, and lib/crud.ts only allows it with no invoice linked.
+  'progress-billing': { Draft: [], Invoiced: ['Draft'], Paid: ['Draft'] },
+  receivables: { Current: [], '30 Days': [], '60 Days': [], '90+ Days': [], Collected: [] },
+  payables: { 'To Approve': [], Approved: ['To Approve'], Paid: [] },
+  'purchase-orders': {
+    Draft: [],
+    Issued: [],
+    'Partially Received': [],
+    Received: ['Closed'],
+    Closed: [],
+  },
+  // Worked out from budget against actual; closing/reopening goes through
+  // set_job_closed on the job page, never the generic route.
+  'job-costing': { 'On Track': [], 'At Risk': [], 'Over Budget': [], Closed: [] },
   // Supplier quotes and bid opportunities (lane C): a quote cannot be awarded
   // before it is quoted, and a bid cannot be won before it is submitted.
   // Creating one already Quoted/Won stays allowed for records brought in from

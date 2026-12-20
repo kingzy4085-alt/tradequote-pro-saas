@@ -46,6 +46,8 @@ const vendors: ModuleTools = {
     if (lapsed.length) out.push({ tone: 'bad', text: `${plural(lapsed.length, 'supplier in use has', 'suppliers in use have')} lapsed paperwork: ${lapsed.slice(0, 3).map((r) => r.title).join(', ')}.` });
     const unreachable = inUse.filter((r) => !text(r.phone) && !text(r.email)).length;
     if (unreachable) out.push({ tone: 'warn', text: `${plural(unreachable, 'supplier in use has', 'suppliers in use have')} no phone or email on file.` });
+    const expiring = inUse.filter((r) => VENDOR_PAPERS.some(([c, , warn]) => { const d = daysTo(r[c], today); return d !== null && d >= 0 && d <= warn; }));
+    if (expiring.length) out.push({ tone: 'warn', text: `Paperwork ending soon: ${expiring.slice(0, 3).map((r) => r.title).join(', ')}.` });
     return out;
   },
   // Material suppliers often have neither paper on file, so only one that was entered is watched
@@ -54,9 +56,10 @@ const vendors: ModuleTools = {
     ...(row.status !== 'On Hold' && !text(row.phone) && !text(row.email) ? [{ tone: 'warn' as const, text: 'No phone or email' }] : []),
     ...(!text(row.trade_category) ? [{ tone: 'warn' as const, text: 'No category' }] : []),
   ],
-  check: (f) => [
+  check: (f, today) => [
     ...(!text(f.phone) && !text(f.email) ? ['No phone or email — orders will have no way to reach them.'] : []),
     ...(!text(f.trade_category) ? ['No category — this supplier will be hard to find by trade.'] : []),
+    ...(f.status === 'Preferred' && VENDOR_PAPERS.some(([c]) => text(f[c]) && text(f[c]) < today) ? ['Paperwork on file has lapsed — a preferred supplier needs it current.'] : []),
   ],
   actions: [
     { id: 'prefer', label: 'Make preferred', from: ['Approved'], apply: (row, _a, today) => (VENDOR_PAPERS.some(([c]) => (daysTo(row[c], today) ?? 0) < 0) ? { error: 'Their paperwork on file has lapsed. Update it before making them preferred.' } : { status: 'Preferred', ...logged(row, today, 'Made a preferred supplier') }), done: 'Made a preferred supplier.' },
@@ -119,6 +122,10 @@ const subCompliance: ModuleTools = {
     if (off.length) out.push({ tone: 'bad', text: `Keep off site until paperwork is current: ${off.slice(0, 4).map((r) => r.title).join(', ')}.` });
     const bare = rows.filter((r) => !r.safety_cert_verified).length;
     if (bare) out.push({ tone: 'warn', text: `${plural(bare, 'subtrade has', 'subtrades have')} no COR or safety certificate verified.` });
+    const expiring = rows.filter((r) => complianceStatus(r, today) === 'Expiring');
+    if (expiring.length) out.push({ tone: 'warn', text: `Paperwork ending soon, renew before it lapses: ${expiring.slice(0, 3).map((r) => r.title).join(', ')}.` });
+    const unreachable = rows.filter((r) => !text(r.contact_person)).length;
+    if (unreachable) out.push({ tone: 'warn', text: `${plural(unreachable, 'subtrade has', 'subtrades have')} no contact named for renewal paperwork.` });
     return out;
   },
   facts: (row, today) => [
