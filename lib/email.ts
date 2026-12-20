@@ -114,5 +114,7 @@ export async function sendEmail(config: EmailConfig, email: OutgoingEmail): Prom
 /** Whether releasing a pre-send claim is safe: the email definitely did not go, and a later retry could work. */
 export function claimReleasable(result: SendResult): boolean {
   if (result.ok) return false;
-  return !result.uncertain && result.kind !== 'recipient';
+  // Fail closed: only a classified definitely-not-sent failure releases. An
+  // unclassified result (no kind) keeps the claim rather than risking a resend.
+  return !result.uncertain && (result.kind === 'config' || result.kind === 'transient');
 }

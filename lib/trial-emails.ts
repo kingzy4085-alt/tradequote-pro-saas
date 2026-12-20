@@ -2,6 +2,7 @@
 // the pure logic for which one is due. Sent once a day by /api/cron/trial-emails.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Milestone } from './first-win';
+import { planPriceLabel } from './plan';
 
 export interface TrialStep {
   id: string;
@@ -23,7 +24,7 @@ export const TRIAL_STEPS: TrialStep[] = [
     subject: 'Your first estimate is already started',
     body: [
       'Hi {name},',
-      '{company} has 7 days of full access, with no card on file and nothing charged automatically. After the trial it is $299 CAD/month if you choose to subscribe. There is a priced estimate waiting in your account. Open it, set your own labour rate and markup, and compare the total with the last one you sent.',
+      `{company} has 7 days of full access, with no card on file and nothing charged automatically. After the trial it is ${planPriceLabel()} CAD/month if you choose to subscribe. There is a priced estimate waiting in your account. Open it, set your own labour rate and markup, and compare the total with the last one you sent.`,
       'That is the only thing to do today.',
     ],
     cta: { label: 'Open my estimate', path: '/estimates' },
@@ -81,7 +82,7 @@ export const TRIAL_STEPS: TrialStep[] = [
     body: [
       'Hi {name},',
       "{company}'s free trial ends tomorrow. Nothing is deleted: after that you can still sign in and read everything, but editing stops until you subscribe.",
-      'Subscribing is $299 CAD/month on the Billing page, and you can cancel any time from the same page. No card is on file, so nothing is charged unless you subscribe.',
+      `Subscribing is ${planPriceLabel()} CAD/month on the Billing page, and you can cancel any time from the same page. No card is on file, so nothing is charged unless you subscribe.`,
       'Questions? Email support@scopeiron.ca and we will answer by email.',
     ],
     cta: { label: 'Subscribe', path: '/settings/billing' },

@@ -11,7 +11,10 @@ import { fakeSupabase } from './helpers/fake-supabase';
 const mocks = vi.hoisted(() => ({ admin: null as unknown, server: null as unknown, ctx: null as unknown, send: null as unknown }));
 
 vi.mock('@/lib/supabase/server', () => ({ createSupabaseAdminClient: () => mocks.admin, createSupabaseServerClient: () => mocks.server }));
-vi.mock('@/lib/email', () => ({ sendEmail: (...args: unknown[]) => (mocks.send as (...a: unknown[]) => unknown)(...args) }));
+vi.mock('@/lib/email', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/email')>()),
+  sendEmail: (...args: unknown[]) => (mocks.send as (...a: unknown[]) => unknown)(...args),
+}));
 vi.mock('next/headers', () => ({ cookies: async () => ({ getAll: () => [] }) }));
 
 import { GET as authCallback } from '@/app/(auth)/auth/callback/route';
@@ -683,7 +686,7 @@ describe('trial email job', () => {
   });
 
   it('releases a step if sending fails', async () => {
-    mocks.send = vi.fn(async () => ({ ok: false, error: 'bounced' }));
+    mocks.send = vi.fn(async () => ({ ok: false, error: 'Brevo 429: rate limited', kind: 'transient', uncertain: false }));
     const admin = fakeSupabase({ companies: [COMPANY_ROW(1)], trial_emails: [], email_unsubscribes: [] });
     mocks.admin = admin;
     expect((await (await run()).json()).failed).toBe(1);
