@@ -100,11 +100,13 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
 
   // Totals, workflow steps and a calculator, on the modules that have them
   const tools = getModuleTools(slug);
-  const [version, setVersion] = useState(0);
-  const summary = useModuleSummary(slug, !!tools, projectFilter, version);
+  const summary = useModuleSummary(slug, !!tools, projectFilter, 0);
   const [step, setStep] = useState<{ action: ModuleAction; row: Row } | null>(null);
   const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
   const [stepBusy, setStepBusy] = useState(false);
+  // In-page delete confirm: window.confirm can be silently suppressed (embedded/automated browsers), making Delete look dead.
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [stepError, setStepError] = useState('');
   const [stepErrors, setStepErrors] = useState<Record<string, string>>({});
 
@@ -322,13 +324,13 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
         return;
       }
       setStep(null);
-      setNotice(`${row.title}: ${json.done ?? 'Saved.'}`);
       // It no longer belongs in a list filtered to another status, and keeping it would throw off "Load more"
       if (statusFilter.length && !statusFilter.includes(String(json.data?.status))) {
         setRows((list) => list.filter((x) => x.id !== row.id));
         setCount((c) => Math.max(0, c - 1));
       } else setRows((list) => list.map((x) => (x.id === row.id ? { ...x, ...json.data } : x)));
-      setVersion((v) => v + 1);
+      await summary.reload();
+      setNotice(`${row.title}: ${json.done ?? 'Saved.'}`);
       backToRow();
     } catch {
       fail('Network error. Check your connection and try again.');
@@ -382,11 +384,10 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
         window.location.assign(opensOnDetail);
         return;
       }
-      setNotice(editingId ? 'Changes saved.' : `${recordLabel} added.`);
       setFormOpen(false);
       setEditingId(null);
-      setVersion((v) => v + 1);
-      load();
+      await Promise.all([load(), summary.reload()]);
+      setNotice(editingId ? 'Changes saved.' : `${recordLabel} added.`);
     } catch {
       setSaveError('Network error — check your connection and try again.');
     } finally {
@@ -395,23 +396,27 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
   }
 
   async function remove(row: Row) {
-    if (!window.confirm(`Delete "${row.title}"${takesFiles ? ' and its files' : ''}? This can't be undone.`)) return;
     setNotice('');
     setLoadError('');
+    setRowError(null);
+    setDeletingId(row.id);
     try {
       const res = await fetch(`/api/modules/${slug}/${row.id}`, { method: 'DELETE' });
       if (redirectIfSignedOut(res)) return;
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setLoadError(json.error ?? 'Could not delete');
+        setRowError({ id: row.id, message: json.error ?? 'Could not delete' });
         return;
       }
-      setNotice('Deleted.');
+      setConfirmingDeleteId(null);
       setRows((r) => r.filter((x) => x.id !== row.id));
       setCount((c) => Math.max(0, c - 1));
-      setVersion((v) => v + 1);
+      await summary.reload();
+      setNotice(`Deleted "${row.title}".`);
     } catch {
-      setLoadError('Network error. Nothing was deleted; check your connection and try again.');
+      setRowError({ id: row.id, message: 'Network error. Nothing was deleted; check your connection and try again.' });
+    } finally {
+      setDeletingId(null);
     }
   }
 
@@ -544,13 +549,11 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
 
       {step && canWrite && <ActionForm key={`${step.action.id}-${step.row.id}`} action={step.action} row={step.row} today={today} busy={stepBusy} error={stepError} errors={stepErrors} onCancel={() => { setStep(null); backToRow(); }} onSubmit={(answers) => takeStep(step.action, step.row, answers)} />}
 
-      {tools && <ModuleSummary data={summary.data} failed={summary.failed} active={statusFilter} onFilter={filterByStatuses} />}
+      {tools && <ModuleSummary data={summary.data} failed={summary.failed} refreshing={summary.refreshing} active={statusFilter} onFilter={filterByStatuses} />}
       {slug === 'tool-crib' && canWrite && (
         <ToolCribStocker
           onDone={(added) => {
-            setNotice(`${added} ${added === 1 ? 'tool' : 'tools'} added to the crib.`);
-            setVersion((v) => v + 1);
-            load();
+            void Promise.all([load(), summary.reload()]).then(() => setNotice(`${added} ${added === 1 ? 'tool' : 'tools'} added to the crib.`));
           }}
         />
       )}
@@ -700,10 +703,21 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                             Edit
                           </Button>
                         )}
-                        {canDelete && !followsInvoice && (
-                          <Button variant="danger" size="sm" onClick={() => remove(row)}>
+                        {canDelete && !followsInvoice && confirmingDeleteId !== row.id && (
+                          <Button variant="danger" size="sm" disabled={deletingId === row.id} aria-label={`Delete: ${row.title}`} onClick={() => { setRowError(null); setConfirmingDeleteId(row.id); }}>
                             Delete
                           </Button>
+                        )}
+                        {canDelete && !followsInvoice && confirmingDeleteId === row.id && (
+                          <>
+                            <span className="block text-xs text-red-300">Delete &ldquo;{row.title}&rdquo;{takesFiles ? ' and its files' : ''}? This can&rsquo;t be undone.</span>
+                            <Button variant="danger" size="sm" disabled={deletingId === row.id} aria-label={`Yes, delete: ${row.title}`} onClick={() => remove(row)}>
+                              {deletingId === row.id ? 'Deleting…' : 'Yes, delete'}
+                            </Button>
+                            <Button variant="ghost" size="sm" disabled={deletingId === row.id} onClick={() => setConfirmingDeleteId(null)}>
+                              Keep it
+                            </Button>
+                          </>
                         )}
                         {rowError?.id === row.id && (
                           <p role="alert" className="text-left text-sm text-red-400">

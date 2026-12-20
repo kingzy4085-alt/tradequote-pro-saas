@@ -7,43 +7,49 @@ import type { Answers, AskField, CalcInput, Calculator, Finding, ModuleAction, M
 const TONE: Record<Tone, string> = { good: 'text-emerald-400', warn: 'text-amber-400', bad: 'text-red-400', plain: 'text-white' };
 const MARK: Record<Finding['tone'], string> = { good: 'border-emerald-500/60', warn: 'border-amber-500/60', bad: 'border-red-500/70' };
 
-/** Loads a module's totals. `version` goes up after each change, to load them again. */
+/** Loads a module's totals. `version` goes up after each change, to load them again. `reload` can be awaited after a save/step/delete so the success notice never shows next to stale totals. */
 export function useModuleSummary(slug: string, enabled: boolean, project: string, version: number) {
   const [loaded, setLoaded] = useState<{ project: string; data: ModuleSummaryData } | null>(null);
   const [failed, setFailed] = useState(false);
-  const load = useCallback(
-    async (signal: AbortSignal) => {
-      setFailed(false);
-      try {
-        const res = await fetch(`/api/modules/${slug}/summary${project ? `?project=${encodeURIComponent(project)}` : ''}`, { cache: 'no-store', signal });
-        if (!res.ok) throw new Error('Could not load');
-        const json = await res.json();
-        if (!signal.aborted) setLoaded({ project, data: json.data });
-      } catch {
-        if (signal.aborted) return;
-        // Old totals next to a fresh list would be wrong, so none are shown
-        setLoaded(null);
-        setFailed(true);
-      }
-    },
-    [slug, project]
-  );
+  const [refreshing, setRefreshing] = useState(false);
+  const inFlight = useRef<AbortController | null>(null);
+  const reload = useCallback(async () => {
+    if (!enabled) return;
+    inFlight.current?.abort();
+    const controller = new AbortController();
+    inFlight.current = controller;
+    setFailed(false);
+    setRefreshing(true);
+    try {
+      const res = await fetch(`/api/modules/${slug}/summary${project ? `?project=${encodeURIComponent(project)}` : ''}`, { cache: 'no-store', signal: controller.signal });
+      if (!res.ok) throw new Error('Could not load');
+      const json = await res.json();
+      if (!controller.signal.aborted) setLoaded({ project, data: json.data });
+    } catch {
+      if (controller.signal.aborted) return;
+      // Old totals next to a fresh list would be wrong, so none are shown
+      setLoaded(null);
+      setFailed(true);
+    } finally {
+      if (inFlight.current === controller) setRefreshing(false);
+    }
+  }, [slug, project, enabled]);
   useEffect(() => {
     if (!enabled) return;
-    const controller = new AbortController();
-    load(controller.signal);
-    return () => controller.abort();
-  }, [enabled, load, version]);
+    void reload();
+    return () => inFlight.current?.abort();
+  }, [enabled, reload, version]);
   // Another project's totals are never shown as this one's
-  return { data: loaded?.project === project ? loaded.data : null, failed };
+  return { data: loaded?.project === project ? loaded.data : null, failed, refreshing, reload };
 }
 
 /** The figures above the list. One with statuses behind it filters the list when tapped. */
-export function ModuleSummary({ data, failed, active, onFilter }: { data: ModuleSummaryData | null; failed: boolean; active: string[]; onFilter: (statuses: string[]) => void }) {
+export function ModuleSummary({ data, failed, refreshing, active, onFilter }: { data: ModuleSummaryData | null; failed: boolean; refreshing?: boolean; active: string[]; onFilter: (statuses: string[]) => void }) {
   if (failed) return <p className="mb-6 text-sm text-slate-400">The totals for this page couldn’t be loaded. Your records below are not affected.</p>;
   const tiles = data?.tiles ?? Array.from({ length: 4 }, () => null);
   return (
-    <section aria-label="Totals" aria-busy={!data} className="mb-6">
+    <section aria-label="Totals" aria-busy={!data || !!refreshing} className="mb-6">
+      {refreshing && data && <p className="mb-2 text-xs text-slate-400" aria-live="polite">Updating totals…</p>}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-px rounded-2xl overflow-hidden border border-slate-800 bg-slate-800">
         {tiles.map((t, i) => {
           if (!t) return <div key={i} className="bg-slate-900 p-4 sm:p-5 h-[6.5rem]" />;
