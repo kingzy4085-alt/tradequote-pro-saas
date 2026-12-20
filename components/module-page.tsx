@@ -17,6 +17,8 @@ import { applyTemplate, templatesFor, type ModuleTemplate } from '@/lib/module-t
 import { blanksLeft } from '@/lib/record-wording';
 import { getModule, pickableStatuses, sentenceLabel, type FieldDef, type ModuleDef } from '@/lib/modules';
 import { recordIdSchema } from '@/lib/validation';
+import { CREATE_START_STATUS, statusChoices } from '@/lib/status-guards';
+import { relatedLinksFor } from '@/lib/related-links';
 import { PAGE_SIZE, mergePages } from '@/lib/pagination';
 
 type LinkType = 'project' | 'client' | 'purchase_order';
@@ -431,6 +433,24 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
   }
 
   const statusIsSystem = !!mod.systemStatuses?.includes(form.status as string);
+  // Guarded workflows: a new record starts at the beginning, an existing one
+  // only offers the moves its workflow buttons allow. The server checks too.
+  const createStart = CREATE_START_STATUS[slug];
+  const editChoices = editingId ? statusChoices(slug, String(form.status)) : null;
+  const statusOptions = statusIsSystem
+    ? [form.status as string, ...pickableStatuses(mod)]
+    : !editingId && createStart
+      ? [createStart]
+      : slug === 'sub-compliance'
+        ? [form.status as string]
+        : (editChoices ?? pickableStatuses(mod));
+  const statusHint = !editingId && createStart
+    ? `Starts as ${createStart}. Move it with the workflow buttons on the record.`
+    : slug === 'sub-compliance'
+      ? 'Worked out from the insurance and WCB dates.'
+      : editChoices
+        ? 'Further moves happen with the workflow buttons on the record.'
+        : '';
   const editingRow = editingId ? rows.find((r) => r.id === editingId) : undefined;
   const visibleInForm = (def: FieldDef) => {
     if (def.hidden) return false;
@@ -518,7 +538,8 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                 <div>
                   <Label htmlFor="f-status">Status</Label>
                   {/* A record the system put on a status (say Overdue) still shows it, and can be moved off it (say to Paid) */}
-                  <Select id="f-status" value={form.status as string} onChange={(e) => set('status', e.target.value)} options={statusIsSystem ? [form.status as string, ...pickableStatuses(mod)] : pickableStatuses(mod)} />
+                  <Select id="f-status" value={form.status as string} onChange={(e) => set('status', e.target.value)} options={statusOptions} />
+                  {statusHint && <p className="mt-1 text-xs text-slate-400">{statusHint}</p>}
                 </div>
               )}
               <div className="md:col-span-2">
@@ -669,6 +690,15 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
                           <summary className="cursor-pointer text-xs font-semibold text-amber-400">Notes &amp; history</summary>
                           <p className="mt-1 whitespace-pre-wrap text-xs text-slate-300">{row.notes}</p>
                         </details>
+                      )}
+                      {relatedLinksFor(slug, row).length > 0 && (
+                        <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1 font-normal">
+                          {relatedLinksFor(slug, row).map((l) => (
+                            <Link key={l.href} href={l.href} className="inline-flex items-center min-h-[48px] lg:min-h-0 text-xs font-semibold text-slate-400 hover:text-amber-400 hover:underline">
+                              {l.label} →
+                            </Link>
+                          ))}
+                        </span>
                       )}
                     </td>
                     {listColumns.map((c) => (

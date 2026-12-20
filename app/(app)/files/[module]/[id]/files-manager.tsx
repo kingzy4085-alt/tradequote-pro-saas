@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type DragEvent as ReactDragEvent } from 'react';
-import { Alert, Button, Panel } from '@/components/ui';
+import { Alert, Button, Input, Panel, Select } from '@/components/ui';
 import {
   ALLOWED_FILES_TEXT,
   ATTACHMENT_ACCEPT,
@@ -85,6 +85,9 @@ export default function FilesManager({
   const [error, setError] = useState('');
   const [dragging, setDragging] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmingId, setConfirmingId] = useState<string | null>(null);
+  const [fileQuery, setFileQuery] = useState('');
+  const [fileSort, setFileSort] = useState<'newest' | 'name' | 'size'>('newest');
   const [noPreview, setNoPreview] = useState<Record<string, boolean>>({});
   const inputRef = useRef<HTMLInputElement>(null);
   const dragDepth = useRef(0);
@@ -97,6 +100,11 @@ export default function FilesManager({
   fileCount.current = files.length;
 
   const uploading = progress.length > 0;
+  const totalBytes = files.reduce((s, f) => s + f.size_bytes, 0);
+  const shownFiles = files
+    .filter((f) => !fileQuery.trim() || f.file_name.toLowerCase().includes(fileQuery.trim().toLowerCase()))
+    .slice()
+    .sort((a, b) => (fileSort === 'name' ? a.file_name.localeCompare(b.file_name) : fileSort === 'size' ? b.size_bytes - a.size_bytes : b.created_at.localeCompare(a.created_at)));
 
   // A file dropped beside the box would open in the browser and leave the page
   useEffect(() => {
@@ -201,6 +209,10 @@ export default function FilesManager({
         refused.push(check.error);
         continue;
       }
+      if (files.some((f) => f.file_name.toLowerCase() === name.toLowerCase() && f.size_bytes === file.size) || jobs.some((j) => j.name.toLowerCase() === name.toLowerCase() && j.file.size === file.size)) {
+        refused.push(`${quotedName(name)} is already on this record at the same size, so it was not added again. Rename the new copy if it is a different revision.`);
+        continue;
+      }
       if (fileCount.current + pending.current + jobs.length >= MAX_ATTACHMENTS_PER_RECORD) {
         refused.push(`${quotedName(name)} was not added. A record can have up to ${MAX_ATTACHMENTS_PER_RECORD} files.`);
         continue;
@@ -230,7 +242,6 @@ export default function FilesManager({
   }
 
   async function remove(file: Attachment) {
-    if (!window.confirm(`Delete ${quotedName(file.file_name)}? This cannot be undone.`)) return;
     setBusyId(file.id);
     setError('');
     setNotice('');
@@ -240,6 +251,7 @@ export default function FilesManager({
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(typeof json.error === 'string' ? json.error : 'The file could not be deleted. Try again.');
       setFiles((list) => list.filter((f) => f.id !== file.id));
+      setConfirmingId(null);
       setNotice(`Deleted ${quotedName(file.file_name)}.`);
     } catch (err) {
       setError(err instanceof TypeError ? 'Network error. Nothing was deleted; check your connection and try again.' : err instanceof Error ? err.message : 'The file could not be deleted. Try again.');
@@ -331,12 +343,20 @@ export default function FilesManager({
         </Panel>
       )}
 
-      <Panel title={`Files (${files.length})`}>
+      <Panel title={`Files (${files.length}${files.length ? ` · ${formatBytes(totalBytes)}` : ''})`}>
+        {files.length > 3 && (
+          <div className="mb-4 flex flex-col sm:flex-row gap-3">
+            <Input type="search" aria-label="Search files" placeholder="Search files..." value={fileQuery} onChange={(e) => setFileQuery(e.target.value)} className="sm:max-w-xs w-full" />
+            <Select aria-label="Sort files" value={fileSort} onChange={(e) => setFileSort(e.target.value as typeof fileSort)} options={[{ value: 'newest', label: 'Newest first' }, { value: 'name', label: 'Name A-Z' }, { value: 'size', label: 'Largest first' }]} className="sm:max-w-[12rem]" />
+          </div>
+        )}
         {files.length === 0 ? (
           <p className="text-sm text-slate-400">{canUpload ? 'No files yet. Drag them into the box above, or choose them from this device.' : 'No files yet.'}</p>
+        ) : shownFiles.length === 0 ? (
+          <p className="text-sm text-slate-400">No files match that search.</p>
         ) : (
           <ul className="divide-y divide-slate-800">
-            {files.map((f) => {
+            {shownFiles.map((f) => {
               const kind = attachmentKind(f.content_type);
               // Pictures and PDFs open in the browser; drawings, Word, Excel and text files download
               const opens = kind !== 'file';
@@ -379,10 +399,21 @@ export default function FilesManager({
                     <Button variant="secondary" size="sm" aria-label={`Download ${f.file_name}`} onClick={() => void download(f)}>
                       Download
                     </Button>
-                    {canDelete && (
-                      <Button variant="danger" size="sm" aria-label={`Delete ${f.file_name}`} disabled={busyId === f.id} onClick={() => void remove(f)}>
-                        {busyId === f.id ? 'Deleting...' : 'Delete'}
+                    {canDelete && confirmingId !== f.id && (
+                      <Button variant="danger" size="sm" aria-label={`Delete ${f.file_name}`} disabled={busyId === f.id} onClick={() => setConfirmingId(f.id)}>
+                        Delete
                       </Button>
+                    )}
+                    {canDelete && confirmingId === f.id && (
+                      <>
+                        <span className="text-xs text-red-300">Delete {quotedName(f.file_name)}? This can&rsquo;t be undone.</span>
+                        <Button variant="danger" size="sm" aria-label={`Yes, delete ${f.file_name}`} disabled={busyId === f.id} onClick={() => void remove(f)}>
+                          {busyId === f.id ? 'Deleting...' : 'Yes, delete'}
+                        </Button>
+                        <Button variant="ghost" size="sm" disabled={busyId === f.id} onClick={() => setConfirmingId(null)}>
+                          Keep it
+                        </Button>
+                      </>
                     )}
                   </div>
                 </li>
