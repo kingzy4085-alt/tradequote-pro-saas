@@ -13,6 +13,7 @@ import { RECORD_MODULES, deleteBlock, recordConfig, withDerivedRecordState } fro
 import { IMMEDIATE_MODULES, notifyImmediateAlerts } from '@/lib/automation';
 import { statusGuarded, statusMoveAllowed, statusMoveRefusal } from '@/lib/status-guards';
 import { complianceStatus } from '@/lib/module-tools/resources';
+import { DUPLICATE_FIELDS, RESOURCE_SLUGS, resourceGuardError } from '@/lib/resource-guards';
 
 type Params = { params: Promise<{ module: string; id?: string }> };
 
@@ -114,6 +115,21 @@ export async function listLinkOptions(request: Request) {
   return NextResponse.json({ data });
 }
 
+/** A second record carrying the same asset tag, plate or SKU is the same thing twice. Case-insensitive, company-scoped. */
+async function duplicateIdentity(ctx: Pick<AppContext, 'supabase' | 'company'>, mod: ModuleDef, patch: Record<string, unknown>, excludeId?: string) {
+  for (const [field, label] of DUPLICATE_FIELDS[mod.slug] ?? []) {
+    const value = typeof patch[field] === 'string' ? patch[field].trim() : '';
+    if (!value) continue;
+    const { data, error } = await ctx.supabase.from(mod.table).select('id').eq('company_id', ctx.company.id).ilike(field, value.replace(/[%_\\]/g, '\\$&')).limit(2);
+    if (error) return dbError(error, `checking ${mod.label}`);
+    if ((data ?? []).some((r) => String((r as { id: unknown }).id) !== excludeId)) {
+      const message = `${label} ${value} is already on another record. Two records with the same ${label.toLowerCase()} cannot be told apart.`;
+      return jsonError(400, message, { [field]: message });
+    }
+  }
+  return null;
+}
+
 export async function createRecord(request: Request, { params }: Params) {
   const { module: moduleSlug } = await params;
   const mod = resolve(moduleSlug);
@@ -125,6 +141,14 @@ export async function createRecord(request: Request, { params }: Params) {
   if (!body.ok) return body.response;
   const parsed = parseRecord(mod, body.body, 'create');
   if (!parsed.ok) return jsonError(400, 'Please fix the highlighted fields', parsed.errors);
+  // Resources records cannot be created contradicting their own status, or
+  // carrying an identity another record already has.
+  if (RESOURCE_SLUGS.has(mod.slug)) {
+    const guard = resourceGuardError(mod.slug, parsed.data, null, companyToday(ctx.company.province));
+    if (guard) return jsonError(400, guard.message, { [guard.field]: guard.message });
+    const duplicate = await duplicateIdentity(ctx, mod, parsed.data);
+    if (duplicate) return duplicate;
+  }
   // A subtrade's status follows its paperwork dates, never the picker.
   if (mod.slug === 'sub-compliance') parsed.data.status = complianceStatus(parsed.data, companyToday(ctx.company.province));
 
@@ -179,11 +203,22 @@ export async function updateRecord(request: Request, { params }: Params) {
       return jsonError(400, message, { status: message });
     }
   }
+  // The same resources guards as create, checked on the stored record merged
+  // with this edit, so clearing the field that proves the status is refused.
+  if (RESOURCE_SLUGS.has(mod.slug)) {
+    const { data: current, error: readError } = await ctx.supabase.from(mod.table).select(recordColumns(mod)).eq('id', id!).maybeSingle();
+    if (readError) return dbError(readError, `updating ${mod.label}`);
+    if (!current) return jsonError(404, 'Not found');
+    const guard = resourceGuardError(mod.slug, parsed.data, current as unknown as Record<string, unknown>, companyToday(ctx.company.province));
+    if (guard) return jsonError(400, guard.message, { [guard.field]: guard.message });
+    const duplicate = await duplicateIdentity(ctx, mod, parsed.data, id!);
+    if (duplicate) return duplicate;
+  }
   if (mod.slug === 'sub-compliance') {
     const { data: current, error: readError } = await ctx.supabase.from(mod.table).select('liability_expiry, wcb_clearance_expiry').eq('id', id!).maybeSingle();
     if (readError) return dbError(readError, `updating ${mod.label}`);
     if (!current) return jsonError(404, 'Not found');
-    parsed.data.status = complianceStatus({ ...(current as Record<string, unknown>), ...parsed.data }, companyToday(ctx.company.province));
+    parsed.data.status = complianceStatus({ ...(current as unknown as Record<string, unknown>), ...parsed.data }, companyToday(ctx.company.province));
   }
 
   const { data, error } = await ctx.supabase.from(mod.table).update(parsed.data).eq('id', id!).select(recordColumns(mod)).maybeSingle();
