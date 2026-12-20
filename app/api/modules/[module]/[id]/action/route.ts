@@ -6,6 +6,7 @@ import { recordColumns } from '@/lib/crud';
 import { actionsFor, readAnswers, runAction, type ToolRow } from '@/lib/module-tools';
 import { moduleWithTools } from '@/lib/module-tools/resolve';
 import { parseRecord, recordIdSchema } from '@/lib/validation';
+import { recordEvidenceError } from '@/lib/status-guards';
 import { resourceGuardError } from '@/lib/resource-guards';
 
 export const dynamic = 'force-dynamic';
@@ -46,8 +47,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ mod
   // The same checks an ordinary edit goes through, so a step can't save what the form couldn't
   const parsed = parseRecord(mod, result.patch, 'update');
   if (!parsed.ok) return jsonError(400, Object.values(parsed.errors)[0] ?? 'Some values were not valid', parsed.errors);
-  // A workflow step cannot land a resources record in a status its own
-  // fields contradict, checked on the stored record merged with the step.
+  // And the record the step leaves behind has to carry its evidence: awarding
+  // a legacy quote with no amount, or winning a bid with no price, is refused
+  // here the same as in the edit form. Resources records likewise cannot land
+  // in a status their own fields contradict.
+  const evidence = recordEvidenceError(mod.slug, { ...row, ...parsed.data }, companyToday(ctx.company.province));
+  if (evidence) return jsonError(400, evidence.message, { [evidence.field]: evidence.message });
   const guard = resourceGuardError(mod.slug, parsed.data, row, companyToday(ctx.company.province));
   if (guard) return jsonError(400, guard.message, { [guard.field]: guard.message });
 
