@@ -9,7 +9,8 @@ import PricingBar from '@/components/estimates/pricing-bar';
 import { usePriceBook } from '@/components/estimates/use-price-book';
 import { isCalcTradeGroup, type CalcTradeGroup } from '@/lib/calc/registry';
 import type { EstimateLine } from '@/lib/estimate-math';
-import { REGION_STORAGE_KEY, SUPPLIER_STORAGE_KEY, TRADE_STORAGE_KEY, calcHandoffKey, resolveJobRegion } from '@/lib/estimate-helpers';
+import { REGION_STORAGE_KEY, SUPPLIER_STORAGE_KEY, TRADE_STORAGE_KEY, calcHandoffKey, defaultLabourClass, labourSuggestion, resolveJobRegion, salesTaxFor } from '@/lib/estimate-helpers';
+import { getRegion } from '@/lib/costbook';
 import { getSupplier, isSupplierId, type SupplierId } from '@/lib/suppliers';
 
 function remember(key: string, value: string) {
@@ -68,10 +69,17 @@ export default function CalculatorHub({ province, canWrite }: { province: string
     setBusy(true);
     setError('');
     try {
+      // Carry the job's tax and a suggested labour rate; markup stays the company's saved default.
+      const jobProvince = getRegion(region).province;
       const res = await fetch('/api/modules/estimates', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: lastCalc.current || 'New estimate', status: 'Draft' }),
+        body: JSON.stringify({
+          title: lastCalc.current || 'New estimate',
+          status: 'Draft',
+          tax_percentage: salesTaxFor(jobProvince, trade).total,
+          labour_rate: labourSuggestion(defaultLabourClass(trade), jobProvince, 'open').charge,
+        }),
       });
       if (res.status === 401) {
         window.location.assign(`/login?next=${encodeURIComponent('/estimates')}`);
@@ -84,10 +92,27 @@ export default function CalculatorHub({ province, canWrite }: { province: string
         setBusy(false);
         return;
       }
+      // Persist the lines server-side now, so they survive reload/device change before any manual Save.
+      // Session storage is only a fallback if that write fails.
+      let persisted = false;
       try {
-        window.sessionStorage.setItem(calcHandoffKey(id), JSON.stringify({ lines, note }));
+        const itemsRes = await fetch(`/api/estimates/${id}/items`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ items: lines }),
+        });
+        persisted = itemsRes.ok;
       } catch {
-        // No session storage: the estimate opens empty, and the calculator is there too
+        persisted = false;
+      }
+      if (!persisted) {
+        try {
+          window.sessionStorage.setItem(calcHandoffKey(id), JSON.stringify({ lines, note }));
+        } catch {
+          setError('Estimate started, but its calculator lines could not be saved. Add them again inside the estimate.');
+          setBusy(false);
+          return;
+        }
       }
       // Stays busy until the estimate opens, so a second press can't start another
       window.location.assign(`/estimates/${id}`);

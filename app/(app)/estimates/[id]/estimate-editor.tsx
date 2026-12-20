@@ -18,7 +18,7 @@ import { LabourRateHelper, TaxHelper } from '@/components/estimates/rate-helpers
 import { usePriceBook } from '@/components/estimates/use-price-book';
 import { getRegion, type Trade } from '@/lib/costbook';
 import { isCalcTradeGroup, type CalcTradeGroup } from '@/lib/calc/registry';
-import { REGION_STORAGE_KEY, SUPPLIER_STORAGE_KEY, TRADE_STORAGE_KEY, appendExclusions, calcHandoffKey, headerForSave, resolveJobRegion } from '@/lib/estimate-helpers';
+import { REGION_STORAGE_KEY, SUPPLIER_STORAGE_KEY, TRADE_STORAGE_KEY, appendExclusions, calcHandoffKey, headerForSave, resolveJobRegion, salesTaxFor } from '@/lib/estimate-helpers';
 import { getSupplier, isSupplierId, type SupplierId } from '@/lib/suppliers';
 
 /** Saved in the browser so the next estimate starts where this one left off. Private mode just forgets. */
@@ -418,6 +418,9 @@ export default function EstimateEditor({
           </Alert>
         )}
 
+        {canWrite && !withClient && Number(header.tax_percentage) !== salesTaxFor(jobProvince, workTrade).total && (
+          <Alert tone="info">Tax on this estimate is {Number(header.tax_percentage) || 0}%, but {jobProvince} for this trade is {salesTaxFor(jobProvince, workTrade).total}%. Use “Use the provincial tax rate” below if the job province changed.</Alert>
+        )}
         {t.labourHours > 0 && !(Number(header.labour_rate) > 0) && (
           <Alert tone="info">This estimate has {t.labourHours.toFixed(2)} labour hours and no labour rate, so the labour is quoted at $0. Enter a labour rate below, or set a default in Company Profile for new estimates.</Alert>
         )}

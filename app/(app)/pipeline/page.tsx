@@ -85,7 +85,7 @@ export default async function PipelinePage() {
       <PageHeader
         title="Quote Pipeline"
         subtitle="Every estimate and proposal by stage. Drag a card to move it, or use Move on the card."
-        actions={canMove.estimates ? <ButtonLink href="/estimates?new=1">+ New Estimate</ButtonLink> : undefined}
+        actions={canMove.estimates ? (<><ButtonLink href="/estimates">Calculators</ButtonLink>{/* */}<ButtonLink href="/estimates">+ New Estimate</ButtonLink></>) : undefined}
       />
       {(!est || !prop) && (
         <div className="mb-6">

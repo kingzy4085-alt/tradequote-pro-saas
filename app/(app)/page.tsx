@@ -299,7 +299,7 @@ export default async function CommandCenter() {
           <p className="text-slate-400 mt-1">{ctx.company.name} — what needs attention today.</p>
         </div>
         <div className="flex items-center gap-3">
-          {canCreateEstimate && !starting && <ButtonLink href="/estimates?new=1">+ New Estimate</ButtonLink>}
+          {canCreateEstimate && !starting && <ButtonLink href="/estimates">+ New Estimate</ButtonLink>}
           <ButtonLink href="/assistant" variant="secondary">
             Ask the AI Assistant
           </ButtonLink>
