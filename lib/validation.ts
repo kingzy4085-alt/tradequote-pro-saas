@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { pickableStatuses, type FieldDef, type ModuleDef } from './modules';
-import { CREATE_START_STATUS } from './status-guards';
+import { CREATE_START_STATUS, recordEvidenceError } from './status-guards';
 
 const TEXT_MAX = 300;
 const LONG_TEXT_MAX = 10_000;
@@ -160,33 +160,31 @@ export function parseRecord(module: ModuleDef, input: unknown, mode: 'create' | 
   if (['payables', 'purchase-orders', 'receivables'].includes(module.slug) && typeof data.amount === 'number' && data.amount <= 0 && data.status && !['Draft', 'To Approve', 'Current'].includes(String(data.status))) {
     return { ok: false, errors: { amount: 'Enter an amount above $0 before moving this past its first step.' } };
   }
+  // The status a new record lands on when none was picked, settled before the
+  // guards below so a default Pass/Active is checked like a picked one.
+  if (mode === 'create' && !data.status) data.status = pickableStatuses(module)[0];
   // Controls/resources workflows start at the beginning; the workflow buttons
   // record who answered, passed, hired or closed it from there.
   const startStatus = CREATE_START_STATUS[module.slug];
   if (mode === 'create' && startStatus && data.status && data.status !== startStatus) {
     return { ok: false, errors: { status: `New ${module.label.toLowerCase()} start as ${startStatus}. Use the workflow buttons on the record to move it from there.` } };
   }
-  // A status that contradicts its own date misleads every list and alert.
-  const today = new Date().toISOString().slice(0, 10);
-  if ((module.slug === 'warranty' || module.slug === 'site-vault') && typeof data.expiry_date === 'string' && typeof data.status === 'string') {
-    const expired = data.expiry_date < today;
-    if (expired && ['Active', 'Expiring', 'Secure'].includes(data.status)) {
-      return { ok: false, errors: { expiry_date: 'That date has passed, so this cannot still be ' + data.status + '. Renew it or mark it expired.' } };
-    }
-    if (!expired && data.status === 'Expired') {
-      return { ok: false, errors: { expiry_date: 'That date is still ahead, so this is not expired yet.' } };
-    }
+  // A status has to carry its evidence: an answered RFI needs the answer, a
+  // passed cable test its reading, a quoted RFQ its amount, and a warranty or
+  // vault status cannot contradict its expiry date. On create the payload is
+  // the whole record; edits and workflow steps check the stored record merged
+  // with the change (lib/crud.ts, the action route), so a partial edit that
+  // only moves the date or only the status cannot slip past.
+  if (mode === 'create') {
+    const evidence = recordEvidenceError(module.slug, data);
+    if (evidence) return { ok: false, errors: { [evidence.field]: evidence.message } };
   }
   if (mode === 'create' && module.slug === 'equipment' && data.status === 'On Site' && !data.location) {
     return { ok: false, errors: { location: 'Where is it? Equipment on site needs a location, or nobody will find it.' } };
   }
-  if (mode === 'create' && module.slug === 'rfq' && ['Quoted', 'Awarded'].includes(String(data.status)) && data.quoted_amount == null) {
-    return { ok: false, errors: { quoted_amount: 'Enter the quoted amount, so quotes can be compared.' } };
-  }
   if (mode === 'create' && module.slug === 'equipment-rentals' && ['Called Off', 'Returned'].includes(String(data.status)) && !data.off_rent_date) {
     return { ok: false, errors: { off_rent_date: 'Enter the off-rent date, so the rental cost stops on the right day.' } };
   }
-  if (mode === 'create' && !data.status) data.status = pickableStatuses(module)[0];
   if (mode === 'update' && Object.keys(data).length === 0) {
     return { ok: false, errors: { _: 'Nothing to update' } };
   }
