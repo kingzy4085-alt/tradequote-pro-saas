@@ -6,6 +6,7 @@ import type { Db } from '@/lib/automation';
 import { env } from '@/lib/env';
 import { pullFromBrevo, type SuppressReason } from '@/lib/suppressions';
 import { loadTemplate, renderTemplate, type OutreachTemplate } from '@/lib/outreach-email';
+import { ALL_TEMPLATES, ctaUrl, leadScore, maxStep, nextStep, stepOfTemplate, templateFor, tradeOf, variantFor, type OutreachStep } from '@/lib/outreach-sequence';
 import { COUNT_SENDS_FROM, capDay, openProvinces, perRun, warmup } from '@/lib/outreach-schedule';
 import { unsubscribeUrl } from '@/lib/trial-emails';
 
@@ -14,6 +15,8 @@ const BREVO_TIMEOUT_MS = 15_000;
 const PAGE = 1000;
 const DAY_MS = 86_400_000;
 const TEMPLATE = 'step-1-intro';
+/** At most this many emails to one company domain in a day, across every step. */
+const DOMAIN_DAILY_CAP = 2;
 /** Why the law allows the email. The same list as outreach/import-leads.cjs. A lead without one is never picked. */
 export const CONSENT_BASES = ['express_consent', 'existing_business_relationship', 'published_business_address', 'disclosed_business_address'];
 
@@ -55,6 +58,10 @@ export interface OutreachSummary {
   noConsent: number;
   /** True only with a successful own-inbox seed in the last 30 days. A real batch refuses without it. */
   seedReady: boolean;
+  /** Sends (or would-sends on a dry run) by sequence step. */
+  byStep: Record<OutreachStep, number>;
+  /** Left for a later run because their domain already had its share today. */
+  domainSkipped: number;
 }
 
 /** Matches whatever the case, with LIKE's wildcards (an address may hold `_`) taken literally. */
@@ -110,19 +117,21 @@ async function trouble(admin: Db, now: Date): Promise<string | null | undefined>
 /** Only the word true turns sending on. Missing, blank or anything else leaves it off. */
 export const outreachEnabled = () => (process.env.OUTREACH_ENABLED || '').trim().toLowerCase() === 'true';
 
-type Recipient = { company_name?: string | null; contact_name?: string | null; personalized_line?: string | null };
+type Recipient = { company_name?: string | null; contact_name?: string | null; personalized_line?: string | null; trade?: string | null };
 
 /** The email as Brevo takes it. The seed test and the real batch both use this, so the seed shows what a lead would get. */
-function compose(template: OutreachTemplate, email: string, to: Recipient) {
+function compose(template: OutreachTemplate, email: string, to: Recipient, step: OutreachStep = 1) {
   const siteUrl = (process.env.OUTREACH_SITE_URL || 'https://scopeiron.ca').replace(/\/$/, '');
   const replyTo = env.emailReplyTo() || 'support@scopeiron.ca';
   const link = unsubscribeUrl(siteUrl, email, env.unsubscribeSecret());
+  const variant = variantFor(email, step);
   const message = renderTemplate(template, {
     GREETING: to.personalized_line?.trim() || `Hi ${to.contact_name?.trim() || 'there'},`,
     COMPANY_NAME: to.company_name?.trim() || 'your crew',
     BUSINESS_ADDRESS: env.businessAddress(),
     UNSUBSCRIBE_URL: link,
-  });
+    CTA_URL: ctaUrl(siteUrl, step, tradeOf(to.trade), variant),
+  }, variant);
   const body = JSON.stringify({
     sender: { name: 'Kyle Ingalls · Scope Iron Pro', email: OUTREACH_SENDER },
     replyTo: { email: replyTo, name: 'Scope Iron Pro' },
@@ -168,8 +177,11 @@ export async function runSeedTest(admin: Db, options: { dryRun?: boolean } = {})
   const apiKey = (process.env.BREVO_API_KEY || '').trim();
   let templateReady = false;
   try {
-    const t = loadTemplate(TEMPLATE);
-    templateReady = [t.html, t.text].every((part) => part.includes('{{BUSINESS_ADDRESS}}') && part.includes('{{UNSUBSCRIBE_URL}}'));
+    // Every step and trade variant must load before any of them can go to a prospect.
+    templateReady = ALL_TEMPLATES.every((name) => {
+      const t = loadTemplate(name);
+      return [t.html, t.text].every((part) => part.includes('{{BUSINESS_ADDRESS}}') && part.includes('{{UNSUBSCRIBE_URL}}') && part.includes('{{CTA_URL}}'));
+    });
   } catch {
     templateReady = false;
   }
@@ -188,14 +200,14 @@ export async function runSeedTest(admin: Db, options: { dryRun?: boolean } = {})
     ...(summary.outreachEnabled ? [] : ['OUTREACH_ENABLED is not set to true']),
     ...(summary.brevoConfigured ? [] : ['BREVO_API_KEY is not set']),
     ...(summary.addressConfigured ? [] : ['BUSINESS_MAILING_ADDRESS is not set']),
-    ...(templateReady ? [] : ['the step-1 template is missing its business-address or unsubscribe placeholder']),
+    ...(templateReady ? [] : ['an outreach template is missing its business-address, unsubscribe or calculator-link placeholder']),
     ...(unsubscribeConfigured ? [] : ['UNSUBSCRIBE_SECRET / CRON_SECRET is not set, so unsubscribe links cannot be signed']),
   ];
   const stop = (reason: string) => ({ ...summary, reason });
   if (!dryRun && !outreachEnabled()) return stop('OUTREACH_ENABLED is not set to true');
   if (!dryRun && !apiKey) return stop('BREVO_API_KEY is not set');
   if (!(process.env.BUSINESS_MAILING_ADDRESS || '').trim()) return stop('BUSINESS_MAILING_ADDRESS is not set');
-  if (!templateReady) return stop('the email template could not be loaded, or is missing its business-address or unsubscribe placeholder');
+  if (!templateReady) return stop('an email template could not be loaded, or is missing its business-address, unsubscribe or calculator-link placeholder');
   if (!unsubscribeConfigured) return stop('UNSUBSCRIBE_SECRET / CRON_SECRET is not set, so unsubscribe links cannot be signed');
 
   for (const email of SEED_INBOXES) {
@@ -254,7 +266,7 @@ async function seedProven(admin: Db, now: Date): Promise<boolean | null> {
 export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } = {}): Promise<OutreachSummary> {
   const dryRun = options.dryRun !== false;
   const apiKey = (process.env.BREVO_API_KEY || '').trim();
-  const summary: OutreachSummary = { dryRun, seedReady: false, sendingEnabled: false, brevoConfigured: !!apiKey, addressConfigured: !!(process.env.BUSINESS_MAILING_ADDRESS || '').trim(), processed: 0, sent: 0, wouldSend: 0, suppressed: 0, uncertain: 0, noConsent: 0 };
+  const summary: OutreachSummary = { dryRun, seedReady: false, sendingEnabled: false, brevoConfigured: !!apiKey, addressConfigured: !!(process.env.BUSINESS_MAILING_ADDRESS || '').trim(), processed: 0, sent: 0, wouldSend: 0, suppressed: 0, uncertain: 0, noConsent: 0, byStep: { 1: 0, 2: 0, 3: 0 }, domainSkipped: 0 };
   const stop = (reason: string) => ({ ...summary, reason });
 
   const { data: settings, error: settingsError } = await admin.from('outreach_settings').select('sending_enabled, daily_cap').limit(1).maybeSingle();
@@ -265,12 +277,12 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
   if (!dryRun && !apiKey) return stop('BREVO_API_KEY is not set');
   if (!dryRun && !summary.addressConfigured) return stop('BUSINESS_MAILING_ADDRESS is not set');
 
-  let template: OutreachTemplate;
+  const templates = new Map<string, OutreachTemplate>();
   try {
-    template = loadTemplate(TEMPLATE);
+    for (const name of ALL_TEMPLATES) templates.set(name, loadTemplate(name));
   } catch (err) {
     console.error('Outreach template could not be loaded', err);
-    return stop('the email template could not be loaded');
+    return stop('an email template could not be loaded');
   }
 
   const now = new Date();
@@ -304,25 +316,92 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
   if (problem === undefined) return stop('the opt-out list, or recent bounces, could not be read');
   if (problem) return stop(`stopped for review: ${problem}`);
 
-  const { data: leads, error: leadsError } = await admin
-    .from('outreach_leads')
-    .select('id, email, company_name, contact_name, personalized_line, consent_basis, consent_source, consent_found_on, relevance_note')
-    .eq('status', 'pending')
-    .in('consent_basis', CONSENT_BASES)
-    .eq('refusal_checked', true)
-    // Left out here as well as below, so leads without proof can't fill the batch and block the ones behind them
-    .gt('consent_found_on', '2000-01-01')
-    .gt('relevance_note', '')
-    .or(`consent_basis.neq.existing_business_relationship,consent_found_on.gte.${dateOnly(now.getTime() - RELATIONSHIP_DAYS * DAY_MS)}`)
-    .in('province', provinces)
-    .order('created_at', { ascending: true })
-    // An import gives every row the same time. A fixed order keeps overlapping runs on the same leads, where claiming stops them.
-    .order('id', { ascending: true })
-    .limit(limit);
+  // A pool wider than the run limit, ranked by leadScore, so the cap goes to the strongest consent,
+  // core trades and the SK/AB wedge first instead of whoever was imported first.
+  const poolSize = Math.min(200, limit * 4);
+  const leadColumns = 'id, email, company_name, contact_name, personalized_line, trade, province, status, sent_at, consent_basis, consent_source, consent_found_on, relevance_note';
+  const consentQuery = (status: string) =>
+    admin
+      .from('outreach_leads')
+      .select(leadColumns)
+      .eq('status', status)
+      .in('consent_basis', CONSENT_BASES)
+      .eq('refusal_checked', true)
+      // Left out here as well as below, so leads without proof can't fill the batch and block the ones behind them
+      .gt('consent_found_on', '2000-01-01')
+      .gt('relevance_note', '')
+      .or(`consent_basis.neq.existing_business_relationship,consent_found_on.gte.${dateOnly(now.getTime() - RELATIONSHIP_DAYS * DAY_MS)}`)
+      .in('province', provinces)
+      .order('created_at', { ascending: true })
+      // An import gives every row the same time. A fixed order keeps overlapping runs on the same leads, where claiming stops them.
+      .order('id', { ascending: true })
+      .limit(poolSize);
   // Also where this stops if the consent columns have not been added to the table
-  if (leadsError || !leads) return stop('the lead queue, or its proof of consent, could not be read');
+  const { data: pending, error: leadsError } = await consentQuery('pending');
+  if (leadsError || !pending) return stop('the lead queue, or its proof of consent, could not be read');
 
-  for (const lead of leads) {
+  type LeadRow = (typeof pending)[number] & { trade?: string | null; province?: string | null; status?: string; sent_at?: string | null };
+  const candidates: { lead: LeadRow; step: OutreachStep }[] = (pending as LeadRow[])
+    .map((lead) => ({ lead, step: 1 as OutreachStep, score: leadScore(lead, now) }))
+    .sort((a, b) => b.score - a.score)
+    .map(({ lead, step }) => ({ lead, step }));
+
+  // Follow-ups: due steps for leads already sent step 1, proven by the send log, never by status alone.
+  // A reply, bounce or unsubscribe moves a lead out of 'sent', which ends its sequence here.
+  const stepCap = maxStep();
+  if (stepCap > 1) {
+    const { data: sentLeads, error: sentError } = await consentQuery('sent');
+    if (sentError || !sentLeads) return stop('the lead queue, or its proof of consent, could not be read');
+    const due = (sentLeads as LeadRow[]).filter((lead) => {
+      const at = Date.parse(lead.sent_at || '');
+      return Number.isFinite(at) && now.getTime() - at >= 4 * DAY_MS && now.getTime() - at <= 45 * DAY_MS;
+    });
+    if (due.length) {
+      const { data: log, error: logError } = await admin
+        .from('outreach_send_log')
+        .select('lead_id, template, created_at')
+        .in('lead_id', due.map((l) => l.id))
+        .eq('outcome', 'sent')
+        .limit(1000);
+      if (logError || !log) return stop('the send log could not be read');
+      const byLead = new Map<string, { step: OutreachStep; at: Date }[]>();
+      for (const row of log as { lead_id: string; template: string; created_at: string }[]) {
+        const list = byLead.get(row.lead_id) ?? [];
+        list.push({ step: stepOfTemplate(row.template), at: new Date(row.created_at) });
+        byLead.set(row.lead_id, list);
+      }
+      const followUps = due
+        .map((lead) => ({ lead, step: nextStep(byLead.get(lead.id) ?? [], now, stepCap), score: leadScore(lead, now) }))
+        .filter((c): c is { lead: LeadRow; step: OutreachStep; score: number } => c.step !== null && c.step > 1)
+        .sort((a, b) => b.score - a.score)
+        .map(({ lead, step }) => ({ lead, step }));
+      // Follow-ups convert better than first touches, so they take up to half the run; new leads fill the rest.
+      const merged = [...followUps.slice(0, Math.ceil(limit / 2)), ...candidates, ...followUps.slice(Math.ceil(limit / 2))];
+      candidates.length = 0;
+      candidates.push(...merged);
+    }
+  }
+
+  // One company domain never gets more than DOMAIN_DAILY_CAP emails a day, however many addresses it has.
+  const domainToday = new Map<string, number>();
+  {
+    const { data: todaysLog, error: logError } = await admin
+      .from('outreach_send_log')
+      .select('email, created_at')
+      .eq('outcome', 'sent')
+      .gte('created_at', new Date(now.getTime() - DAY_MS - 3_600_000).toISOString())
+      .limit(1000);
+    if (logError || !todaysLog) return stop('the send log could not be read');
+    for (const row of todaysLog as { email?: string; created_at: string }[]) {
+      if (!row.email || capDay(new Date(row.created_at)) !== capDay(now)) continue;
+      const domain = row.email.split('@')[1]?.toLowerCase();
+      if (domain) domainToday.set(domain, (domainToday.get(domain) ?? 0) + 1);
+    }
+  }
+
+  let actionable = 0;
+  for (const { lead, step } of candidates) {
+    if (actionable >= limit) break;
     summary.processed++;
     const email = String(lead.email).trim().toLowerCase();
     // Saved in mixed case, so the update above missed it
@@ -343,13 +422,22 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
       summary.suppressed++;
       continue;
     }
+    const domain = email.split('@')[1] ?? '';
+    if ((domainToday.get(domain) ?? 0) >= DOMAIN_DAILY_CAP) {
+      summary.domainSkipped++;
+      continue;
+    }
+    domainToday.set(domain, (domainToday.get(domain) ?? 0) + 1);
+    actionable++;
     if (dryRun) {
       summary.wouldSend++;
+      summary.byStep[step]++;
       continue;
     }
 
     // Built before the claim, so a missing setting can't strand a claimed lead
-    const { subject, body } = compose(template, email, lead);
+    const templateName = templateFor(step, tradeOf(lead.trade));
+    const { subject, body } = compose(templates.get(templateName)!, email, lead, step);
 
     // Switching sending off stops a batch that is already running
     const { data: still, error: stillError } = await admin.from('outreach_settings').select('sending_enabled').limit(1).maybeSingle();
@@ -362,15 +450,15 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
 
     // Claim the row only while it is still pending, so overlapping runs can't email the same person twice.
     // sent_at is set now, so a send that times out or is never recorded still counts toward the cap.
-    const { data: claimed, error: claimError } = await admin.from('outreach_leads').update({ status: 'processing', sent_at: new Date().toISOString() }).eq('id', lead.id).eq('status', 'pending').select('id');
+    const { data: claimed, error: claimError } = await admin.from('outreach_leads').update({ status: 'processing', sent_at: new Date().toISOString() }).eq('id', lead.id).eq('status', step === 1 ? 'pending' : 'sent').select('id');
     if (claimError) return stop('a lead could not be claimed');
     if (!claimed?.length) continue;
 
     // Written before the email goes, so there is never a send without a record of why it was allowed
     const logId = randomUUID();
-    const { error: logError } = await admin.from('outreach_send_log').insert({ id: logId, lead_id: lead.id, email, template: TEMPLATE, subject, consent_basis: lead.consent_basis, consent_source: lead.consent_source });
+    const { error: logError } = await admin.from('outreach_send_log').insert({ id: logId, lead_id: lead.id, email, template: templateName, subject, consent_basis: lead.consent_basis, consent_source: lead.consent_source });
     if (logError) {
-      await admin.from('outreach_leads').update({ status: 'pending', sent_at: null }).eq('id', lead.id);
+      await admin.from('outreach_leads').update({ status: step === 1 ? 'pending' : 'sent', sent_at: step === 1 ? null : lead.sent_at }).eq('id', lead.id);
       return stop('the send log could not be written');
     }
     const finish = async (outcome: 'sent' | 'refused' | 'uncertain', more: { detail?: string; provider_message_id?: string | null } = {}) => {
@@ -389,9 +477,9 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
         // Refused, so nothing went out and it doesn't count toward the cap. The next lead would likely fail the same way.
         // The key, credits or rate limit: the lead is fine and goes back in the queue. Anything else may be about this
         // lead, so it is set aside for a look instead of blocking the queue.
-        const status = [401, 402, 403, 429].includes(res.status) ? 'pending' : 'uncertain';
+        const status = [401, 402, 403, 429].includes(res.status) ? (step === 1 ? 'pending' : 'sent') : 'uncertain';
         const detail = `HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`;
-        await admin.from('outreach_leads').update({ status, sent_at: null, last_error: detail }).eq('id', lead.id);
+        await admin.from('outreach_leads').update({ status, sent_at: status === 'sent' ? lead.sent_at : null, last_error: detail }).eq('id', lead.id);
         await finish('refused', { detail });
         return stop(`Brevo refused the email (HTTP ${res.status})`);
       }
@@ -404,6 +492,7 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
       if (error) console.error('Outreach email sent but not recorded; the lead stays claimed', error);
       await finish('sent', { provider_message_id: payload.messageId ?? null });
       summary.sent++;
+      summary.byStep[step]++;
     } catch (err) {
       // It may have gone out, so it is never retried automatically
       await admin.from('outreach_leads').update({ status: 'uncertain', last_error: err instanceof Error ? err.message : 'Network error' }).eq('id', lead.id);
@@ -412,4 +501,95 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
     }
   }
   return summary;
+}
+
+export interface OutreachScoreboard {
+  seedReady: boolean;
+  sendingEnabled: boolean;
+  week: number;
+  dailyCap: number;
+  sentToday: number;
+  queue: { pending: number; sent: number; bounced: number; unsubscribed: number; uncertain: number; other: number };
+  pendingByTrade: Record<string, number>;
+  pendingByProvince: Record<string, number>;
+  pendingByConsent: Record<string, number>;
+  /** Follow-ups whose gap has passed and whose sequence is unfinished. */
+  followUpsDue: number;
+  sends7d: number;
+  sends30d: number;
+  sendsByStep30d: Record<OutreachStep, number>;
+  bounces7d: number;
+  complaints7d: number;
+  unsubscribes30d: number;
+}
+
+/** Counts only, never addresses: what n8n and Kyle watch to decide whether to scale, hold or stop. */
+export async function outreachScoreboard(admin: Db): Promise<OutreachScoreboard | { reason: string }> {
+  const now = new Date();
+  const [settings, leads, log, suppressions] = await Promise.all([
+    admin.from('outreach_settings').select('sending_enabled, daily_cap').limit(1).maybeSingle(),
+    admin.from('outreach_leads').select('id, status, trade, province, consent_basis, sent_at').limit(5000),
+    admin.from('outreach_send_log').select('lead_id, template, outcome, consent_basis, created_at').gte('created_at', new Date(now.getTime() - 30 * DAY_MS).toISOString()).limit(5000),
+    admin.from('outreach_suppressions').select('reason, created_at').gte('created_at', new Date(now.getTime() - 30 * DAY_MS).toISOString()).limit(5000),
+  ]);
+  if (settings.error || !settings.data || leads.error || !leads.data || log.error || !log.data || suppressions.error || !suppressions.data) {
+    return { reason: 'outreach tables could not be read' };
+  }
+  const times = await sendTimes(admin);
+  const sentToday = await countToday(admin, now);
+  const seeded = await seedProven(admin, now);
+  if (!times || sentToday === null || seeded === null) return { reason: 'past sends could not be counted' };
+  const ramp = warmup(times, now);
+  const board: OutreachScoreboard = {
+    seedReady: seeded,
+    sendingEnabled: settings.data.sending_enabled === true,
+    week: ramp.week,
+    dailyCap: Math.min(ramp.cap, Number(settings.data.daily_cap)),
+    sentToday,
+    queue: { pending: 0, sent: 0, bounced: 0, unsubscribed: 0, uncertain: 0, other: 0 },
+    pendingByTrade: {},
+    pendingByProvince: {},
+    pendingByConsent: {},
+    followUpsDue: 0,
+    sends7d: 0,
+    sends30d: 0,
+    sendsByStep30d: { 1: 0, 2: 0, 3: 0 },
+    bounces7d: 0,
+    complaints7d: 0,
+    unsubscribes30d: 0,
+  };
+  const bump = (record: Record<string, number>, key: string) => (record[key] = (record[key] ?? 0) + 1);
+  const sentLeadIds = new Set<string>();
+  for (const lead of leads.data as { id: string; status: string; trade?: string; province?: string; consent_basis?: string; sent_at?: string }[]) {
+    if (lead.status in board.queue) board.queue[lead.status as keyof typeof board.queue]++;
+    else board.queue.other++;
+    if (lead.status === 'pending') {
+      bump(board.pendingByTrade, tradeOf(lead.trade));
+      bump(board.pendingByProvince, lead.province || 'unknown');
+      bump(board.pendingByConsent, lead.consent_basis || 'none');
+    }
+    if (lead.status === 'sent') sentLeadIds.add(lead.id);
+  }
+  const byLead = new Map<string, { step: OutreachStep; at: Date }[]>();
+  for (const row of log.data as { lead_id: string; template: string; outcome: string; consent_basis: string; created_at: string }[]) {
+    if (row.outcome !== 'sent' || row.consent_basis === 'seed_test') continue;
+    const age = now.getTime() - Date.parse(row.created_at);
+    board.sends30d++;
+    board.sendsByStep30d[stepOfTemplate(row.template)]++;
+    if (age <= 7 * DAY_MS) board.sends7d++;
+    const list = byLead.get(row.lead_id) ?? [];
+    list.push({ step: stepOfTemplate(row.template), at: new Date(row.created_at) });
+    byLead.set(row.lead_id, list);
+  }
+  for (const id of sentLeadIds) {
+    const step = nextStep(byLead.get(id) ?? [], now, maxStep());
+    if (step !== null && step > 1) board.followUpsDue++;
+  }
+  for (const row of suppressions.data as { reason: string; created_at: string }[]) {
+    const age = now.getTime() - Date.parse(row.created_at);
+    if (row.reason === 'hard_bounce' && age <= 7 * DAY_MS) board.bounces7d++;
+    if (row.reason === 'complaint' && age <= 7 * DAY_MS) board.complaints7d++;
+    if (row.reason === 'unsubscribe') board.unsubscribes30d++;
+  }
+  return board;
 }

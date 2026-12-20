@@ -1,0 +1,18 @@
+Subject: Last note from me, {{COMPANY_NAME}}
+Subject-B: The holdback math most quotes miss
+
+{{GREETING}}
+
+This is my last email. One more free tool before I go: the holdback calculator shows what a 10 percent holdback does to your cash on a progress-billed job, province by province, so a quote never looks richer than it pays.
+
+{{CTA_URL}}
+
+Scope Iron Pro turns that same job into a signed proposal, progress draws and job costing in one place. If that ever matters to {{COMPANY_NAME}}, you know where to find it. Either way, thanks for your time.
+
+Kyle
+Scope Iron Pro (Ingzys Automation)
+https://scopeiron.ca
+
+--
+Sent by Scope Iron Pro (Ingzys Automation), {{BUSINESS_ADDRESS}}
+Unsubscribe: {{UNSUBSCRIBE_URL}}

@@ -135,12 +135,21 @@
               "rightValue": ""
             },
             {
-              "leftValue": "={{ $json.outreach.wouldSend + $json.outreach.suppressed }}",
+              "leftValue": "={{ $json.outreach.wouldSend }}",
               "operator": {
                 "type": "number",
                 "operation": "gt"
               },
               "rightValue": 0
+            },
+            {
+              "leftValue": "={{ $json.outreach.seedReady }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
             }
           ]
         }
@@ -181,7 +190,7 @@
       "parameters": {
         "mode": "runOnceForAllItems",
         "language": "javaScript",
-        "jsCode": "const preview = $('Preview batch').first().json.outreach;\nconst last = $input.first().json;\nconst live = last.outreach.dryRun === false;\nreturn [{ json: { ok: last.ok === true, dryRun: !live, sendingEnabled: preview.sendingEnabled, brevoConfigured: preview.brevoConfigured, wouldSend: preview.wouldSend, suppressed: preview.suppressed, sent: last.outreach.sent, uncertain: last.outreach.uncertain, reason: last.outreach.reason ?? preview.reason ?? null } }];"
+        "jsCode": "const preview = $('Preview batch').first().json?.outreach ?? {};\nconst last = $input.first().json ?? {};\nconst final = last.outreach ?? preview;\nconst live = final.dryRun === false;\nreturn [{ json: { ok: last.ok === true, dryRun: !live, seedReady: preview.seedReady ?? null, sendingEnabled: preview.sendingEnabled ?? null, brevoConfigured: preview.brevoConfigured ?? null, week: preview.week ?? null, dailyCap: preview.dailyCap ?? null, sentToday: preview.sentToday ?? null, wouldSend: preview.wouldSend ?? 0, byStep: final.byStep ?? preview.byStep ?? null, suppressed: preview.suppressed ?? 0, domainSkipped: preview.domainSkipped ?? 0, sent: final.sent ?? 0, uncertain: final.uncertain ?? 0, reason: final.reason ?? preview.reason ?? null } }];"
       }
     }
   ],
