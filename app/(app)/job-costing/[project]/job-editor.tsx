@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Button, ButtonLink, FieldError, Input, Label, PageHeader, Panel, Select, StatCard } from '@/components/ui';
 import { formatMoney, formatValue } from '@/lib/format';
 import { ENTRY_CATEGORIES, apiCall, statusTone, type CostEntry, type JobCost } from '@/lib/job-cost';
@@ -20,6 +20,10 @@ export default function JobEditor({ job, entries, today, canWrite, unpricedCards
   const [error, setError] = useState('');
   const [entryError, setEntryError] = useState('');
   const [notice, setNotice] = useState('');
+  const [budgetDirty, setBudgetDirty] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<CostEntry | null>(null);
+  // Keep budget fields in step with refreshed server values (hours reset bug), without clobbering typing.
+  useEffect(() => { if (!budgetDirty) setBudget({ hours: asText(job.budget_labour_hours), labour: asText(job.budget_labour), material: asText(job.budget_material), other: asText(job.budget_other) }); }, [job.budget_labour_hours, job.budget_labour, job.budget_material, job.budget_other, budgetDirty]);
   const closed = job.status === 'Closed';
 
   async function run(name: string, work: () => Promise<unknown>, done: string, onError = setError) {
@@ -42,7 +46,7 @@ export default function JobEditor({ job, entries, today, canWrite, unpricedCards
 
   const saveBudget = (e: React.FormEvent) => {
     e.preventDefault();
-    return run('budget', () => apiCall(`/api/job-costing/${job.project_id}`, 'PATCH', budget), 'Budget saved.');
+    return run('budget', async () => { await apiCall(`/api/job-costing/${job.project_id}`, 'PATCH', budget); setBudgetDirty(false); }, 'Budget saved.');
   };
 
   const setClosed = (value: boolean) => run('close', () => apiCall(`/api/job-costing/${job.project_id}`, 'PATCH', { closed: value }), value ? 'Job closed.' : 'Job reopened.');
@@ -63,10 +67,7 @@ export default function JobEditor({ job, entries, today, canWrite, unpricedCards
     setEntry({ category: row.category, description: row.description, amount: asText(row.amount), entry_date: row.entry_date });
   }
 
-  function removeEntry(row: CostEntry) {
-    if (!window.confirm(`Delete "${row.description}"? This can't be undone.`)) return;
-    void run('entry', () => apiCall(`/api/job-costing/entries/${row.id}`, 'DELETE'), 'Cost deleted.');
-  }
+  function removeEntry(row: CostEntry) { setConfirmDelete(row); }
 
   const breakdown: { label: string; budget: unknown; actual: unknown; note?: string }[] = [
     { label: 'Labour', budget: job.budget_labour, actual: job.actual_labour, note: `${hours(job.actual_labour_hours)} of ${hours(Number(job.budget_labour_hours ?? 0) + Number(job.co_labour_hours ?? 0))}` },
@@ -78,7 +79,7 @@ export default function JobEditor({ job, entries, today, canWrite, unpricedCards
   const budgetField = (key: keyof typeof budget, label: string, step = '0.01') => (
     <div>
       <Label htmlFor={`b-${key}`}>{label}</Label>
-      <Input id={`b-${key}`} type="number" inputMode="decimal" min={0} step={step} value={budget[key]} disabled={!canWrite} onChange={(e) => setBudget((b) => ({ ...b, [key]: e.target.value }))} />
+      <Input id={`b-${key}`} type="number" inputMode="decimal" min={0} step={step} value={budget[key]} disabled={!canWrite} onChange={(e) => { setBudgetDirty(true); setBudget((b) => ({ ...b, [key]: e.target.value })); }} />
     </div>
   );
 
@@ -106,6 +107,12 @@ export default function JobEditor({ job, entries, today, canWrite, unpricedCards
       <div className="space-y-6">
         {error && <Alert>{error}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
+        {confirmDelete && (
+          <Alert>Delete "{confirmDelete.description}"? This can't be undone.{' '}
+            <Button size="sm" variant="danger" disabled={!!busy} onClick={() => { const row = confirmDelete; setConfirmDelete(null); void run('entry', () => apiCall(`/api/job-costing/entries/${row.id}`, 'DELETE'), 'Cost deleted.'); }}>Yes, delete</Button>{' '}
+            <Button size="sm" variant="secondary" onClick={() => setConfirmDelete(null)}>Keep it</Button>
+          </Alert>
+        )}
         {!canWrite && <Alert tone="info">You can view this job but not change it.</Alert>}
         {closed && <Alert tone="info">This job is closed, so its status stays Closed. Costs that come in late still count in the numbers.</Alert>}
 

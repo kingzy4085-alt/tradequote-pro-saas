@@ -130,7 +130,24 @@ export async function apiCall<T = unknown>(url: string, method: string, body?: u
 export async function loadRollup(supabase: SupabaseClient, project?: string): Promise<JobCost[]> {
   const { data, error } = await supabase.rpc('job_cost_rollup', project ? { p_project: project } : {});
   if (error) throw new Error(`Could not load job costs: ${error.message}`);
-  return (data ?? []) as JobCost[];
+  const jobs = (data ?? []) as JobCost[];
+  if (!jobs.length) return jobs;
+  // Billed/paid are read live from invoices: a stored rollup can lag a just-sent
+  // invoice (production trigger drift showed Billed $0 beside a Sent invoice).
+  let invoices: unknown; let invError: unknown;
+  try {
+    let q = supabase.from('invoices').select('project_id, status, amount, holdback_amount').in('status', ['Sent', 'Overdue', 'Paid']);
+    if (project) q = q.eq('project_id', project);
+    ({ data: invoices, error: invError } = await q);
+  } catch { return jobs; }
+  if (invError || !invoices) return jobs;
+  const billed = new Map<string, number>(); const paid = new Map<string, number>();
+  for (const i of invoices as { project_id: string | null; status: string; amount: Money; holdback_amount: Money }[]) {
+    if (!i.project_id) continue;
+    billed.set(i.project_id, cents((billed.get(i.project_id) ?? 0) + Number(i.amount ?? 0)));
+    if (i.status === 'Paid') paid.set(i.project_id, cents((paid.get(i.project_id) ?? 0) + Number(i.amount ?? 0) - Number(i.holdback_amount ?? 0)));
+  }
+  return jobs.map((j) => ({ ...j, billed_amount: billed.get(j.project_id) ?? 0, paid_amount: paid.get(j.project_id) ?? 0 }));
 }
 
 const RECONCILE_BATCH = 200;

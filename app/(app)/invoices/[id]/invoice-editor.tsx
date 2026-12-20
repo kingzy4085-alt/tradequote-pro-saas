@@ -87,6 +87,7 @@ export default function InvoiceEditor({
   const [busy, setBusy] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [confirmAction, setConfirmAction] = useState<{ ask: string; run: () => void } | null>(null);
 
   const draft = invoice.status === 'Draft';
   const editable = canWrite && draft;
@@ -105,7 +106,7 @@ export default function InvoiceEditor({
     fields.tax_pct !== stored.tax_pct ||
     fields.holdback_pct !== stored.holdback_pct ||
     JSON.stringify(priced.map((l) => Number(l.amount) || 0)) !== JSON.stringify((invoice.lines ?? []).map((l) => Number(l.amount) || 0));
-  const totals = draft && moved
+  const totals = draft
     ? preview
     : { subtotal: Number(invoice.amount) || 0, tax: Number(invoice.gst) || 0, holdback: Number(invoice.holdback_amount) || 0, total: Number(invoice.total) || 0 };
 
@@ -182,7 +183,7 @@ export default function InvoiceEditor({
     });
 
   const move = (status: string, done: string, ask?: string) => {
-    if (ask && !window.confirm(ask)) return;
+    if (ask) { setConfirmAction({ ask, run: () => move(status, done) }); return; }
     run('Saving...', done, async () => {
       if (dirty && draft && !(await saveAll())) throw new Error('You made a change while this was saving. Check it, then press the button again.');
       const started = edits.current;
@@ -202,7 +203,9 @@ export default function InvoiceEditor({
     });
 
   function remove() {
-    if (!window.confirm('Delete this draft invoice? Any change orders and draws on it can be billed again.')) return;
+    setConfirmAction({ ask: 'Delete this draft invoice? Any change orders and draws on it can be billed again.', run: doRemove });
+  }
+  function doRemove() {
     run('Deleting...', 'Deleted.', async () => {
       await call(`/api/modules/invoices/${invoice.id}`, 'DELETE');
       setDirty(false);
@@ -301,6 +304,12 @@ export default function InvoiceEditor({
 
       <div className="space-y-6">
         {error && <Alert>{error}</Alert>}
+        {confirmAction && (
+          <Alert>{confirmAction.ask}{' '}
+            <Button size="sm" variant="danger" disabled={!!busy} onClick={() => { const a = confirmAction; setConfirmAction(null); a.run(); }}>Yes, continue</Button>{' '}
+            <Button size="sm" variant="secondary" onClick={() => setConfirmAction(null)}>Keep it</Button>
+          </Alert>
+        )}
         {notice && <Alert tone="success">{notice}</Alert>}
         {!draft && invoice.status !== 'Void' && <Alert tone="info">Only a draft can be edited.{canWrite && invoice.status !== 'Paid' && !hasPayments ? ' Set it back to Draft to change it.' : ''}</Alert>}
         {invoice.status === 'Void' && <Alert tone="info">This invoice is void. Its change orders and draws can be billed again.</Alert>}
