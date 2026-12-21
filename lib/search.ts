@@ -17,7 +17,7 @@ const SEARCHED: [slug: string, columns: string[]][] = [
   ['submittals', ['submittal_number','spec_section']],
   ['drawings', ['drawing_number','revision']],
   ['documents', ['category','version']],
-  ['site-vault', ['document_type']],
+  ['site-vault', ['document_type', 'confidentiality']],
   ['commissioning', ['equipment_tag','system_type']],
   ['cable-testing', ['cable_tag','test_voltage','reading']],
   ['quality-control', ['checked_by']],

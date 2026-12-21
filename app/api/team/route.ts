@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { jsonError, readJson, requireApi } from '@/lib/api';
 import { env } from '@/lib/env';
+import { inviteRefusal, normalizeEmail } from '@/lib/invite-guards';
 import { consumeUserRateLimit } from '@/lib/rate-limit';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 
@@ -46,12 +47,13 @@ export async function POST(request: Request) {
   if (ctx instanceof Response) return ctx;
   const input = await body(request, InviteBody);
   if (input instanceof Response) return input;
-  if (input.role === 'admin' && ctx.role !== 'owner') return jsonError(403, 'Only the owner can invite admins');
+  const refusal = inviteRefusal({ role: ctx.role, email: ctx.user.email }, input);
+  if (refusal) return jsonError(403, refusal);
 
   if (!(await consumeUserRateLimit(ctx.supabase, 'invite'))) return jsonError(429, 'Too many invitations for now. Try again in an hour.');
 
-  const { data: existing } = await ctx.supabase.from('company_users').select('user_id').eq('email', input.email).maybeSingle();
-  if (existing) return jsonError(409, 'That person is already on your team');
+  const { data: members } = await ctx.supabase.from('company_users').select('user_id, email');
+  if ((members ?? []).some((m) => normalizeEmail(m.email) === input.email)) return jsonError(409, 'That person is already on your team');
 
   // An expired invitation must not block sending a fresh one
   await ctx.supabase.from('invitations').delete().eq('company_id', ctx.company.id).eq('email', input.email).is('accepted_at', null).lt('expires_at', new Date().toISOString());
@@ -84,6 +86,8 @@ export async function PATCH(request: Request) {
   if (ctx instanceof Response) return ctx;
   const input = await body(request, RoleBody);
   if (input instanceof Response) return input;
+  if (input.userId === ctx.user.id) return jsonError(403, 'You cannot change your own role');
+  if (input.role === 'admin' && ctx.role !== 'owner') return jsonError(403, 'Only the owner can make admins');
   const { error } = await ctx.supabase.rpc('set_member_role', { p_user: input.userId, p_role: input.role });
   if (error) return teamError(error, 'change that role');
   return NextResponse.json({ ok: true });
@@ -96,8 +100,10 @@ export async function DELETE(request: Request) {
   const input = await body(request, RemoveBody);
   if (input instanceof Response) return input;
 
+  if (input.invitationId && input.userId) return jsonError(400, 'Remove one person or revoke one invitation, not both');
   if (input.invitationId) {
-    const { data, error } = await ctx.supabase.from('invitations').delete().eq('id', input.invitationId).select('id');
+    // Accepted invitations are history and cannot be revoked; RLS keeps this inside the company.
+    const { data, error } = await ctx.supabase.from('invitations').delete().eq('id', input.invitationId).is('accepted_at', null).select('id');
     if (error || !data?.length) return jsonError(404, 'Invitation not found');
     return NextResponse.json({ ok: true });
   }

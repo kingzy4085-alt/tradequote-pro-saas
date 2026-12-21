@@ -4,6 +4,7 @@
 // estimate editor's calculator panel, so a calculator looks and behaves the same everywhere.
 import { useId, useMemo, useState } from 'react';
 import { Input, Label, Select } from '@/components/ui';
+import { calcDisclaimer, trimNumber } from '@/lib/calc/common';
 import { defaultInput, getCalculator } from '@/lib/calc/registry';
 import type { CalcInput, CalcResult } from '@/lib/calc/types';
 
@@ -47,7 +48,7 @@ export function CalculatorFields({ calcId, input, onChange, disabled }: { calcId
                 step={f.step ?? 'any'}
                 min={f.min}
                 max={f.max}
-                value={input[f.key] === undefined ? '' : String(input[f.key])}
+                value={input[f.key] === undefined || input[f.key] === '' ? '' : typeof input[f.key] === 'number' ? trimNumber(input[f.key] as number) : String(input[f.key])}
                 disabled={disabled}
                 onChange={(e) => set(f.key, e.target.value === '' ? '' : Number(e.target.value))}
               />
@@ -60,7 +61,7 @@ export function CalculatorFields({ calcId, input, onChange, disabled }: { calcId
   );
 }
 
-export function CalcResultView({ result, showTakeoff = true }: { result: CalcResult; showTakeoff?: boolean }) {
+export function CalcResultView({ result, showTakeoff = true, trade }: { result: CalcResult; showTakeoff?: boolean; trade?: string }) {
   return (
     <div className="space-y-4">
       <dl className="grid sm:grid-cols-2 gap-3">
@@ -92,7 +93,7 @@ export function CalcResultView({ result, showTakeoff = true }: { result: CalcRes
               {result.takeoff.map((t, i) => (
                 <tr key={`${t.code ?? t.description}-${i}`}>
                   <td className="py-2 pr-3 text-slate-200">{t.description}</td>
-                  <td className="py-2 pr-3 text-right text-slate-300">{t.quantity}</td>
+                  <td className="py-2 pr-3 text-right text-slate-300">{trimNumber(t.quantity)}</td>
                   <td className="py-2 text-slate-400">{t.unit}</td>
                 </tr>
               ))}
@@ -102,7 +103,7 @@ export function CalcResultView({ result, showTakeoff = true }: { result: CalcRes
       )}
       {result.references.length > 0 && <p className="text-xs text-slate-400">Method: {result.references.join('; ')}</p>}
       <p className="text-xs text-slate-400 leading-relaxed border-t border-slate-800 pt-3">
-        Estimating aid based on a summary of the CEC. Provinces adopt different editions and amendments. Confirm with the authority having jurisdiction, and the engineer of record where one is involved.
+        {calcDisclaimer(trade)}
       </p>
     </div>
   );

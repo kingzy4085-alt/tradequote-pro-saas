@@ -5,6 +5,15 @@ import type { AskField, Finding, ModuleTools, ToolRow } from './types';
 
 const age = (row: ToolRow, today: string) => Math.max(0, -(daysTo(row.created_at, today) ?? 0));
 
+/** Days since the latest logged step starting this way, else since the record was made. */
+const sinceStep = (row: ToolRow, today: string, start: string) => {
+  const onDay = loggedOn(row, start);
+  return onDay ? Math.max(0, -(daysTo(onDay, today) ?? 0)) : age(row, today);
+};
+
+/** A count finding, or nothing when the count is zero. `text` takes the count. */
+const countFinding = (n: number, tone: Finding['tone'], text: (n: number) => string): Finding[] => (n ? [{ tone, text: text(n) }] : []);
+
 const rfis: ModuleTools = {
   numbering: { field: 'rfi_number', first: 'RFI-001' },
   summary: (rows, today) => {
@@ -17,13 +26,33 @@ const rfis: ModuleTools = {
       { label: 'Answered, not closed', value: plain(on(rows, 'Answered').length), statuses: ['Answered'] },
     ];
   },
-  findings: (rows) => repeatFindings(rows, 'rfi_number', 'RFI number', 'project_id'),
-  facts: (row, today) => (row.status === 'Open' && !row.due_date ? [{ tone: 'warn', text: `Open ${plural(age(row, today), 'day')}, no answer date` }] : []),
+  findings: (rows, today) => [
+    ...repeatFindings(rows, 'rfi_number', 'RFI number', 'project_id'),
+    ...countFinding(on(rows, 'Open').filter((r) => !text(r.assignee)).length, 'warn', (n) => `${plural(n, 'open RFI has', 'open RFIs have')} nobody named to answer it.`),
+    ...countFinding(on(rows, 'Answered').filter((r) => sinceStep(r, today, 'Answer from') >= 14).length, 'warn', (n) => `${plural(n, 'answered RFI has', 'answered RFIs have')} sat unclosed for 14 days or more. Close it or reopen it.`),
+  ],
+  facts: (row, today) => {
+    if (row.status === 'Open' && !row.due_date) return [{ tone: 'warn', text: `Open ${plural(age(row, today), 'day')}, no answer date` }];
+    if (row.status === 'Open' && !text(row.assignee)) return [{ tone: 'warn', text: 'Nobody named to answer it' }];
+    if (row.status === 'Answered') return [{ tone: 'warn', text: `Answered ${plural(sinceStep(row, today, 'Answer from'), 'day')} ago, not closed` }];
+    return [];
+  },
   actions: [
     step('answer', 'Record answer', ['Open'], 'Answered', (a) => `Answer from ${a.who}: ${a.what}`, [askWho('Answered by'), askWhat('Answer')]),
-    step('close', 'Close', ['Answered'], 'Closed', 'Closed'),
-    { id: 'chase', label: 'Chase', from: ['Open'], ask: [askWhen('New answer date', (_r, t) => addWorkDays(t, 3))], apply: (row, a, today) => ({ due_date: a.when, ...logged(row, today, `Chased. Answer now expected ${a.when}`) }), done: 'Follow-up recorded.' },
+    step('close', 'Close', ['Answered'], 'Closed', (a) => said('Closed', a.what), [askWhat('How it was dealt with (drawing, spec or change order)', false)]),
+    {
+      id: 'chase',
+      label: 'Chase',
+      from: ['Open'],
+      ask: [askWhen('New answer date', (_r, t) => addWorkDays(t, 3))],
+      apply: (row, a, today) => (a.when < today ? { error: 'Pick a date from today on. A chase date in the past helps nobody.' } : { due_date: a.when, ...logged(row, today, `Chased. Answer now expected ${a.when}`) }),
+      done: 'Follow-up recorded.',
+    },
     step('reopen', 'Reopen', ['Answered', 'Closed'], 'Open', (a) => `Reopened: ${a.what}`, [askWhat('Why')]),
+  ],
+  check: (f) => [
+    ...(f.status === 'Open' && !text(f.assignee) ? ['Name who it is directed to, so the chase goes to a person.'] : []),
+    ...(f.status === 'Open' && !text(f.due_date) ? ['Add the date an answer is due, or it never shows as overdue.'] : []),
   ],
   calculator: {
     title: 'Answer due date',
@@ -55,13 +84,26 @@ const submittals: ModuleTools = {
       { label: 'Approved', value: percent(approved, rows.length), statuses: ['Approved', 'Approved as Noted'] },
     ];
   },
-  findings: (rows) => repeatFindings(rows, 'submittal_number', 'Submittal number', 'project_id'),
+  findings: (rows, today) => [
+    ...repeatFindings(rows, 'submittal_number', 'Submittal number', 'project_id'),
+    ...countFinding(on(rows, 'Pending Review').filter((r) => sinceStep(r, today, 'Resubmitted') >= 14).length, 'warn', (n) => `${plural(n, 'submittal has', 'submittals have')} waited on review for 14 days or more.`),
+    ...countFinding(on(rows, 'Revise & Resubmit').filter((r) => sinceStep(r, today, 'Returned') >= 7).length, 'bad', (n) => `${plural(n, 'submittal was', 'submittals were')} returned a week or more ago and not resubmitted.`),
+    ...countFinding(rows.filter((r) => !text(r.spec_section)).length, 'warn', (n) => `${plural(n, 'submittal has', 'submittals have')} no spec section, so it cannot be matched to the spec.`),
+  ],
+  facts: (row, today) => {
+    if (row.status === 'Pending Review') return [{ tone: sinceStep(row, today, 'Resubmitted') >= 14 ? 'bad' : 'warn', text: `Waiting on review ${plural(sinceStep(row, today, 'Resubmitted'), 'day')}` }];
+    if (row.status === 'Revise & Resubmit') return [{ tone: 'bad', text: `Returned ${plural(sinceStep(row, today, 'Returned'), 'day')} ago, to resubmit` }];
+    if (row.status === 'Approved as Noted') return [{ tone: 'warn', text: 'Approved as noted — build to the reviewer’s notes' }];
+    return [];
+  },
   actions: [
     step('approve', 'Approved', ['Pending Review'], 'Approved', (a) => `Approved by ${a.who}`, [askWho('Reviewed by')]),
     step('noted', 'Approved as noted', ['Pending Review'], 'Approved as Noted', (a) => `Approved as noted: ${a.what}`, [askWhat('Reviewer’s notes')]),
     step('revise', 'Revise & resubmit', ['Pending Review'], 'Revise & Resubmit', (a) => `Returned: ${a.what}`, [askWhat('What has to change')]),
     step('resubmit', 'Resubmit', ['Revise & Resubmit'], 'Pending Review', (a) => `Resubmitted: ${a.what}`, [askWhat('What was changed')]),
+    step('chase', 'Chase review', ['Pending Review'], 'Pending Review', (a) => `Review chased with ${a.who}`, [askWho('Chased with')]),
   ],
+  check: (f) => (text(f.spec_section) ? [] : ['Add the spec section, so this can be matched to the spec and to other submittals.']),
   calculator: {
     title: 'Latest date to submit',
     help: 'Works back from the day material has to be on site, through delivery and review. Weekends are skipped but holidays aren’t, so allow for any in your province.',
@@ -108,9 +150,26 @@ const drawings: ModuleTools = {
     { label: 'Superseded', value: plain(on(rows, 'Superseded').length), statuses: ['Superseded'] },
     { label: 'No revision marked', value: plain(on(rows, 'Issued for Construction', 'For Review').filter((r) => !text(r.revision)).length) },
   ],
-  findings: (rows) => repeatFindings(on(rows, 'Issued for Construction'), 'drawing_number', 'More than one current sheet: drawing', 'project_id').map((f): Finding => ({ tone: 'bad', text: `${f.text} Supersede the old one so nobody builds from it.` })),
+  findings: (rows, today) => [
+    ...repeatFindings(on(rows, 'Issued for Construction'), 'drawing_number', 'More than one current sheet: drawing', 'project_id').map((f): Finding => ({ tone: 'bad', text: `${f.text} Supersede the old one so nobody builds from it.` })),
+    ...countFinding(on(rows, 'Issued for Construction').filter((r) => !text(r.drawing_number)).length, 'bad', (n) => `${plural(n, 'sheet is', 'sheets are')} issued for construction with no drawing number.`),
+    ...countFinding(on(rows, 'For Review').filter((r) => age(r, today) >= 14).length, 'warn', (n) => `${plural(n, 'sheet has', 'sheets have')} sat for review for 14 days or more.`),
+  ],
+  facts: (row, today) => {
+    if (row.status === 'Issued for Construction' && !text(row.revision)) return [{ tone: 'bad', text: 'Issued with no revision marked' }];
+    if (row.status === 'For Review') return [{ tone: 'warn', text: `For review ${plural(age(row, today), 'day')} — not for construction` }];
+    if (row.status === 'Superseded') return [{ tone: 'bad', text: 'Superseded — do not build from this sheet' }];
+    return [];
+  },
   actions: [
-    step('issue', 'Issue for construction', ['For Review'], 'Issued for Construction', (a) => `Issued for construction ${a.when}`, [askWhen('Issue date', (_r, t) => t)], (a) => ({ issued_date: a.when })),
+    {
+      id: 'issue',
+      label: 'Issue for construction',
+      from: ['For Review'],
+      ask: [{ key: 'rev', label: 'Revision being issued', type: 'text', required: true, initial: (r) => text(r.revision) }, askWhen('Issue date', (_r, t) => t)],
+      apply: (row, a, today) => ({ status: 'Issued for Construction', revision: a.rev, issued_date: a.when, ...logged(row, today, `Issued for construction, revision ${a.rev}, dated ${a.when}`) }),
+      done: 'Issued for construction.',
+    },
     {
       id: 'revise',
       label: 'New revision',
@@ -124,7 +183,11 @@ const drawings: ModuleTools = {
     },
     step('supersede', 'Supersede', ['Issued for Construction', 'For Review'], 'Superseded', (a) => `Superseded by ${a.what}`, [{ key: 'what', label: 'Replaced by', type: 'text', required: true, placeholder: 'e.g. E-101 Rev C' }]),
   ],
-  check: (f) => (f.status === 'Issued for Construction' && !text(f.revision) ? ['Add the revision, so the crew can check the sheet in their hands.'] : []),
+  check: (f, today) => [
+    ...(f.status === 'Issued for Construction' && !text(f.revision) ? ['Add the revision, so the crew can check the sheet in their hands.'] : []),
+    ...(f.status !== 'Superseded' && !text(f.drawing_number) ? ['Add the drawing number, so this sheet can be told from the next one.'] : []),
+    ...(text(f.issued_date) && text(f.issued_date) > today ? ['The issue date is in the future.'] : []),
+  ],
   calculator: {
     title: 'Length from a scaled drawing',
     help: 'Measure the printed sheet in millimetres. Only as good as the print: check one known dimension first.',
@@ -151,10 +214,27 @@ const documents: ModuleTools = {
     { label: 'Archived', value: plain(on(rows, 'Archived').length), statuses: ['Archived'] },
     { label: 'Categories', value: plain(new Set(rows.map((r) => text(r.category).toLowerCase()).filter(Boolean)).size) },
   ],
-  findings: (rows) => repeatFindings(on(rows, 'Active'), 'title', 'More than one active copy:', 'project_id'),
-  facts: (row) => (row.status === 'Active' && !text(row.version) ? [{ tone: 'warn', text: 'No version marked' }] : []),
+  findings: (rows, today) => [
+    ...repeatFindings(on(rows, 'Active'), 'title', 'More than one active copy:', 'project_id'),
+    ...countFinding(on(rows, 'Draft').filter((r) => age(r, today) >= 30).length, 'warn', (n) => `${plural(n, 'draft has', 'drafts have')} sat unpublished for 30 days or more.`),
+    ...countFinding(on(rows, 'Active').filter((r) => !text(r.category)).length, 'warn', (n) => `${plural(n, 'active document has', 'active documents have')} no category, so it is hard to find.`),
+  ],
+  facts: (row, today) => {
+    if (row.status === 'Active' && !text(row.version)) return [{ tone: 'warn', text: 'No version marked' }];
+    if (row.status === 'Draft') return [{ tone: 'warn', text: `Draft ${plural(age(row, today), 'day')} — not the copy to work from` }];
+    if (row.status === 'Archived') return [{ tone: 'warn', text: 'Archived — kept for the record, not current' }];
+    return [];
+  },
   actions: [
-    step('publish', 'Make active', ['Draft', 'Archived'], 'Active', 'Made active'),
+    {
+      id: 'publish',
+      label: 'Make active',
+      from: ['Draft', 'Archived'],
+      ask: [{ key: 'rev', label: 'Version being made active', type: 'text', required: true, initial: (r) => text(r.version) || '1' }],
+      apply: (row, a, today) => ({ status: 'Active', version: a.rev, ...logged(row, today, `Made active, version ${a.rev}`) }),
+      done: 'Made active.',
+    },
+    step('review', 'Record review', ['Active'], 'Active', (a) => `Reviewed by ${a.who}: still current`, [askWho('Reviewed by')]),
     {
       id: 'version',
       label: 'New version',
@@ -164,7 +244,11 @@ const documents: ModuleTools = {
         text(a.rev).toUpperCase() === text(row.version).toUpperCase() ? { error: 'That is the version it is already on.' } : { version: a.rev, ...logged(row, today, said(`Version ${a.rev} replaces ${text(row.version) || 'the first copy'}`, a.what)) },
       done: 'New version recorded. Add the new file under Files.',
     },
-    step('archive', 'Archive', ['Active', 'Draft'], 'Archived', 'Archived'),
+    step('archive', 'Archive', ['Active', 'Draft'], 'Archived', (a) => said('Archived', a.what), [askWhat('Why (replaced by, job closed…)', false)]),
+  ],
+  check: (f) => [
+    ...(f.status === 'Active' && !text(f.version) ? ['Add the version, so anyone holding a copy can tell if it is current.'] : []),
+    ...(!text(f.category) ? ['Add a category (spec, manual, procedure…) so it can be found again.'] : []),
   ],
 };
 
@@ -179,13 +263,17 @@ const siteVault: ModuleTools = {
       { label: 'No expiry date', value: plain(rows.filter((r) => !r.expiry_date).length) },
     ];
   },
-  findings: (rows) => {
-    const loose = rows.filter((r) => !text(r.confidentiality)).length;
-    return loose ? [{ tone: 'warn', text: `${plural(loose, 'item has', 'items have')} no confidentiality level.` }] : [];
-  },
+  findings: (rows, today) => [
+    ...countFinding(rows.filter((r) => !text(r.confidentiality)).length, 'warn', (n) => `${plural(n, 'item has', 'items have')} no confidentiality level.`),
+    ...countFinding(on(rows, 'Secure').filter((r) => (daysTo(r.expiry_date, today) ?? 0) < 0).length, 'bad', (n) => `${plural(n, 'item is', 'items are')} past expiry but still marked Secure. Renew or mark expired.`),
+    ...countFinding(rows.filter((r) => !text(r.document_type)).length, 'warn', (n) => `${plural(n, 'item has', 'items have')} no type entered.`),
+  ],
   facts: (row, today) => {
     const d = daysTo(row.expiry_date, today);
-    return d !== null && d >= 0 && d <= 30 ? [{ tone: 'warn', text: `Expires in ${plural(d, 'day')}` }] : [];
+    if (row.status === 'Secure' && d !== null && d < 0) return [{ tone: 'bad', text: `Expired ${plural(-d, 'day')} ago, still marked Secure` }];
+    if (d !== null && d >= 0 && d <= 30) return [{ tone: 'warn', text: `Expires in ${plural(d, 'day')}` }];
+    if (!row.expiry_date) return [{ tone: 'warn', text: 'No expiry date — nobody is warned before it lapses' }];
+    return [];
   },
   actions: [
     {
@@ -196,7 +284,23 @@ const siteVault: ModuleTools = {
       apply: (row, a, today) => (a.when <= today ? { error: 'Pick a date after today.' } : { status: 'Secure', expiry_date: a.when, ...logged(row, today, `Renewed to ${a.when}`) }),
       done: 'Renewed.',
     },
-    step('expire', 'Mark expired', ['Secure'], 'Expired', 'Marked expired'),
+    {
+      id: 'expire',
+      label: 'Mark expired',
+      from: ['Secure'],
+      ask: [askWhat('Why (lapsed, replaced, access revoked…)')],
+      // A future expiry date and an Expired status contradict each other; the
+      // edit form refuses that pair, so this step must too.
+      apply: (row, a, today) =>
+        (daysTo(row.expiry_date, today) ?? -1) >= 0
+          ? { error: 'Its expiry date is still ahead, so it is not expired yet. Edit the date first if it ended early.' }
+          : { status: 'Expired', ...logged(row, today, `Marked expired: ${a.what}`) },
+      done: 'Marked expired.',
+    },
+  ],
+  check: (f) => [
+    ...(!text(f.confidentiality) ? ['Pick a confidentiality level — this is the restricted register.'] : []),
+    ...(!text(f.expiry_date) ? ['Add the expiry date, or nobody is warned before it lapses.'] : []),
   ],
 };
 
@@ -224,11 +328,21 @@ const commissioning: ModuleTools = {
       ...(loose ? [{ tone: 'bad' as const, text: `${plural(loose, 'failed check has', 'failed checks have')} no system entered.` }] : []),
     ];
   },
+  facts: (row, today) => {
+    if (row.status === 'Failed') return [{ tone: 'bad', text: `Failed ${plural(sinceStep(row, today, 'Failed'), 'day')} ago, not retested` }];
+    if (row.status === 'In Progress' && age(row, today) >= 14) return [{ tone: 'warn', text: `In progress ${plural(age(row, today), 'day')}` }];
+    if (!text(row.equipment_tag) && row.status !== 'Passed') return [{ tone: 'warn', text: 'No equipment tag' }];
+    return [];
+  },
   actions: [
-    step('start', 'Start', ['Not Started'], 'In Progress', 'Started'),
+    step('start', 'Start', ['Not Started'], 'In Progress', (a) => said('Started', a.who && `by ${a.who}`), [{ key: 'who', label: 'Started by', type: 'text', placeholder: 'Name (optional)' }]),
     step('pass', 'Passed', ['In Progress', 'Not Started'], 'Passed', (a) => said(`Passed, tested by ${a.who}`, a.what), [askWho('Tested by'), askWhat('Readings and settings', false)]),
     step('fail', 'Failed', ['In Progress', 'Not Started'], 'Failed', (a) => said(`Failed, tested by ${a.who}`, a.what), [askWho('Tested by'), askWhat('What failed')]),
     step('retest', 'Retest', ['Failed', 'Passed'], 'In Progress', (a) => `Retest: ${a.what}`, [askWhat('What was corrected')]),
+  ],
+  check: (f) => [
+    ...(!text(f.equipment_tag) ? ['Add the equipment tag, so this check can be matched to the gear and its warranty.'] : []),
+    ...(!text(f.system_type) ? ['Add the system, so passed checks add up by system.'] : []),
   ],
   calculator: {
     title: 'Three-phase voltage unbalance',
@@ -281,13 +395,22 @@ const cableTesting: ModuleTools = {
       { label: 'Lowest passing insulation reading', value: readings.length ? `${plain(Math.min(...readings))} MΩ` : '—' },
     ];
   },
-  findings: (rows) => {
+  findings: (rows, today) => {
     const blank = on(rows, 'Pass').filter((r) => megohms(r.reading) === null).length;
-    return [...repeatFindings(rows.filter((r) => !isContinuity(r)), 'cable_tag', 'Cable tag', 'project_id'), ...(blank ? [{ tone: 'warn' as const, text: `${plural(blank, 'test is', 'tests are')} marked Pass with no reading.` }] : [])];
+    return [
+      ...repeatFindings(rows.filter((r) => !isContinuity(r)), 'cable_tag', 'Cable tag', 'project_id'),
+      ...(blank ? [{ tone: 'warn' as const, text: `${plural(blank, 'test is', 'tests are')} marked Pass with no reading.` }] : []),
+      ...countFinding(on(rows, 'Fail', 'Retest').filter((r) => age(r, today) >= 7).length, 'bad', (n) => `${plural(n, 'failed test has', 'failed tests have')} waited a week or more for a retest.`),
+      ...countFinding(rows.filter((r) => !text(r.cable_tag)).length, 'warn', (n) => `${plural(n, 'test has', 'tests have')} no cable tag, so the result cannot be tied to a cable.`),
+    ];
   },
-  facts: (row) => {
+  facts: (row, today) => {
     const reading = megohms(row.reading);
-    return row.status === 'Pass' && reading !== null && reading < 1 && !isContinuity(row) ? [{ tone: 'bad', text: 'Under 1 MΩ. Check this result' }] : [];
+    if (row.status === 'Pass' && reading !== null && reading < 1 && !isContinuity(row)) return [{ tone: 'bad', text: 'Under 1 MΩ. Check this result' }];
+    if (row.status === 'Fail') return [{ tone: 'bad', text: `Failed — retest before energizing (${plural(age(row, today), 'day')} old)` }];
+    if (row.status === 'Retest') return [{ tone: 'warn', text: 'Waiting on a retest result' }];
+    if (!text(row.test_voltage) && !isContinuity(row)) return [{ tone: 'warn', text: 'No test voltage recorded' }];
+    return [];
   },
   actions: [
     {
@@ -309,9 +432,13 @@ const cableTesting: ModuleTools = {
   ],
   check: (f) => {
     const reading = megohms(f.reading);
-    if (f.status !== 'Pass') return [];
-    if (reading === null) return ['This is marked Pass with no reading.'];
-    return reading < 1 && !isContinuity(f) ? ['Under 1 MΩ and marked Pass. Check it against your spec.'] : [];
+    const out: string[] = [];
+    if (!text(f.cable_tag)) out.push('Add the cable tag, so this result can be tied to a cable.');
+    if (!text(f.test_voltage)) out.push('Add the test voltage — a reading without it cannot be compared.');
+    if (f.status === 'Pass' && reading === null) out.push('This is marked Pass with no reading.');
+    else if (f.status === 'Pass' && reading !== null && reading < 1 && !isContinuity(f)) out.push('Under 1 MΩ and marked Pass. Check it against your spec.');
+    if (f.status === 'Fail' && reading === null) out.push('Add the failing reading, so the retest can be compared with it.');
+    return out;
   },
   calculator: {
     title: 'Insulation resistance, corrected to 20 °C',
@@ -349,14 +476,25 @@ const qualityControl: ModuleTools = {
       { label: 'Pass rate', value: percent(on(rows, 'Passed').length, on(rows, 'Passed', 'Failed').length) },
     ];
   },
-  findings: (rows) => {
-    const bare = on(rows, 'Passed', 'Failed').filter((r) => !text(r.checked_by)).length;
-    return bare ? [{ tone: 'warn', text: `${plural(bare, 'finished check has', 'finished checks have')} no name on it.` }] : [];
+  findings: (rows, today) => [
+    ...countFinding(on(rows, 'Passed', 'Failed').filter((r) => !text(r.checked_by)).length, 'warn', (n) => `${plural(n, 'finished check has', 'finished checks have')} no name on it.`),
+    ...countFinding(on(rows, 'Open').filter((r) => age(r, today) >= 14).length, 'warn', (n) => `${plural(n, 'check has', 'checks have')} sat open for 14 days or more.`),
+    ...countFinding(on(rows, 'Failed').filter((r) => sinceStep(r, today, 'Failed') >= 7).length, 'bad', (n) => `${plural(n, 'failed check has', 'failed checks have')} not been checked again within a week.`),
+  ],
+  facts: (row, today) => {
+    if (row.status === 'Failed') return [{ tone: 'bad', text: `Failed ${plural(sinceStep(row, today, 'Failed'), 'day')} ago, not checked again` }];
+    if (row.status === 'Open' && age(row, today) >= 14) return [{ tone: 'warn', text: `Open ${plural(age(row, today), 'day')}` }];
+    if (row.status !== 'Open' && !text(row.checked_by)) return [{ tone: 'warn', text: 'No name on this check' }];
+    return [];
   },
   actions: [
     step('pass', 'Passed', ['Open'], 'Passed', (a) => said(`Passed, checked by ${a.who}`, a.what), [askWho('Checked by'), askWhat('Values and tool used', false)], (a, _r, today) => ({ checked_by: a.who, check_date: today })),
     step('fail', 'Failed', ['Open'], 'Failed', (a) => said(`Failed, checked by ${a.who}`, a.what), [askWho('Checked by'), askWhat('What was wrong')], (a, _r, today) => ({ checked_by: a.who, check_date: today })),
     step('recheck', 'Check again', ['Failed', 'Passed'], 'Open', (a) => `To be checked again: ${a.what}`, [askWhat('What was corrected')]),
+  ],
+  check: (f, today) => [
+    ...(f.status !== 'Open' && !text(f.checked_by) ? ['Name who checked it — a finished check with no name proves nothing.'] : []),
+    ...(text(f.check_date) && text(f.check_date) > today ? ['The check date is in the future.'] : []),
   ],
   calculator: {
     title: 'Torque units',
@@ -387,9 +525,19 @@ const nonConformance: ModuleTools = {
       { label: 'Closed', value: percent(on(rows, 'Closed').length, rows.length), statuses: ['Closed'] },
     ];
   },
-  findings: (rows) => {
+  findings: (rows, today) => {
     const counts = ['Rework', 'Repair', 'Use As Is', 'Reject'].map((d) => [d, rows.filter((r) => r.disposition === d).length] as const).filter(([, c]) => c);
-    return counts.length > 1 ? [{ tone: 'warn', text: `By disposition: ${counts.map(([d, c]) => `${d} ${c}`).join(', ')}.` }] : [];
+    const live = on(rows, 'Open', 'Disposition Pending');
+    return [
+      ...(counts.length > 1 ? [{ tone: 'warn' as const, text: `By disposition: ${counts.map(([d, c]) => `${d} ${c}`).join(', ')}.` }] : []),
+      ...countFinding(live.filter((r) => age(r, today) >= 30).length, 'bad', (n) => `${plural(n, 'non-conformance has', 'non-conformances have')} been open for 30 days or more.`),
+      ...countFinding(live.filter((r) => !text(r.raised_by)).length, 'warn', (n) => `${plural(n, 'open non-conformance has', 'open non-conformances have')} nobody named as raising it.`),
+    ];
+  },
+  facts: (row, today) => {
+    if (row.status === 'Closed') return [];
+    if (!text(row.disposition)) return [{ tone: 'bad', text: `Open ${plural(age(row, today), 'day')}, no disposition yet` }];
+    return [{ tone: age(row, today) >= 30 ? 'bad' : 'warn', text: `${row.disposition} — open ${plural(age(row, today), 'day')}, not verified closed` }];
   },
   actions: [
     step('dispose', 'Set disposition', ['Open', 'Disposition Pending'], 'Disposition Pending', (a) => `Disposition ${a.choice}: ${a.what}`, [{ key: 'choice', label: 'Disposition', type: 'select', options: ['Rework', 'Repair', 'Use As Is', 'Reject'], required: true, initial: (r) => text(r.disposition) }, askWhat('Reason and who agreed')], (a) => ({ disposition: a.choice })),
@@ -397,11 +545,15 @@ const nonConformance: ModuleTools = {
       id: 'close',
       label: 'Verify and close',
       from: ['Open', 'Disposition Pending'],
-      ask: [askWho('Verified by')],
-      apply: (row, a, today) => (text(row.disposition) ? { status: 'Closed', ...logged(row, today, `Verified and closed by ${a.who}`) } : { error: 'Set the disposition before closing this.' }),
+      ask: [askWho('Verified by'), askWhat('What was checked')],
+      apply: (row, a, today) => (text(row.disposition) ? { status: 'Closed', ...logged(row, today, `Verified and closed by ${a.who}: ${a.what}`) } : { error: 'Set the disposition before closing this.' }),
       done: 'Closed.',
     },
     step('reopen', 'Reopen', ['Closed'], 'Open', (a) => `Reopened: ${a.what}`, [askWhat('Why')]),
+  ],
+  check: (f) => [
+    ...(f.status === 'Closed' && !text(f.disposition) ? ['A closed non-conformance needs its disposition on record.'] : []),
+    ...(!text(f.raised_by) ? ['Name who raised it, so questions go back to a person.'] : []),
   ],
   calculator: {
     title: 'Cost of rework',
@@ -432,16 +584,38 @@ const defectLiability: ModuleTools = {
       { label: 'Oldest open', value: live.length ? plural(Math.max(...live.map((r) => age(r, today))), 'day') : '—' },
     ];
   },
-  findings: (rows) => {
+  findings: (rows, today) => {
     const places = new Map<string, number>();
     for (const r of rows) if (text(r.facility)) places.set(text(r.facility), (places.get(text(r.facility)) ?? 0) + 1);
     const worst = [...places].sort((a, b) => b[1] - a[1])[0];
-    return worst && worst[1] > 2 ? [{ tone: 'warn', text: `${worst[0]} has had ${worst[1]} callbacks. Look for one cause.` }] : [];
+    const live = on(rows, 'Open', 'Scheduled');
+    return [
+      ...(worst && worst[1] > 2 ? [{ tone: 'warn' as const, text: `${worst[0]} has had ${worst[1]} callbacks. Look for one cause.` }] : []),
+      ...countFinding(live.filter((r) => r.severity === 'Critical' && age(r, today) >= 7).length, 'bad', (n) => `${plural(n, 'critical defect has', 'critical defects have')} waited a week or more.`),
+      ...countFinding(live.filter((r) => !text(r.severity)).length, 'warn', (n) => `${plural(n, 'open defect has', 'open defects have')} no severity, so it cannot be triaged.`),
+    ];
+  },
+  facts: (row, today) => {
+    if (row.status === 'Closed') return [];
+    if (row.severity === 'Critical') return [{ tone: 'bad', text: `Critical, open ${plural(age(row, today), 'day')}` }];
+    if (row.status === 'Open' && age(row, today) >= 14) return [{ tone: 'warn', text: `Open ${plural(age(row, today), 'day')}, no visit booked` }];
+    return [];
   },
   actions: [
-    step('book', 'Book visit', ['Open', 'Scheduled'], 'Scheduled', (a) => `Visit booked for ${a.when} with ${a.who}`, [askWhen('Visit date'), askWho('Who is going')]),
-    step('fix', 'Fixed', ['Open', 'Scheduled'], 'Closed', (a) => `Fixed: ${a.what}`, [askWhat('Cause and repair')]),
+    {
+      id: 'book',
+      label: 'Book visit',
+      from: ['Open', 'Scheduled'],
+      ask: [askWhen('Visit date'), askWho('Who is going')],
+      apply: (row, a, today) => (a.when < today ? { error: 'Pick a visit date from today on.' } : { status: 'Scheduled', ...logged(row, today, `Visit booked for ${a.when} with ${a.who}`) }),
+      done: 'Visit booked.',
+    },
+    step('fix', 'Fixed', ['Open', 'Scheduled'], 'Closed', (a) => `Fixed by ${a.who}: ${a.what}`, [askWho('Fixed by'), askWhat('Cause and repair')]),
     step('reopen', 'Reopen', ['Closed'], 'Open', (a) => `Reopened: ${a.what}`, [askWhat('Why')]),
+  ],
+  check: (f) => [
+    ...(!text(f.facility) ? ['Add the facility, so callbacks at one place add up.'] : []),
+    ...(!text(f.severity) ? ['Pick a severity, so critical defects surface first.'] : []),
   ],
   calculator: {
     title: 'Is it still under warranty?',
@@ -473,13 +647,21 @@ const warranty: ModuleTools = {
       { label: 'Expired', value: plain(on(rows, 'Expired').length), statuses: ['Expired'] },
     ];
   },
+  findings: (rows, today) => [
+    ...countFinding(on(rows, 'Claimed').filter((r) => sinceStep(r, today, 'Claim started') >= 30).length, 'bad', (n) => `${plural(n, 'claim has', 'claims have')} been open for 30 days or more. Chase the supplier.`),
+    ...countFinding(on(rows, 'Active', 'Expiring').filter((r) => !r.expiry_date).length, 'warn', (n) => `${plural(n, 'warranty has', 'warranties have')} no end date, so nobody is warned before it runs out.`),
+    ...countFinding(on(rows, 'Active', 'Expiring').filter((r) => (daysTo(r.expiry_date, today) ?? 0) < 0).length, 'bad', (n) => `${plural(n, 'warranty is', 'warranties are')} past its end date but still marked live.`),
+  ],
   facts: (row, today) => {
     const d = daysTo(row.expiry_date, today);
-    if (row.status === 'Claimed' || d === null) return row.expiry_date ? [] : [{ tone: 'warn', text: 'No end date' }];
+    if (row.status === 'Claimed') return [{ tone: sinceStep(row, today, 'Claim started') >= 30 ? 'bad' : 'warn', text: `Claim open ${plural(sinceStep(row, today, 'Claim started'), 'day')}` }];
+    if (d === null) return [{ tone: 'warn', text: 'No end date' }];
+    if (d < 0 && row.status !== 'Expired') return [{ tone: 'bad', text: `Ended ${plural(-d, 'day')} ago, still marked ${row.status}` }];
     return d >= 0 && d <= 60 ? [{ tone: 'warn', text: `${plural(d, 'day')} left. Inspect it before it ends` }] : [];
   },
   actions: [
     step('claim', 'Start a claim', ['Active', 'Expiring', 'Expired'], 'Claimed', (a) => said(`Claim started, reference ${a.ref || 'not given yet'}`, a.what), [{ key: 'ref', label: 'Claim or RMA number', type: 'text' }, askWhat('What failed')]),
+    step('chase', 'Chase claim', ['Claimed'], 'Claimed', (a) => `Claim chased with ${a.who}`, [askWho('Chased with')]),
     {
       id: 'settle',
       label: 'Settle claim',
@@ -500,7 +682,10 @@ const warranty: ModuleTools = {
       done: 'Warranty extended.',
     },
   ],
-  check: (f) => (!text(f.expiry_date) ? ['Add the end date, or nobody is warned before it runs out.'] : []),
+  check: (f) => [
+    ...(!text(f.expiry_date) ? ['Add the end date, or nobody is warned before it runs out.'] : []),
+    ...(!text(f.equipment_tag) ? ['Add the equipment tag, so this warranty can be matched to the gear and its commissioning checks.'] : []),
+  ],
   calculator: {
     title: 'Warranty end date',
     help: 'From the start date and the length on the warranty card.',

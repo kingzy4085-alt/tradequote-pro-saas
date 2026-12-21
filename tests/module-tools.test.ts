@@ -35,7 +35,7 @@ function sample(mod: ModuleDef, key: string): unknown {
   const f = mod.fields.find((x) => x.key === key)!;
   switch (f.type) {
     case 'number': case 'money': return 10;
-    case 'date': return '2026-12-20';
+    case 'date': return '2027-02-01';
     case 'select': return f.options![0];
     case 'boolean': return false;
     case 'project': case 'client': case 'uuid': case 'datetime': return null;
@@ -47,7 +47,7 @@ const full = (mod: ModuleDef, status: string) => row({ ...Object.fromEntries(mod
 
 /** Answers for a step: what the form starts with, or a plain value. */
 function answersFor(action: ModuleAction, r: ToolRow): Answers {
-  return Object.fromEntries((action.ask ?? []).map((f) => [f.key, f.initial?.(r, TODAY) || (f.type === 'number' || f.type === 'money' ? String(Math.max(1, f.min ?? 1)) : f.type === 'date' ? '2027-02-01' : f.type === 'select' ? f.options![0] : 'Sample')]));
+  return Object.fromEntries((action.ask ?? []).map((f) => [f.key, f.initial?.(r, TODAY) || (f.type === 'number' || f.type === 'money' ? String(Math.max(1, f.min ?? 1)) : f.type === 'date' ? (f.key === 'off_rent_date' ? TODAY : '2027-02-01') : f.type === 'select' ? f.options![0] : 'Sample')]));
 }
 
 describe('every module’s tools fit the module', () => {
@@ -322,7 +322,7 @@ describe('through the API on the real database rules', () => {
       for (const from of a.from) {
         // Computed and linked columns are filled by the database; the rest as the form would
         const fields = Object.fromEntries(mod.fields.filter((f) => !f.computed && !['project', 'client', 'uuid', 'datetime'].includes(f.type)).map((f) => [f.key, sample(mod, f.key)]));
-        const made = await insert(slug, { title: `Sample ${a.id} ${from}`, status: from, ...fields });
+        const made = await insert(slug, { title: `Sample ${a.id} ${from}`, status: from, ...fields, ...(slug === 'equipment-rentals' && from === 'Called Off' ? { off_rent_date: TODAY } : {}) });
         const r = made as ToolRow;
         if (!actionsFor(tools, r).some((x) => x.id === a.id)) continue;
         const res = await act(slug, r.id, a.id, answersFor(a, r));

@@ -342,9 +342,12 @@ describe('ways out', () => {
     const pays = getModule('payables')!;
     const pos = getModule('purchase-orders')!;
     const [{ id: job }] = await t.as<{ id: string }>('pm', `insert into public.projects (title, status) values ('PO job', 'Active') returning id`);
-    const po = await insertParsed('pm', pos, { ...blankForm(pos, 'PO-1'), project_id: job, status: 'Issued', amount: '1000' });
+    // Money records start at Draft / To Approve; the workflow buttons move them from there
+    const po = await insertParsed('pm', pos, { ...blankForm(pos, 'PO-1'), project_id: job, amount: '1000' });
+    await t.as('pm', `update public.purchase_orders set status = 'Issued' where id = $1`, [po.id]);
     // The form now carries the link, so a bill can name its PO
-    await insertParsed('owner', pays, { ...blankForm(pays, 'Westburne 88123'), project_id: job, status: 'Approved', amount: '1000', purchase_order_id: po.id });
+    const bill = await insertParsed('owner', pays, { ...blankForm(pays, 'Westburne 88123'), project_id: job, amount: '1000', purchase_order_id: po.id });
+    await t.as('owner', `update public.payables set status = 'Approved' where id = $1`, [bill.id]);
     const sources = [...walk('app'), ...walk('components')].filter((f) => /\.tsx?$/.test(f) && readFileSync(f, 'utf8').includes('purchase_order_id'));
     const [row] = await t.asSystem<{ actual_material: string; committed: string }>('select actual_material, committed from public.job_costing where project_id = $1', [job]);
     expect({ actual: Number(row.actual_material), committed: Number(row.committed), pagesThatSetTheLink: sources.length > 0 }).toEqual({ actual: 1000, committed: 0, pagesThatSetTheLink: true });
