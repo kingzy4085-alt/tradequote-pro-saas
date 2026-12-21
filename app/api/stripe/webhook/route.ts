@@ -25,7 +25,7 @@ const HANDLED = new Set(['checkout.session.completed', 'customer.subscription.cr
  * unauthenticated sender cannot make the server buffer an unbounded payload. Real Stripe events
  * are a few kilobytes; 1 MiB is generous headroom, not a tight fit.
  */
-export const MAX_WEBHOOK_BODY_BYTES = 1024 * 1024;
+const MAX_WEBHOOK_BODY_BYTES = 1024 * 1024;
 const MAX_SIGNATURE_CHARS = 4096;
 const MAX_ID_CHARS = 255;
 
