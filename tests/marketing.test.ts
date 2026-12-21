@@ -174,8 +174,8 @@ describe('what a visitor sees adds up', () => {
       const html = renderToStaticMarkup(createElement(page)).replace(/<!-- -->/g, '');
       expect(html).toContain('Built by a journeyman electrician who has worked across every sector the trade has to offer');
       expect(html).toContain('Kyle Ingalls');
-      expect(html).not.toMatch(/testimonial|trusted by|contractors love|<blockquote|\d+ (customers|companies|contractors)/i);
-      expect(html).not.toMatch(/founding offer|when open|0% off|multi-trade/i);
+      expect(html).not.toMatch(/testimonial|trusted by|contractors love|<blockquote|\d+ (customers|contractors)/i);
+      expect(html).not.toMatch(/when open|0% off|multi-trade/i);
     }
   });
 
@@ -191,7 +191,8 @@ describe('what a visitor sees adds up', () => {
     expect(hero).toContain('voice note');
     const strip = hero.slice(hero.indexOf('data-testid="offer-strip"'));
     expect(strip).toContain('No per-user fees');
-    expect(strip).not.toMatch(/founding|locked|12 months|onboarding/i);
+    expect(strip).toContain('First 25 founding companies: 12-month price lock + 30-day money-back guarantee');
+    expect(strip).not.toMatch(/spots left|hurry|onboarding/i);
     expect(html).toContain('data-testid="price-anchor"');
     expect(html).toContain('44 minutes a week');
     for (const id of ['replaces', 'device-mockups', 'loto-mockup', 'founder-contact']) expect(html).toContain(`data-testid="${id}"`);

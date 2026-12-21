@@ -153,7 +153,7 @@ describe('positioning on the public pages', () => {
     // Industrial work is the founder's background, not a trade the app is sold for
     expect(page).not.toMatch(/industrial (maintenance|contractors?|trades?)|roofing|site &(amp;)? maintenance/i);
     expect(page).not.toMatch(/book a|schedule a (call|demo)|tel:|talk to sales/i);
-    expect(page).not.toMatch(/backed up|daily backup|SOC ?2|bank-level|guarantee/i);
+    expect(page).not.toMatch(/backed up|daily backup|SOC ?2|bank-level/i);
   });
 
   it('the homepage tells the story in order and shows real screenshots that exist', () => {
