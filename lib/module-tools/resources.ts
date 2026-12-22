@@ -827,7 +827,17 @@ const maintenance: ModuleTools = {
     step('start', 'Start', ['Scheduled'], 'In Progress', 'Started'),
     step('complete', 'Complete', ['Scheduled', 'In Progress'], 'Complete', (a) => said(`Complete, ${dollars(Number(a.amount))}`, a.what), [{ key: 'amount', label: 'Cost ($)', type: 'money', required: true, min: 0, initial: (r) => String(num(r.cost) ?? '') }, askWhat('Work done', false)], (a) => ({ cost: Number(a.amount) })),
     { id: 'move', label: 'Change date', from: ['Scheduled', 'In Progress'], ask: [askWhen('New date', (r, t) => text(r.due_date) || t)], apply: (row, a, today) => (a.when < today ? { error: 'That date has passed — it would be overdue the moment it saves. Pick today or later.' } : { due_date: a.when, ...logged(row, today, `Moved to ${a.when}`) }), done: 'Date changed.' },
-    step('reopen', 'Reopen', ['Complete'], 'Scheduled', 'Reopened — marked complete by mistake'),
+    {
+      id: 'reopen',
+      label: 'Reopen',
+      from: ['Complete'],
+      ask: [askWhen('Due date', (r, t) => (text(r.due_date) && text(r.due_date) >= t ? text(r.due_date) : t))],
+      apply: (row, a, today) =>
+        a.when < today
+          ? { error: 'That date has passed — pick today or later.' }
+          : { status: 'Scheduled', due_date: a.when, ...logged(row, today, `Reopened for ${a.when} — marked complete by mistake`) },
+      done: 'Reopened.',
+    },
     {
       id: 'again',
       label: 'Schedule again',
