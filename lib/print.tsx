@@ -72,12 +72,12 @@ export function DocumentWatermark({ company }: { company: LetterheadCompany }) {
       data-testid="document-watermark"
       className="pointer-events-none fixed inset-0 z-0 grid select-none place-items-center overflow-hidden [print-color-adjust:exact] [-webkit-print-color-adjust:exact]"
     >
-      <div className="-rotate-[18deg] opacity-[0.055] print:opacity-[0.07]">
+      <div className="-rotate-[18deg] opacity-[0.14] [print-color-adjust:exact] [-webkit-print-color-adjust:exact] print:opacity-[0.18]">
         {company.logo_url ? (
           // eslint-disable-next-line @next/next/no-img-element -- short-lived signed link to private storage
-          <img src={company.logo_url} alt="" className="w-[420px] max-w-[72vw] object-contain" />
+          <img src={company.logo_url} alt="" className="w-[420px] max-w-[72vw] object-contain [print-color-adjust:exact] [-webkit-print-color-adjust:exact]" />
         ) : (
-          <ScopeIronMark className="h-[320px] w-[320px] max-w-[72vw]" />
+          <ScopeIronMark className="h-[320px] w-[320px] max-w-[72vw] [print-color-adjust:exact] [-webkit-print-color-adjust:exact]" />
         )}
       </div>
     </div>

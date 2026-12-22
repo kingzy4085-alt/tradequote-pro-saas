@@ -95,18 +95,18 @@ export default function AppShell({ groups, companyName, userLabel, canWrite, tri
     <NavLinksProvider hrefs={pages.map((i) => i.href)}>
     <div className="min-h-screen bg-slate-950 text-slate-100 lg:flex print:block print:bg-white print:text-black">
       {/* Mobile top bar */}
-      <header className="print:hidden lg:hidden sticky top-0 z-40 flex items-center justify-between gap-3 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950/95 backdrop-blur border-b border-amber-500/25 shadow-[0_10px_30px_rgba(0,0,0,0.45)] px-4 py-2.5">
-        <Link href="/" aria-label="Scope Iron Pro home" className="inline-flex min-h-[48px] min-w-0 items-center">
-          <span className="min-w-0">
-            <BrandLogo markClassName="h-10 w-10" />
-            <span className="mt-0.5 block max-w-[46vw] truncate text-[11px] font-medium text-slate-400" title={companyName}>
+      <header className="print:hidden lg:hidden sticky top-0 z-40 flex items-center justify-between gap-2 overflow-hidden bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950/95 backdrop-blur border-b border-amber-500/25 shadow-[0_10px_30px_rgba(0,0,0,0.45)] px-3 py-2.5 sm:px-4">
+        <Link href="/" aria-label="Scope Iron Pro home" className="inline-flex min-h-[48px] min-w-0 flex-1 items-center overflow-hidden">
+          <span className="min-w-0 max-w-full">
+            <BrandLogo markClassName="h-9 w-9 min-[400px]:h-10 min-[400px]:w-10" />
+            <span className="mt-0.5 block max-w-full truncate text-[11px] font-medium text-slate-400" title={companyName}>
               {companyName}
             </span>
           </span>
         </Link>
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <AlertsBell canWrite={canWrite} />
-          <button type="button" onClick={() => setSearchOpen(true)} className="min-h-[48px] lg:min-h-0 rounded-xl border border-slate-700 bg-slate-800/90 px-4 py-2 text-sm font-semibold text-slate-200 shadow-sm">
+          <button type="button" onClick={() => setSearchOpen(true)} className="min-h-[48px] shrink-0 rounded-xl border border-slate-700 bg-slate-800/90 px-3 py-2 text-sm font-semibold text-slate-200 shadow-sm sm:px-4">
             Search
           </button>
         </div>
@@ -121,18 +121,18 @@ export default function AppShell({ groups, companyName, userLabel, canWrite, tri
       {/* Desktop sidebar */}
       <aside className="hidden print:!hidden lg:flex lg:flex-col w-64 shrink-0 h-screen sticky top-0 border-r border-slate-800 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950">
         <div className="border-b border-amber-500/20 bg-gradient-to-br from-amber-500/10 via-transparent to-transparent px-4 py-4">
-          <div className="flex items-start justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-950/70 p-3 shadow-[0_12px_32px_rgba(0,0,0,0.4)]">
-            <div className="min-w-0">
-              <Link href="/" aria-label="Scope Iron Pro home" className="inline-flex min-h-[48px] items-center">
-                <BrandLogo markClassName="h-11 w-11" tagline />
-              </Link>
-              <p className="mt-2.5 inline-flex max-w-full items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-300" title={companyName}>
+          <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950/70 p-3 shadow-[0_12px_32px_rgba(0,0,0,0.4)]">
+            <Link href="/" aria-label="Scope Iron Pro home" className="flex min-h-[48px] min-w-0 items-center overflow-hidden">
+              <BrandLogo markClassName="h-10 w-10" tagline />
+            </Link>
+            <div className="mt-2.5 flex min-w-0 items-center justify-between gap-2">
+              <p className="inline-flex min-w-0 items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-300" title={companyName}>
                 <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
                 <span className="truncate">{companyName}</span>
               </p>
-            </div>
-            <div className="hidden lg:block shrink-0">
-              <AlertsBell canWrite={canWrite} />
+              <div className="shrink-0">
+                <AlertsBell canWrite={canWrite} />
+              </div>
             </div>
           </div>
         </div>
