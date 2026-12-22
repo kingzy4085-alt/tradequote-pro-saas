@@ -61,8 +61,8 @@ export default function ToolWorkbench({ calcId }: { calcId: string }) {
           <CalcResultView result={result} showTakeoff={false} trade={calc.trade} />
         </div>
 
-        {result.takeoff.length > 0 && (
-          <div className="rounded-2xl border border-slate-700 bg-slate-900 p-4 sm:p-5">
+        {/* The region and rate show from the start, even before the takeoff has anything to price */}
+        <div className="rounded-2xl border border-slate-700 bg-slate-900 p-4 sm:p-5" data-testid="tool-pricing">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <p className="text-sm font-semibold text-white">Priced takeoff</p>
               <div className="grid w-full grid-cols-2 gap-3 sm:w-auto sm:grid-cols-[14rem_8rem]">
@@ -78,6 +78,10 @@ export default function ToolWorkbench({ calcId }: { calcId: string }) {
                 </div>
               </div>
             </div>
+            {result.takeoff.length === 0 ? (
+              <p className="mt-3 text-sm text-slate-400">Fill in your job above to price it for {getRegion(region).name}. Figures from your code book are left for you to enter.</p>
+            ) : (
+            <>
             <p className="mt-2 text-xs text-slate-400">
               {supplierLines > 0 && `Recent supplier prices used on ${supplierLines} of ${priced.length} lines. `}
               Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {getRegion(region).name}. Confirm them with your supplier. In Scope Iron Pro your own saved prices replace these.
@@ -114,8 +118,9 @@ export default function ToolWorkbench({ calcId }: { calcId: string }) {
               <div><dt className="text-xs text-slate-400">Labour ({totals.labourHours.toFixed(1)} h @ ${labourRate}/h)</dt><dd className="text-base font-semibold text-white tabular-nums">{money(totals.labour)}</dd></div>
               <div><dt className="text-xs text-slate-400">Your cost, before markup and tax</dt><dd className="text-base font-bold text-amber-400 tabular-nums">{money(totals.subtotal)}</dd></div>
             </dl>
-          </div>
-        )}
+            </>
+            )}
+        </div>
       </div>
     </div>
   );
