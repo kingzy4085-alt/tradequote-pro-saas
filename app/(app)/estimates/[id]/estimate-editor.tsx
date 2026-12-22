@@ -18,7 +18,7 @@ import { LabourRateHelper, TaxHelper } from '@/components/estimates/rate-helpers
 import { usePriceBook } from '@/components/estimates/use-price-book';
 import { getRegion, type Trade } from '@/lib/costbook';
 import { isCalcTradeGroup, type CalcTradeGroup } from '@/lib/calc/registry';
-import { REGION_STORAGE_KEY, SUPPLIER_STORAGE_KEY, TRADE_STORAGE_KEY, appendExclusions, calcHandoffKey, headerForSave, resolveJobRegion, salesTaxFor } from '@/lib/estimate-helpers';
+import { REGION_STORAGE_KEY, SUPPLIER_STORAGE_KEY, TRADE_STORAGE_KEY, appendExclusions, calcHandoffKey, headerForSave, proposalReadiness, resolveJobRegion, salesTaxFor } from '@/lib/estimate-helpers';
 import { getSupplier, isSupplierId, type SupplierId } from '@/lib/suppliers';
 
 /** Saved in the browser so the next estimate starts where this one left off. Private mode just forgets. */
@@ -322,6 +322,13 @@ export default function EstimateEditor({
   }
 
   async function createProposal() {
+    // Nothing priced, or lines that would go to the client at $0, get named before anything is created
+    const readiness = proposalReadiness(items, t.total, Number(header.labour_rate) || 0);
+    if (readiness.block) {
+      setError(readiness.block);
+      return;
+    }
+    if (readiness.confirm.length && !window.confirm(`${readiness.confirm.join('\n\n')}\n\nCreate the proposal anyway?`)) return;
     setConverting(true);
     setError('');
     setNotice('');
