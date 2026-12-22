@@ -17,7 +17,7 @@ const SEARCHED: [slug: string, columns: string[]][] = [
   ['submittals', ['submittal_number','spec_section']],
   ['drawings', ['drawing_number','revision']],
   ['documents', ['category','version']],
-  ['site-vault', ['document_type']],
+  ['site-vault', ['document_type', 'confidentiality']],
   ['commissioning', ['equipment_tag','system_type']],
   ['cable-testing', ['cable_tag','test_voltage','reading']],
   ['quality-control', ['checked_by']],
@@ -31,8 +31,14 @@ const SEARCHED: [slug: string, columns: string[]][] = [
   ['employees', []],
   ['equipment', []],
   ['tool-crib', ['tool_number', 'assigned_to']],
-  ['punch-list', ['assigned_trade', 'location']],
+  ['punch-list', ['assigned_trade', 'location', 'priority']],
   ['inspections', ['inspector', 'permit_number']],
+  ['daily-logs', ['crew_lead', 'weather']],
+  ['tailgate-logs', ['topic']],
+  ['safety-inspections', ['location', 'inspection_type']],
+  ['safety-logs', ['incident_type', 'severity']],
+  ['loto-permits', ['equipment_isolated', 'authorized_person', 'lock_number']],
+  ['timecards', ['employee_name']],
 ];
 
 export const SEARCH_MIN_LENGTH = 2;
@@ -45,7 +51,7 @@ export interface SearchTarget {
   columns: string[];
 }
 
-const TEXT_TYPES = new Set(['text', 'email', 'tel']);
+const TEXT_TYPES = new Set(['text', 'email', 'tel', 'select']);
 
 /** What this role can search. A module the role can't read is never queried at all. */
 export function searchTargets(role: Role): SearchTarget[] {
@@ -70,6 +76,30 @@ export function cleanQuery(raw: string | null | undefined): string | null {
 export function searchFilter(columns: readonly string[], q: string): string {
   const pattern = q.replace(/[\\%_]/g, (c) => '\\' + c).replace(/[,()"]/g, ' ');
   return columns.map((c) => `${c}.ilike.%${pattern}%`).join(',');
+}
+
+/**
+ * The Postgres error for ilike on a column that isn't text. Production keeps some record numbers
+ * (invoice_number, co_number) as integers, while the repo's schema has them as text.
+ */
+export const NOT_TEXT_COLUMN_ERROR = '42883';
+
+const NUMBER_COLUMN = /_number$/;
+
+/** A record number typed into search, as in "1042", "#1042", "INV 1042" or "CO-7", or null. */
+export function typedNumber(q: string): number | null {
+  const m = /^(?:#|no\.?|inv(?:oice)?|co)?\s*[-#]?\s*(\d{1,9})$/i.exec(q.trim());
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * The filter to retry with when a number column isn't text: text columns still match anywhere,
+ * and number columns match the typed number exactly, or drop out when no number was typed.
+ */
+export function numberSafeFilter(columns: readonly string[], q: string): string {
+  const n = typedNumber(q);
+  const numbers = n === null ? [] : columns.filter((c) => NUMBER_COLUMN.test(c)).map((c) => `${c}.eq.${n}`);
+  return [searchFilter(columns.filter((c) => !NUMBER_COLUMN.test(c)), q), ...numbers].filter(Boolean).join(',');
 }
 
 export interface SearchHit {

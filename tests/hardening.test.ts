@@ -16,6 +16,7 @@ create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;
 grant usage on schema public, auth to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to service_role;
 grant execute on function auth.uid(), auth.jwt() to anon, authenticated;
 
 -- Just enough of Supabase storage for the policies to run against

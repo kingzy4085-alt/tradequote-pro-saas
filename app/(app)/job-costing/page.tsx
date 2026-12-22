@@ -23,6 +23,15 @@ function StatusPill({ status }: { status: string }) {
 const used = (j: JobCost) => (j.cost_used_pct === null ? 'No budget' : `${Number(j.cost_used_pct)}%`);
 const marginText = (j: JobCost) => `${formatMoney(j.margin)}${j.margin_pct === null ? '' : ` (${Number(j.margin_pct)}%)`}`;
 
+// The money records behind a job's numbers, filtered to that job.
+const moneyLinks = (projectId: string): [string, string][] => [
+  ['Invoices', `/invoices?project=${projectId}`],
+  ['Draws', `/progress-billing?project=${projectId}`],
+  ['Change orders', `/change-orders?project=${projectId}`],
+  ['POs', `/purchase-orders?project=${projectId}`],
+  ['Bills', `/payables?project=${projectId}`],
+];
+
 export default async function JobCostingPage({ searchParams }: { searchParams: Promise<{ status?: string | string[] }> }) {
   const resolvedSearchParams = await searchParams;
   const result = await getPageContext();
@@ -98,6 +107,13 @@ export default async function JobCostingPage({ searchParams }: { searchParams: P
                         ))}
                       </dl>
                     </Link>
+                    <nav aria-label={`Money records for ${j.project_title}`} className="flex flex-wrap gap-x-3 px-1">
+                      {moneyLinks(j.project_id).map(([label, href]) => (
+                        <Link key={href} href={href} className="inline-flex items-center min-h-[48px] text-xs font-semibold text-slate-400 hover:text-amber-400 hover:underline">
+                          {label} →
+                        </Link>
+                      ))}
+                    </nav>
                   </li>
                 ))}
               </ul>
@@ -125,6 +141,13 @@ export default async function JobCostingPage({ searchParams }: { searchParams: P
                             {j.project_title}
                           </Link>
                           {j.client_name && <p className="text-xs text-slate-400">{j.client_name}</p>}
+                          <span className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
+                            {moneyLinks(j.project_id).map(([label, href]) => (
+                              <Link key={href} href={href} className="text-xs font-semibold text-slate-400 hover:text-amber-400 hover:underline">
+                                {label} →
+                              </Link>
+                            ))}
+                          </span>
                         </td>
                         <td className="p-4 text-right text-slate-300 whitespace-nowrap">{formatMoney(j.revised_contract)}</td>
                         <td className="p-4 text-right text-slate-300 whitespace-nowrap">{formatMoney(j.budget)}</td>

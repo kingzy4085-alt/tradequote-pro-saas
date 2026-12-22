@@ -209,11 +209,13 @@ const dailyLogs: ModuleTools = {
       if (seen.has(key)) duplicates++;
       seen.add(key);
     }
+    const noLead = on(rows, 'Submitted', 'Reviewed').filter((r) => !text(r.crew_lead)).length;
     return [
       ...(duplicates ? [{ tone: 'warn' as const, text: `${plural(duplicates, 'extra daily log shares', 'extra daily logs share')} a project and date with another log — check for a double entry before hours are counted twice.` }] : []),
       ...(old.length ? [{ tone: 'warn' as const, text: `${plural(old.length, 'draft log is', 'draft logs are')} more than 2 days old — submit or sign them while the day is still fresh.` }] : []),
       ...(bare ? [{ tone: 'warn' as const, text: `${plural(bare, 'log has', 'logs have')} nothing under work completed.` }] : []),
       ...(odd ? [{ tone: 'bad' as const, text: `${plural(odd, 'log shows', 'logs show')} more than 16 hours a person — check the crew count and hours.` }] : []),
+      ...(noLead ? [{ tone: 'warn' as const, text: `${plural(noLead, 'submitted log names', 'submitted logs name')} no crew lead, so nobody stands behind the day.` }] : []),
     ];
   },
   facts: (row, today) => {
@@ -234,8 +236,8 @@ const dailyLogs: ModuleTools = {
     ];
   },
   actions: [
-    step('submit', 'Submit', ['Draft'], 'Submitted', 'Submitted for review'),
-    step('review', 'Mark reviewed', ['Submitted'], 'Reviewed', (a) => `Reviewed by ${a.who}`, [askWho('Reviewed by')]),
+    step('submit', 'Submit', ['Draft'], 'Submitted', 'Submitted for review', [], (_a, r, t) => (isDate(r.log_date) ? {} : { log_date: t })),
+    step('review', 'Mark reviewed', ['Submitted'], 'Reviewed', (a) => `Reviewed by ${a.who}`, [askWho('Reviewed by')], (_a, r, t) => (isDate(r.log_date) ? {} : { log_date: t })),
     step('reopen', 'Back to draft', ['Submitted', 'Reviewed'], 'Draft', (a) => `Back to draft: ${a.what}`, [askWhat('Why')]),
   ],
   calculator: {
@@ -315,10 +317,14 @@ const safetyInspections: ModuleTools = {
     const unsafe = rows.filter((r) => r.result === 'Unsafe: Work Stopped' && r.status !== 'Signed Off');
     const old = stale(on(rows, 'Draft'), 'record_date', today, 2);
     const bareCorrective = rows.filter((r) => r.result === 'Corrective Action Needed' && !text(r.corrective_actions)).length;
+    const correctiveOld = stale(rows.filter((r) => r.result === 'Corrective Action Needed' && r.status !== 'Signed Off'), 'record_date', today, 7);
+    const bare = rows.filter((r) => r.status !== 'Signed Off' && r.result && r.result !== 'Satisfactory' && !text(r.findings)).length;
     return [
       ...(bareCorrective ? [{ tone: 'bad' as const, text: `${plural(bareCorrective, 'inspection needs', 'inspections need')} corrective action but none is written down — say what, by whom and by when.` }] : []),
       ...unsafe.slice(0, 3).map((r): Finding => ({ tone: 'bad', text: `${r.title}: work was stopped and the inspection is not signed off yet.` })),
+      ...(correctiveOld.length ? [{ tone: 'bad' as const, text: `${plural(correctiveOld.length, 'corrective action is', 'corrective actions are')} still unsigned after a week — close them out or escalate.` }] : []),
       ...(old.length ? [{ tone: 'warn' as const, text: `${plural(old.length, 'draft inspection is', 'draft inspections are')} more than 2 days old.` }] : []),
+      ...(bare ? [{ tone: 'warn' as const, text: `${plural(bare, 'inspection needs', 'inspections need')} action but has no findings written down.` }] : []),
     ];
   },
   facts: (input, today) => {
@@ -354,18 +360,25 @@ const lotoPermits: ModuleTools = {
     const rows = derived('loto-permits', input);
     const left = stale(on(rows, 'Locked Out', 'Verified Zero Energy'), 'record_date', today, 0);
     const bare = on(rows, 'Draft').filter((r) => !text(r.lock_number) || !text(r.isolation_points)).length;
+    const unverified = on(rows, 'Verified Zero Energy', 'Released').filter((r) => !text(r.verification_method)).length;
+    const unreleased = on(rows, 'Released').filter((r) => !text(r.release_notes)).length;
     return [
       ...left.slice(0, 3).map((r): Finding => ({ tone: 'bad', text: `${r.title} is still locked out from ${String(r.record_date ?? 'an earlier day')} — confirm the lock is meant to stay on, or release the permit.` })),
+      ...(unverified ? [{ tone: 'bad' as const, text: `${plural(unverified, 'permit was', 'permits were')} verified or released with no verification method recorded — meter, points tested and try-start belong on the permit.` }] : []),
       ...(bare ? [{ tone: 'warn' as const, text: `${plural(bare, 'draft permit is', 'draft permits are')} missing a lock number or isolation points, so lock-on cannot be signed.` }] : []),
+      ...(unreleased ? [{ tone: 'warn' as const, text: `${plural(unreleased, 'released permit has', 'released permits have')} no release notes — guards back on and crew clear should be on the record.` }] : []),
     ];
   },
-  facts: (row, today) => [
-    ...(['Verified Zero Energy', 'Released'].includes(row.status) && !text(row.verification_method) ? [{ tone: 'bad' as const, text: 'Zero energy signed with no verification method written down' }] : []),
+  facts: (input, today) => {
+    const row = derivedRow('loto-permits', input);
+    return [
     ...(['Locked Out', 'Verified Zero Energy'].includes(row.status) && stale([row], 'record_date', today, 0).length ? [{ tone: 'bad' as const, text: 'Still locked out from an earlier day' }] : []),
+    ...(['Verified Zero Energy', 'Released'].includes(row.status) && !text(row.verification_method) ? [{ tone: 'bad' as const, text: 'Zero energy signed with no verification method written down' }] : []),
     ...(row.status === 'Draft' && !text(row.lock_number) ? [{ tone: 'warn' as const, text: 'No lock #' }] : []),
     ...(row.status === 'Draft' && !text(row.isolation_points) ? [{ tone: 'warn' as const, text: 'No isolation points' }] : []),
     ...(!text(row.authorized_person) ? [{ tone: 'warn' as const, text: 'No authorized person' }] : []),
-  ],
+    ];
+  },
   check: (f) => [
     ...(!text(f.lock_number) ? ['No lock number — lock-on cannot be signed without it.'] : []),
     ...(!text(f.isolation_points) ? ['No isolation points listed — name every breaker, disconnect and valve locked.'] : []),
@@ -400,6 +413,16 @@ const safetyLogs: ModuleTools = {
       ...severe.slice(0, 3).map((r): Finding => ({ tone: 'bad', text: `${r.title} is ${String(r.severity).toLowerCase()} severity and still ${r.status.toLowerCase()}.` })),
       ...(old.length ? [{ tone: 'warn' as const, text: `${plural(old.length, 'open incident is', 'open incidents are')} more than a week old — investigate or resolve them.` }] : []),
       ...(bare ? [{ tone: 'warn' as const, text: `${plural(bare, 'open incident has', 'open incidents have')} no notes — what happened, who was involved and what was done right away belong on the record.` }] : []),
+      ...(() => {
+        const resolvedBare = on(rows, 'Resolved').filter((r) => !text(r.notes)).length;
+        const byType = new Map<string, number>();
+        for (const r of rows) if (text(r.incident_type)) byType.set(text(r.incident_type), (byType.get(text(r.incident_type)) ?? 0) + 1);
+        const repeat = [...byType].filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1])[0];
+        return [
+          ...(resolvedBare ? [{ tone: 'warn' as const, text: `${plural(resolvedBare, 'resolved incident has', 'resolved incidents have')} no root cause or corrective action on record.` }] : []),
+          ...(repeat ? [{ tone: 'warn' as const, text: `${repeat[1]} ${repeat[0].toLowerCase()} records — the same kind keeps happening, so look for the pattern, not just the incident.` }] : []),
+        ];
+      })(),
     ];
   },
   facts: (row, today) => [
@@ -411,7 +434,7 @@ const safetyLogs: ModuleTools = {
   ],
   actions: [
     step('investigate', 'Investigate', ['Open'], 'Under Investigation', (a) => `Investigation led by ${a.who}`, [askWho('Who is leading it')]),
-    step('resolve', 'Resolve', ['Open', 'Under Investigation'], 'Resolved', (a) => said(`Cause: ${a.cause}`, `Corrective action: ${a.what}`), [{ key: 'cause', label: 'Root cause', type: 'text', required: true }, askWhat('Corrective action taken')]),
+    step('resolve', 'Resolve', ['Open', 'Under Investigation'], 'Resolved', (a) => said(`Cause: ${a.cause}`, `Corrective action: ${a.what}`), [{ key: 'cause', label: 'Root cause', type: 'text', required: true }, askWhat('Corrective action taken')], (_a, r, t) => (isDate(r.incident_date) ? {} : { incident_date: t })),
     step('reopen', 'Reopen', ['Resolved'], 'Open', (a) => `Reopened: ${a.what}`, [askWhat('Why')]),
   ],
   check: (f) => [
@@ -461,6 +484,14 @@ const inspections: ModuleTools = {
       ...(failed.length ? [{ tone: 'bad' as const, text: `${plural(failed.length, 'failed inspection needs', 'failed inspections need')} corrections and a re-inspection booked.` }] : []),
       ...(on(rows, 'Re-inspect').length ? [{ tone: 'warn' as const, text: `${plural(on(rows, 'Re-inspect').length, 'inspection is', 'inspections are')} corrected and waiting on a re-inspection date.` }] : []),
       ...(bare ? [{ tone: 'warn' as const, text: `${plural(bare, 'booked inspection has', 'booked inspections have')} no permit number.` }] : []),
+      ...(() => {
+        const redoOld = past(on(rows, 'Re-inspect'), 'inspection_date', today).length;
+        const passedBare = on(rows, 'Passed').filter((r) => !text(r.permit_number)).length;
+        return [
+          ...(redoOld ? [{ tone: 'bad' as const, text: `${plural(redoOld, 're-inspection is', 're-inspections are')} past the date with no result — book it or record what happened.` }] : []),
+          ...(passedBare ? [{ tone: 'warn' as const, text: `${plural(passedBare, 'passed inspection has', 'passed inspections have')} no permit number, so the pass cannot be tied to the permit at close-out.` }] : []),
+        ];
+      })(),
     ];
   },
   facts: (row, today) => {
@@ -476,10 +507,10 @@ const inspections: ModuleTools = {
     ];
   },
   actions: [
-    step('pass', 'Passed', ['Scheduled', 'Re-inspect'], 'Passed', (a) => said('Passed', a.what), [askWhat('Inspector’s notes', false)]),
-    step('fail', 'Failed', ['Scheduled', 'Re-inspect'], 'Failed', (a) => `Failed: ${a.what}`, [askWhat('Defects to correct')]),
+    step('pass', 'Passed', ['Scheduled', 'Re-inspect'], 'Passed', (a) => said('Passed', a.what), [askWhat('Inspector’s notes', false)], (_a, r, t) => (isDate(r.inspection_date) ? {} : { inspection_date: t })),
+    step('fail', 'Failed', ['Scheduled', 'Re-inspect'], 'Failed', (a) => `Failed: ${a.what}`, [askWhat('Defects to correct')], (_a, r, t) => (isDate(r.inspection_date) ? {} : { inspection_date: t })),
     step('rebook', 'Book re-inspection', ['Failed', 'Re-inspect'], 'Scheduled', (a) => said(`Corrected: ${a.what}`, `Re-inspection booked for ${a.when}`), [askWhat('What was corrected'), askWhen('New date')], (a) => ({ inspection_date: a.when })),
-    step('ready-reinspect', 'Corrected, ready to re-inspect', ['Failed'], 'Re-inspect', (a) => `Corrected: ${a.what}`, [askWhat('What was corrected')]),
+    step('ready-reinspect', 'Corrected, ready to re-inspect', ['Failed'], 'Re-inspect', (a) => `Corrected: ${a.what}`, [askWhat('What was corrected')], (_a, r, t) => (isDate(r.inspection_date) ? {} : { inspection_date: t })),
   ],
   check: (f) => [
     ...(!text(f.permit_number) ? ['No permit number yet. The inspector will ask for it.'] : []),
@@ -525,14 +556,22 @@ const punchList: ModuleTools = {
       { label: 'Closed', value: percent(on(rows, 'Closed').length, rows.length), statuses: ['Closed'] },
     ];
   },
-  findings: (rows) => {
+  findings: (rows, today) => {
     const trades = new Map<string, number>();
     for (const r of on(rows, ...LIVE_PUNCH)) {
       const trade = text(r.assigned_trade) || 'nobody assigned';
       trades.set(trade, (trades.get(trade) ?? 0) + 1);
     }
     const list = [...trades].sort((a, b) => b[1] - a[1]).slice(0, 5);
-    return list.length > 1 || trades.has('nobody assigned') ? [{ tone: 'warn', text: `Open by trade: ${list.map(([t, c]) => `${t} ${c}`).join(', ')}.` }] : [];
+    const blockers = on(rows, ...LIVE_PUNCH).filter(isBlocker);
+    const readyOld = stale(on(rows, 'Ready for Review'), 'due_date', today, 3).length;
+    const closedBare = on(rows, 'Closed').filter((r) => !text(r.notes)).length;
+    return [
+      ...blockers.slice(0, 3).map((r): Finding => ({ tone: 'bad', text: `${r.title} is holding up inspection${text(r.location) ? ` at ${text(r.location)}` : ''}${isDate(r.due_date) ? `, due ${String(r.due_date)}` : ', with no due date'}.` })),
+      ...(readyOld ? [{ tone: 'warn' as const, text: `${plural(readyOld, 'item has', 'items have')} been ready for review past the due date — accept them or send them back.` }] : []),
+      ...(closedBare ? [{ tone: 'warn' as const, text: `${plural(closedBare, 'closed item says', 'closed items say')} nothing about who checked and accepted it.` }] : []),
+      ...(list.length > 1 || trades.has('nobody assigned') ? [{ tone: 'warn' as const, text: `Open by trade: ${list.map(([t, c]) => `${t} ${c}`).join(', ')}.` }] : []),
+    ];
   },
   facts: (row, today) => {
     if (!LIVE_PUNCH.includes(row.status)) return [];
@@ -600,6 +639,18 @@ const toolCrib: ModuleTools = {
       ...(late.length ? [{ tone: 'bad' as const, text: `${plural(late.length, 'tool is', 'tools are')} late back — oldest due ${String(late.map((r) => r.due_back).sort()[0])}.` }] : []),
       ...(open ? [{ tone: 'warn' as const, text: `${plural(open, 'tool is', 'tools are')} out with no return date.` }] : []),
       ...(unnumbered ? [{ tone: 'warn' as const, text: `${plural(unnumbered, 'tool has', 'tools have')} no tool number, so it cannot be searched or scanned at the counter.` }] : []),
+      ...(() => {
+        const longOut = on(rows, 'Checked Out').filter((r) => { const d = daysTo(r.due_back, today); return d !== null && d < -30; }).length;
+        const holders = new Map<string, number>();
+        for (const r of on(rows, 'Checked Out')) if (text(r.assigned_to)) holders.set(text(r.assigned_to), (holders.get(text(r.assigned_to)) ?? 0) + 1);
+        const loaded = [...holders].filter(([, n]) => n >= 5).sort((a, b) => b[1] - a[1])[0];
+        const calibBare = on(rows, 'Out for Calibration').filter((r) => !text(r.assigned_to) || !isDate(r.due_back)).length;
+        return [
+          ...(longOut ? [{ tone: 'bad' as const, text: `${plural(longOut, 'tool is', 'tools are')} more than a month past due back — chase them or mark them lost.` }] : []),
+          ...(calibBare ? [{ tone: 'warn' as const, text: `${plural(calibBare, 'tool out for calibration names', 'tools out for calibration name')} no lab or no return date.` }] : []),
+          ...(loaded ? [{ tone: 'warn' as const, text: `${loaded[0]} holds ${plural(loaded[1], 'checked-out tool')} — check nothing is sitting in a truck.` }] : []),
+        ];
+      })(),
     ];
   },
   facts: (row, today) => {

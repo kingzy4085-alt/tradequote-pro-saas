@@ -1,4 +1,4 @@
-// Cross-module links for project-controls and resources records, built only
+// Cross-module links for project-controls, resources and money records, built only
 // from what the record already carries: its project link, or a name/tag the
 // other module's list search matches. No new columns — a link lands on the
 // other list already filtered (?project=) or searched (?q=), so it works on
@@ -31,7 +31,9 @@ const PROJECT_SIBLINGS: [slug: string, label: string][] = [
 
 const CONTROLS_WITH_PROJECT = new Set([
   'rfis', 'submittals', 'drawings', 'documents', 'commissioning', 'cable-testing',
-  'quality-control', 'non-conformance', 'tasks', 'change-orders',
+  'quality-control', 'non-conformance', 'tasks',
+  // change-orders links through the money block below instead, so its
+  // billing links are not crowded out by the controls registers
 ]);
 
 /** People/field/safety registers that carry a project link. */
@@ -49,7 +51,8 @@ const FIELD_SIBLINGS: [slug: string, label: string][] = [
   ['inspections', 'Inspections'],
   ['tailgate-logs', 'Tailgate'],
   ['safety-logs', 'Safety logs'],
-  ['timecards', 'Timecards'],
+  ['safety-inspections', 'Safety inspections'],
+  ['loto-permits', 'LOTO permits'],
 ];
 
 /**
@@ -72,6 +75,15 @@ export function relatedLinksFor(slug: string, row: Row): RelatedLink[] {
     add('Project hub', `/projects/${projectId}`);
   }
 
+  // Money on a job: the same job's costing, billing and spend, one tap away.
+  const MONEY_WITH_PROJECT = ['invoices', 'change-orders', 'progress-billing', 'receivables', 'payables', 'purchase-orders'];
+  if (MONEY_WITH_PROJECT.includes(slug) && projectId) {
+    add('Project hub', `/projects/${projectId}`);
+    add('Job costing', `/job-costing/${projectId}`);
+    // The sibling money lists go last, below, for the same reason.
+  }
+  const invoiceId = text(row.invoice_id);
+  if (invoiceId && ['receivables', 'progress-billing', 'change-orders'].includes(slug)) add('Open invoice', `/invoices/${invoiceId}`);
   if (FIELD_WITH_PROJECT.has(slug) && projectId) {
     add('Project hub', `/projects/${projectId}`);
     for (const [sibling, label] of FIELD_SIBLINGS) {
@@ -109,8 +121,10 @@ export function relatedLinksFor(slug: string, row: Row): RelatedLink[] {
       if (projectId) add('Punch list on this job', onProject('punch-list', projectId));
       break;
     case 'tool-crib':
+      bySearch('Holder in employees', 'employees', row.assigned_to);
       bySearch('Other tools they hold', 'tool-crib', row.assigned_to);
       bySearch('Maintenance on it', 'maintenance', row.tool_number || row.title);
+      bySearch('Equipment like this', 'equipment', row.title);
       break;
     case 'daily-logs':
       bySearch('Tailgate meetings', 'tailgate-logs', row.crew_lead);
@@ -188,10 +202,34 @@ export function relatedLinksFor(slug: string, row: Row): RelatedLink[] {
       bySearch('POs to them', 'purchase-orders', row.title);
       bySearch('Bills from them', 'payables', row.title);
       bySearch('Rentals from them', 'equipment-rentals', row.title);
+      bySearch('Sub compliance', 'sub-compliance', row.title);
       break;
     case 'sub-compliance':
       bySearch('Bills from them', 'payables', row.title);
       bySearch('POs to them', 'purchase-orders', row.title);
+      bySearch('Vendor record', 'vendors', row.title);
+      break;
+    case 'invoices':
+      bySearch('Client in clients', 'crm', row.client_name);
+      bySearch('What they still owe', 'receivables', row.client_name);
+      bySearch('Other invoices to them', 'invoices', row.client_name);
+      break;
+    case 'receivables':
+      bySearch('Client in clients', 'crm', row.client_name);
+      bySearch('Invoices to them', 'invoices', row.client_name);
+      break;
+    case 'payables': {
+      bySearch('Vendor record', 'vendors', row.vendor);
+      bySearch('POs to them', 'purchase-orders', row.vendor);
+      bySearch('Other bills from them', 'payables', row.vendor);
+      const poId = text(row.purchase_order_id);
+      if (poId) add('Purchase order', search('purchase-orders', poId));
+      break;
+    }
+    case 'purchase-orders':
+      bySearch('Supplier record', 'vendors', row.vendor);
+      bySearch('Bills from them', 'payables', row.vendor);
+      bySearch('RFQs to them', 'rfq', row.vendor);
       break;
     case 'employees':
       bySearch('Their timecards', 'timecards', row.title);
@@ -200,35 +238,59 @@ export function relatedLinksFor(slug: string, row: Row): RelatedLink[] {
       break;
     case 'hiring':
       bySearch('Employees in this role', 'employees', row.position);
+      bySearch('Employee record', 'employees', row.title);
+      bySearch('Candidates for same role', 'hiring', row.position);
       break;
     case 'equipment':
       bySearch('Maintenance on it', 'maintenance', row.asset_tag || row.title);
       bySearch('Warranty on it', 'warranty', row.asset_tag || row.title);
       bySearch('In the tool crib', 'tool-crib', row.title);
+      bySearch('Rentals like it', 'equipment-rentals', row.title);
+      bySearch('POs for it', 'purchase-orders', row.title);
       break;
     case 'equipment-rentals':
       if (projectId) add('Project hub', `/projects/${projectId}`);
       bySearch('Supplier record', 'vendors', row.supplier);
       bySearch('Other rentals from them', 'equipment-rentals', row.supplier);
+      bySearch('Bills from them', 'payables', row.supplier);
+      bySearch('Owned equipment like it', 'equipment', row.title);
       break;
     case 'fleet':
       bySearch('Maintenance on it', 'maintenance', row.unit_number || row.title);
+      bySearch('Maintenance by plate', 'maintenance', row.plate);
+      bySearch('Owned equipment', 'equipment', row.unit_number || row.title);
       break;
     case 'maintenance':
       bySearch('Owned equipment', 'equipment', row.asset);
       bySearch('Fleet', 'fleet', row.asset);
       bySearch('Tool crib', 'tool-crib', row.asset);
       bySearch('Warranty', 'warranty', row.asset);
+      bySearch('Rentals of it', 'equipment-rentals', row.asset);
+      bySearch('Parts on POs', 'purchase-orders', row.asset);
       break;
     case 'warehouse-inventory':
       bySearch('POs for it', 'purchase-orders', row.sku || row.title);
       bySearch('RFQs for it', 'rfq', row.sku || row.title);
+      bySearch('Bills for it', 'payables', row.sku || row.title);
+      bySearch('Estimates using it', 'estimates', row.title);
       break;
   }
   // Sibling registers on the same job come after the record's own cross-links,
   // so a tag/number link is never pushed off the row by the generic ones.
   if (CONTROLS_WITH_PROJECT.has(slug) && projectId) {
     for (const [sibling, label] of PROJECT_SIBLINGS) {
+      if (sibling !== slug) add(label, onProject(sibling, projectId));
+    }
+  }
+  if (MONEY_WITH_PROJECT.includes(slug) && projectId) {
+    for (const [sibling, label] of [
+      ['invoices', 'Invoices on this job'],
+      ['progress-billing', 'Draws on this job'],
+      ['change-orders', 'Change orders'],
+      ['purchase-orders', 'POs on this job'],
+      ['payables', 'Bills on this job'],
+      ['receivables', 'Receivables'],
+    ] as [string, string][]) {
       if (sibling !== slug) add(label, onProject(sibling, projectId));
     }
   }

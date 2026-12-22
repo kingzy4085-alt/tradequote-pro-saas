@@ -1,4 +1,4 @@
-// Status guards for project-controls and resources modules: a record starts at
+// Status guards for project-controls, resources and money modules: a record starts at
 // the beginning of its workflow, and afterwards only moves along the steps its
 // workflow buttons offer. The generic status picker used to let anyone jump
 // straight to Answered / Passed / Hired / Closed with no name, answer or
@@ -24,6 +24,16 @@ export const CREATE_START_STATUS: Record<string, string> = {
   'defect-liability': 'Open',
   hiring: 'Applied',
   maintenance: 'Scheduled',
+  // Money records start at the beginning too: a bill entered already Paid, an
+  // order entered already Received or a receivable entered already Collected
+  // skips the approval, receiving and collection steps that record who did
+  // it, when, and against what reference.
+  invoices: 'Draft',
+  'change-orders': 'Draft',
+  // progress-billing needs no entry: Draft is its only pickable status
+  receivables: 'Current',
+  payables: 'To Approve',
+  'purchase-orders': 'Draft',
 };
 
 /** Allowed status moves per module, mirroring the workflow actions in lib/module-tools. */
@@ -120,7 +130,8 @@ export const STATUS_TRANSITIONS: Record<string, Record<string, string[]>> = {
     Expired: ['Claimed', 'Active', 'Expiring'],
     Claimed: ['Active', 'Expiring', 'Expired'],
   },
-  vendors: { Preferred: ['Approved', 'On Hold'], Approved: ['Preferred', 'On Hold'], 'On Hold': ['Approved'] },
+  // Preferred is workflow-only: the button refuses lapsed paperwork, the picker must not bypass it
+  vendors: { Preferred: ['Approved', 'On Hold'], Approved: ['On Hold'], 'On Hold': ['Approved'] },
   employees: { Active: ['On Leave', 'Terminated'], 'On Leave': ['Active', 'Terminated'], Terminated: ['Active'] },
   hiring: {
     Applied: ['Interview', 'Declined'],
@@ -142,6 +153,45 @@ export const STATUS_TRANSITIONS: Record<string, Record<string, string[]>> = {
     'Out of Service': ['Operational', 'Service Due'],
   },
   maintenance: { Scheduled: ['In Progress', 'Complete'], 'In Progress': ['Complete', 'Scheduled'], Complete: ['Scheduled'] },
+  // Money: the generic picker/API may only make moves that need no extra
+  // evidence. Moves with a guard or a capture (approve/pay a bill, issue or
+  // receive an order, collect or reopen a receivable, reopen a paid bill or
+  // a closed order) happen through the workflow buttons in
+  // lib/module-tools/money.ts, which record the date, reference or reason;
+  // the action route applies those directly and is not limited by this map.
+  // Invoice and change-order moves below mirror their detail-page buttons,
+  // which move status through this same generic route: a draft invoice
+  // cannot jump to Paid, a void one cannot come back, a paid one can only
+  // undo to Sent, and an approved change order can only reopen through its
+  // signed-approval route, never by picking Draft here.
+  invoices: {
+    Draft: ['Sent', 'Void'],
+    Sent: ['Paid', 'Draft', 'Void'],
+    Overdue: ['Paid', 'Draft', 'Void'],
+    Paid: ['Sent'],
+    Void: [],
+  },
+  'change-orders': {
+    Draft: ['Sent'],
+    Sent: ['Rejected', 'Draft'],
+    Rejected: ['Draft'],
+    Approved: [],
+  },
+  // A draw follows its invoice; the one generic move is the old-app recovery
+  // back to Draft, and lib/crud.ts only allows it with no invoice linked.
+  'progress-billing': { Draft: [], Invoiced: ['Draft'], Paid: ['Draft'] },
+  receivables: { Current: [], '30 Days': [], '60 Days': [], '90+ Days': [], Collected: [] },
+  payables: { 'To Approve': [], Approved: ['To Approve'], Paid: [] },
+  'purchase-orders': {
+    Draft: [],
+    Issued: [],
+    'Partially Received': [],
+    Received: ['Closed'],
+    Closed: [],
+  },
+  // Worked out from budget against actual; closing/reopening goes through
+  // set_job_closed on the job page, never the generic route.
+  'job-costing': { 'On Track': [], 'At Risk': [], 'Over Budget': [], Closed: [] },
   // Supplier quotes and bid opportunities (lane C): a quote cannot be awarded
   // before it is quoted, and a bid cannot be won before it is submitted.
   // Creating one already Quoted/Won stays allowed for records brought in from
@@ -162,6 +212,62 @@ export const STATUS_TRANSITIONS: Record<string, Record<string, string[]>> = {
     'No Bid': ['Reviewing'],
   },
 };
+
+const said = (v: unknown) => typeof v === 'string' && v.trim() !== '';
+const dated = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+/**
+ * A field/safety status must carry its evidence, checked on the record as it
+ * will stand (stored row merged with the edit), so clearing the name off a
+ * checked-out tool or submitting an empty log is refused the same as jumping
+ * straight to Closed/Passed/Resolved in the picker. The workflow buttons
+ * already ask for this evidence and log it in notes; this is the backstop for
+ * the edit form and the API. Returns the field to highlight, or null.
+ */
+export function fieldEvidenceProblem(slug: string, row: Record<string, unknown>): { field: string; message: string } | null {
+  const status = String(row.status ?? '');
+  switch (slug) {
+    case 'daily-logs':
+      if (status === 'Submitted' || status === 'Reviewed') {
+        if (!dated(row.log_date)) return { field: 'log_date', message: 'Add the date before this log is submitted or reviewed.' };
+        if (!said(row.work_done)) return { field: 'work_done', message: 'Say what work was completed before this log is submitted or reviewed.' };
+      }
+      return null;
+    case 'field-logs':
+      if (status === 'Actioned' && !said(row.notes)) return { field: 'notes', message: 'Say what action was taken before marking this actioned.' };
+      return null;
+    case 'safety-logs':
+      if (status === 'Resolved') {
+        if (!dated(row.incident_date)) return { field: 'incident_date', message: 'Add the incident date before resolving this — reporting deadlines run from it.' };
+        if (!said(row.notes)) return { field: 'notes', message: 'Record the root cause and corrective action in the notes before resolving this.' };
+      }
+      return null;
+    case 'inspections':
+      if (['Passed', 'Failed', 'Re-inspect'].includes(status) && !dated(row.inspection_date)) {
+        return { field: 'inspection_date', message: 'Add the inspection date before recording a result.' };
+      }
+      if (status === 'Failed' && !said(row.notes)) return { field: 'notes', message: 'Record the defects to correct in the notes before marking this failed.' };
+      return null;
+    case 'punch-list':
+      if (status === 'Closed' && !said(row.notes)) return { field: 'notes', message: 'Say who checked and accepted this in the notes before closing it.' };
+      return null;
+    case 'tool-crib':
+      if (status === 'Checked Out') {
+        if (!said(row.assigned_to)) return { field: 'assigned_to', message: 'Who has the tool? A checked-out tool needs a name on it.' };
+        if (!dated(row.due_back)) return { field: 'due_back', message: 'Add a due-back date, or nothing will flag this tool late.' };
+      }
+      if (status === 'Out for Calibration') {
+        if (!said(row.assigned_to)) return { field: 'assigned_to', message: 'Name the calibration lab this tool went to.' };
+        if (!dated(row.due_back)) return { field: 'due_back', message: 'Add the date it is expected back from calibration.' };
+      }
+      if ((status === 'Lost' || status === 'Retired') && !said(row.notes)) {
+        return { field: 'notes', message: status === 'Lost' ? 'Say where it was last seen in the notes before marking it lost.' : 'Say why it is being retired in the notes.' };
+      }
+      return null;
+    default:
+      return null;
+  }
+}
 
 /** True when the module's status moves are guarded at all. */
 export const statusGuarded = (slug: string) => slug in STATUS_TRANSITIONS;
@@ -191,8 +297,8 @@ export function statusMoveRefusal(recordLabel: string, from: string, to: string)
  * record (stored row merged with the edit), so a generic edit or a workflow
  * step cannot land on Passed / Closed / Awarded / Won with nothing recorded
  * to show for it. Returns the field to highlight and plain-English wording,
- * or null when the record carries what its status claims. Only the lane C
- * project-controls modules are listed; other modules return null.
+ * or null when the record carries what its status claims. Project-controls
+ * and field/safety modules are listed; other modules return null.
  */
 export function recordEvidenceError(
   slug: string,
@@ -202,6 +308,8 @@ export function recordEvidenceError(
   // expiry that is still today there.
   today = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10),
 ): { field: string; message: string } | null {
+  const field = fieldEvidenceProblem(slug, row);
+  if (field) return field;
   const status = typeof row.status === 'string' ? row.status : '';
   const blank = (v: unknown) => v === null || v === undefined || (typeof v === 'string' && !v.trim());
   const noNotes = blank(row.notes);
@@ -266,4 +374,5 @@ export function recordEvidenceError(
 export const EVIDENCE_GUARDED = new Set([
   'rfis', 'submittals', 'commissioning', 'cable-testing', 'quality-control',
   'non-conformance', 'defect-liability', 'rfq', 'rfp', 'warranty', 'site-vault',
+  'daily-logs', 'field-logs', 'safety-logs', 'inspections', 'punch-list', 'tool-crib',
 ]);

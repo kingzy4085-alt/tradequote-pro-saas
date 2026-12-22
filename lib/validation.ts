@@ -192,6 +192,14 @@ export function parseRecord(module: ModuleDef, input: unknown, mode: 'create' | 
   // The status a new record lands on when none was picked, settled before the
   // guards below so a default Pass/Active is checked like a picked one.
   if (mode === 'create' && !data.status) data.status = pickableStatuses(module)[0];
+  // A supplier cannot be entered as Preferred with paperwork already lapsed:
+  // the Make Preferred button refuses that, and creating one must not bypass it.
+  if (mode === 'create' && module.slug === 'vendors' && data.status === 'Preferred') {
+    const today = new Date().toISOString().slice(0, 10);
+    if ((typeof data.insurance_expiry === 'string' && data.insurance_expiry < today) || (typeof data.wcb_clearance_expiry === 'string' && data.wcb_clearance_expiry < today)) {
+      return { ok: false, errors: { status: 'Their paperwork on file has lapsed. Update it before making them preferred.' } };
+    }
+  }
   // Controls/resources workflows start at the beginning; the workflow buttons
   // record who answered, passed, hired or closed it from there.
   const startStatus = CREATE_START_STATUS[module.slug];
@@ -213,6 +221,18 @@ export function parseRecord(module: ModuleDef, input: unknown, mode: 'create' | 
   }
   if (mode === 'create' && module.slug === 'equipment-rentals' && ['Called Off', 'Returned'].includes(String(data.status)) && !data.off_rent_date) {
     return { ok: false, errors: { off_rent_date: 'Enter the off-rent date, so the rental cost stops on the right day.' } };
+  }
+  // An odometer reads in whole kilometres; a fraction is a typo that poisons every service figure.
+  if (module.slug === 'fleet') {
+    for (const key of ['mileage', 'next_service_km'] as const) {
+      if (typeof data[key] === 'number' && !Number.isInteger(data[key])) {
+        return { ok: false, errors: { [key]: 'Enter whole kilometres, no decimals.' } };
+      }
+    }
+  }
+  // A rental on rent at $0 a day hides its running cost everywhere it should show.
+  if (mode === 'create' && module.slug === 'equipment-rentals' && (data.status === undefined || data.status === 'On Rent') && data.daily_rate === 0) {
+    return { ok: false, errors: { daily_rate: 'Enter the daily rate, above $0, so the running cost shows. Leave it blank only if the supplier has not quoted yet.' } };
   }
   if (mode === 'update' && Object.keys(data).length === 0) {
     return { ok: false, errors: { _: 'Nothing to update' } };
