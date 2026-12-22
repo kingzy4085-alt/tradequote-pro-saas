@@ -78,6 +78,30 @@ export function searchFilter(columns: readonly string[], q: string): string {
   return columns.map((c) => `${c}.ilike.%${pattern}%`).join(',');
 }
 
+/**
+ * The Postgres error for ilike on a column that isn't text. Production keeps some record numbers
+ * (invoice_number, co_number) as integers, while the repo's schema has them as text.
+ */
+export const NOT_TEXT_COLUMN_ERROR = '42883';
+
+const NUMBER_COLUMN = /_number$/;
+
+/** A record number typed into search, as in "1042", "#1042", "INV 1042" or "CO-7", or null. */
+export function typedNumber(q: string): number | null {
+  const m = /^(?:#|no\.?|inv(?:oice)?|co)?\s*[-#]?\s*(\d{1,9})$/i.exec(q.trim());
+  return m ? Number(m[1]) : null;
+}
+
+/**
+ * The filter to retry with when a number column isn't text: text columns still match anywhere,
+ * and number columns match the typed number exactly, or drop out when no number was typed.
+ */
+export function numberSafeFilter(columns: readonly string[], q: string): string {
+  const n = typedNumber(q);
+  const numbers = n === null ? [] : columns.filter((c) => NUMBER_COLUMN.test(c)).map((c) => `${c}.eq.${n}`);
+  return [searchFilter(columns.filter((c) => !NUMBER_COLUMN.test(c)), q), ...numbers].filter(Boolean).join(',');
+}
+
 export interface SearchHit {
   id: string;
   title: string;

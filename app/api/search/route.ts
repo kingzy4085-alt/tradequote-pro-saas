@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireApi } from '@/lib/api';
-import { SEARCH_PER_MODULE, cleanQuery, searchFilter, searchTargets, toHit, type SearchGroup } from '@/lib/search';
+import { NOT_TEXT_COLUMN_ERROR, SEARCH_PER_MODULE, cleanQuery, numberSafeFilter, searchFilter, searchTargets, toHit, type SearchGroup } from '@/lib/search';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,12 +18,16 @@ export async function GET(request: Request) {
   const targets = searchTargets(ctx.role);
   const results = await Promise.all(
     targets.map(async (target): Promise<SearchGroup | null> => {
-      const { data, error } = await ctx.supabase
-        .from(target.mod.table)
-        .select(['id', 'status', ...target.columns].join(', '))
-        .or(searchFilter(target.columns, q))
-        .order('updated_at', { ascending: false })
-        .limit(SEARCH_PER_MODULE);
+      const run = (filter: string) =>
+        ctx.supabase
+          .from(target.mod.table)
+          .select(['id', 'status', ...target.columns].join(', '))
+          .or(filter)
+          .order('updated_at', { ascending: false })
+          .limit(SEARCH_PER_MODULE);
+      let { data, error } = await run(searchFilter(target.columns, q));
+      // A record number stored as an integer can't be matched as text: match it exactly instead
+      if (error?.code === NOT_TEXT_COLUMN_ERROR) ({ data, error } = await run(numberSafeFilter(target.columns, q)));
       if (error) {
         // One module failing shouldn't blank the rest of the results
         console.error(`Search failed in ${target.mod.slug}`, error);
