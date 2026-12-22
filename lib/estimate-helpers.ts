@@ -143,12 +143,28 @@ export function parseQuantity(text: string): number {
   return Number.isFinite(x) && x > 0 ? Math.min(x, 1_000_000) : 0;
 }
 
+/**
+ * A line that is deliberately hours with no material cost (hanging drywall, tear-off, slab finishing).
+ * Calculators mark these "(labour only)" in the description. They are not missing a price, and must
+ * never be reported as "price pending" — unlike formwork or a deck joist, whose material cost is
+ * genuinely still to enter even though the line also carries hours.
+ */
+export const isLabourOnlyLine = (l: { description: string; materialUnitCost: number; labourHoursPerUnit: number }): boolean =>
+  l.materialUnitCost === 0 && l.labourHoursPerUnit > 0 && /\(labour only\)/i.test(l.description);
+
+/** A priced line whose material cost is still unknown: no source, or a $0 "own figure", and not labour-only. */
+export const isPricePendingLine = (l: PricedLine): boolean =>
+  !isLabourOnlyLine(l) && l.materialUnitCost === 0 && (l.priceSource === 'none' || l.priceSource === 'line');
+
 export interface BuiltLines {
   lines: EstimateLine[];
   priced: PricedLine[];
-  /** Lines the cost engine had no price for: they come in at $0 for the person to fill. */
+  /** Lines with no material price yet (labour-only lines excluded): they come in at $0 to fill in. */
   unpriced: number;
+  /** Deliberate labour-only lines: hours, no material cost, nothing to fill in. */
+  labourOnly: number;
   fromCompany: number;
+  fromVendor: number;
 }
 
 /** Takeoff lines priced for the region and turned into estimate lines. */
@@ -157,8 +173,10 @@ export function buildEstimateLines(takeoff: readonly TakeoffLine[], region: stri
   return {
     lines: toEstimateLines(priced),
     priced,
-    unpriced: priced.filter((l) => l.priceSource === 'none').length,
+    unpriced: priced.filter(isPricePendingLine).length,
+    labourOnly: priced.filter(isLabourOnlyLine).length,
     fromCompany: priced.filter((l) => l.priceSource === 'company').length,
+    fromVendor: priced.filter((l) => l.priceSource === 'vendor').length,
   };
 }
 
@@ -168,9 +186,31 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export function addedNote(built: BuiltLines, regionName: string, from: string): string {
   const parts = [`Added ${plural(built.lines.length, 'line', 'lines')} from ${from}, priced for ${regionName}.`];
   if (built.fromCompany > 0) parts.push(`${plural(built.fromCompany, 'line uses', 'lines use')} your own price.`);
-  if (built.unpriced > 0) parts.push(`${plural(built.unpriced, 'line has', 'lines have')} no price yet: type the cost in.`);
+  if (built.fromVendor > 0) parts.push(`${plural(built.fromVendor, 'line uses', 'lines use')} a synced supplier price.`);
+  if (built.labourOnly > 0) parts.push(`${plural(built.labourOnly, 'line is', 'lines are')} labour only: hours with no material cost.`);
+  if (built.unpriced > 0) parts.push(`${plural(built.unpriced, 'line has', 'lines have')} no price yet: type the material cost in before you send it.`);
   parts.push('Save the estimate to keep them.');
   return parts.join(' ');
+}
+
+/**
+ * Why an estimate should not become a client proposal yet. `block` stops it outright (nothing priced
+ * to propose); `confirm` lists what would go out at $0 so the contractor chooses with eyes open.
+ * A labour-only line at $0 material is fine; a described line with quantity, no cost and no hours
+ * is a price nobody entered.
+ */
+export function proposalReadiness(items: readonly EstimateLine[], total: number, labourRate: number): { block: string | null; confirm: string[] } {
+  const filled = items.filter((it) => String(it.description).trim() && Number(it.quantity) > 0);
+  if (!filled.length) return { block: 'Add at least one line with a description and quantity before creating a proposal.', confirm: [] };
+  if (!(total > 0)) return { block: 'This estimate totals $0, so the proposal would quote $0. Price the lines (material cost or labour hours and a labour rate) first.', confirm: [] };
+  const confirm: string[] = [];
+  const pending = filled.filter(
+    (it) => !(Number(it.material_unit_cost) > 0) && !(Number(it.labour_hours_per_unit) > 0) && !/\(labour only\)/i.test(String(it.description))
+  );
+  if (pending.length) confirm.push(`${plural(pending.length, 'line has', 'lines have')} no material cost and no labour hours, so ${pending.length === 1 ? 'it goes' : 'they go'} out at $0: ${pending.slice(0, 3).map((it) => String(it.description).trim()).join('; ')}${pending.length > 3 ? '; …' : ''}.`);
+  const hours = filled.reduce((s, it) => s + Number(it.quantity || 0) * Number(it.labour_hours_per_unit || 0), 0);
+  if (hours > 0 && !(labourRate > 0)) confirm.push(`The estimate carries ${Math.round(hours * 100) / 100} labour hours and no labour rate, so the labour goes out at $0.`);
+  return { block: null, confirm };
 }
 
 export const priceSourceLabel = (source: PricedLine['priceSource']) =>

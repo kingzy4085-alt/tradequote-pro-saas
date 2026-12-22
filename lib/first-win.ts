@@ -12,6 +12,8 @@ export interface Progress {
   crew: boolean;
   /** The estimate to open next, or null if there is none. */
   estimateId: string | null;
+  /** Only the labelled sample estimate exists so far — no real job priced yet. */
+  sampleOnly: boolean;
 }
 
 /** What a sample estimate's title starts with. See lib/starter-estimate.ts. */
@@ -48,7 +50,7 @@ export async function loadProgress(db: SupabaseClient, companyId: string): Promi
   if (changes.count) done.add('change');
   if (invoices.count) done.add('billed');
   if (hours.count) done.add('costed');
-  return { done, signed: !!signed.count, crew: (people.count ?? 0) > 1, estimateId: own || rows[0] ? String((own ?? rows[0]).id) : null };
+  return { done, signed: !!signed.count, crew: (people.count ?? 0) > 1, estimateId: own || rows[0] ? String((own ?? rows[0]).id) : null, sampleOnly: !own && rows.length > 0 };
 }
 
 /** Until a company has sent a proposal and billed for work, show it the quote-to-paid tools first. */

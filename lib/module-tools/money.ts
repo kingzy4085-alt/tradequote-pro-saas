@@ -144,6 +144,8 @@ const receivables: ModuleTools = {
     const out: Finding[] = top && clients.size > 1 && all > 0 && top.sum / all >= 0.4 ? [{ tone: 'warn', text: `${top.name} owes ${percent(top.sum, all)} of everything outstanding: ${dollars(top.sum)}.` }] : [];
     const keyed = owed.filter((r) => text(r.client_name) && num(r.amount)).map((r) => ({ ...r, twin: `${same(r.client_name)} ${num(r.amount)} ${text(r.due_date)}` }) as ToolRow);
     for (const g of repeats(keyed, 'twin').slice(0, 2)) out.push({ tone: 'bad', text: `${plural(g.rows.length, 'receivable')} for ${text(g.rows[0].client_name)} at ${dollars(num(g.rows[0].amount)!)} with the same due date. Check it isn’t billed twice.` });
+    const unnamed = owed.filter((r) => !text(r.client_name)).length;
+    if (unnamed) out.push({ tone: 'warn', text: `${plural(unnamed, 'receivable has', 'receivables have')} no client named, so they group under nobody in aging.` });
     const noDue = owed.filter((r) => !r.due_date).length;
     if (noDue) out.push({ tone: 'warn', text: `${plural(noDue, 'receivable has', 'receivables have')} no due date, so aging and late warnings can’t work.` });
     return out;
@@ -158,14 +160,19 @@ const receivables: ModuleTools = {
       ...(row.invoice_id ? [{ tone: 'good' as const, text: 'Follows its invoice' }] : []),
     ];
   },
-  check: (f) => [
+  check: (f, today) => [
     ...(!text(f.client_name) ? ['Name the client, so aging groups what they owe.'] : []),
     ...(!text(f.due_date) ? ['No due date — this will never show as late.'] : []),
+    ...(text(f.due_date) && text(f.due_date) < today ? ['The due date has already passed — this will show as late straight away.'] : []),
     ...(num(f.amount) === null || num(f.amount) === 0 ? ['No amount — nothing will show as owed.'] : []),
   ],
   // One made from an invoice follows that invoice, and the database refuses a change here
   actions: [
     { ...step('collect', 'Collected', OWED, 'Collected', (a) => said(`Collected ${a.when}`, a.ref), [askWhen('Date received', (_r, t) => t), { key: 'ref', label: 'Cheque or transfer number', type: 'text' }]), when: (r) => !r.invoice_id },
+    {
+      ...step('reopen', 'Reopen', ['Collected'], 'Current', (a) => `Reopened: ${a.what}`, [askWhat('Why it is owed again')]),
+      when: (r) => !r.invoice_id,
+    },
     {
       id: 'promise',
       label: 'Log a call',
@@ -204,12 +211,20 @@ const payables: ModuleTools = {
       { label: 'Past due', value: dollars(total(late, 'amount')), tone: late.length ? 'bad' : 'good' },
     ];
   },
-  findings: (rows) => {
+  findings: (rows, today) => {
     const keyed = rows.filter((r) => text(r.vendor) && num(r.amount)).map((r) => ({ ...r, twin: `${same(r.vendor)} ${num(r.amount)}` }) as ToolRow);
-    return repeats(keyed, 'twin')
+    const out: Finding[] = repeats(keyed, 'twin')
       .filter((g) => g.rows.some((r) => r.status !== 'Paid'))
       .slice(0, 3)
       .map((g): Finding => ({ tone: 'bad', text: `${g.rows.length} bills from ${text(g.rows[0].vendor)} for ${dollars(num(g.rows[0].amount)!)}: ${g.rows.map((r) => r.title).join(', ')}. Check it isn’t the same bill twice.` }));
+    const unpaid = on(rows, 'To Approve', 'Approved');
+    const late = past(unpaid, 'due_date', today);
+    if (late.length) out.push({ tone: 'bad', text: `${dollars(total(late, 'amount'))} in bills is past due: ${late.slice(0, 3).map((r) => r.title).join(', ')}.` });
+    const noPo = on(rows, 'To Approve', 'Approved').filter((r) => !r.purchase_order_id).length;
+    if (noPo) out.push({ tone: 'warn', text: `${plural(noPo, 'unpaid bill has', 'unpaid bills have')} no purchase order, so nothing checks the price against what was ordered.` });
+    const noJob = unpaid.filter((r) => !r.project_id).length;
+    if (noJob) out.push({ tone: 'warn', text: `${plural(noJob, 'unpaid bill isn’t', 'unpaid bills aren’t')} on a job, so the cost lands on no job's margin.` });
+    return out;
   },
   facts: (row, today) => {
     if (row.status === 'Paid') return [];
@@ -222,15 +237,19 @@ const payables: ModuleTools = {
       ...(!row.due_date ? [{ tone: 'warn' as const, text: 'No due date' }] : []),
     ];
   },
-  check: (f) => [
+  check: (f, today) => [
     ...(!text(f.vendor) ? ['Name the vendor, so duplicate bills can be spotted.'] : []),
     ...(num(f.amount) === null || num(f.amount) === 0 ? ['No amount — this bill will not show in what you owe.'] : []),
     ...(!text(f.due_date) ? ['No due date — this will never show as past due.'] : []),
+    ...(text(f.due_date) && text(f.due_date) < today ? ['The due date has already passed — this will show as past due straight away.'] : []),
+    ...(!f.purchase_order_id ? ['No purchase order — nothing checks this price against what was ordered.'] : []),
+    ...(!f.project_id ? ['Not on a job — this cost will land on no job’s margin.'] : []),
   ],
   actions: [
     { id: 'approve', label: 'Approve', from: ['To Approve'], apply: (row, _a, today) => (!text(row.vendor) ? { error: 'Add the vendor first.' } : !(num(row.amount) ?? 0) ? { error: 'Add the amount first, so what you owe is right.' } : { status: 'Approved', ...logged(row, today, 'Approved for payment') }), done: 'Approved for payment.' },
     { id: 'pay', label: 'Mark paid', from: ['Approved'], ask: [askWhen('Date paid', (_r, t) => t), { key: 'ref', label: 'Cheque or transfer number', type: 'text' }], apply: (row, a, today) => (!(num(row.amount) ?? 0) ? { error: 'Add the amount first.' } : { status: 'Paid', ...logged(row, today, said(`Paid ${a.when}`, a.ref)) }), done: 'Marked paid.' },
     step('query', 'Query it', ['Approved'], 'To Approve', (a) => `Approval taken back: ${a.what}`, [askWhat('What is wrong with it')]),
+    step('reopen', 'Reopen', ['Paid'], 'To Approve', (a) => `Payment undone: ${a.what}`, [askWhat('Why this was not paid after all')]),
   ],
   calculator: {
     title: 'Take the tax out of a bill',
@@ -274,6 +293,12 @@ const purchaseOrders: ModuleTools = {
     if (late.length) out.push({ tone: 'bad', text: `${plural(late.length, 'delivery is', 'deliveries are')} late: ${late.slice(0, 3).map((r) => r.title).join(', ')}.` });
     const noDate = on(rows, ...ORDERED).filter((r) => !r.required_date).length;
     if (noDate) out.push({ tone: 'warn', text: `${plural(noDate, 'open order has', 'open orders have')} no required date, so a late delivery will not be flagged.` });
+    const unpriced = on(rows, ...ORDERED).filter((r) => !(num(r.amount) ?? 0)).length;
+    if (unpriced) out.push({ tone: 'warn', text: `${plural(unpriced, 'open order has', 'open orders have')} no amount, so committed cost on the job is understated.` });
+    const staleDrafts = on(rows, 'Draft').filter((r) => (daysTo(r.created_at, today) ?? 0) <= -14).length;
+    if (staleDrafts) out.push({ tone: 'warn', text: `${plural(staleDrafts, 'draft order has', 'draft orders have')} sat unissued for two weeks or more.` });
+    const keyed = rows.filter((r) => text(r.vendor) && num(r.amount) && r.status !== 'Closed').map((r) => ({ ...r, twin: `${same(r.vendor)} ${num(r.amount)} ${text(r.project_id)}` }) as ToolRow);
+    for (const g of repeats(keyed, 'twin').slice(0, 2)) out.push({ tone: 'bad', text: `${plural(g.rows.length, 'open order')} to ${text(g.rows[0].vendor)} for ${dollars(num(g.rows[0].amount)!)} on the same job. Check it isn’t ordered twice.` });
     return out;
   },
   facts: (row, today) => {
@@ -286,10 +311,12 @@ const purchaseOrders: ModuleTools = {
       ...(!row.project_id ? [{ tone: 'warn' as const, text: 'Not on a job' }] : []),
     ];
   },
-  check: (f) => [
+  check: (f, today) => [
     ...(!text(f.vendor) ? ['Name the supplier.'] : []),
     ...(num(f.amount) === null || num(f.amount) === 0 ? ['No amount — the job will not show this as committed cost.'] : []),
     ...(!text(f.required_date) ? ['No required date — a late delivery will not be flagged.'] : []),
+    ...(text(f.required_date) && text(f.required_date) < today ? ['The required date has already passed — this will show as a late delivery straight away.'] : []),
+    ...(!f.project_id ? ['Not on a job — the committed cost will land on no job.'] : []),
   ],
   actions: [
     {
@@ -302,6 +329,7 @@ const purchaseOrders: ModuleTools = {
     step('partial', 'Part received', ['Issued', 'Partially Received'], 'Partially Received', (a) => `Part received. Still to come: ${a.what}`, [askWhat('What is still to come')]),
     step('receive', 'All received', ['Issued', 'Partially Received'], 'Received', (a) => said(`Received by ${a.who}`, a.slip ? `Packing slip ${a.slip}` : ''), [askWho('Received by'), { key: 'slip', label: 'Packing slip number', type: 'text' }]),
     step('close', 'Close', ['Received'], 'Closed', 'Closed'),
+    step('reopen', 'Reopen', ['Closed'], 'Received', (a) => `Reopened: ${a.what}`, [askWhat('Why this order is open again')]),
   ],
   calculator: {
     title: 'Cable or conduit to order',

@@ -303,6 +303,21 @@ export default function InvoiceEditor({
       />
 
       <div className="space-y-6">
+        {fields.project_id && (
+          <nav aria-label="Money records for this job" className="flex flex-wrap gap-x-4 gap-y-1">
+            {([
+            ['Project hub', `/projects/${fields.project_id}`],
+            ['Job costing', `/job-costing/${fields.project_id}`],
+            ['Draws on this job', `/progress-billing?project=${fields.project_id}`],
+            ['Change orders', `/change-orders?project=${fields.project_id}`],
+            ['Receivables', `/receivables?project=${fields.project_id}`],
+            ] as [string, string][]).map(([label, href]) => (
+              <Link key={href} href={href} className="inline-flex items-center min-h-[48px] lg:min-h-0 text-sm font-semibold text-slate-400 hover:text-amber-400 hover:underline">
+                {label} →
+              </Link>
+            ))}
+          </nav>
+        )}
         {error && <Alert>{error}</Alert>}
         {confirmAction && (
           <Alert>{confirmAction.ask}{' '}
