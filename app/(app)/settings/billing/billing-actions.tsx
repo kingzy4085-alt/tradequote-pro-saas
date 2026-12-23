@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { Alert, Button } from '@/components/ui';
+import { isStripeBillingUrl } from '@/lib/billing-url';
 
 export default function BillingActions({ canSubscribe, hasCustomer }: { canSubscribe: boolean; hasCustomer: boolean }) {
   const [busy, setBusy] = useState(false);
@@ -13,8 +14,13 @@ export default function BillingActions({ canSubscribe, hasCustomer }: { canSubsc
     try {
       const res = await fetch(path, { method: 'POST' });
       const json = await res.json().catch(() => ({}));
-      if (res.ok && json.url) {
+      if (res.ok && isStripeBillingUrl(json.url)) {
         window.location.href = json.url;
+        return;
+      }
+      if (res.ok && json.url) {
+        setBusy(false);
+        setError('Billing returned an unexpected link. Try again, or write to support@scopeiron.ca.');
         return;
       }
       // Stripe already has a subscription for this company, so fix it there instead

@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getPageContext } from '@/lib/context';
 import { getModule } from '@/lib/modules';
-import { PRICE_BOOK_COLUMNS, PRICE_BOOK_LIST_LIMIT, toCompanyPrice } from '@/lib/price-book';
+import { PRICE_BOOK_COLUMNS, PRICE_BOOK_LIST_LIMIT, sanitizeCompanyPrices } from '@/lib/price-book';
 import { hasRank } from '@/lib/roles';
 import PriceBookManager from './price-book-manager';
 
@@ -21,7 +21,7 @@ export default async function PriceBookPage() {
 
   return (
     <PriceBookManager
-      initial={(data ?? []).map((row) => toCompanyPrice(row as unknown as Parameters<typeof toCompanyPrice>[0]))}
+      initial={sanitizeCompanyPrices((data ?? []) as unknown as Record<string, unknown>[])}
       canWrite={ctx.canWrite && hasRank(ctx.role, mod.write)}
       province={ctx.company.province}
     />

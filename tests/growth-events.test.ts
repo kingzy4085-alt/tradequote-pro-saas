@@ -193,7 +193,7 @@ describe('sending to n8n', () => {
 
 describe('the routes', () => {
   const get = (path: string, auth?: string) => new Request(`https://app.test${path}`, auth ? { headers: { authorization: auth } } : undefined);
-  const post = (body: unknown) => visit(new Request('https://app.test/api/events', { method: 'POST', headers: { 'x-forwarded-for': '203.0.113.9' }, body: JSON.stringify(body) }));
+  const post = (body: unknown) => visit(new Request('https://app.test/api/events', { method: 'POST', headers: { 'x-forwarded-for': '203.0.113.9', 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36' }, body: JSON.stringify(body) }));
 
   it('the sweep and the scoreboard need the cron secret', async () => {
     mocks.admin = world();

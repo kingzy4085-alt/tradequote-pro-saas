@@ -3,7 +3,7 @@
 // counted from the row that proves it and no customer request ever waits on this.
 import { createHash, createHmac } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { AttributionSchema, type Attribution } from './attribution';
+import { AttributionSchema, scrubTag, TRADE_IDS, type Attribution } from './attribution';
 import { SAMPLE_PREFIX } from './first-win';
 
 /** Sent to n8n. Adding or renaming one changes the contract in docs/n8n-events.md. */
@@ -86,8 +86,21 @@ const hash = (s: string) => createHash('sha256').update(s).digest('hex').slice(0
 const str = (v: unknown) => (typeof v === 'string' && v ? v : undefined);
 const iso = (v: unknown) => (v ? new Date(String(v)).toISOString() : undefined);
 
-/** Campaign tags worth passing on. Never the visitor's saved quote. */
-const tags = (a: Attribution) => ({ utm_source: a.utm_source, utm_medium: a.utm_medium, utm_campaign: a.utm_campaign, landing: a.landing, referrer: a.referrer, tool: a.tool });
+/** Campaign tags worth passing on, first-tagged and last-tagged side by side. Never the visitor's saved quote. */
+const tags = (a: Attribution) => ({
+  utm_source: a.utm_source,
+  utm_medium: a.utm_medium,
+  utm_campaign: a.utm_campaign,
+  utm_content: a.utm_content,
+  first_tagged_at: a.first_tagged_at,
+  last_utm_source: a.last_utm_source,
+  last_utm_medium: a.last_utm_medium,
+  last_utm_campaign: a.last_utm_campaign,
+  last_utm_content: a.last_utm_content,
+  landing: a.landing,
+  referrer: a.referrer,
+  tool: a.tool,
+});
 
 /** Reads what has happened lately and records it. `now` is passed in so tests can pick the day. */
 export async function sweepEvents(admin: Db, now = new Date()): Promise<{ found: number; added: number }> {
@@ -153,11 +166,12 @@ export async function sweepEvents(admin: Db, now = new Date()): Promise<{ found:
       key: `lead_captured:${l.id}`,
       type: 'lead_captured',
       occurred_at: iso(l.created_at)!,
-      trade: d.trade ?? a.trade,
-      province: d.province ?? a.province,
+      // Lead data is whatever was stored with the form: only a known trade / province code counts.
+      trade: d.trade && (TRADE_IDS as readonly string[]).includes(d.trade) ? d.trade : a.trade,
+      province: d.province && /^[A-Z]{2}$/.test(d.province) ? d.province : a.province,
       campaign: a.utm_campaign,
       // The address goes out only with the consent that allows it to be used
-      data: { ...tags(a), source: d.source, tool: d.tool ?? a.tool, marketing_consent: agreed, ...(agreed ? { email: l.email, consent_at: d.consent?.at, consent_wording: d.consent?.wording } : {}) },
+      data: { ...tags(a), source: scrubTag(d.source, 60), tool: scrubTag(d.tool, 80) ?? a.tool, marketing_consent: agreed, ...(agreed ? { email: l.email, consent_at: d.consent?.at, consent_wording: d.consent?.wording } : {}) },
     });
   }
   for (const u of optOuts) events.push({ key: `unsubscribe:${hash(`${u.scope}:${String(u.email).toLowerCase()}`)}`, type: 'unsubscribe', occurred_at: seen, data: { email: u.email, scope: u.scope } });

@@ -11,7 +11,10 @@ import { fakeSupabase } from './helpers/fake-supabase';
 const mocks = vi.hoisted(() => ({ admin: null as unknown, server: null as unknown, ctx: null as unknown, send: null as unknown }));
 
 vi.mock('@/lib/supabase/server', () => ({ createSupabaseAdminClient: () => mocks.admin, createSupabaseServerClient: () => mocks.server }));
-vi.mock('@/lib/email', () => ({ sendEmail: (...args: unknown[]) => (mocks.send as (...a: unknown[]) => unknown)(...args) }));
+vi.mock('@/lib/email', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/email')>()),
+  sendEmail: (...args: unknown[]) => (mocks.send as (...a: unknown[]) => unknown)(...args),
+}));
 vi.mock('next/headers', () => ({ cookies: async () => ({ getAll: () => [] }) }));
 
 import { GET as authCallback } from '@/app/(auth)/auth/callback/route';
@@ -97,10 +100,10 @@ describe('auth callback', () => {
   }
   const target = async (r: Response | Promise<Response>) => (await r).headers.get('location');
 
-  it('verifies token_hash and type', async () => {
+  it('does not spend a token_hash on a GET, whatever the link type', async () => {
     const { verifyOtp, exchangeCodeForSession, response } = call('token_hash=abc&type=email&next=/estimates');
-    expect(await target(response)).toBe('https://app.test/estimates');
-    expect(verifyOtp).toHaveBeenCalledWith({ token_hash: 'abc', type: 'email' });
+    expect(await target(response)).toBe('https://app.test/auth/confirm?token_hash=abc&type=email&next=%2Festimates');
+    expect(verifyOtp).not.toHaveBeenCalled();
     expect(exchangeCodeForSession).not.toHaveBeenCalled();
   });
 
@@ -111,9 +114,11 @@ describe('auth callback', () => {
     expect(verifyOtp).not.toHaveBeenCalled();
   });
 
-  it('sends invited people to choose a password, then on to onboarding', async () => {
-    expect(await target(call('token_hash=abc&type=invite&next=/onboarding').response)).toBe('https://app.test/update-password?next=%2Fonboarding');
-    expect(await target(call('token_hash=abc&type=invite').response)).toBe('https://app.test/update-password?next=%2Fonboarding');
+  it('sends invited people through the confirm page, keeping onboarding as the stop after their password', async () => {
+    expect(await target(call('token_hash=abc&type=invite&next=/onboarding').response)).toBe(
+      'https://app.test/auth/confirm?token_hash=abc&type=invite&next=%2Fonboarding'
+    );
+    expect(await target(call('token_hash=abc&type=invite').response)).toBe('https://app.test/auth/confirm?token_hash=abc&type=invite');
   });
 
   it('sends password resets to choose a password', async () => {
@@ -131,13 +136,11 @@ describe('auth callback', () => {
   });
 
   it('never redirects off-site', async () => {
-    expect(await target(call('token_hash=abc&type=email&next=/%09/evil.com').response)).toBe('https://app.test/');
-    expect(await target(call('token_hash=abc&type=invite&next=//evil.com').response)).toBe('https://app.test/update-password?next=%2Fonboarding');
+    expect(await target(call('token_hash=abc&type=email&next=/%09/evil.com').response)).toBe('https://app.test/auth/confirm?token_hash=abc&type=email');
+    expect(await target(call('token_hash=abc&type=invite&next=//evil.com').response)).toBe('https://app.test/auth/confirm?token_hash=abc&type=invite');
   });
 
-  it('sends a bad or unknown link to login with a message', async () => {
-    const bad = call('token_hash=abc&type=email', { message: 'expired' });
-    expect(await target(bad.response)).toMatch(/^https:\/\/app\.test\/login\?error=/);
+  it('sends an unknown link type to login with a code, not reflected text', async () => {
     const unknown = call('token_hash=abc&type=admin');
     expect(await target(unknown.response)).toMatch(/\/login\?error=/);
     expect(unknown.verifyOtp).not.toHaveBeenCalled();
@@ -294,8 +297,8 @@ describe('robots and sitemap', () => {
     expect(r.rules).toMatchObject({ disallow: '/' });
     // The public marketing site is listed too: the landing page, the demo and every free calculator
     const urls = sitemap().map((s) => s.url);
-    for (const path of ['', '/demo', '/tools', '/pricing', '/about', '/legal/terms', '/legal/privacy']) expect(urls).toContain(`https://app.example.ca${path}`);
-    for (const u of urls) expect(u).toMatch(/^https:\/\/app\.example\.ca(\/(demo|tools|free-calculators|electrical|pricing|about|support|legal\/(terms|privacy))(\/[a-z0-9-]+)?)?$/);
+    for (const path of ['', '/demo', '/tools', '/electrical', '/plumbing', '/hvac', '/general-carpenter', '/pricing', '/about', '/legal/terms', '/legal/privacy']) expect(urls).toContain(`https://app.example.ca${path}`);
+    for (const u of urls) expect(u).toMatch(/^https:\/\/app\.example\.ca(\/(demo|tools|free-calculators|electrical|plumbing|hvac|general-carpenter|pricing|founding|about|support|legal\/(terms|privacy))(\/[a-z0-9-]+)?)?$/);
   });
 });
 
@@ -683,7 +686,7 @@ describe('trial email job', () => {
   });
 
   it('releases a step if sending fails', async () => {
-    mocks.send = vi.fn(async () => ({ ok: false, error: 'bounced' }));
+    mocks.send = vi.fn(async () => ({ ok: false, error: 'Brevo 429: rate limited', kind: 'transient', uncertain: false }));
     const admin = fakeSupabase({ companies: [COMPANY_ROW(1)], trial_emails: [], email_unsubscribes: [] });
     mocks.admin = admin;
     expect((await (await run()).json()).failed).toBe(1);

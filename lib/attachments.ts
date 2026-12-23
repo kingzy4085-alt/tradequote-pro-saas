@@ -4,7 +4,10 @@
 // hold the same rules (supabase/migrations/20261113000130_attachments.sql; tests keep them in step).
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { stripUnsafeNameChars } from './file-content';
 import { getModule, type ModuleDef } from './modules';
+
+export { checkFileHead, MAX_IMAGE_PIXELS } from './file-content';
 
 export const ATTACHMENTS_BUCKET = 'attachments';
 export const ATTACHMENT_MODULES = ['drawings', 'documents', 'site-vault'] as const;
@@ -16,6 +19,8 @@ export const MAX_FILE_NAME_LENGTH = 200;
 export const MAX_ATTACHMENTS_PER_RECORD = 100;
 /** How long a link to a file works. Every click on a file asks the server for a new one. */
 export const ATTACHMENT_LINK_SECONDS = 300;
+/** How much of a file the server reads back to check its bytes agree with its extension. */
+export const ATTACHMENT_HEAD_BYTES = 256 * 1024;
 
 export type AttachmentKind = 'image' | 'pdf' | 'file';
 
@@ -111,12 +116,14 @@ export type FileCheck = { ok: true; ext: string; contentType: string; kind: Atta
 export function checkAttachmentFile(file: { name: string; type?: string | null; size: number }): FileCheck {
   const ext = fileExtension(file.name);
   const type = attachmentType(ext);
-  if (!type) return { ok: false, error: `${quotedName(file.name)} cannot be attached. Attach a ${ALLOWED_FILES_TEXT} file.` };
+  // ".pdf" or "..pdf" has an extension but no name in front of it
+  const base = file.name.slice(0, file.name.length - ext.length - 1).replace(/^[.\s]+|[.\s]+$/g, '');
+  if (!type || !base) return { ok: false, error: `${quotedName(file.name)} cannot be attached. Attach a ${ALLOWED_FILES_TEXT} file.` };
   const reported = (file.type ?? '').split(';')[0].trim().toLowerCase();
   if (!UNKNOWN_TYPES.has(reported) && reported !== type.contentType && !type.aliases.includes(reported)) {
     return { ok: false, error: `${quotedName(file.name)} does not look like a .${ext} file. Check the file and try again.` };
   }
-  if (!Number.isFinite(file.size) || file.size <= 0) return { ok: false, error: `${quotedName(file.name)} is empty.` };
+  if (!Number.isInteger(file.size) || file.size <= 0) return { ok: false, error: `${quotedName(file.name)} is empty.` };
   if (file.size > MAX_ATTACHMENT_BYTES) {
     // Rounded up, so a file just over the limit doesn't read as 25.0 MB
     const mb = (Math.ceil((file.size / (1024 * 1024)) * 10) / 10).toFixed(1);
@@ -127,11 +134,14 @@ export function checkAttachmentFile(file: { name: string; type?: string | null; 
 
 /** A file name as it is stored and downloaded: one line, no folders, at most 200 characters, extension kept. */
 export function cleanFileName(name: string): string {
-  const flat = name
-    .replace(/[\u0000-\u001f\u007f-\u009f]/g, '')
+  const cleaned = stripUnsafeNameChars(name.replace(/[\t\n\r\f\v]/g, ' '))
     .replace(/[\\/]/g, '-')
     .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^\.+/, '')
     .trim();
+  // Names Windows reserves for devices cannot be saved under their own name there
+  const flat = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(cleaned) ? `_${cleaned}` : cleaned;
   const chars = Array.from(flat);
   if (chars.length <= MAX_FILE_NAME_LENGTH) return flat;
   const dot = flat.lastIndexOf('.');
@@ -234,7 +244,17 @@ export function attachmentLinkRequest(file: Pick<Attachment, 'id' | 'module' | '
  * name twice, so "Plan (Rev 2).pdf" would arrive as "Plan %28Rev 2%29.pdf"; this encodes it once.
  */
 export function withDownloadName(signedUrl: string, fileName: string): string {
-  return `${signedUrl}${signedUrl.includes('?') ? '&' : '?'}download=${encodeURIComponent(fileName)}`;
+  const safe = stripUnsafeNameChars(fileName).replace(/[\\/]/g, '-').trim() || 'file';
+  return `${signedUrl}${signedUrl.includes('?') ? '&' : '?'}download=${encodeURIComponent(safe)}`;
+}
+
+/**
+ * Whether opening a file must save it instead of showing it in the browser. Pictures and PDFs open;
+ * everything else (text, CSV, drawings, Word, Excel, and anything unrecognised) downloads, so a
+ * file whose bytes were never going to be rendered cannot be sniffed into a page by a browser.
+ */
+export function shouldForceDownload(contentType: string): boolean {
+  return attachmentKind(contentType) === 'file';
 }
 
 /** What to tell someone whose upload storage refused, in place of the storage service's own words. */
@@ -256,6 +276,46 @@ export function storageUploadError(status: number, responseText: string, name: s
   return `${quotedName(name)} could not be uploaded. Try again.`;
 }
 
+/** One object as storage lists it: its name in the folder, and what storage recorded about it. */
+export interface StoredObject {
+  name: string;
+  metadata?: { size?: unknown; mimetype?: unknown } | null;
+}
+
+/**
+ * An upload checked against the object storage actually holds, rather than the name, type and size
+ * the request claims. The stored size is the truth recorded; a stored type that disagrees with the
+ * extension is refused, because that type is what the file would be served as.
+ */
+export function verifyStoredAttachment(
+  upload: AttachmentUpload,
+  object: StoredObject | null
+): { ok: true; data: AttachmentUpload } | { ok: false; error: string; status: number } {
+  if (!object) return { ok: false, error: 'The file did not reach storage. Add it again.', status: 409 };
+  const size = Number(object.metadata?.size);
+  if (!Number.isInteger(size) || size <= 0) return { ok: false, error: 'The file did not reach storage. Add it again.', status: 409 };
+  if (size > MAX_ATTACHMENT_BYTES) return { ok: false, error: `${quotedName(upload.file_name)} is over 25 MB. Files can be up to 25 MB.`, status: 413 };
+  const storedType = typeof object.metadata?.mimetype === 'string' ? object.metadata.mimetype.split(';')[0].trim().toLowerCase() : '';
+  const type = attachmentType(fileExtension(upload.file_name));
+  if (!type || (storedType !== type.contentType && !type.aliases.includes(storedType))) {
+    return { ok: false, error: `${quotedName(upload.file_name)} was not stored as a .${fileExtension(upload.file_name)} file. Add it again.`, status: 400 };
+  }
+  return { ok: true, data: { ...upload, size_bytes: size } };
+}
+
+/** The same name at the same size already on the record: the browser refuses it, and so does the server. */
+export function isDuplicateAttachment(existing: readonly { file_name: string; size_bytes: number }[], fileName: string, sizeBytes: number): boolean {
+  return existing.some((f) => f.file_name.toLowerCase() === fileName.toLowerCase() && f.size_bytes === sizeBytes);
+}
+
+/**
+ * Whether a storage remove really removed this path. Storage answers a remove it refused (or one
+ * for a file that was never there) with an empty list and no error, so the list is the evidence.
+ */
+export function storageRemoveConfirmed(removed: readonly { name: string }[] | null | undefined, path: string): boolean {
+  return (removed ?? []).some((f) => f.name === path);
+}
+
 /**
  * Every stored file of one record: those recorded against it, plus anything else in its folder, such as a
  * file whose record was never saved. Read as the signed-in user, so storage's rules decide what is found.
@@ -264,10 +324,17 @@ export async function recordFilePaths(supabase: SupabaseClient, module: Attachme
   const { data: rows, error } = await supabase.from('record_attachments').select('path').eq('module', module).eq('record_id', recordId);
   if (error) return { error };
   const folder = attachmentFolder(companyId, module, recordId);
-  const { data: listed, error: listError } = await supabase.storage.from(ATTACHMENTS_BUCKET).list(folder.slice(0, -1), { limit: 1000 });
-  if (listError) return { error: listError };
   const paths = new Set<string>(((rows ?? []) as { path: string }[]).map((r) => r.path));
-  // Sub-folders come back without an id; there are none here, but they aren't files to remove
-  for (const object of listed ?? []) if (object.id) paths.add(`${folder}${object.name}`);
+  // Page through the folder: a record may hold 100 recorded files plus unrecorded ones, and a
+  // single page would leave the rest behind as orphans when the record is deleted
+  for (let offset = 0; ; offset += 1000) {
+    const { data: listed, error: listError } = await supabase.storage
+      .from(ATTACHMENTS_BUCKET)
+      .list(folder.slice(0, -1), { limit: 1000, offset, sortBy: { column: 'name', order: 'asc' } });
+    if (listError) return { error: listError };
+    // Sub-folders come back without an id; there are none here, but they aren't files to remove
+    for (const object of listed ?? []) if (object.id) paths.add(`${folder}${object.name}`);
+    if (!listed || listed.length < 1000) break;
+  }
   return { paths: [...paths] };
 }

@@ -57,7 +57,7 @@ function post(type: string, object: Record<string, unknown>, signature = 'good',
     new Request('https://app.test/api/stripe/webhook', {
       method: 'POST',
       headers: { 'stripe-signature': signature },
-      body: JSON.stringify({ id, type, data: { object } }),
+      body: JSON.stringify({ id, type, livemode: false, data: { object } }),
     })
   );
 }
@@ -74,7 +74,8 @@ function setup(company: Record<string, unknown>, subs: Sub[]) {
 }
 
 beforeEach(() => {
-  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test';
+  process.env.STRIPE_WEBHOOK_SECRET = 'whsec_test_fixture';
+  process.env.STRIPE_SECRET_KEY = 'sk_test_fixture';
   process.env.STRIPE_PRICE_ID = 'price_test';
   vi.spyOn(console, 'error').mockImplementation(() => {});
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -401,5 +402,189 @@ describe('checkout', () => {
     stripe.subscriptions.list.mockRejectedValueOnce(new Error('Stripe is down'));
     expect((await checkout()).status).toBe(502);
     expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('webhook: body cap, mode and malformed events', () => {
+  it('rejects an oversized declared body with 413 before any processing', async () => {
+    const { admin, stripe } = setup({}, [sub('sub_1', 'active')]);
+    const res = await webhook(
+      new Request('https://app.test/api/stripe/webhook', {
+        method: 'POST',
+        headers: { 'stripe-signature': 'good', 'content-length': String(2 * 1024 * 1024) },
+        body: '{}',
+      })
+    );
+    expect(res.status).toBe(413);
+    expect(stripe.subscriptions.retrieve).not.toHaveBeenCalled();
+    expect(admin.tables.stripe_events).toEqual([]);
+  });
+
+  it('rejects an oversized streamed body even when content-length lies', async () => {
+    const { admin } = setup({}, []);
+    const chunk = new Uint8Array(600 * 1024).fill(97);
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(chunk);
+        controller.enqueue(chunk);
+        controller.close();
+      },
+    });
+    const res = await webhook(
+      new Request('https://app.test/api/stripe/webhook', {
+        method: 'POST',
+        headers: { 'stripe-signature': 'good', 'content-length': '10' },
+        body: stream,
+        // Node's fetch requires this for a streamed body
+        duplex: 'half',
+      } as RequestInit)
+    );
+    expect(res.status).toBe(413);
+    expect(admin.tables.stripe_events).toEqual([]);
+  });
+
+  it('accepts a large-but-under-cap unknown event', async () => {
+    setup({}, []);
+    const padding = 'x'.repeat(500 * 1024);
+    const res = await webhook(
+      new Request('https://app.test/api/stripe/webhook', {
+        method: 'POST',
+        headers: { 'stripe-signature': 'good' },
+        body: JSON.stringify({ id: 'evt_big', type: 'invoice.paid', livemode: false, data: { object: { padding } } }),
+      })
+    );
+    expect(res.status).toBe(200);
+  });
+
+  it('rejects an absurdly long signature header without processing', async () => {
+    const { admin } = setup({}, []);
+    const res = await post('customer.subscription.updated', { id: 'sub_1' }, 'g'.repeat(5000));
+    expect(res.status).toBe(400);
+    expect(admin.tables.stripe_events).toEqual([]);
+  });
+
+  it('a live-mode event cannot move a company when the key is a test key', async () => {
+    const { company, admin } = setup({}, [sub('sub_1', 'active')]);
+    const res = await webhook(
+      new Request('https://app.test/api/stripe/webhook', {
+        method: 'POST',
+        headers: { 'stripe-signature': 'good' },
+        body: JSON.stringify({ id: 'evt_live', type: 'customer.subscription.updated', livemode: true, data: { object: { id: 'sub_1' } } }),
+      })
+    );
+    expect(res.status).toBe(400);
+    expect(company().subscription_status).toBe('trialing');
+    expect(admin.tables.stripe_events).toEqual([]);
+  });
+
+  it('a signed event with no id is malformed, not a storage error', async () => {
+    setup({}, []);
+    const res = await webhook(
+      new Request('https://app.test/api/stripe/webhook', {
+        method: 'POST',
+        headers: { 'stripe-signature': 'good' },
+        body: JSON.stringify({ type: 'customer.subscription.updated', livemode: false, data: { object: { id: 'sub_1' } } }),
+      })
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe('Malformed event');
+  });
+
+  it('a subscription event with no subscription id asks Stripe to retry and stays unprocessed', async () => {
+    const { admin } = setup({}, []);
+    const res = await post('customer.subscription.updated', {});
+    expect(res.status).toBe(500);
+    expect(admin.tables.stripe_events[0].processed_at).toBeUndefined();
+  });
+
+  it('a subscription with no customer asks Stripe to retry instead of being acknowledged', async () => {
+    const { admin, company } = setup({}, [{ ...sub('sub_1', 'active'), customer: '' }]);
+    const res = await post('customer.subscription.updated', { id: 'sub_1' });
+    expect(res.status).toBe(500);
+    expect(company().subscription_status).toBe('trialing');
+    expect(admin.tables.stripe_events[0].processed_at).toBeUndefined();
+  });
+});
+
+describe('webhook: company matching conflicts', () => {
+  const OTHER = '22222222-2222-4222-8222-222222222222';
+
+  it('metadata naming another company cannot move the customer-linked company', async () => {
+    const { company } = setup({ stripe_subscription_id: null }, [sub('sub_1', 'active', { metadata: { company_id: OTHER } })]);
+    expect((await post('customer.subscription.updated', { id: 'sub_1' })).status).toBe(200);
+    expect(company()).toMatchObject({ stripe_subscription_id: null, subscription_status: 'trialing' });
+  });
+
+  it('conflicting company ids on one event change nothing', async () => {
+    const { company } = setup({ stripe_customer_id: null }, [sub('sub_1', 'active', { metadata: { company_id: OTHER } })]);
+    const res = await post('checkout.session.completed', { mode: 'subscription', subscription: 'sub_1', client_reference_id: COMPANY });
+    expect(res.status).toBe(200);
+    expect(company()).toMatchObject({ stripe_customer_id: null, stripe_subscription_id: null, subscription_status: 'trialing' });
+  });
+});
+
+describe('webhook: a paying subscription replaces one Stripe is not billing', () => {
+  it.each(['unpaid', 'paused'])('an active subscription replaces a %s current one', async (status) => {
+    const { company } = setup(
+      { stripe_subscription_id: 'sub_old', subscription_status: status === 'unpaid' ? 'canceled' : 'incomplete' },
+      [sub('sub_old', status), sub('sub_paid', 'active')]
+    );
+    await post('customer.subscription.created', { id: 'sub_paid' });
+    expect(company()).toMatchObject({ stripe_subscription_id: 'sub_paid', subscription_status: 'active' });
+  });
+
+  it('a past_due current subscription is not replaced while Stripe retries its card', async () => {
+    const { company } = setup({ stripe_subscription_id: 'sub_1', subscription_status: 'past_due' }, [sub('sub_1', 'past_due'), sub('sub_2', 'active')]);
+    await post('customer.subscription.created', { id: 'sub_2' });
+    expect(company()).toMatchObject({ stripe_subscription_id: 'sub_1', subscription_status: 'past_due' });
+  });
+});
+
+describe('webhook: real locally-signed payloads (test secret fixture only)', () => {
+  async function signedSetup() {
+    const { default: Stripe } = await import('stripe');
+    const real = new Stripe('sk_test_fixture', { apiVersion: '2023-10-16' });
+    const state = setup({}, [sub('sub_1', 'active')]);
+    (mocks.stripe as { webhooks: unknown }).webhooks = real.webhooks;
+    return { real, ...state };
+  }
+  const payload = (id: string) =>
+    JSON.stringify({ id, type: 'customer.subscription.updated', livemode: false, data: { object: { id: 'sub_1' } } });
+
+  it('accepts a payload signed with the fixture webhook secret', async () => {
+    const { real, company } = await signedSetup();
+    const body = payload('evt_signed');
+    const signature = real.webhooks.generateTestHeaderString({ payload: body, secret: 'whsec_test_fixture' });
+    const res = await webhook(
+      new Request('https://app.test/api/stripe/webhook', { method: 'POST', headers: { 'stripe-signature': signature }, body })
+    );
+    expect(res.status).toBe(200);
+    expect(company()).toMatchObject({ stripe_subscription_id: 'sub_1', subscription_status: 'active' });
+  });
+
+  it('rejects a tampered body and a stale timestamp', async () => {
+    const { real, company } = await signedSetup();
+    const body = payload('evt_tampered');
+    const signature = real.webhooks.generateTestHeaderString({ payload: body, secret: 'whsec_test_fixture' });
+    const tampered = await webhook(
+      new Request('https://app.test/api/stripe/webhook', {
+        method: 'POST',
+        headers: { 'stripe-signature': signature },
+        body: body.replace('sub_1', 'sub_9'),
+      })
+    );
+    expect(tampered.status).toBe(400);
+
+    const staleBody = payload('evt_stale');
+    const stale = real.webhooks.generateTestHeaderString({
+      payload: staleBody,
+      secret: 'whsec_test_fixture',
+      timestamp: Math.floor(Date.now() / 1000) - 3600,
+    });
+    const staleRes = await webhook(
+      new Request('https://app.test/api/stripe/webhook', { method: 'POST', headers: { 'stripe-signature': stale }, body: staleBody })
+    );
+    expect(staleRes.status).toBe(400);
+    expect(company().subscription_status).toBe('trialing');
   });
 });

@@ -95,10 +95,34 @@ export function free(description: string, quantity: number, unit: string, opts: 
   return { description, quantity: q, unit, ...opts };
 }
 
-/** Uses the catalog line when the code exists, otherwise a code-less line with the description. */
+/**
+ * Uses the catalog line when the code exists, otherwise a code-less line with the description.
+ * The fallback carries NO material cost (not $0): $0 would price as the line's own "calculated"
+ * figure and hide that the contractor still has to enter a price.
+ */
 export function coreOrFree(code: string | undefined, description: string, quantity: number, unit: string, opts: { note?: string; labourClass?: LabourClass } = {}): TakeoffLine | null {
   if (code && CORE_ITEMS[code] && CORE_ITEMS[code].unit === unit) return core(code, quantity, { note: opts.note });
-  return free(description, quantity, unit, { materialUnitCost: 0, ...opts });
+  return free(description, quantity, unit, { ...opts });
+}
+
+/** A number for a field or a quantity cell: float dust (0.30000000000000004) trimmed, real decimals kept. */
+export const trimNumber = (x: number): string => (Number.isFinite(x) ? String(Math.round(x * 1e6) / 1e6) : '');
+
+/**
+ * The estimating-aid disclaimer under a calculator's answer, worded for its trade. Only electrical
+ * work is a CEC summary; plumbing, HVAC and building calculators must not claim to be one.
+ */
+export function calcDisclaimer(trade: string | undefined): string {
+  switch (trade) {
+    case 'electrical':
+      return 'Estimating aid based on a summary of the CEC. Provinces adopt different editions and amendments. Confirm with the authority having jurisdiction, and the engineer of record where one is involved.';
+    case 'plumbing':
+      return 'Estimating aid only. Provinces and municipalities adopt different plumbing code editions and amendments. Confirm sizing, materials and permits with the authority having jurisdiction.';
+    case 'hvac':
+      return 'Estimating aid only. Confirm sizing, venting, gas and refrigerant work against the codes and manufacturer instructions adopted in your province, and with the authority having jurisdiction.';
+    default:
+      return 'Estimating aid only. Confirm spans, loads and details against the building code edition and amendments your province adopts, and with the authority having jurisdiction.';
+  }
 }
 
 export const compact = (lines: (TakeoffLine | null)[]): TakeoffLine[] => lines.filter((l): l is TakeoffLine => l !== null);

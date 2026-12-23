@@ -22,12 +22,31 @@ describe('brand logo, app header, document watermark', () => {
     expect(readFileSync('components/marketing/site-header.tsx', 'utf8')).toContain('<BrandLogo');
   });
 
+  it('the lockup can shrink instead of overflowing into the alerts bell', () => {
+    const logo = readFileSync('components/brand-logo.tsx', 'utf8');
+    const shell = readFileSync('components/app-shell.tsx', 'utf8');
+    // Wordmark truncates inside a min-w-0 lockup at a phone-safe size
+    expect(logo).toContain('max-w-full min-w-0');
+    expect(logo).toContain('truncate whitespace-nowrap');
+    expect(logo).toContain('text-[0.8rem]');
+    // Sidebar: logo gets its own full-width row; bell sits beside the company pill
+    expect(shell).toContain('flex min-h-[48px] min-w-0 items-center overflow-hidden');
+    expect(shell).not.toContain('flex items-start justify-between gap-2 rounded-2xl');
+    // Mobile: logo flexes/shrinks, bell + search never shrink
+    expect(shell).toContain('min-w-0 flex-1 items-center overflow-hidden');
+    expect(shell).toContain('flex shrink-0 items-center gap-2');
+  });
+
   it('every letterhead document carries a faint, click-through watermark', () => {
     const html = renderToStaticMarkup(createElement(Letterhead, { company: { name: 'Alpha Electric' }, document: 'Invoice' }));
     expect(html).toContain('data-testid="document-watermark"');
     expect(html).toContain('pointer-events-none');
     expect(html).toContain('aria-hidden');
-    expect(html).toContain('print:opacity-');
+    // Visible on screen and in print, not the old near-invisible 5.5%/7%
+    expect(html).toContain('opacity-[0.14]');
+    expect(html).toContain('print:opacity-[0.18]');
+    expect(html).toContain('[print-color-adjust:exact]');
+    expect(html).not.toContain('opacity-[0.055]');
     // No company logo uploaded: the Scope Iron mark is the watermark
     expect(html).toContain('Scope Iron Pro logo');
   });

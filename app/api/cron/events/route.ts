@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { jsonError } from '@/lib/api';
-import { requireCron } from '@/lib/cron';
+import { cronSummaryFailed, requireCron } from '@/lib/cron';
 import { EventsNotReady, deliverEvents, sweepEvents } from '@/lib/growth-events';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 
@@ -14,7 +14,11 @@ export async function GET(request: Request) {
   const admin = createSupabaseAdminClient();
   try {
     const swept = await sweepEvents(admin);
-    return NextResponse.json({ ready: true, ...swept, ...(await deliverEvents(admin)) });
+    const delivered = await deliverEvents(admin);
+    // Undelivered events stay queued for the next run, but the run is not a clean
+    // success: answer 500 with the counts so the scheduler can see it.
+    const failed = cronSummaryFailed(delivered);
+    return NextResponse.json({ ready: true, ...swept, ...delivered, ok: !failed }, { status: failed ? 500 : 200 });
   } catch (err) {
     // Before its database file is applied there is nothing to do, and that is not a failure
     if (err instanceof EventsNotReady) return NextResponse.json({ ready: false, reason: err.message });

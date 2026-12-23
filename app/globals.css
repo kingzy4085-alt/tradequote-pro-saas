@@ -44,17 +44,30 @@ body {
   /* Increase minimum touch targets for gloved field use (min 48px) */
   /* Controls get glove-sized targets; inline text links keep their natural size
      so sentences, chips and footer copy do not inflate or wrap badly. */
-  button, input, select, textarea, summary, [role="button"] {
+  button, select, textarea, summary, [role="button"],
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]) {
     min-height: 48px;
   }
   button, summary, [role="button"] {
     min-width: 48px;
   }
+  /* Checkboxes and radios were stretched to 48px tall boxes by the rule above.
+     24px is the WCAG 2.2 AA minimum target; the label beside them does the rest. */
+  input[type="checkbox"], input[type="radio"] {
+    min-width: 24px;
+    min-height: 24px;
+  }
+  /* Under 16px iOS Safari zooms the page on focus and does not zoom back. */
+  input, select, textarea {
+    font-size: max(16px, 1em);
+  }
   
   /* Optimize table layouts for horizontal touch scrolling on mobile tablets */
   table {
     display: block;
+    max-width: 100%;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     white-space: nowrap;
     -webkit-overflow-scrolling: touch;
   }
@@ -79,7 +92,56 @@ input:focus, select:focus, textarea:focus {
 
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { overflow-x: clip; }
-img, video { max-width: 100%; }
+img, video { max-width: 100%; height: auto; }
+
+/* A scrollable table wrapper a keyboard can reach and a screen reader can name:
+   <div class="si-table-scroll" tabindex="0" role="region" aria-label="..."><table> */
+.si-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.si-table-scroll:focus-visible {
+  outline: 2px solid var(--si-accent-strong);
+  outline-offset: 2px;
+}
+
+/* Skip link for pages that do not carry the marketing footer. */
+.si-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 50;
+}
+.si-skip-link:focus-visible {
+  left: 1rem;
+  top: 1rem;
+  border-radius: 0.5rem;
+  background: var(--si-accent);
+  color: var(--si-bg);
+  padding: 0.75rem 1rem;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:focus-within { scroll-behavior: smooth; }
+}
+
+/* Asked-for contrast: slate-500 text is 3.75:1 on slate-900, under the 4.5:1
+   AA floor for body text, so lift the muted greys when the OS asks for more. */
+@media (prefers-contrast: more) {
+  :root { --si-muted: #e2e8f0; }
+  .text-slate-500, .text-slate-600 { color: #cbd5e1; }
+  .placeholder-slate-500::placeholder { color: #cbd5e1; }
+  :focus-visible { outline-width: 3px; }
+}
+
+/* Windows forced colours: keep the focus ring and selection visible. */
+@media (forced-colors: active) {
+  :focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+  ::selection { background: Highlight; color: HighlightText; }
+}
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;

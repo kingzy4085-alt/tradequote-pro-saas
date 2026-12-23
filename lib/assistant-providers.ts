@@ -6,7 +6,41 @@ export type Send = (event: object) => void;
 export type ToolRunner = (name: string, input: unknown) => Promise<{ content: string; isError: boolean }>;
 export type History = { role: 'user' | 'assistant'; content: string }[];
 
-export const MAX_TOOL_ROUNDS = 4;
+const MAX_TOOL_ROUNDS = 4;
+/** Total tool executions per provider attempt, however many the model asks for in parallel. */
+const MAX_TOOL_CALLS = 8;
+/** Tool results fed back to the model are capped so one huge record set cannot blow the token/cost budget. */
+const MAX_TOOL_RESULT_CHARS = 12_000;
+/** Default wall-clock budget for one provider attempt (all rounds), not per round. */
+const PROVIDER_DEADLINE_MS = 75_000;
+const TRUNCATED_NOTE = '\n\n(Answer was cut off at the length limit — ask a narrower question for the rest.)';
+
+function capToolResult(content: string): string {
+  return content.length > MAX_TOOL_RESULT_CHARS ? `${content.slice(0, MAX_TOOL_RESULT_CHARS)}\n[tool result truncated]` : content;
+}
+
+/**
+ * Shared per-attempt state: identical calls are answered from cache instead of
+ * re-querying, and executions stop at MAX_TOOL_CALLS (extra calls get an error
+ * result the model can read, so the provider protocol still completes).
+ */
+function toolGate(runTool: ToolRunner) {
+  const cache = new Map<string, { content: string; isError: boolean }>();
+  let executed = 0;
+  return async (name: string, input: unknown) => {
+    const key = `${name}:${JSON.stringify(input ?? {})}`;
+    const hit = cache.get(key);
+    if (hit) return hit;
+    if (executed >= MAX_TOOL_CALLS) {
+      return { content: 'Tool limit reached for this question. Answer with what you already have.', isError: true };
+    }
+    executed++;
+    const raw = await runTool(name, input);
+    const out = { content: capToolResult(raw.content), isError: raw.isError };
+    cache.set(key, out);
+    return out;
+  };
+}
 
 const STATUS: Record<string, string> = {
   search_company_records: 'Searching your records…',
@@ -92,8 +126,11 @@ export async function streamGeminiTools(opts: {
   signal: AbortSignal;
   send: Send;
   fetchFn?: typeof fetch;
+  deadlineMs?: number;
 }): Promise<'done' | 'failed' | 'failed-after-text' | 'rate-limited'> {
   const fetchFn = opts.fetchFn ?? fetch;
+  const deadline = Date.now() + (opts.deadlineMs ?? PROVIDER_DEADLINE_MS);
+  const runTool = toolGate(opts.runTool);
   const contents: { role: string; parts: GeminiPart[] }[] = opts.history.map((m) => ({
     role: m.role === 'assistant' ? 'model' : 'user',
     parts: [{ text: m.content }],
@@ -102,6 +139,8 @@ export async function streamGeminiTools(opts: {
   try {
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const last = round === MAX_TOOL_ROUNDS;
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) return 'failed';
       const res = await fetchFn(
         `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(opts.model)}:generateContent`,
         {
@@ -114,7 +153,7 @@ export async function streamGeminiTools(opts: {
             ...(last ? { toolConfig: { functionCallingConfig: { mode: 'NONE' } } } : {}),
             generationConfig: { maxOutputTokens: 4096, temperature: 0.3 },
           }),
-          signal: timeoutSignal(opts.signal),
+          signal: timeoutSignal(opts.signal, Math.min(30_000, remaining)),
         }
       );
       if (!res.ok) {
@@ -122,6 +161,10 @@ export async function streamGeminiTools(opts: {
         return res.status === 429 ? 'rate-limited' : sentText ? 'failed-after-text' : 'failed';
       }
       const data: any = await res.json();
+      // Safety/recitation blocks and prompt blocks are provider failures, not
+      // empty answers: return fallback-safe so the backup provider can try.
+      const finish = data?.candidates?.[0]?.finishReason;
+      if (data?.promptFeedback?.blockReason || finish === 'SAFETY' || finish === 'RECITATION' || finish === 'BLOCKLIST' || finish === 'PROHIBITED_CONTENT') return 'failed';
       const parts: GeminiPart[] = data?.candidates?.[0]?.content?.parts ?? [];
       const calls = parts.filter((p) => p.functionCall?.name);
       const text = parts.filter((p) => typeof p.text === 'string' && !p.thought).map((p) => p.text).join('');
@@ -129,7 +172,7 @@ export async function streamGeminiTools(opts: {
         const clean = sanitizeAssistantText(text);
         if (!clean) return 'failed';
         sentText = true;
-        opts.send({ type: 'text', text: clean });
+        opts.send({ type: 'text', text: finish === 'MAX_TOKENS' ? clean + TRUNCATED_NOTE : clean });
         opts.send({ type: 'done' });
         return 'done';
       }
@@ -140,7 +183,8 @@ export async function streamGeminiTools(opts: {
       for (const call of calls) {
         const name = String(call.functionCall.name);
         opts.send({ type: 'status', text: toolStatus(name) });
-        const out = await opts.runTool(name, call.functionCall.args ?? {});
+        const args = call.functionCall.args;
+        const out = await runTool(name, args && typeof args === 'object' && !Array.isArray(args) ? args : {});
         responses.push({ functionResponse: { name, response: toolResponse(out.content, out.isError) } });
       }
       contents.push({ role: 'user', parts: responses });
@@ -164,8 +208,11 @@ export async function streamGroqTools(opts: {
   signal: AbortSignal;
   send: Send;
   fetchFn?: typeof fetch;
+  deadlineMs?: number;
 }): Promise<'done' | 'failed' | 'failed-after-text' | 'rate-limited'> {
   const fetchFn = opts.fetchFn ?? fetch;
+  const deadline = Date.now() + (opts.deadlineMs ?? PROVIDER_DEADLINE_MS);
+  const runTool = toolGate(opts.runTool);
   const messages: Record<string, any>[] = [
     { role: 'system', content: opts.systemText },
     ...opts.history.map((m) => ({ role: m.role, content: m.content })),
@@ -174,6 +221,8 @@ export async function streamGroqTools(opts: {
   try {
     for (let round = 0; round <= MAX_TOOL_ROUNDS; round++) {
       const last = round === MAX_TOOL_ROUNDS;
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) return 'failed';
       const res = await fetchFn('https://api.groq.com/openai/v1/chat/completions', {
         method: 'POST',
         headers: { Authorization: `Bearer ${opts.key}`, 'Content-Type': 'application/json' },
@@ -185,13 +234,15 @@ export async function streamGroqTools(opts: {
           tools: groqTools(opts.tools),
           tool_choice: last ? 'none' : 'auto',
         }),
-        signal: timeoutSignal(opts.signal),
+        signal: timeoutSignal(opts.signal, Math.min(30_000, remaining)),
       });
       if (!res.ok) {
         console.error('Groq error', res.status, (await res.text().catch(() => '')).slice(0, 300));
         return res.status === 429 ? 'rate-limited' : sentText ? 'failed-after-text' : 'failed';
       }
       const data: any = await res.json();
+      const finish = data?.choices?.[0]?.finish_reason;
+      if (finish === 'content_filter') return 'failed';
       const msg = data?.choices?.[0]?.message ?? {};
       const calls: any[] = Array.isArray(msg.tool_calls) ? msg.tool_calls : [];
       const text = typeof msg.content === 'string' ? msg.content : '';
@@ -199,7 +250,7 @@ export async function streamGroqTools(opts: {
         const clean = sanitizeAssistantText(text);
         if (!clean) return 'failed';
         sentText = true;
-        opts.send({ type: 'text', text: clean });
+        opts.send({ type: 'text', text: finish === 'length' ? clean + TRUNCATED_NOTE : clean });
         opts.send({ type: 'done' });
         return 'done';
       }
@@ -213,7 +264,8 @@ export async function streamGroqTools(opts: {
         } catch {
           args = {};
         }
-        const out = await opts.runTool(name, args);
+        if (!args || typeof args !== 'object' || Array.isArray(args)) args = {};
+        const out = await runTool(name, args);
         messages.push({ role: 'tool', tool_call_id: call.id, content: out.content });
       }
     }

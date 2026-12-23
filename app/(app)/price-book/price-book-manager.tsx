@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Badge, Button, Input, Label, PageHeader, Panel, Select } from '@/components/ui';
 import { REGIONS, getItem } from '@/lib/costbook';
-import { TRADES, type CompanyPrice } from '@/lib/costbook/types';
+import type { CompanyPrice } from '@/lib/costbook/types';
 import { formatMoney } from '@/lib/format';
-import { PRICE_BOOK_MAX_ITEMS, parsePriceCsv, priceBookCsv } from '@/lib/price-book';
+import { PRICE_BOOK_MAX_ITEMS, PRICE_DEVIATION_WARN_PCT, parsePriceCsv, priceAge, priceBookCsv } from '@/lib/price-book';
 
 interface ReferenceItem {
   code: string;
@@ -20,12 +20,19 @@ interface ReferenceItem {
   referenceUnitCost: number;
   referenceLabourHours: number;
   referenceNote: string | null;
+  provenance?: { ageLabel: string; ageLevel: string; staleWarning: string | null; isLiveSupplierPrice: boolean };
   company: { unitCost: number; labourHours: number | null } | null;
 }
 
 const NETWORK = 'Network error. Check your connection and try again.';
 const CONFIDENCE_WORDS = { high: 'Seen on a shop page', medium: 'From a dated guide', low: 'Worked out from similar items' } as const;
-const TRADE_OPTIONS = [{ value: '', label: 'All trades' }, ...TRADES.map((t) => ({ value: t, label: t.charAt(0).toUpperCase() + t.slice(1) }))];
+const TRADE_OPTIONS = [
+  { value: '', label: 'All trades' },
+  { value: 'electrical', label: 'Electrical' },
+  { value: 'plumbing', label: 'Plumbing' },
+  { value: 'hvac', label: 'HVAC' },
+  { value: 'carpentry', label: 'General Carpenter' },
+];
 
 const hours = (h: number) => `${Math.round(h * 1000) / 1000} h`;
 
@@ -46,7 +53,7 @@ function PriceRow({
   title: string;
   detail: string;
   unit: string;
-  reference?: { cost: number; hours: number; note: string | null; trust: string };
+  reference?: { cost: number; hours: number; note: string | null; trust: string; provenance: string; staleWarning: string | null };
   mine: { unitCost: number; labourHours?: number | null } | null;
   canWrite: boolean;
   busy: boolean;
@@ -71,6 +78,7 @@ function PriceRow({
     const h = labour.trim() === '' ? null : Number(labour);
     if (cost.trim() === '' || !Number.isFinite(price) || price < 0) return setProblem('Type your price, 0 or more.');
     if (h !== null && (!Number.isFinite(h) || h < 0)) return setProblem('Labour hours must be 0 or more.');
+    if (price === 0 && !window.confirm(`Save ${code} at $0? Estimates will charge nothing for it, ahead of every other price.`)) return;
     setProblem('');
     await onSave(code, price, h);
   }
@@ -83,6 +91,7 @@ function PriceRow({
         {reference && (
           <p className="mt-2 flex flex-wrap gap-2 items-center">
             <Badge>{reference.trust}</Badge>
+            <span className="text-xs text-slate-500">{reference.provenance}</span>
           </p>
         )}
       </div>
@@ -96,6 +105,8 @@ function PriceRow({
             </p>
             <p className="text-sm text-slate-400">{hours(reference.hours)} labour per {unit}</p>
             {reference.note && <p className="text-xs text-amber-400 mt-1">{reference.note}</p>}
+            {reference.staleWarning && <p className="text-xs text-amber-400 mt-1">{reference.staleWarning}</p>}
+            <p className="text-xs text-slate-500 mt-1">Reference only, not a live supplier quote.</p>
           </>
         ) : (
           <p className="text-sm text-slate-400">Your own item. No reference price.</p>
@@ -113,6 +124,14 @@ function PriceRow({
             <Input id={`labour-${code}`} type="number" inputMode="decimal" min={0} step="any" value={labour} placeholder={reference ? String(reference.hours) : '0'} disabled={!canWrite} onChange={(e) => setLabour(e.target.value)} />
           </div>
         </div>
+        {dirty && cost.trim() !== '' && Number(cost) === 0 && (
+          <p className="text-sm text-amber-400 mt-2">A $0 price wins over the reference and supplier prices. Estimates will charge nothing for this.</p>
+        )}
+        {dirty && reference && Number(cost) > 0 && Math.abs(Number(cost) / reference.cost - 1) * 100 > PRICE_DEVIATION_WARN_PCT && (
+          <p className="text-sm text-amber-400 mt-2">
+            That is {Math.abs(Math.round((Number(cost) / reference.cost - 1) * 100))}% {Number(cost) > reference.cost ? 'above' : 'below'} the reference price. It saves as typed; check for a typo.
+          </p>
+        )}
         {problem && <p className="text-sm text-red-400 mt-2" role="alert">{problem}</p>}
         {canWrite && (
           <div className="flex flex-wrap gap-3 mt-3">
@@ -139,6 +158,7 @@ export default function PriceBookManager({ initial, canWrite, province }: { init
   const [region, setRegion] = useState(REGIONS.some((r) => r.code === province) ? province : 'ON');
   const [items, setItems] = useState<ReferenceItem[]>([]);
   const [regionName, setRegionName] = useState('');
+  const [regionNote, setRegionNote] = useState(REGIONS.some((r) => r.code === province) ? '' : `Your company province (${province || 'not set'}) is not a known pricing region, so Ontario reference prices are shown until it is fixed.`);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -163,9 +183,13 @@ export default function PriceBookManager({ initial, canWrite, province }: { init
       if (!res.ok) throw new Error(json.error ?? 'Could not load prices');
       setItems(json.data ?? []);
       setRegionName(json.region?.name ?? '');
+      setRegionNote(json.region?.fallbackNote ?? '');
       setError('');
     } catch (err) {
-      if (id === requestId.current) setError(err instanceof TypeError ? NETWORK : err instanceof Error ? err.message : 'Could not load prices');
+      if (id === requestId.current) {
+        setItems([]);
+        setError(err instanceof TypeError ? NETWORK : err instanceof Error ? err.message : 'Could not load prices');
+      }
     } finally {
       if (id === requestId.current) setLoading(false);
     }
@@ -193,7 +217,8 @@ export default function PriceBookManager({ initial, canWrite, province }: { init
       if (!res.ok) throw new Error(json.error ?? 'Could not save');
       await refreshOwn();
       await search();
-      setNotice(done);
+      const apiWarnings = Array.isArray(json.data?.warnings) ? json.data.warnings.map((w: { message?: string }) => w.message).filter(Boolean) : [];
+      setNotice(apiWarnings.length ? `${done} ${apiWarnings.slice(0, 3).join(' ')}` : done);
       return true;
     } catch (err) {
       setError(err instanceof TypeError ? NETWORK : err instanceof Error ? err.message : 'Could not save');
@@ -224,7 +249,7 @@ export default function PriceBookManager({ initial, canWrite, province }: { init
     let saved = 0;
     for (let n = 0; n < parsed.items.length; n += PRICE_BOOK_MAX_ITEMS) {
       const chunk = parsed.items.slice(n, n + PRICE_BOOK_MAX_ITEMS);
-      const ok = await send('/api/price-book', { method: 'PUT', body: JSON.stringify(chunk) }, `Imported ${parsed.items.length} prices.`);
+      const ok = await send('/api/price-book', { method: 'PUT', body: JSON.stringify(chunk) }, `Imported ${parsed.items.length} prices.${parsed.warnings.length ? ` ${parsed.warnings.slice(0, 3).map((w) => w.message).join(' ')}` : ''}`);
       if (!ok) return;
       saved += chunk.length;
     }
@@ -237,7 +262,9 @@ export default function PriceBookManager({ initial, canWrite, province }: { init
   async function readFile(file: File | undefined) {
     if (!file) return;
     if (file.size > 2_000_000) return setError('That file is too large. Import it in smaller files.');
-    setCsv(await file.text());
+    const text = await file.text();
+    if (text.includes('\u0000')) return setError('That does not look like a CSV file. Export it as CSV and try again.');
+    setCsv(text);
     setNotice('File loaded. Check it, then press Import prices.');
     setError('');
   }
@@ -265,9 +292,12 @@ export default function PriceBookManager({ initial, canWrite, province }: { init
     if (!custom.code.trim()) return setError('Give your item a code, like MY-DOOR-30.');
     if (custom.cost.trim() === '' || !Number.isFinite(price) || price < 0) return setError('Type your price, 0 or more.');
     if (h !== null && (!Number.isFinite(h) || h < 0)) return setError('Labour hours must be 0 or more.');
+    const code = custom.code.trim().toUpperCase();
+    if (mineFor(code) && !window.confirm(`You already have a price for ${code}. Replace it?`)) return;
+    if (price === 0 && !window.confirm(`Save ${code} at $0? Estimates will charge nothing for it.`)) return;
     const ok = await send(
       '/api/price-book',
-      { method: 'PUT', body: JSON.stringify([{ itemCode: custom.code.trim(), unitCost: price, labourHours: h, description: custom.description.trim() || undefined, unit: custom.unit.trim() || 'ea' }]) },
+      { method: 'PUT', body: JSON.stringify([{ itemCode: code, unitCost: price, labourHours: h, description: custom.description.trim() || undefined, unit: custom.unit.trim() || 'ea' }]) },
       'Item added.'
     );
     if (ok) setCustom({ code: '', description: '', unit: 'ea', cost: '', hours: '' });
@@ -293,7 +323,7 @@ export default function PriceBookManager({ initial, canWrite, province }: { init
         {notice && <Alert tone="success">{notice}</Alert>}
         {!canWrite && <Alert tone="info">You can look at the price book but not change it.</Alert>}
 
-        <Panel title="Find an item" description={`${own.length} of your own prices saved. Reference prices are retail, before tax, in Canadian dollars.`}>
+        <Panel title="Find an item" description={`${own.length} of your own prices saved. Reference prices are dated retail baselines in Canadian dollars, not live supplier quotes; where provincial tax on installed materials cannot be recovered, the price says so.`}>
           <div className="grid gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
             <div>
               <Label htmlFor="pb-search">Search</Label>
@@ -308,6 +338,7 @@ export default function PriceBookManager({ initial, canWrite, province }: { init
               <Select id="pb-region" value={region} options={REGIONS.map((r) => ({ value: r.code, label: r.name }))} onChange={(e) => setRegion(e.target.value)} />
             </div>
           </div>
+          {regionNote && <p className="text-sm text-amber-400 mt-3">{regionNote}</p>}
           <p className="text-sm text-slate-400 mt-3" aria-live="polite">
             {loading ? 'Looking…' : `${items.length} item${items.length === 1 ? '' : 's'}${regionName ? ` priced for ${regionName}` : ''}${items.length >= 60 ? '. Narrow the search to see more.' : '.'}`}
           </p>
@@ -322,7 +353,7 @@ export default function PriceBookManager({ initial, canWrite, province }: { init
                 title={i.description}
                 detail={`${i.code} · ${i.unit}${i.pack ? ` · sold as ${i.pack}` : ''} · ${i.category} · ${i.source}`}
                 unit={i.unit}
-                reference={{ cost: i.referenceUnitCost, hours: i.referenceLabourHours, note: i.referenceNote, trust: CONFIDENCE_WORDS[i.confidence] }}
+                reference={{ cost: i.referenceUnitCost, hours: i.referenceLabourHours, note: i.referenceNote, trust: CONFIDENCE_WORDS[i.confidence], provenance: `${i.source} · ${i.provenance?.ageLabel ?? priceAge(i.asOf).label}`, staleWarning: i.provenance?.staleWarning ?? null }}
                 mine={mineFor(i.code)}
                 canWrite={canWrite}
                 busy={busy}
@@ -378,7 +409,7 @@ export default function PriceBookManager({ initial, canWrite, province }: { init
         </Panel>
 
         {canWrite && (
-          <Panel title="Import prices from a spreadsheet" description="One item per line: code,unit_cost or code,unit_cost,labour_hours. Use the codes shown above. Up to 500 per upload, and a bad line stops the whole import so nothing is half done.">
+          <Panel title="Import prices from a spreadsheet" description="One item per line: code,unit_cost or code,unit_cost,labour_hours. Use the codes shown above. A repeated code or a bad line stops the whole import so nothing is half done.">
             <div className="space-y-4">
               <div>
                 <Label htmlFor="csv-file">Choose a CSV file</Label>

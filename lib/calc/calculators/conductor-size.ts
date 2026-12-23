@@ -1,4 +1,4 @@
-import { AHJ_CHECK_LINE, awgLabel, compact, coreOrFree, fmt, numField, readFields, round, selField, boolField, stdAtLeast, stdAtMost, terminationField, TERMINATION_WARNING, values } from '../common';
+import { AHJ_CHECK_LINE, awgLabel, compact, coreOrFree, fmt, numField, readFields, round, selField, boolField, stdAtLeast, stdAtMost, terminationField, TERMINATION_WARNING, trimNumber, values } from '../common';
 import { SIZES, SMALL_CONDUCTOR_MAX, STD_OCPD, wireCode } from '../electrical-data';
 import type { CalcField, CalcInput, CalcResult, Calculator } from '../types';
 
@@ -75,8 +75,8 @@ export const conductorSize: Calculator = {
         { label: 'Result', value: !entered ? 'Enter the code book ampacity' : pass ? 'Pass' : 'Fail', emphasis: true },
         { label: 'Required ampacity', value: `${fmt(required, 1)} A${continuous ? ` (continuous load: ${fmt(load, 1)} A at ${round(contFactor * 100, 0)}% of ${freeAir ? 'free-air' : 'raceway or cable'} ampacity allowed)` : ''}` },
         { label: 'Corrected available ampacity', value: entered ? `${fmt(effective, 1)} A${effective < usable - 1e-9 ? ` (small-conductor limit of ${smallLimit} A applied)` : ''}` : 'n/a' },
-        { label: 'Continuous factor used', value: `${contFactor}` },
-        { label: 'Code book ampacity before correction', value: entered ? `${fmt(table, 1)} A x ambient ${p.n('ambientFactor')} x derating ${p.n('derating')} = ${fmt(corrected, 1)} A` : 'n/a' },
+        { label: 'Continuous factor used', value: trimNumber(contFactor) },
+        { label: 'Code book ampacity before correction', value: entered ? `${fmt(table, 1)} A x ambient ${trimNumber(p.n('ambientFactor'))} x derating ${trimNumber(p.n('derating'))} = ${fmt(corrected, 1)} A` : 'n/a' },
         { label: 'Termination limit', value: termLimit !== null ? `${fmt(termLimit, 0)} A at ${term} °C` : 'not entered' },
         { label: 'Smallest standard overcurrent device', value: ocpd ? `${ocpd} A${wanted !== null && ocpd < wanted ? ` (capped at the ${smallLimit} A small-conductor limit; the load needs ${wanted} A, so use a larger conductor)` : ''}` : 'above 2000 A' },
       ],

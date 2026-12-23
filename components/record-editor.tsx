@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import SignaturePad from '@/components/signature-pad';
 import { Alert, Badge, Button, ButtonLink, FieldError, Input, Label, PageHeader, Panel, Select, Textarea } from '@/components/ui';
-import { JOB_PHOTOS_BUCKET } from '@/lib/daily-log';
+import { JOB_PHOTOS_BUCKET, JOB_PHOTO_LINK_SECONDS, jobPhotoProblem } from '@/lib/daily-log';
 import { getModule, type FieldDef } from '@/lib/modules';
 import { MAX_RECORD_PHOTOS, attestedKeys, checklistChoices, cleanText, deleteBlock, derivedStatus, formatSignedAt, isLocked, signatureTime, missingFor, nextSlots, recordConfig, recordPhotoFolder, type RecordRow, type RecordSignature, type RecordSlot } from '@/lib/records';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
@@ -118,7 +118,7 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
     missingUrls.forEach((p) => requestedUrls.current.add(p));
     getSupabaseBrowserClient()
       .storage.from(JOB_PHOTOS_BUCKET)
-      .createSignedUrls(missingUrls, 3600)
+      .createSignedUrls(missingUrls, JOB_PHOTO_LINK_SECONDS)
       .then(({ data }) => {
         if (data) setUrls((u) => ({ ...u, ...Object.fromEntries(data.flatMap((d) => (d.signedUrl && d.path ? [[d.path, d.signedUrl]] : []))) }));
       });
@@ -181,9 +181,12 @@ export default function RecordEditor({ slug, initial, canWrite, canReopen, canDe
       try {
         for (const file of list) {
           const blob = await compress(file);
-          const ext = blob.type === 'image/jpeg' ? 'jpg' : (file.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
-          const path = `${recordPhotoFolder(record.company_id, slug, record.id)}${crypto.randomUUID()}.${ext}`;
-          const { error: uploadError } = await storage.upload(path, blob, { contentType: blob.type || file.type });
+          // The bytes decide what this is, not the file name or the browser's stated type:
+          // storage only checks the declared type, so a mislabelled file would be stored as-is.
+          const checked = jobPhotoProblem(blob.size, new Uint8Array(await blob.slice(0, 16).arrayBuffer()));
+          if ('problem' in checked) throw new Error(checked.problem);
+          const path = `${recordPhotoFolder(record.company_id, slug, record.id)}${crypto.randomUUID()}.${checked.type.ext}`;
+          const { error: uploadError } = await storage.upload(path, blob, { contentType: checked.type.contentType });
           if (uploadError) {
             console.error('Photo upload failed', uploadError);
             throw new Error('That photo could not be uploaded. Use a JPEG, PNG, WEBP or HEIC file under 10 MB.');

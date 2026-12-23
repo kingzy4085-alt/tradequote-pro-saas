@@ -14,5 +14,5 @@ export async function GET() {
   const result = await invoicesCsv(ctx.supabase);
   if ('error' in result) return dbError(result.error, 'exporting the invoices');
   if ('tooMany' in result) return jsonError(413, tooManyToExport('invoices'));
-  return csvResponse(result.csv, `invoices-${companyDate(ctx.company.province)}.csv`);
+  return csvResponse(result.csv, `invoices-${companyDate(ctx.company.province)}.csv`, { 'X-Export-Rows': String(result.rows) });
 }

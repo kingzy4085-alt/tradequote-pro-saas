@@ -26,8 +26,12 @@ export function useSupportEmail(): string | undefined {
   return given === undefined ? remembered : given ?? undefined;
 }
 
-export function SupportEmailLink({ email, subject }: { email: string; subject?: string }) {
-  const href = subject ? `mailto:${email}?subject=${encodeURIComponent(subject)}` : `mailto:${email}`;
+export function SupportEmailLink({ email, subject, body }: { email: string; subject?: string; body?: string }) {
+  const params = [
+    subject ? `subject=${encodeURIComponent(subject)}` : '',
+    body ? `body=${encodeURIComponent(body)}` : '',
+  ].filter(Boolean);
+  const href = params.length > 0 ? `mailto:${email}?${params.join('&')}` : `mailto:${email}`;
   return (
     <a href={href} className="min-h-[48px] lg:min-h-0 inline-flex items-center break-all font-semibold text-amber-400 hover:underline">
       {email}

@@ -30,7 +30,7 @@ export async function GET() {
   if (ctx instanceof Response) return ctx;
 
   const now = new Date();
-  const result = await buildCompanyExport(ctx.supabase, ctx.company, { exportedBy: ctx.user.email ?? null, now });
+  const result = await buildCompanyExport(ctx.supabase, ctx.company, { now });
   if ('error' in result) {
     console.error(`Company export failed while reading ${result.table}`, result.error);
     return jsonError(500, 'Your data could not be read in full, so no file was made. Try again in a moment.');
@@ -39,7 +39,7 @@ export async function GET() {
   return new Response(streamOf(JSON.stringify(result.data, null, 2)), {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${exportFileName(result.data.company_name, now)}"`,
+      'Content-Disposition': `attachment; filename="${exportFileName(result.data.company_name, now, ctx.company.province)}"`,
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
     },

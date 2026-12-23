@@ -962,7 +962,7 @@ describe('the digest job', () => {
 
   it('a failed send releases the claim, so the next run tries again', async () => {
     const db = await world();
-    const failing: SendFn = async () => ({ ok: false, error: 'Resend 500' });
+    const failing: SendFn = async () => ({ ok: false, error: 'Brevo 429', kind: 'transient', uncertain: false });
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const summary = await runDigestJob(db as unknown as Db, settings, failing, { now: NOW });
     error.mockRestore();
@@ -973,7 +973,7 @@ describe('the digest job', () => {
     expect(sent.length).toBeGreaterThan(0);
   });
 
-  it('a send that throws for one person releases their claim and still reaches the next', async () => {
+  it('a send that throws for one person keeps their claim (it may have gone) and still reaches the next', async () => {
     const db = await world();
     const reached: string[] = [];
     let threw = false;
@@ -991,7 +991,7 @@ describe('the digest job', () => {
     expect(summary.failed).toBe(1);
     expect(summary.companiesFailed).toBe(0);
     expect(reached.length).toBeGreaterThan(0);
-    expect(db.tables.digest_sends).toHaveLength(reached.length);
+    expect(db.tables.digest_sends).toHaveLength(reached.length + 1);
   });
 
   it('says "1 needs" and "2 need" in the subject', () => {
@@ -1097,11 +1097,11 @@ describe('the digest job', () => {
     it('is retried if nobody got it, and not if somebody did', async () => {
       const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
       const db = safetyWorld();
-      await sendImmediateAlerts(db as unknown as Db, settings, async () => ({ ok: false, error: 'down' }), { companyId: company.id });
+      await sendImmediateAlerts(db as unknown as Db, settings, async () => ({ ok: false, error: 'down', kind: 'transient', uncertain: false } as const), { companyId: company.id });
       expect(db.tables.alerts[0].emailed_at).toBeNull();
 
       let calls = 0;
-      const partial: SendFn = async () => (++calls === 1 ? { ok: true } : { ok: false, error: 'down' });
+      const partial: SendFn = async () => (++calls === 1 ? { ok: true } : { ok: false, error: 'down', kind: 'transient', uncertain: false });
       await sendImmediateAlerts(db as unknown as Db, settings, partial, { companyId: company.id });
       expect(db.tables.alerts[0].emailed_at).not.toBeNull();
       error.mockRestore();

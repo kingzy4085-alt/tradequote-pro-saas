@@ -41,7 +41,7 @@ export async function POST(request: Request, { params }: Params) {
 
   const [proposal, company] = await Promise.all([
     ctx.supabase.from('proposals').select('title, client_name, valid_until').eq('id', resolvedParams.id).maybeSingle(),
-    ctx.supabase.from('companies').select('name, phone, email, address').eq('id', ctx.company.id).maybeSingle(),
+    ctx.supabase.from('companies').select('name, phone, email, address, province').eq('id', ctx.company.id).maybeSingle(),
   ]);
   if (proposal.error) return dbError(proposal.error, 'loading the proposal');
   if (company.error) return dbError(company.error, 'loading your company');
@@ -55,11 +55,11 @@ export async function POST(request: Request, { params }: Params) {
   if (error) return dbError(error, 'creating the client link');
 
   const url = portalUrl(settings.siteUrl, token);
-  const from = company.data ?? { name: ctx.company.name, phone: null, email: null, address: null };
+  const from = company.data ?? { name: ctx.company.name, phone: null, email: null, address: null, province: null };
   const result = await sendEmail(
-    { ...settings.config, from: proposalSender(from.name, settings.config.from, settings.sender.business), replyTo: from.email?.trim() || ctx.user.email || settings.config.replyTo },
-    { to: email, ...renderProposalEmail({ company: from, proposal: proposal.data, url, business: settings.sender.business }) },
+    { ...settings.config, from: proposalSender(from.name, settings.config.from, settings.sender.business), replyTo: from.email?.trim() || settings.config.replyTo },
+    { to: email, ...renderProposalEmail({ company: from, proposal: proposal.data, url, expiresAt: typeof expires === 'string' ? expires : null, province: from.province, business: settings.sender.business }) },
   );
   if (!result.ok) console.error(`Proposal email failed: ${result.error}`);
-  return NextResponse.json({ data: { url, expires_at: expires, sent: result.ok } }, { status: 201 });
+  return NextResponse.json({ data: { url, expires_at: expires, sent: result.ok, uncertain: !result.ok && result.uncertain === true } }, { status: 201 });
 }

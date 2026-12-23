@@ -130,17 +130,16 @@ describe('password recovery with the default {{ .ConfirmationURL }} template (PK
     const res = await open(`/auth/callback?next=/update-password&code=${code}`, other);
     expect(where(res)).toMatch(/^https:\/\/app\.test\/login\?error=/);
     expect(signedIn(other)).toBe(false);
-    // The message says what to do, and never echoes Supabase's error or the code
-    const message = new URL(where(res)).searchParams.get('error') ?? '';
-    expect(message).toMatch(/same browser/i);
-    expect(message).not.toContain(code);
-    expect(message).not.toMatch(/verifier|pkce|otp/i);
+    // A short code, never Supabase's error or the code itself; the login page
+    // maps it to fixed copy (tests/auth-flow.test.ts checks the wording).
+    expect(new URL(where(res)).searchParams.get('error')).toBe('link_other_browser');
+    expect(where(res)).not.toContain(code);
   });
 
   it('fails once a link scanner has opened Supabase\'s link first (otp_expired comes back as an error)', async () => {
     fakeAuth();
     const res = await open('/auth/callback?next=/update-password&error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired', new Map());
-    expect(where(res)).toMatch(/\/login\?error=/);
+    expect(where(res)).toBe(`${APP}/login?error=link_expired`);
     expect(where(res)).not.toMatch(/otp_expired|access_denied/);
   });
 });
@@ -216,8 +215,8 @@ describe('password recovery with the README token_hash template', () => {
   });
 });
 
-describe('other email links are unchanged', () => {
-  it('signup, invite and magic links still verify straight from the link', async () => {
+describe('other email links stop at the confirm page too', () => {
+  it('signup, invite and magic links are not spent by a scanner GET, then verify on POST', async () => {
     for (const [type, next, expected] of [
       ['email', '/onboarding', `${APP}/onboarding`],
       ['invite', '/onboarding', `${APP}/update-password?next=%2Fonboarding`],
@@ -225,9 +224,16 @@ describe('other email links are unchanged', () => {
     ]) {
       const auth = fakeAuth();
       const jar: Jar = new Map();
-      const res = await open(`/auth/callback?token_hash=${auth.issue().hash}&type=${type}${next ? `&next=${next}` : ''}`, jar);
+      const { hash } = auth.issue();
+      const scanned = await open(`/auth/callback?token_hash=${hash}&type=${type}${next ? `&next=${next}` : ''}`, jar);
+      expect(new URL(where(scanned)).pathname).toBe('/auth/confirm');
+      expect(auth.state.verifyCalls).toBe(0);
+      expect(signedIn(jar)).toBe(false);
+
+      const res = await submit({ token_hash: hash, type, next }, jar);
       expect(where(res)).toBe(expected);
       expect(signedIn(jar)).toBe(true);
+      expect(auth.state.verifyCalls).toBe(1);
     }
   });
 });

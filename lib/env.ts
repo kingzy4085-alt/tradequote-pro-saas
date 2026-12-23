@@ -50,9 +50,14 @@ export const env = {
    * screens tell people to contact the company that set up their account.
    */
   supportEmail: () => {
-    const address = emailAddress(process.env.SUPPORT_EMAIL) ?? emailAddress(process.env.EMAIL_REPLY_TO);
+    // A personal free-mail address must never become the public support address,
+    // even if it is pasted into SUPPORT_EMAIL / EMAIL_REPLY_TO by mistake.
+    const freeMail = /@(gmail|googlemail|hotmail|outlook|live|msn|yahoo|ymail|icloud|me|aol|protonmail|proton)\.[a-z.]+$/i;
+    const candidates = [emailAddress(process.env.SUPPORT_EMAIL), emailAddress(process.env.EMAIL_REPLY_TO)];
+    const address = candidates.find((a) => a && !freeMail.test(a));
+    if (!address) return candidates.some(Boolean) ? 'support@scopeiron.ca' : undefined;
     // Public support is support@scopeiron.ca; hello@ is an internal alias and never shown to customers.
-    return address?.toLowerCase() === 'hello@scopeiron.ca' ? 'support@scopeiron.ca' : address;
+    return address.toLowerCase() === 'hello@scopeiron.ca' ? 'support@scopeiron.ca' : address;
   },
 };
 

@@ -189,3 +189,56 @@ describe('the saved n8n workflows', () => {
     expect(regions).toEqual(REGIONS.map((r) => [r.code, r.materialFactor]));
   });
 });
+
+describe('vendor price provenance guards', () => {
+  it('refuses future-dated and stale observations', () => {
+    expect(checkVendorPrices([price({ observedAt: '2026-12-25T12:00:00Z' })]).rejected[0].reason).toMatch(/in the future/);
+    expect(checkVendorPrices([price({ observedAt: '2026-10-01T12:00:00Z' })]).rejected[0].reason).toMatch(/stale limit/);
+    expect(checkVendorPrices([price({ observedAt: '2026-11-20T12:00:00Z' })]).warnings.map((w) => w.message).join(' ')).toMatch(/days old/);
+  });
+
+  it('holds electrical distributors to electrical, and checks the source page host', () => {
+    const plumbing = price({ itemCode: 'PEX-1/2', unit: 'ft', unitCost: referenceCost('PEX-1/2', 'ON-TORONTO')!, vendor: 'EECOL Electric' });
+    expect(checkVendorPrices([plumbing]).rejected[0].reason).toMatch(/does not sell plumbing/);
+    expect(checkVendorPrices([price({ vendor: 'Westburne' })]).accepted).toHaveLength(1);
+    expect(checkVendorPrices([price({ vendor: 'RONA', sourceUrl: 'https://www.rona.ca/en/product' })]).accepted).toHaveLength(1);
+    expect(checkVendorPrices([price({ vendor: 'RONA', sourceUrl: 'https://rona.example.com/x' })]).rejected[0].reason).toMatch(/does not prove/);
+    expect(checkVendorPrices([price({ sourceUrl: 'http://example.com/x' })]).rejected).toHaveLength(1);
+    expect(checkVendorPrices([price()]).warnings[0].message).toMatch(/No sourceUrl/);
+    expect(checkVendorPrices([price({ extra: 1 })]).rejected).toHaveLength(1);
+  });
+
+  it('keeps the newest duplicate, not the last one in the batch', () => {
+    const r = checkVendorPrices([
+      price({ unitCost: ref * 1.1, observedAt: '2026-12-16T12:00:00Z' }),
+      price({ unitCost: ref, observedAt: '2026-12-10T12:00:00Z' }),
+    ]);
+    expect(r.accepted.map((p) => p.unitCost)).toEqual([ref * 1.1]);
+    expect(r.duplicates).toHaveLength(1);
+  });
+
+  it('never saves the baseline under another capitalisation, and strict runs write nothing on a bad row', async () => {
+    expect((await post(sync, { dryRun: false, prices: [price({ vendor: 'ScopeIron Reference Baseline' })] })).status).toBe(400);
+    expect(mocks.opened).toBe(0);
+    const admin = fakeSupabase({});
+    mocks.admin = admin;
+    const res = await post(sync, { dryRun: false, strict: true, prices: [price(), price({ itemCode: 'NOPE' })] });
+    expect(res.status).toBe(422);
+    expect(admin.tables.regional_vendor_prices ?? []).toEqual([]);
+  });
+
+  it('does not write an older observation over a fresher saved price', async () => {
+    const admin = fakeSupabase({
+      regional_vendor_prices: [
+        { item_code: 'PANEL-200A', region_code: 'ON-TORONTO', vendor: 'Test Supply', unit_cost: ref, unit: 'ea', observed_at: '2026-12-16T12:00:00Z' },
+      ],
+    });
+    mocks.admin = admin;
+    const res = await post(sync, { dryRun: false, prices: [price({ unitCost: ref * 1.1, observedAt: '2026-12-10T12:00:00Z' })] });
+    const json = await res.json();
+    expect(json).toMatchObject({ ok: true, written: 0 });
+    expect(json.skipped).toHaveLength(1);
+    expect(admin.tables.regional_vendor_prices).toHaveLength(1);
+    expect(admin.tables.regional_vendor_prices[0].unit_cost).toBe(ref);
+  });
+});

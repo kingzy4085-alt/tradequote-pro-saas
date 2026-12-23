@@ -2,11 +2,16 @@
 // presses the button, from the proposal as it is saved: nothing in it comes from the browser
 // except the address it goes to.
 import { formatValue } from './format';
+import { provinceTimeZone } from './provinces';
 
 export interface ProposalEmailInput {
   company: { name: string; phone?: string | null; email?: string | null; address?: string | null };
   proposal: { title: string | null; client_name: string | null; valid_until: string | null };
   url: string;
+  /** When the share link stops working (create_proposal_share's return). Stated in the email, never guessed. */
+  expiresAt?: string | null;
+  /** Company province code, so the expiry is shown in the contractor's own time zone. */
+  province?: string | null;
   /** The product's name, for "Sent with". */
   business: string;
 }
@@ -22,7 +27,16 @@ export function proposalSender(company: string, from: string, business: string):
   return `${name} <${address}>`;
 }
 
-export function renderProposalEmail({ company, proposal, url, business }: ProposalEmailInput): { subject: string; text: string; html: string } {
+function expiryLine(expiresAt: string | null | undefined, province: string | null | undefined, from: string): string | null {
+  if (!expiresAt) return null;
+  const when = new Date(expiresAt);
+  if (Number.isNaN(when.getTime())) return null;
+  const timeZone = province ? provinceTimeZone(province) : 'UTC';
+  const shown = when.toLocaleString('en-CA', { timeZone, year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  return `This link works until ${shown}. After that, ask ${from} for a new one.`;
+}
+
+export function renderProposalEmail({ company, proposal, url, expiresAt, province, business }: ProposalEmailInput): { subject: string; text: string; html: string } {
   const from = oneLine(company.name) || 'Your contractor';
   const title = oneLine(proposal.title) || 'your project';
   const client = oneLine(proposal.client_name);
@@ -31,9 +45,12 @@ export function renderProposalEmail({ company, proposal, url, business }: Propos
     `${from} has sent you a proposal: ${title}.`,
     'Open it to read the scope and price, then accept and sign it or decline it online. You do not need an account.',
   ];
+  const expiry = expiryLine(expiresAt, province, from);
   const after = [
     ...(proposal.valid_until ? [`Prices are valid until ${formatValue('date', proposal.valid_until)}.`] : []),
+    ...(expiry ? [expiry] : []),
     'The link is private to you. Anyone who has it can answer for you, so please do not forward it.',
+    'If you get more than one email about this proposal, use the newest link: older links stop working.',
     `Questions? Reply to this email to reach ${from}.`,
   ];
   const contact = [from, oneLine(company.address), oneLine(company.phone), oneLine(company.email)].filter(Boolean).join(' · ');

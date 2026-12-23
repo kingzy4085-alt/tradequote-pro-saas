@@ -12,7 +12,7 @@ import { priceDraft } from '@/lib/ai-estimate';
 import { runAssistantTool } from '@/lib/assistant';
 import { getRegion, priceItem, priceTakeoff, referenceCost } from '@/lib/costbook';
 import { buildEstimateLines, confidenceHint, priceSourceLabel } from '@/lib/estimate-helpers';
-import { VENDOR_PRICE_MAX_AGE_DAYS, loadVendorPrices } from '@/lib/vendor-price-store';
+import { VENDOR_PRICE_MAX_AGE_DAYS, loadVendorPrices, loadVendorPricesDetailed } from '@/lib/vendor-price-store';
 import { BASELINE_VENDOR } from '@/lib/vendor-prices';
 
 const CITY = 'ON-TORONTO';
@@ -114,7 +114,7 @@ describe('the public endpoint', () => {
   it('is empty and briefly cached while switched off, and refuses an unknown region', async () => {
     vi.stubEnv('VENDOR_PRICES_ENABLED', '');
     const res = await get(CITY);
-    expect(await res.json()).toEqual({ prices: [] });
+    expect(await res.json()).toEqual({ prices: [], region: CITY, provinceFallback: false, truncated: false });
     expect(res.headers.get('cache-control')).toContain('s-maxage=60');
     expect((await get('ON-NOWHERE')).status).toBe(400);
     expect(mocks.opened).toBe(0);
@@ -140,5 +140,35 @@ describe('the assistant', () => {
     expect(item).toMatchObject({ priceSource: 'vendor', asOf: daysAgo(3).slice(0, 10) });
     expect(item.source).toContain('supplier');
     expect(await ask([{ company_id: 'c1', item_code: CODE, unit_cost: 50 }])).toMatchObject({ priceSource: 'company', unitCost: 50 });
+  });
+});
+
+describe('vendor price provenance on read', () => {
+  it('ignores future-dated, malformed and wrong-trade rows without losing the good ones', async () => {
+    stock(
+      row({ observed_at: new Date(Date.now() + 7 * 86_400_000).toISOString() }),
+      row({ vendor: 'Broken', observed_at: 'not-a-date' }),
+      row({ vendor: 'EECOL Electric', item_code: 'PEX-1/2', unit: 'ft', unit_cost: String(referenceCost('PEX-1/2', CITY)!) }),
+      row()
+    );
+    expect(await loadVendorPrices(CITY)).toEqual([{ itemCode: CODE, unitCost: near(local * 1.1), asOf: daysAgo(3).slice(0, 10) }]);
+  });
+
+  it('names the province fallback and refuses an unknown region instead of pricing it as Ontario', async () => {
+    const provincial = referenceCost(CODE, 'ON')!;
+    stock(row({ region_code: 'ON', unit_cost: provincial }));
+    const load = await loadVendorPricesDetailed(CITY);
+    expect(load.provinceFallback).toBe(true);
+    expect(load.prices[0]).toMatchObject({ scope: 'province', regionCode: 'ON', vendorCount: 1 });
+    expect(load.prices[0].ageDays).toBeGreaterThanOrEqual(2);
+    expect(await loadVendorPrices('MARS')).toEqual([]);
+    expect((await loadVendorPricesDetailed('MARS')).regionCode).toBeNull();
+  });
+
+  it('counts one vendor once in the median, however its name is written', async () => {
+    stock(row({ vendor: 'RONA', unit_cost: local, observed_at: daysAgo(1) }), row({ vendor: 'Rona inc.', unit_cost: local * 1.3, observed_at: daysAgo(5) }), row({ vendor: 'The Home Depot', unit_cost: local * 1.1, observed_at: daysAgo(2) }));
+    // RONA's newest row stands for RONA; the median of RONA and Home Depot, not of three rows
+    const prices = await loadVendorPrices(CITY);
+    expect(prices[0].unitCost).toBe(near((local + local * 1.1) / 2));
   });
 });
