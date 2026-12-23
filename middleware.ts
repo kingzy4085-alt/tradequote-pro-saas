@@ -1,6 +1,12 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { MemoryRateLimiter, checkPublicBurst } from '@/lib/api-guard';
 import { isTransientAuthError } from '@/lib/supabase/auth-error';
+
+// Best-effort flood shedding for the unauthenticated write endpoints, per
+// server instance. The database limiter in each route stays authoritative;
+// these ceilings sit far above it (see lib/api-guard.ts). No paid service.
+const publicBurst = new MemoryRateLimiter();
 
 // Reachable without signing in. Everything else requires a session.
 const PUBLIC_PATHS = [
@@ -74,6 +80,13 @@ export async function middleware(request: NextRequest) {
   // The app has no next/image. Next 14's optimizer has unpatched RCE advisories,
   // so it is closed here rather than left reachable.
   if (request.nextUrl.pathname.startsWith('/_next/image')) return new NextResponse('Not found', { status: 404 });
+  const burst = checkPublicBurst(publicBurst, { pathname: request.nextUrl.pathname, method: request.method, headers: request.headers });
+  if (burst && !burst.allowed) {
+    return NextResponse.json(
+      { error: 'Too many requests. Try again in a minute.' },
+      { status: 429, headers: { 'Retry-After': String(burst.retryAfterSeconds), 'Cache-Control': 'no-store' } },
+    );
+  }
   if (NO_SESSION_PATHS.includes(request.nextUrl.pathname)) return NextResponse.next();
   if (isMarketingPath(request.nextUrl.pathname)) return NextResponse.next();
 
