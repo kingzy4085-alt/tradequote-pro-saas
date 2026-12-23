@@ -70,7 +70,8 @@ describe('GET /api/search', () => {
     expect(bySlug['change-orders']?.map((h) => h.id)).toEqual(['c1']);
     expect(bySlug.invoices?.[0].detail).toBe('1042');
     // It tried text first, then the exact match, and logged nothing as a failure
-    expect(filters.invoices).toEqual([searchFilter(['title', 'invoice_number', 'client_name'], '1042'), numberSafeFilter(['title', 'invoice_number', 'client_name'], '1042')]);
+    const invoiceColumns = ['title', 'invoice_number', 'client_name', 'client_address'];
+    expect(filters.invoices).toEqual([searchFilter(invoiceColumns, '1042'), numberSafeFilter(invoiceColumns, '1042')]);
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
   });
@@ -79,7 +80,7 @@ describe('GET /api/search', () => {
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
     const res = await GET(new Request('http://localhost/api/search?q=Panel'));
     expect(res.status).toBe(200);
-    expect(filters.invoices.at(-1)).toBe('title.ilike.%Panel%,client_name.ilike.%Panel%');
+    expect(filters.invoices.at(-1)).toBe('title.ilike.%Panel%,client_name.ilike.%Panel%,client_address.ilike.%Panel%');
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
   });

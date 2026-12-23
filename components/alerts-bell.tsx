@@ -41,6 +41,11 @@ export default function AlertsBell({ canWrite }: { canWrite: boolean }) {
     }
     refresh();
     const timer = setInterval(refresh, REFRESH_MS);
+    // Coming back to the tab after working elsewhere: the count should not wait for the timer.
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    document.addEventListener('visibilitychange', onVisible);
     // Turning a tablet can bring the other bell on screen. Only its first look counts: phones fire this while scrolling.
     const onResize = () => {
       if (!asked) refresh();
@@ -50,6 +55,7 @@ export default function AlertsBell({ canWrite }: { canWrite: boolean }) {
       cancelled = true;
       clearInterval(timer);
       window.removeEventListener('resize', onResize);
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, [pathname]);
 

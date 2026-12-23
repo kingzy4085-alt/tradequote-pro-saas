@@ -38,10 +38,11 @@ describe('global search', () => {
     expect(hostile.split(',')).toHaveLength(1);
   });
 
-  it('links a hit to its own page, or to its list narrowed to that record', () => {
+  it('links a hit to its own page, or to its list narrowed to that record by id', () => {
     const id = '7b0e7a52-6c5e-4d0e-9a55-0f6f3d2b9d11';
     expect(hitHref('estimates', id, 'Panel upgrade')).toBe(`/estimates/${id}`);
-    expect(hitHref('vendors', id, 'Smith & Sons')).toBe('/vendors?q=Smith+%26+Sons');
+    // By id, not title: another vendor with the same name must not come along.
+    expect(hitHref('vendors', id, 'Smith & Sons')).toBe(`/vendors?q=${id}`);
   });
 
   it('shows the column that matched when the title did not', () => {
