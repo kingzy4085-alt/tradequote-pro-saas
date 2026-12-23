@@ -20,7 +20,7 @@ this bundle ahead of it. Never rename a migration after it has been applied anyw
 | 2 | `20261220130200_ai_usage_refund.sql` | `ai_usage_refunds` ledger + `refund_ai_message(company, day, idempotency_key)` — service-role only, refunds exactly 1 message, same key never refunds twice, count never below zero | Yes — server callers (below) |
 | 3 | `20261220130300_holdback_release_lines.sql` | New invoice line type `holdback_release` priced/capped by the DB from the source invoice; no tax again, no holdback withheld on a release, releases don't eat contract room | Yes — editor + billing-math mirror (below) |
 | 4 | `20261220130400_change_order_history.sql` | Append-only `change_order_history` + trigger snapshotting sign-off on approve and on reopen (signature evidence survives reopen); backfills standing approvals; PM-and-up read-only | Optional — UI/export (below) |
-| 5 | `20261220130500_portal_local_date.sql` | Proposal share link expires at end of `valid_until` in the company's province (was midnight UTC = 6pm Regina on the last valid day); `portal_view.created_on` is the company-local date (was UTC date). `portal_view` is patched in place, refusing unverified shapes | None |
+| 5 | `20261220130500_portal_local_date.sql` | Proposal share link expires at end of `valid_until` in the company's province (was midnight UTC = 6pm Regina on the last valid day); `portal_view.created_on` is the company-local date (was UTC date). `portal_view` is patched in place, refusing unverified shapes; handles production's `portal_view` / `portal_view_legacy` / `create_proposal_header_share` too | None |
 
 All five are idempotent (safe to run more than once — rehearsed), backward
 compatible, drop no live data, and preserve or strengthen RLS: new tables have RLS
@@ -56,7 +56,11 @@ beyond the row locks described in each file.
      `guard_invoice_send()` — derived from `20261104000320_review_fixes.sql`.
    - #5 replaces `create_proposal_share(uuid,text)` — derived from
      `20261113000115_restore_client_portal.sql` — and patches `portal_view(text)` in
-     place (it refuses on its own if the expected expression is absent).
+     place (it refuses on its own if no known expression is found). It knows both the
+     repo shape and production's: production's `portal_view` reads `proposal_headers`
+     as jsonb and hands proposal links to `portal_view_legacy(text)`, and production
+     also has `create_proposal_header_share(uuid,text)`. Those two are patched the same
+     way when present and skipped when absent.
    ```sql
    select pg_get_functiondef('public.price_invoice_lines(uuid,uuid,uuid,jsonb)'::regprocedure);
    select pg_get_functiondef('public.guard_invoice()'::regprocedure);
@@ -86,6 +90,9 @@ beyond the row locks described in each file.
    select count(*) from public.change_order_history where event = 'approved';
    -- #5 (expect true)
    select position('alert_local_date' in pg_get_functiondef('public.portal_view(text)'::regprocedure)) > 0;
+   -- #5, production only (expect true, true)
+   select position('alert_local_date' in pg_get_functiondef('public.portal_view_legacy(text)'::regprocedure)) > 0,
+          position('at time zone public.company_time_zone' in pg_get_functiondef('public.create_proposal_header_share(uuid,text)'::regprocedure)) > 0;
    ```
 6. **Smoke test signed-in on scopeiron.ca**: share a proposal link, approve+reopen a
    throwaway change order, create/send a normal invoice. (Holdback release lines and
@@ -117,7 +124,9 @@ all five are inert without their follow-up code.
 5. **Portal local date:** re-apply `create_proposal_share` from
    `20261113000115_restore_client_portal.sql` and reverse the `portal_view`
    expression (`alert_local_date(...)` back to `v_proposal.created_at::date`) with the
-   same guarded string-replace approach. Links already issued keep their local
+   same guarded string-replace approach; in production do the same for
+   `portal_view_legacy` and `create_proposal_header_share`, restoring the expressions
+   shown in the migration's shape list. Links already issued keep their local
    end-of-day expiry either way.
 
 ## Required follow-up code (not in this bundle)

@@ -65,32 +65,74 @@ end $$;
 revoke execute on function public.create_proposal_share(uuid, text) from public, anon;
 grant execute on function public.create_proposal_share(uuid, text) to authenticated;
 
--- portal_view is patched in place rather than replaced wholesale: production's copy
--- has diverged from the repo's before (20261124070000 / 20261124070500), so only the
--- one UTC-date expression is rewritten, and only when it is found exactly as
--- expected. Already patched is a no-op; anything else refuses, so an unverified
--- portal_view shape is never silently rewritten.
-do $$
+-- The portal read functions are patched in place rather than replaced wholesale:
+-- production's copies have diverged from the repo's (20261124070000 / 20261124070500),
+-- so only the one UTC-date expression is rewritten, and only when it is found exactly
+-- in one of the known shapes. Already patched is a no-op; anything else refuses, so an
+-- unverified function shape is never silently rewritten.
+--
+-- Known shapes:
+--   repo        portal_view(text) reads the proposal as a row:   v_proposal.created_at::date
+--   production  portal_view(text) reads proposal_headers as jsonb and hands links made
+--               from proposals to portal_view_legacy(text), which has the row shape.
+--               production also has create_proposal_header_share(uuid, text), with the
+--               same midnight-UTC expiry as the old create_proposal_share.
+create or replace function pg_temp.portal_local_date_patch(
+  p_function text, p_shapes text[][], p_required boolean
+) returns void language plpgsql as $$
 declare
   v_definition text;
-  v_utc constant text := 'v_proposal.created_at::date';
-  v_local constant text := 'public.alert_local_date(v_proposal.created_at, public.company_time_zone(v_company.province))';
+  v_shape text[];
+  i int;
 begin
-  select pg_get_functiondef(to_regprocedure('public.portal_view(text)')) into v_definition;
+  select pg_get_functiondef(to_regprocedure(p_function)) into v_definition;
   if v_definition is null then
-    raise exception 'public.portal_view(text) was not found.';
-  end if;
-  if position(v_local in v_definition) > 0 then
-    -- Already patched (second run): only re-assert the grants below.
-    null;
-  elsif position(v_utc in v_definition) > 0 then
-    if position('v_company' in v_definition) = 0 then
-      raise exception 'portal_view has no v_company to take the province from; refusing an unverified rewrite.';
+    if p_required then
+      raise exception '% was not found.', p_function;
     end if;
-    execute replace(v_definition, v_utc, v_local);
-  else
-    raise exception 'Expected portal_view created_on expression (%) was not found; refusing an unverified rewrite. Inspect pg_get_functiondef(''public.portal_view(text)'') before applying.', v_utc;
+    return;
   end if;
+  -- Already patched (second run) in any known shape: nothing to do
+  for i in 1 .. array_length(p_shapes, 1) loop
+    if position(p_shapes[i][2] in v_definition) > 0 then
+      return;
+    end if;
+  end loop;
+  for i in 1 .. array_length(p_shapes, 1) loop
+    if position(p_shapes[i][1] in v_definition) > 0 then
+      if position(p_shapes[i][3] in v_definition) = 0 then
+        raise exception '% has no % to take the province from; refusing an unverified rewrite.', p_function, p_shapes[i][3];
+      end if;
+      execute replace(v_definition, p_shapes[i][1], p_shapes[i][2]);
+      return;
+    end if;
+  end loop;
+  raise exception 'No known UTC date expression was found in %; refusing an unverified rewrite. Inspect pg_get_functiondef(''%'') before applying.', p_function, p_function;
+end $$;
+
+do $$
+begin
+  -- created_on: the day the proposal was made, in the company's own time zone
+  perform pg_temp.portal_local_date_patch('public.portal_view(text)', array[
+    array['v_proposal.created_at::date',
+          'public.alert_local_date(v_proposal.created_at, public.company_time_zone(v_company.province))',
+          'v_company'],
+    array['coalesce(v_proposal->>''created_at'', now()::text)::timestamptz::date',
+          'public.alert_local_date(coalesce(v_proposal->>''created_at'', now()::text)::timestamptz, public.company_time_zone(v_company->>''province''))',
+          'v_company']
+  ], true);
+  -- Production only: links made from proposals are read here
+  perform pg_temp.portal_local_date_patch('public.portal_view_legacy(text)', array[
+    array['v_proposal.created_at::date',
+          'public.alert_local_date(v_proposal.created_at, public.company_time_zone(v_company.province))',
+          'v_company']
+  ], false);
+  -- Production only: the same end-of-local-day expiry as create_proposal_share above
+  perform pg_temp.portal_local_date_patch('public.create_proposal_header_share(uuid, text)', array[
+    array['coalesce(((v_proposal->>''valid_until'')::date + 1)::timestamptz,',
+          'coalesce((((v_proposal->>''valid_until'')::date + 1)::timestamp at time zone public.company_time_zone((select c.province from public.companies c where c.id = v_company_id))),',
+          'v_company_id']
+  ], false);
 end $$;
 
 -- Server only, as before: a visitor's request reaches this through the app, never directly
