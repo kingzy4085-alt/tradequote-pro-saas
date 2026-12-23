@@ -141,6 +141,20 @@ begin
   loop
     execute format('revoke all on sequence public.%I from public, anon, authenticated', r.relname);
   end loop;
+
+  -- 3b. The proposal portal functions are called only by the server, with the service role
+  --     (lib/portal-server.ts). Reset their execute grants to exactly what 20261112000010 set,
+  --     so the assertions below hold wherever the grants have drifted.
+  for r in
+    select p.oid::regprocedure as fn
+      from pg_proc p
+      join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname = 'public'
+       and p.proname in ('portal_view', 'portal_decide', 'portal_notice')
+  loop
+    execute format('revoke execute on function %s from public, anon, authenticated', r.fn);
+    execute format('grant execute on function %s to service_role', r.fn);
+  end loop;
 end
 $hardening$;
 
