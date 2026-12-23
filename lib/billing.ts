@@ -138,3 +138,33 @@ export async function findLiveSubscription(client: Stripe, customerId: string, e
   live.sort((a, b) => b.created - a.created);
   return live[0] ?? null;
 }
+
+const STATUS_LABEL: Record<string, string> = {
+  trialing: 'Free trial',
+  active: 'Active',
+  past_due: 'Payment past due',
+  canceled: 'Cancelled',
+  incomplete: 'Payment incomplete',
+};
+
+/** Human status for the billing page. An unknown stored value is never dressed up as paid/active, and never shown raw. */
+export function billingStatusLabel(status: string): string {
+  return STATUS_LABEL[status] ?? 'Status unknown';
+}
+
+/**
+ * What the ?checkout= return flag may claim. The flag is just a URL anyone can type,
+ * so it never proves payment: only the stored subscription status does.
+ */
+export function checkoutBanner(status: string, checkout: string | undefined): { tone: 'success' | 'info'; text: string } | null {
+  if (checkout === 'success') {
+    if (status === 'active') return { tone: 'success', text: 'Your subscription is active. Thanks for subscribing.' };
+    if (status === 'past_due') return { tone: 'info', text: 'Checkout finished, but the payment is past due. Update your card in the billing portal.' };
+    return { tone: 'info', text: 'Checkout returned, but no active subscription is confirmed yet. The status below is what we have on record; it updates within a minute of Stripe confirming payment.' };
+  }
+  if (checkout === 'cancelled') {
+    if (status === 'active' || status === 'past_due') return { tone: 'info', text: 'Checkout was cancelled. Your existing subscription is unchanged.' };
+    return { tone: 'info', text: 'Checkout was cancelled. No subscription was started from that checkout.' };
+  }
+  return null;
+}
