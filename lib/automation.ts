@@ -6,7 +6,7 @@
 // Retention (see automation_housekeeping): expired invitations 30 days, Stripe events 90 days,
 // AI usage counts 13 months, resolved alerts 90 days, automation events 24 months, automation
 // runs 13 months, digest sends 90 days. The privacy page states these, so change it with them.
-import { sendEmail, type EmailConfig, type OutgoingEmail } from '@/lib/email';
+import { claimReleasable, sendEmail, type EmailConfig, type OutgoingEmail, type SendResult } from '@/lib/email';
 import { env } from '@/lib/env';
 import { AUTOMATION_RULES, REJECTED_CARD_RULE, alertHref, alertsForMember, companyToday, groupBySeverity, moduleLabel, SEVERITY_LABEL, type AlertMemberState, type AlertRow } from '@/lib/alerts';
 import { subscriptionAllowsWrite } from '@/lib/context';
@@ -21,7 +21,7 @@ export interface Db {
   rpc(name: string, args?: Record<string, unknown>): PromiseLike<QueryResult> | any;
 }
 
-export type SendFn = (email: OutgoingEmail) => Promise<{ ok: true } | { ok: false; error: string }>;
+export type SendFn = (email: OutgoingEmail) => Promise<SendResult>;
 
 export interface EmailSettings {
   config: EmailConfig;
@@ -63,11 +63,13 @@ async function trySend(send: SendFn, email: OutgoingEmail): ReturnType<SendFn> {
   try {
     return await send(email);
   } catch (err) {
-    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    // A throw from the transport means the answer never arrived: it may have been sent.
+    return { ok: false, error: err instanceof Error ? err.message : String(err), kind: 'uncertain', uncertain: true };
   }
 }
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+const oneLine = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 const utcDate = (now: Date) => now.toISOString().slice(0, 10);
 const rankOf = (role: unknown) => (isRole(role) ? ROLE_RANK[role] : 0);
 const one = <T,>(v: T | T[] | null | undefined): T | null => (Array.isArray(v) ? (v[0] ?? null) : (v ?? null));
@@ -97,13 +99,15 @@ function layout(heading: string, bodyHtml: string, footerText: string, unsubscri
 }
 
 export function renderDigest(input: { company: string; name: string; alerts: AlertRow[]; siteUrl: string; unsubscribeUrl: string; sender: { business: string; address: string } }) {
-  const { company, name, alerts, siteUrl, unsubscribeUrl, sender } = input;
+  const { alerts, siteUrl, unsubscribeUrl, sender } = input;
+  const company = oneLine(input.company) || 'your company';
+  const name = oneLine(input.name) || 'there';
   const shown = alerts.slice(0, MAX_DIGEST_LINES);
   const hidden = alerts.length - shown.length;
   const groups = groupBySeverity(shown);
   const urgent = alerts.filter((a) => a.severity === 'critical').length;
   const count = `${alerts.length} ${alerts.length === 1 ? 'item' : 'items'}`;
-  const subject = urgent ? `${company}: ${urgent} ${urgent === 1 ? 'needs' : 'need'} action today, ${count} in all` : `${company}: ${count} to look at`;
+  const subject = (urgent ? `${company}: ${urgent} ${urgent === 1 ? 'needs' : 'need'} action today, ${count} in all` : `${company}: ${count} to look at`).slice(0, 200);
   const footer = `${sender.business} · ${sender.address}`;
   const intro = `Hi ${name}, here's what changed for ${company} since your last summary.`;
   const moreText = hidden ? `...and ${hidden} more in the app.` : '';
@@ -136,10 +140,11 @@ export function renderDigest(input: { company: string; name: string; alerts: Ale
 }
 
 export function renderImmediate(input: { company: string; alert: AlertRow; siteUrl: string; unsubscribeUrl: string; sender: { business: string; address: string } }) {
-  const { company, alert, siteUrl, unsubscribeUrl, sender } = input;
+  const { alert, siteUrl, unsubscribeUrl, sender } = input;
+  const company = oneLine(input.company) || 'your company';
   const link = `${siteUrl}${alertHref(alert)}`;
   const footer = `${sender.business} · ${sender.address}`;
-  const subject = `Safety alert at ${company}: ${alert.title}`;
+  const subject = `Safety alert at ${company}: ${oneLine(alert.title)}`.slice(0, 200);
   const text = [`${moduleLabel(alert.module)}: ${alert.title}`, alert.message, `Open it: ${link}`, footer, `Stop alert emails: ${unsubscribeUrl}`].join('\n\n');
   const html = layout(
     subject,
@@ -316,6 +321,7 @@ export async function sendImmediateAlerts(db: Db, settings: EmailSettings, send:
     if (!recipients.length) console.warn(`Safety alert ${alert.id} is in the app, but nobody at company ${companyId} has alert emails on`);
 
     let delivered = 0;
+    let releasable = recipients.length > 0;
     for (const to of recipients) {
       const unsubscribeUrl = alertsUnsubscribeUrl(settings.siteUrl, to, settings.secret);
       const rendered = renderImmediate({ company: (company as { name?: string } | null)?.name ?? 'your company', alert, siteUrl: settings.siteUrl, unsubscribeUrl, sender: settings.sender });
@@ -325,10 +331,11 @@ export async function sendImmediateAlerts(db: Db, settings: EmailSettings, send:
         summary.sent++;
       } else {
         summary.failed++;
+        if (!claimReleasable(result)) releasable = false;
         console.error(`Safety alert ${alert.id} to one recipient failed: ${result.error}`);
       }
     }
-    if (recipients.length && delivered === 0) {
+    if (recipients.length && delivered === 0 && releasable) {
       const { error: releaseError } = await db.from('alerts').update({ emailed_at: null }).eq('id', alert.id);
       if (releaseError) console.error(`Could not release safety alert ${alert.id}`, releaseError);
     }
@@ -451,8 +458,12 @@ export async function runDigestJob(db: Db, settings: EmailSettings, send: SendFn
           } else {
             summary.failed++;
             console.error(`Digest for a member of company ${company.id} failed: ${result.error}`);
-            const { error: releaseError } = await db.rpc('release_digest_send', { p_company: company.id, p_user: member.user_id, p_date: today });
-            if (releaseError) console.error(`Could not release a digest in company ${company.id}`, releaseError);
+            // Uncertain = may already be in their inbox; refused address = will refuse again.
+            // Either way keep today's claim: tomorrow's digest still lists the items.
+            if (claimReleasable(result)) {
+              const { error: releaseError } = await db.rpc('release_digest_send', { p_company: company.id, p_user: member.user_id, p_date: today });
+              if (releaseError) console.error(`Could not release a digest in company ${company.id}`, releaseError);
+            }
           }
         }
       } catch (err) {

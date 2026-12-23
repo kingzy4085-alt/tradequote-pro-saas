@@ -2,6 +2,7 @@
 // the pure logic for which one is due. Sent once a day by /api/cron/trial-emails.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Milestone } from './first-win';
+import { planPriceLabel } from './plan';
 
 export interface TrialStep {
   id: string;
@@ -23,7 +24,7 @@ export const TRIAL_STEPS: TrialStep[] = [
     subject: 'Your first estimate is already started',
     body: [
       'Hi {name},',
-      '{company} has 7 days of full access, with no card on file. There is a priced estimate waiting in your account. Open it, set your own labour rate and markup, and compare the total with the last one you sent.',
+      `{company} has 7 days of full access, with no card on file and nothing charged automatically. After the trial it is ${planPriceLabel()} CAD/month if you choose to subscribe. There is a priced estimate waiting in your account. Open it, set your own labour rate and markup, and compare the total with the last one you sent.`,
       'That is the only thing to do today.',
     ],
     cta: { label: 'Open my estimate', path: '/estimates' },
@@ -81,7 +82,8 @@ export const TRIAL_STEPS: TrialStep[] = [
     body: [
       'Hi {name},',
       "{company}'s free trial ends tomorrow. Nothing is deleted: after that you can still sign in and read everything, but editing stops until you subscribe.",
-      'Subscribing takes a minute on the Billing page, and you can cancel any time from the same page.',
+      `Subscribing is ${planPriceLabel()} CAD/month on the Billing page, and you can cancel any time from the same page. No card is on file, so nothing is charged unless you subscribe.`,
+      'Questions? Email support@scopeiron.ca and we will answer by email.',
     ],
     cta: { label: 'Subscribe', path: '/settings/billing' },
   },
@@ -99,7 +101,10 @@ export function dueStep(companyCreatedAt: Date, trialEndsAt: Date, sent: Readonl
   if (trialEndsAt <= now) return null;
   const age = Math.floor((now.getTime() - companyCreatedAt.getTime()) / DAY_MS);
   const ending = TRIAL_STEPS.at(-1)!;
-  const step = age >= ending.day ? ending : age < 1 ? TRIAL_STEPS[0] : TRIAL_STEPS.find((s) => s.asks && !done.has(s.asks));
+  // "Ends tomorrow" is only true inside the last stretch. An extended trial must not burn the
+  // notice early (or lie about the date): outside that window the next onboarding step still counts.
+  const endsSoon = trialEndsAt.getTime() - now.getTime() <= 36 * 3_600_000;
+  const step = age >= ending.day && endsSoon ? ending : age < 1 ? TRIAL_STEPS[0] : TRIAL_STEPS.find((s) => s.asks && !done.has(s.asks));
   return step && step.day <= age && !sent.has(step.id) ? step : null;
 }
 
@@ -131,8 +136,12 @@ export interface RenderInput {
   sender: { business: string; address: string };
 }
 
-export function renderTrialEmail({ step, name, company, siteUrl, unsubscribeUrl, sender }: RenderInput) {
-  const fill = (s: string) => s.replace(/\{name\}/g, name).replace(/\{company\}/g, company);
+export function renderTrialEmail({ step, name: rawName, company: rawCompany, siteUrl, unsubscribeUrl, sender }: RenderInput) {
+  const oneLine = (s: string) => (s ?? '').replace(/\s+/g, ' ').trim();
+  const name = oneLine(rawName) || 'there';
+  const company = oneLine(rawCompany) || 'your company';
+  // Replacer functions, not strings: a name holding "$&" or "{company}" must stay literal text.
+  const fill = (s: string) => s.replace(/\{(name|company)\}/g, (_m, key: string) => (key === 'name' ? name : company));
   const paragraphs = step.body.map(fill);
   const ctaUrl = `${siteUrl}${step.cta.path}`;
   const footer = `${sender.business} · ${sender.address}`;
@@ -143,7 +152,7 @@ export function renderTrialEmail({ step, name, company, siteUrl, unsubscribeUrl,
     '— The Scope Iron Pro team',
     '',
     footer,
-    `You're getting this because ${company} started a Scope Iron Pro trial. Unsubscribe: ${unsubscribeUrl}`,
+    `You're getting this because ${company} started a Scope Iron Pro trial. Questions: support@scopeiron.ca. Unsubscribe: ${unsubscribeUrl}`,
   ].join('\n\n');
 
   const html = `<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
@@ -157,7 +166,7 @@ ${paragraphs.map((p) => `<p style="margin:0 0 14px">${escapeHtml(p).replace(/\n/
 </td></tr>
 <tr><td style="padding:16px 28px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;line-height:1.5">
 ${escapeHtml(footer)}<br>
-You're getting this because ${escapeHtml(company)} started a Scope Iron Pro trial. <a href="${escapeHtml(unsubscribeUrl)}" style="color:#64748b">Unsubscribe</a>
+You're getting this because ${escapeHtml(company)} started a Scope Iron Pro trial. Questions: <a href="mailto:support@scopeiron.ca" style="color:#64748b">support@scopeiron.ca</a>. <a href="${escapeHtml(unsubscribeUrl)}" style="color:#64748b">Unsubscribe</a>
 </td></tr></table></td></tr></table></body></html>`;
 
   return { subject: step.subject, text, html };

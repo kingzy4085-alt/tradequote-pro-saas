@@ -90,10 +90,11 @@ describe('sending it', () => {
     expect(JSON.stringify(mocks.send.mock.calls[0][1])).not.toMatch(/You won|evil|Mallory/);
   });
 
-  it('sends replies to the person who sent it when the company has no address', async () => {
+  it('never exposes the sender\'s own address when the company has none', async () => {
     company.email = null;
     await post({ email: 'dana@client.ca' });
-    expect(mocks.send.mock.calls[0][0].replyTo).toBe('pm@alpha.ca');
+    expect(mocks.send.mock.calls[0][0].replyTo).toBe('help@example.ca');
+    expect(JSON.stringify(mocks.send.mock.calls[0])).not.toContain('pm@alpha.ca');
   });
 
   it('asks for the same rank and a paid-up account as editing a proposal', async () => {
