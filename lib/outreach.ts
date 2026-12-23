@@ -62,6 +62,10 @@ export interface OutreachSummary {
   byStep: Record<OutreachStep, number>;
   /** Left for a later run because their domain already had its share today. */
   domainSkipped: number;
+  /** Claims left in 'processing' past their expiry when the run started (a crashed run). */
+  stuckProcessing: number;
+  /** Of those, how many this run healed. Always 0 on a dry run, which never writes. */
+  reaped: number;
 }
 
 /** Matches whatever the case, with LIKE's wildcards (an address may hold `_`) taken literally. */
@@ -79,39 +83,101 @@ export async function isOptedOut(admin: Db, email: string): Promise<boolean | nu
   return [unsubscribed, byEmail, byDomain].some((r) => r.data!.length > 0);
 }
 
-/** When every send since the warm-up began went out, or null if that can't be read. */
+/**
+ * Outcomes that use up the cap. 'attempted' is a send in flight or one whose run crashed after claiming: it may
+ * have gone out, so it counts. 'refused' is Brevo saying nothing went out, so it does not. Seed rows never count.
+ * Counting reads the send log, never outreach_leads.sent_at: a follow-up claim overwrites sent_at, which used to
+ * erase the earlier step from the cap and the warm-up.
+ */
+const COUNTED_OUTCOMES = ['attempted', 'sent', 'uncertain'];
+
+/** When every counted send since the warm-up began went out, or null if that can't be read. */
 async function sendTimes(admin: Db): Promise<string[] | null> {
   const times: string[] = [];
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await admin.from('outreach_leads').select('sent_at').gt('sent_at', COUNT_SENDS_FROM).order('sent_at', { ascending: true }).order('id', { ascending: true }).range(from, from + PAGE - 1);
+    const { data, error } = await admin.from('outreach_send_log').select('created_at, consent_basis').gt('created_at', COUNT_SENDS_FROM).in('outcome', COUNTED_OUTCOMES).order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, from + PAGE - 1);
     if (error || !data) return null;
-    times.push(...data.map((r: { sent_at: string }) => String(r.sent_at)));
+    const counted = data.filter((r: { consent_basis?: string }) => r.consent_basis !== 'seed_test');
+    // A counted row with no readable time can't be placed in a cap day: refuse rather than undercount.
+    if (counted.some((r: { created_at?: string }) => !Number.isFinite(Date.parse(String(r.created_at))))) return null;
+    times.push(...counted.map((r: { created_at: string }) => String(r.created_at)));
     if (data.length < PAGE) return times;
   }
 }
 
-/** Emails sent on today's cap day, or null if they can't be counted. */
+/** Counted sends on today's cap day, or null if they can't be counted. */
 async function countToday(admin: Db, now: Date): Promise<number | null> {
   // A day is at most 25 hours long
-  const { data, error } = await admin.from('outreach_leads').select('sent_at').gt('sent_at', new Date(now.getTime() - DAY_MS - 3_600_000).toISOString());
+  const { data, error } = await admin.from('outreach_send_log').select('created_at, consent_basis').gt('created_at', new Date(now.getTime() - DAY_MS - 3_600_000).toISOString()).in('outcome', COUNTED_OUTCOMES);
   if (error || !data) return null;
-  return data.filter((r: { sent_at: string }) => capDay(new Date(String(r.sent_at))) === capDay(now)).length;
+  const counted = data.filter((r: { consent_basis?: string }) => r.consent_basis !== 'seed_test');
+  if (counted.some((r: { created_at?: string }) => !Number.isFinite(Date.parse(String(r.created_at))))) return null;
+  return counted.filter((r: { created_at: string }) => capDay(new Date(String(r.created_at))) === capDay(now)).length;
 }
 
 /**
  * Why the last 7 days say to stop, null if they look fine, undefined if they can't be read. One spam complaint is enough:
  * at this volume it is already past the 0.3% where mail providers start blocking. So are two bounces over 3% of sends.
+ * Sends are counted from the log; bounces are leads now marked bounced whose last send was in the window.
  */
 async function trouble(admin: Db, now: Date): Promise<string | null | undefined> {
   const since = new Date(now.getTime() - 7 * DAY_MS).toISOString();
-  const [sends, complaints] = await Promise.all([
-    admin.from('outreach_leads').select('status').gt('sent_at', since),
+  const [sends, bouncedLeads, complaints] = await Promise.all([
+    admin.from('outreach_send_log').select('consent_basis').gt('created_at', since).in('outcome', COUNTED_OUTCOMES),
+    admin.from('outreach_leads').select('id').eq('status', 'bounced').gt('sent_at', since),
     admin.from('outreach_suppressions').select('id').eq('reason', 'complaint').gt('created_at', since).limit(1),
   ]);
-  if (sends.error || !sends.data || complaints.error || !complaints.data) return undefined;
+  if (sends.error || !sends.data || bouncedLeads.error || !bouncedLeads.data || complaints.error || !complaints.data) return undefined;
   if (complaints.data.length) return 'someone reported spam in the last 7 days';
-  const bounced = sends.data.filter((r: { status: string }) => r.status === 'bounced').length;
-  return bounced >= 2 && bounced / sends.data.length > 0.03 ? `${bounced} of ${sends.data.length} emails bounced in the last 7 days` : null;
+  const total = sends.data.filter((r: { consent_basis?: string }) => r.consent_basis !== 'seed_test').length;
+  const bounced = bouncedLeads.data.length;
+  return bounced >= 2 && total > 0 && bounced / total > 0.03 ? `${bounced} of ${total} emails bounced in the last 7 days` : null;
+}
+
+/**
+ * How long a claim may sit in 'processing' before its run is presumed dead. A run is capped at 300s and one Brevo
+ * call at 15s, so 30 minutes is far past any live claim; the claim time is sent_at, which claiming sets to now.
+ */
+export const CLAIM_TTL_MS = 30 * 60_000;
+
+/** Leads stranded in 'processing' past the claim expiry, or null if they can't be read. */
+async function stuckClaims(admin: Db, now: Date): Promise<{ id: string; sent_at?: string | null }[] | null> {
+  const { data, error } = await admin.from('outreach_leads').select('id, sent_at').eq('status', 'processing').lt('sent_at', new Date(now.getTime() - CLAIM_TTL_MS).toISOString()).limit(200);
+  if (error || !data) return null;
+  return data as { id: string; sent_at?: string | null }[];
+}
+
+/**
+ * Heals claims a crashed run stranded in 'processing', from send-log proof only. The log row is written before
+ * Brevo is called, so: no log row means nothing was sent and the lead goes back in the queue; a 'sent' row means
+ * it went out; a 'refused' row means it did not; 'attempted'/'uncertain' may have gone out, so the lead is set
+ * aside as uncertain and never retried automatically. Returns how many were healed, or null if any read or write
+ * failed — the caller then sends nothing.
+ */
+async function reapStuckClaims(admin: Db, now: Date): Promise<number | null> {
+  const stuck = await stuckClaims(admin, now);
+  if (stuck === null) return null;
+  let healed = 0;
+  for (const lead of stuck) {
+    const { data: log, error: logError } = await admin.from('outreach_send_log').select('outcome, created_at').eq('lead_id', lead.id).order('created_at', { ascending: true }).limit(100);
+    if (logError || !log) return null;
+    const rows = log as { outcome: string; created_at: string }[];
+    const sentRows = rows.filter((r) => r.outcome === 'sent');
+    const last = rows[rows.length - 1];
+    // Back to 'sent' only with log proof an earlier step went out; otherwise back to the queue.
+    const backTo = sentRows.length ? { status: 'sent', sent_at: sentRows[sentRows.length - 1].created_at } : { status: 'pending', sent_at: null };
+    const next =
+      !last || last.outcome === 'refused'
+        ? { ...backTo, last_error: 'claim expired before the send was recorded; put back by the reaper' }
+        : last.outcome === 'sent'
+          ? { status: 'sent', sent_at: last.created_at, last_error: null }
+          : { status: 'uncertain', last_error: 'claim expired with the send outcome unknown; never retried automatically' };
+    // Only while still processing, so a suppression or reply that landed meanwhile is never overwritten.
+    const { data: updated, error } = await admin.from('outreach_leads').update(next).eq('id', lead.id).eq('status', 'processing').select('id');
+    if (error) return null;
+    if (updated?.length) healed++;
+  }
+  return healed;
 }
 
 /** Only the word true turns sending on. Missing, blank or anything else leaves it off. */
@@ -223,7 +289,7 @@ export async function runSeedTest(admin: Db, options: { dryRun?: boolean } = {})
       continue;
     }
     const id = randomUUID();
-    const { error } = await admin.from('outreach_send_log').insert({ id, lead_id: SEED_LEAD_ID, email, template: TEMPLATE, subject, consent_basis: 'seed_test', consent_source: 'Our own inbox' });
+    const { error } = await admin.from('outreach_send_log').insert({ id, lead_id: SEED_LEAD_ID, email, template: TEMPLATE, subject, consent_basis: 'seed_test', consent_source: 'Our own inbox', created_at: new Date().toISOString() });
     if (error) return stop('the send log could not be written');
     let outcome: 'sent' | 'refused' | 'uncertain' = 'uncertain';
     let detail: string | undefined;
@@ -266,7 +332,7 @@ async function seedProven(admin: Db, now: Date): Promise<boolean | null> {
 export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } = {}): Promise<OutreachSummary> {
   const dryRun = options.dryRun !== false;
   const apiKey = (process.env.BREVO_API_KEY || '').trim();
-  const summary: OutreachSummary = { dryRun, seedReady: false, sendingEnabled: false, brevoConfigured: !!apiKey, addressConfigured: !!(process.env.BUSINESS_MAILING_ADDRESS || '').trim(), processed: 0, sent: 0, wouldSend: 0, suppressed: 0, uncertain: 0, noConsent: 0, byStep: { 1: 0, 2: 0, 3: 0 }, domainSkipped: 0 };
+  const summary: OutreachSummary = { dryRun, seedReady: false, sendingEnabled: false, brevoConfigured: !!apiKey, addressConfigured: !!(process.env.BUSINESS_MAILING_ADDRESS || '').trim(), processed: 0, sent: 0, wouldSend: 0, suppressed: 0, uncertain: 0, noConsent: 0, byStep: { 1: 0, 2: 0, 3: 0 }, domainSkipped: 0, stuckProcessing: 0, reaped: 0 };
   const stop = (reason: string) => ({ ...summary, reason });
 
   const { data: settings, error: settingsError } = await admin.from('outreach_settings').select('sending_enabled, daily_cap').limit(1).maybeSingle();
@@ -290,6 +356,16 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
   if (seeded === null) return stop('the send log could not be read');
   summary.seedReady = seeded;
   if (!dryRun && !seeded) return stop('no successful seed test in the last 30 days: run the seed test to our own inboxes first');
+  // A crashed run can strand a lead in 'processing'. A real run heals those first, from send-log proof, and
+  // sends nothing if it can't. A dry run only reports how many are stuck; it never writes.
+  const stuck = await stuckClaims(admin, now);
+  if (stuck === null) return stop('stranded claims could not be read');
+  summary.stuckProcessing = stuck.length;
+  if (!dryRun && stuck.length) {
+    const reaped = await reapStuckClaims(admin, now);
+    if (reaped === null) return stop('stranded claims could not be healed; nothing was sent');
+    summary.reaped = reaped;
+  }
   const [times, sentToday] = await Promise.all([sendTimes(admin), countToday(admin, now)]);
   if (!times || sentToday === null) return stop('past sends could not be counted');
   const ramp = warmup(times, now);
@@ -387,12 +463,14 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
   {
     const { data: todaysLog, error: logError } = await admin
       .from('outreach_send_log')
-      .select('email, created_at')
-      .eq('outcome', 'sent')
+      .select('email, created_at, consent_basis')
+      .in('outcome', COUNTED_OUTCOMES)
       .gte('created_at', new Date(now.getTime() - DAY_MS - 3_600_000).toISOString())
       .limit(1000);
     if (logError || !todaysLog) return stop('the send log could not be read');
-    for (const row of todaysLog as { email?: string; created_at: string }[]) {
+    for (const row of todaysLog as { email?: string; created_at: string; consent_basis?: string }[]) {
+      if (row.consent_basis === 'seed_test') continue;
+      if (!Number.isFinite(Date.parse(String(row.created_at)))) return stop('the send log could not be read');
       if (!row.email || capDay(new Date(row.created_at)) !== capDay(now)) continue;
       const domain = row.email.split('@')[1]?.toLowerCase();
       if (domain) domainToday.set(domain, (domainToday.get(domain) ?? 0) + 1);
@@ -456,9 +534,9 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
 
     // Written before the email goes, so there is never a send without a record of why it was allowed
     const logId = randomUUID();
-    const { error: logError } = await admin.from('outreach_send_log').insert({ id: logId, lead_id: lead.id, email, template: templateName, subject, consent_basis: lead.consent_basis, consent_source: lead.consent_source });
+    const { error: logError } = await admin.from('outreach_send_log').insert({ id: logId, lead_id: lead.id, email, template: templateName, subject, consent_basis: lead.consent_basis, consent_source: lead.consent_source, created_at: new Date().toISOString() });
     if (logError) {
-      await admin.from('outreach_leads').update({ status: step === 1 ? 'pending' : 'sent', sent_at: step === 1 ? null : lead.sent_at }).eq('id', lead.id);
+      await admin.from('outreach_leads').update({ status: step === 1 ? 'pending' : 'sent', sent_at: step === 1 ? null : lead.sent_at }).eq('id', lead.id).eq('status', 'processing');
       return stop('the send log could not be written');
     }
     const finish = async (outcome: 'sent' | 'refused' | 'uncertain', more: { detail?: string; provider_message_id?: string | null } = {}) => {
@@ -479,7 +557,7 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
         // lead, so it is set aside for a look instead of blocking the queue.
         const status = [401, 402, 403, 429].includes(res.status) ? (step === 1 ? 'pending' : 'sent') : 'uncertain';
         const detail = `HTTP ${res.status}: ${(await res.text()).slice(0, 200)}`;
-        await admin.from('outreach_leads').update({ status, sent_at: status === 'sent' ? lead.sent_at : null, last_error: detail }).eq('id', lead.id);
+        await admin.from('outreach_leads').update({ status, sent_at: status === 'sent' ? lead.sent_at : null, last_error: detail }).eq('id', lead.id).eq('status', 'processing');
         await finish('refused', { detail });
         return stop(`Brevo refused the email (HTTP ${res.status})`);
       }
@@ -488,14 +566,15 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
       const { error } = await admin
         .from('outreach_leads')
         .update({ status: 'sent', brevo_message_id: payload.messageId ?? null, sent_at: new Date().toISOString(), last_error: null })
-        .eq('id', lead.id);
+        .eq('id', lead.id)
+        .eq('status', 'processing');
       if (error) console.error('Outreach email sent but not recorded; the lead stays claimed', error);
       await finish('sent', { provider_message_id: payload.messageId ?? null });
       summary.sent++;
       summary.byStep[step]++;
     } catch (err) {
       // It may have gone out, so it is never retried automatically
-      await admin.from('outreach_leads').update({ status: 'uncertain', last_error: err instanceof Error ? err.message : 'Network error' }).eq('id', lead.id);
+      await admin.from('outreach_leads').update({ status: 'uncertain', last_error: err instanceof Error ? err.message : 'Network error' }).eq('id', lead.id).eq('status', 'processing');
       await finish('uncertain', { detail: err instanceof Error ? err.message : 'Network error' });
       summary.uncertain++;
     }
@@ -509,7 +588,9 @@ export interface OutreachScoreboard {
   week: number;
   dailyCap: number;
   sentToday: number;
-  queue: { pending: number; sent: number; bounced: number; unsubscribed: number; uncertain: number; other: number };
+  queue: { pending: number; sent: number; bounced: number; unsubscribed: number; uncertain: number; replied: number; processing: number; other: number };
+  /** Claims stranded in 'processing' past their expiry; the next real run heals them before sending. */
+  stuckProcessing: number;
   pendingByTrade: Record<string, number>;
   pendingByProvince: Record<string, number>;
   pendingByConsent: Record<string, number>;
@@ -538,15 +619,17 @@ export async function outreachScoreboard(admin: Db): Promise<OutreachScoreboard 
   const times = await sendTimes(admin);
   const sentToday = await countToday(admin, now);
   const seeded = await seedProven(admin, now);
-  if (!times || sentToday === null || seeded === null) return { reason: 'past sends could not be counted' };
+  const stuck = await stuckClaims(admin, now);
+  if (!times || sentToday === null || seeded === null || stuck === null) return { reason: 'past sends could not be counted' };
   const ramp = warmup(times, now);
   const board: OutreachScoreboard = {
+    stuckProcessing: stuck.length,
     seedReady: seeded,
     sendingEnabled: settings.data.sending_enabled === true,
     week: ramp.week,
     dailyCap: Math.min(ramp.cap, Number(settings.data.daily_cap)),
     sentToday,
-    queue: { pending: 0, sent: 0, bounced: 0, unsubscribed: 0, uncertain: 0, other: 0 },
+    queue: { pending: 0, sent: 0, bounced: 0, unsubscribed: 0, uncertain: 0, replied: 0, processing: 0, other: 0 },
     pendingByTrade: {},
     pendingByProvince: {},
     pendingByConsent: {},

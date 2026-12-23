@@ -61,7 +61,7 @@ describe('outreach batch', () => {
     const off = { outreach_settings: [{ sending_enabled: false, daily_cap: 50 }] };
     expect((await run(db([lead(1)], off))).reason).toMatch(/switched off/);
     expect((await run(db([lead(1)], { outreach_settings: [] }))).reason).toMatch(/could not be read/);
-    const cap = { outreach_settings: [{ sending_enabled: true, daily_cap: 1 }] };
+    const cap = { outreach_settings: [{ sending_enabled: true, daily_cap: 1 }], outreach_send_log: [{ id: 'seed1', consent_basis: 'seed_test', outcome: 'sent', created_at: '2026-12-17T17:00:00Z' }, { id: 'today1', lead_id: 'l2', email: 'shop2@co2.ca', template: 'step-1-intro', consent_basis: 'published_business_address', outcome: 'sent', created_at: new Date().toISOString() }] };
     expect((await run(db([lead(1), lead(2, { status: 'sent', sent_at: new Date().toISOString() })], cap))).reason).toMatch(/cap/);
     vi.stubEnv('BUSINESS_MAILING_ADDRESS', ' ');
     expect(await run(db([lead(1)]))).toMatchObject({ addressConfigured: false, reason: expect.stringMatching(/BUSINESS_MAILING_ADDRESS/) });
@@ -128,7 +128,9 @@ describe('outreach batch', () => {
 });
 
 describe('warm-up limits', () => {
-  const sentOn = (day: string, count: number): Row[] => Array.from({ length: count }, (_, i) => ({ id: `s-${day}-${i}`, email: `s${day}${i}@old.ca`, status: 'sent', province: 'SK', sent_at: `${day}T18:00:00Z` }));
+  // Past sends are send-log rows: cap and warm-up count the log, not leads.sent_at (a follow-up overwrites that).
+  const sentOn = (day: string, count: number): Row[] => Array.from({ length: count }, (_, i) => ({ id: `s-${day}-${i}`, lead_id: `old-${day}-${i}`, email: `s${day}${i}@old.ca`, template: 'step-1-intro', consent_basis: 'published_business_address', outcome: 'sent', created_at: `${day}T18:00:00Z` }));
+  const seedRow: Row = { id: 'seed1', consent_basis: 'seed_test', outcome: 'sent', created_at: '2026-12-17T17:00:00Z' };
   const queue = (count: number, extra: Row = {}) => Array.from({ length: count }, (_, i) => ({ ...lead(1), id: `q${i}`, email: `q${i}@new${i}.ca`, ...extra }));
   const settings = { outreach_settings: [{ sending_enabled: true, daily_cap: 250 }] };
 
@@ -146,7 +148,7 @@ describe('warm-up limits', () => {
   });
 
   it('two runs at once stay within the cap', async () => {
-    const admin = db([...sentOn('2026-12-17', 28), ...queue(10)], settings);
+    const admin = db(queue(10), { ...settings, outreach_send_log: [seedRow, ...sentOn('2026-12-17', 28)] });
     const results = await Promise.all([run(admin), run(admin)]);
     expect(results.reduce((n, r) => n + r.sent, 0)).toBeLessThanOrEqual(3);
     expect(new Set(brevo.mock.calls.map((c) => JSON.parse(c[1].body).to[0].email)).size).toBe(brevo.mock.calls.length);
@@ -182,7 +184,7 @@ describe('warm-up limits', () => {
     events.mockImplementation(async () => new Response('no', { status: 500 }));
     expect((await run(db([lead(1)]))).reason).toMatch(/bounce list/);
     events.mockImplementation(async () => Response.json({}));
-    const failing = db([lead(1)], {}, { failOn: ({ table, filters }: { table: string; filters: [string, string, unknown][] }) => (table === 'outreach_leads' && filters.some((f) => f[1] === 'sent_at') ? { message: 'down' } : null) });
+    const failing = db([lead(1)], {}, { failOn: ({ table, filters }: { table: string; filters: [string, string, unknown][] }) => (table === 'outreach_send_log' && filters.some((f) => f[0] === 'gt' && f[1] === 'created_at') ? { message: 'down' } : null) });
     expect((await run(failing)).reason).toMatch(/could not be (counted|read)/);
     expect(brevo).not.toHaveBeenCalled();
   });
@@ -230,11 +232,12 @@ describe('proof of consent, the send log and the stop rules', () => {
 
   it('stops for review when more than 3% bounced in the last 7 days, but not for a single bounce', async () => {
     const past = (bounced: number, total: number) => Array.from({ length: total }, (_, i) => lead(i + 10, { status: i < bounced ? 'bounced' : 'sent', sent_at: '2026-12-15T18:00:00Z' }));
+    const pastLog = (total: number): Row[] => [{ id: 'seed1', consent_basis: 'seed_test', outcome: 'sent', created_at: '2026-12-17T17:00:00Z' }, ...Array.from({ length: total }, (_, i) => ({ id: `past${i}`, lead_id: `l${i + 10}`, email: `shop${i + 10}@co${i + 10}.ca`, template: 'step-1-intro', consent_basis: 'published_business_address', outcome: 'sent', created_at: '2026-12-15T18:00:00Z' }))];
     const settings = { outreach_settings: [{ sending_enabled: true, daily_cap: 50 }] };
-    expect((await run(db([lead(1), ...past(2, 50)], settings))).reason).toMatch(/2 of 50 emails bounced/);
+    expect((await run(db([lead(1), ...past(2, 50)], { ...settings, outreach_send_log: pastLog(50) }))).reason).toMatch(/2 of 50 emails bounced/);
     expect(brevo).not.toHaveBeenCalled();
-    expect(await run(db([lead(1), ...past(1, 10)], settings))).toMatchObject({ sent: 1 });
-    expect(await run(db([lead(1), ...past(2, 100)], settings))).toMatchObject({ sent: 1 });
+    expect(await run(db([lead(1), ...past(1, 10)], { ...settings, outreach_send_log: pastLog(10) }))).toMatchObject({ sent: 1 });
+    expect(await run(db([lead(1), ...past(2, 100)], { ...settings, outreach_send_log: pastLog(100) }))).toMatchObject({ sent: 1 });
   });
 });
 

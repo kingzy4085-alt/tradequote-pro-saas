@@ -25,7 +25,9 @@ export async function suppress(admin: Db, emails: Iterable<string>, reason: Supp
       const { error: saveError } = await admin.from('outreach_suppressions').insert(fresh.map((email) => ({ email, reason: SUPPRESS_REASONS[reason], source })));
       if (saveError) return false;
     }
-    const { error: leadError } = await admin.from('outreach_leads').update({ status: reason === 'bounce' ? 'bounced' : 'unsubscribed' }).in('email', batch).in('status', ['pending', 'sent', 'uncertain']);
+    // 'processing' too: a lead claimed by a running batch must still come out of the queue. The sender only
+    // writes its outcome while the lead is still processing, so it cannot overwrite this afterwards.
+    const { error: leadError } = await admin.from('outreach_leads').update({ status: reason === 'bounce' ? 'bounced' : 'unsubscribed' }).in('email', batch).in('status', ['pending', 'sent', 'uncertain', 'processing']);
     if (leadError) return false;
   }
   return true;
