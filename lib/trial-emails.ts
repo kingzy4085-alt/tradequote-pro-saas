@@ -95,16 +95,20 @@ const DAY_MS = 86_400_000;
  * The step to send now, or null. `done` is what the company has already done.
  *
  * The first step they have not done is the only one that counts: they are never asked to bill a job they
- * have not quoted, never asked twice, and hear nothing more until they move. The last-day notice always goes.
+ * have not quoted, never asked twice, and hear nothing more until they move. The last-day notice always goes, in the final 24 hours before the trial actually ends.
  */
 export function dueStep(companyCreatedAt: Date, trialEndsAt: Date, sent: ReadonlySet<string>, done: ReadonlySet<Milestone>, now = new Date()): TrialStep | null {
   if (trialEndsAt <= now) return null;
   const age = Math.floor((now.getTime() - companyCreatedAt.getTime()) / DAY_MS);
   const ending = TRIAL_STEPS.at(-1)!;
-  // "Ends tomorrow" is only true inside the last stretch. An extended trial must not burn the
-  // notice early (or lie about the date): outside that window the next onboarding step still counts.
-  const endsSoon = trialEndsAt.getTime() - now.getTime() <= 36 * 3_600_000;
-  const step = age >= ending.day && endsSoon ? ending : age < 1 ? TRIAL_STEPS[0] : TRIAL_STEPS.find((s) => s.asks && !done.has(s.asks));
+  // The ending notice is keyed to when the trial actually ends, not to its age: a
+  // shortened trial still gets its warning, and an extended trial is not told
+  // "ends tomorrow" on day 6 when it does not. It outranks the step emails. The
+  // 36-hour window means a once-a-day run cannot step over it.
+  if (trialEndsAt.getTime() - now.getTime() <= 36 * 3_600_000) {
+    return sent.has(ending.id) ? null : ending;
+  }
+  const step = age < 1 ? TRIAL_STEPS[0] : TRIAL_STEPS.find((s) => s.asks && !done.has(s.asks));
   return step && step.day <= age && !sent.has(step.id) ? step : null;
 }
 

@@ -5,6 +5,7 @@ import { env } from '@/lib/env';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
+export const maxDuration = 60;
 
 // Status is NOT a pure read on its live surface: when the automation is
 // unhealthy it emails the operator (at most once per UTC date; see
@@ -41,7 +42,17 @@ async function run(request: Request, dryRun: boolean) {
   // Preview: no transport at all. Live: a transport only when a configured,
   // well-formed operator address exists; otherwise report without sending.
   const send = !dryRun && settings && operator.configured ? sendWith(settings) : null;
-  const health = await checkAutomationHealth(createSupabaseAdminClient(), settings, send);
+  let health: Awaited<ReturnType<typeof checkAutomationHealth>>;
+  try {
+    health = await checkAutomationHealth(createSupabaseAdminClient(), settings, send);
+  } catch (err) {
+    // A failure inside the check itself is also 503, never a bare 500.
+    console.error('Automation health check failed', err);
+    return NextResponse.json(
+      { healthy: false, lastSuccessAt: null, lastDigestAt: null, problems: ['The automation health check itself failed. See the server logs.'], operatorEmailed: false, dryRun },
+      { status: 503 }
+    );
+  }
   return NextResponse.json(
     {
       ...health,

@@ -68,6 +68,9 @@ async function trySend(send: SendFn, email: OutgoingEmail): ReturnType<SendFn> {
   }
 }
 
+/** A send error safe to log: the provider status only, never its body, which can echo the recipient. */
+const sendErrorLabel = (error: string) => /^Brevo \d+/.exec(error)?.[0] ?? 'send failed';
+
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 const oneLine = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
 const utcDate = (now: Date) => now.toISOString().slice(0, 10);
@@ -85,7 +88,7 @@ async function alertOptOuts(db: Db, addresses: string[]): Promise<Set<string>> {
   if (!addresses.length) return new Set();
   const { data, error } = await db.from('email_unsubscribes').select('email, scope').in('email', addresses);
   if (error) throw new Error(`Could not read unsubscribes: ${error.message}`);
-  return new Set(((data ?? []) as { email: string; scope?: string }[]).filter((r) => r.scope === 'alerts').map((r) => r.email));
+  return new Set(((data ?? []) as { email: string; scope?: string }[]).filter((r) => r.scope === 'alerts').map((r) => r.email.toLowerCase()));
 }
 
 function layout(heading: string, bodyHtml: string, footerText: string, unsubscribeLink: string) {
@@ -155,9 +158,18 @@ export function renderImmediate(input: { company: string; alert: AlertRow; siteU
   return { subject, text, html };
 }
 
-async function recordRun(db: Db, row: { run_date: string; job: string; companies_ok: number; companies_failed: number; duration_ms: number; out_of_time: boolean; summary?: unknown }) {
-  const { error } = await db.from('automation_runs').insert(row);
-  if (error) console.error(`Could not record the ${row.job} run`, error);
+async function recordRun(db: Db, row: { run_date: string; job: string; companies_ok: number; companies_failed: number; duration_ms: number; out_of_time: boolean; summary?: unknown }): Promise<boolean> {
+  try {
+    const { error } = await db.from('automation_runs').insert(row);
+    if (error) {
+      console.error(`Could not record the ${row.job} run`, error);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error(`Could not record the ${row.job} run`, err);
+    return false;
+  }
 }
 
 // The daily run -----------------------------------------------------------------------
@@ -173,6 +185,10 @@ export interface AutomationSummary {
   changed: number;
   resolved: number;
   outOfTime: boolean;
+  /** Sunday cleanup failed (it is counted in `failed` too). */
+  housekeepingFailed?: boolean;
+  /** False when the run could not be written to automation_runs, so health checks cannot see it. */
+  runRecorded?: boolean;
 }
 
 type CompanyRow = {
@@ -247,15 +263,23 @@ export async function runAutomationJob(db: Db, options: { now?: () => Date; time
     cursor = companies[companies.length - 1].id;
   }
 
-  // Sundays, by the server's date. It only needs to happen about once a week.
+  // Sundays, by the server's date. It only needs to happen about once a week. A failure
+  // here is a failure of the run: retention silently not happening is how tables grow
+  // past the privacy page's promises, so it counts instead of only being logged.
   if (startedAt.getUTCDay() === 0) {
-    const { data, error } = await db.rpc('automation_housekeeping', { p_today: utcDate(startedAt) });
-    if (error) console.error('Automation housekeeping failed', error);
-    else console.log('Automation housekeeping removed', data);
+    try {
+      const { data, error } = await db.rpc('automation_housekeeping', { p_today: utcDate(startedAt) });
+      if (error) throw error;
+      console.log('Automation housekeeping removed', data);
+    } catch (err) {
+      summary.failed++;
+      summary.housekeepingFailed = true;
+      console.error('Automation housekeeping failed', err);
+    }
   }
 
   console.log('Automation run finished', summary);
-  await recordRun(db, {
+  summary.runRecorded = await recordRun(db, {
     run_date: utcDate(startedAt),
     job: 'automation',
     companies_ok: summary.ok,
@@ -273,26 +297,41 @@ export interface ImmediateSummary {
   alerts: number;
   sent: number;
   failed: number;
+  /** The sweep hit its 100-alert cap, so more may still be waiting for the next sweep. */
+  truncated?: boolean;
+  /** The sweep stopped at its time budget; unclaimed alerts wait for the next sweep. */
+  outOfTime?: boolean;
 }
+
+const IMMEDIATE_LIMIT = 100;
 
 /**
  * Sends each safety alert still waiting for its email, once. The save that raised it calls
  * this, and the daily jobs sweep up anything that failed then. An alert is claimed before
  * sending. It's released only if nobody got it, so a retry can't double up on the people who did.
  */
-export async function sendImmediateAlerts(db: Db, settings: EmailSettings, send: SendFn, options: { companyId?: string; now?: Date } = {}): Promise<ImmediateSummary> {
+export async function sendImmediateAlerts(db: Db, settings: EmailSettings, send: SendFn, options: { companyId?: string; now?: Date; timeBudgetMs?: number } = {}): Promise<ImmediateSummary> {
   const now = options.now ?? new Date();
+  const started = Date.now();
+  const budget = options.timeBudgetMs ?? 60_000;
   const summary: ImmediateSummary = { alerts: 0, sent: 0, failed: 0 };
   // Old ones stay in the app. A company turning email on, or upgrading, shouldn't get a backlog of
   // "immediate" news: created_at is when the alert was raised, and no_email_reason covers an alert
   // the daily run raised on a record that was already old.
   const since = new Date(now.getTime() - 7 * DAY_MS).toISOString();
-  let query = db.from('alerts').select(ALERT_COLUMNS).eq('immediate', true).is('emailed_at', null).is('resolved_at', null).is('no_email_reason', null).gt('created_at', since).order('created_at', { ascending: true }).limit(100);
+  let query = db.from('alerts').select(ALERT_COLUMNS).eq('immediate', true).is('emailed_at', null).is('resolved_at', null).is('no_email_reason', null).gt('created_at', since).order('created_at', { ascending: true }).limit(IMMEDIATE_LIMIT);
   if (options.companyId) query = query.eq('company_id', options.companyId);
   const { data, error } = await query;
   if (error) throw new Error(`Could not load safety alerts: ${error.message}`);
 
-  for (const alert of (data ?? []) as AlertRow[]) {
+  const waiting = (data ?? []) as AlertRow[];
+  if (waiting.length >= IMMEDIATE_LIMIT) summary.truncated = true;
+  for (const alert of waiting) {
+    if (Date.now() - started > budget) {
+      summary.outOfTime = true;
+      console.error('Safety alert sweep ran out of time; the rest wait for the next sweep');
+      break;
+    }
     const companyId = alert.company_id!;
     const [{ data: company }, { data: members, error: membersError }] = await Promise.all([
       db.from('companies').select('name').eq('id', companyId).maybeSingle(),
@@ -332,7 +371,7 @@ export async function sendImmediateAlerts(db: Db, settings: EmailSettings, send:
       } else {
         summary.failed++;
         if (!claimReleasable(result)) releasable = false;
-        console.error(`Safety alert ${alert.id} to one recipient failed: ${result.error}`);
+        console.error(`Safety alert ${alert.id} to one recipient failed: ${sendErrorLabel(result.error)}`);
       }
     }
     if (recipients.length && delivered === 0 && releasable) {
@@ -366,6 +405,10 @@ export interface DigestSummary {
   failed: number;
   outOfTime: boolean;
   notConfigured?: boolean;
+  /** Companies whose alert/state/send history hit a read cap, so their digest may be incomplete. */
+  alertsTruncated?: number;
+  /** False when the run could not be written to automation_runs, so health checks cannot see it. */
+  runRecorded?: boolean;
 }
 
 type DigestMember = { user_id: string; email: string | null; full_name: string | null; role: string };
@@ -382,7 +425,7 @@ export async function runDigestJob(db: Db, settings: EmailSettings, send: SendFn
   const budget = options.timeBudgetMs ?? 270_000;
   const lookback = new Date(started - 14 * DAY_MS).toISOString();
   const firstDigestSince = new Date(started - 2 * DAY_MS).toISOString();
-  const summary: DigestSummary = { companies: 0, companiesFailed: 0, sent: 0, skippedEmpty: 0, skippedUnsubscribed: 0, alreadySent: 0, failed: 0, outOfTime: false };
+  const summary: DigestSummary = { companies: 0, companiesFailed: 0, sent: 0, skippedEmpty: 0, skippedUnsubscribed: 0, alreadySent: 0, failed: 0, outOfTime: false, alertsTruncated: 0 };
 
   let cursor: string | null = null;
   batches: for (;;) {
@@ -406,14 +449,16 @@ export async function runDigestJob(db: Db, settings: EmailSettings, send: SendFn
         const { data: alertRows, error: alertError } = await db.from('alerts').select(ALERT_COLUMNS).eq('company_id', company.id).is('resolved_at', null).gt('bucket_changed_at', lookback).order('bucket_changed_at', { ascending: false }).limit(2000);
         if (alertError) throw new Error(alertError.message);
         const alerts = (alertRows ?? []) as AlertRow[];
+        if (alerts.length >= 2000) summary.alertsTruncated = (summary.alertsTruncated ?? 0) + 1;
         if (!alerts.length) {
           summary.skippedEmpty += members.length;
           continue;
         }
-        const { data: stateRows, error: stateError } = await db.from('alert_member_state').select('alert_id, user_id, snoozed_until, dismissed_bucket').in('user_id', members.map((m) => m.user_id));
+        const { data: stateRows, error: stateError } = await db.from('alert_member_state').select('alert_id, user_id, snoozed_until, dismissed_bucket').in('user_id', members.map((m) => m.user_id)).limit(5000);
         if (stateError) throw new Error(stateError.message);
         const { data: sendRows, error: sendsError } = await db.from('digest_sends').select('user_id, sent_at').eq('company_id', company.id).gt('sent_at', lookback).order('sent_at', { ascending: false }).limit(5000);
         if (sendsError) throw new Error(sendsError.message);
+        if (((stateRows ?? []) as unknown[]).length >= 5000 || ((sendRows ?? []) as unknown[]).length >= 5000) summary.alertsTruncated = (summary.alertsTruncated ?? 0) + 1;
         const lastSent = new Map<string, string>();
         for (const row of (sendRows ?? []) as { user_id: string; sent_at: string }[]) if (!lastSent.has(row.user_id)) lastSent.set(row.user_id, row.sent_at);
         const rejected = alerts.filter((a) => a.rule_key === REJECTED_CARD_RULE).map((a) => a.record_id);
@@ -457,7 +502,7 @@ export async function runDigestJob(db: Db, settings: EmailSettings, send: SendFn
             summary.sent++;
           } else {
             summary.failed++;
-            console.error(`Digest for a member of company ${company.id} failed: ${result.error}`);
+            console.error(`Digest for a member of company ${company.id} failed: ${sendErrorLabel(result.error)}`);
             // Uncertain = may already be in their inbox; refused address = will refuse again.
             // Either way keep today's claim: tomorrow's digest still lists the items.
             if (claimReleasable(result)) {
@@ -476,10 +521,10 @@ export async function runDigestJob(db: Db, settings: EmailSettings, send: SendFn
   }
 
   console.log('Digest finished', summary);
-  await recordRun(db, {
+  summary.runRecorded = await recordRun(db, {
     run_date: utcDate(startedAt),
     job: 'digest',
-    companies_ok: summary.companies - summary.companiesFailed,
+    companies_ok: Math.max(0, summary.companies - summary.companiesFailed),
     companies_failed: summary.companiesFailed + (summary.failed ? 1 : 0),
     duration_ms: clock().getTime() - started,
     out_of_time: summary.outOfTime,
@@ -493,6 +538,8 @@ export async function runDigestJob(db: Db, settings: EmailSettings, send: SendFn
 export interface AutomationHealth {
   healthy: boolean;
   lastSuccessAt: string | null;
+  /** The latest digest run on record, or null when the digest has never run (email off / first day). */
+  lastDigestAt?: string | null;
   problems: string[];
   operatorEmailed: boolean;
 }
@@ -506,6 +553,7 @@ export async function checkAutomationHealth(db: Db, settings: EmailSettings | nu
   const { data, error } = await db.from('automation_runs').select('job, companies_ok, companies_failed, out_of_time, created_at').in('job', ['automation', 'digest']).order('created_at', { ascending: false }).limit(60);
   const problems: string[] = [];
   let lastSuccessAt: string | null = null;
+  let lastDigestAt: string | null = null;
   if (error) {
     console.error('Could not read automation runs', error);
     problems.push('Could not read the automation run history.');
@@ -519,6 +567,12 @@ export async function checkAutomationHealth(db: Db, settings: EmailSettings | nu
       const latest = runs.find((r) => r.job === job);
       if (latest?.companies_failed) problems.push(`The latest ${job} run had ${latest.companies_failed} failure(s). See the server logs.`);
       if (latest?.out_of_time) problems.push(`The latest ${job} run ran out of time before finishing.`);
+    }
+    // A digest that ran before and then stopped is a problem; one that has never run
+    // is not flagged here, because email may simply not be configured yet.
+    lastDigestAt = runs.find((r) => r.job === 'digest')?.created_at ?? null;
+    if (lastDigestAt && now.getTime() - new Date(lastDigestAt).getTime() > STALE_AFTER_MS) {
+      problems.push(`The last digest run was at ${lastDigestAt}, more than 26 hours ago.`);
     }
   }
 
@@ -534,15 +588,15 @@ export async function checkAutomationHealth(db: Db, settings: EmailSettings | nu
       if (!toldError && !(told as unknown[] | null)?.length) {
         const text = [`Scope Iron Pro automation needs a look.`, ...problems, `Status: ${settings.siteUrl}/api/cron/status`].join('\n\n');
         const unsubscribeUrl = alertsUnsubscribeUrl(settings.siteUrl, to, settings.secret);
-        const result = await send({ to, subject: 'Scope Iron Pro automation needs a look', text, html: `<p>${problems.map(escapeHtml).join('</p><p>')}</p>`, unsubscribeUrl });
+        const result = await trySend(send, { to, subject: 'Scope Iron Pro automation needs a look', text, html: `<p>${problems.map(escapeHtml).join('</p><p>')}</p>`, unsubscribeUrl });
         if (result.ok) {
           operatorEmailed = true;
           await recordRun(db, { run_date: runDate, job: 'operator-alert', companies_ok: 0, companies_failed: 0, duration_ms: 0, out_of_time: false, summary: { problems } });
         } else {
-          console.error(`Operator email failed: ${result.error}`);
+          console.error(`Operator email failed: ${sendErrorLabel(result.error)}`);
         }
       }
     }
   }
-  return { healthy: problems.length === 0, lastSuccessAt, problems, operatorEmailed };
+  return { healthy: problems.length === 0, lastSuccessAt, lastDigestAt, problems, operatorEmailed };
 }

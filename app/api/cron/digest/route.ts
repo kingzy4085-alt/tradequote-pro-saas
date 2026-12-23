@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { companyToday } from '@/lib/alerts';
 import { checkAutomationHealth, emailSettings, runDigestJob, sendImmediateAlerts, sendWith, type EmailSettings } from '@/lib/automation';
 import { subscriptionAllowsWrite } from '@/lib/context';
-import { isDryRun, requireCron } from '@/lib/cron';
+import { cronSummaryFailed, isDryRun, requireCron } from '@/lib/cron';
 import { env } from '@/lib/env';
 import { ROLE_RANK, isRole } from '@/lib/roles';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
@@ -190,32 +190,66 @@ async function run(request: Request, dryRun: boolean) {
     }
   }
 
+  // Live run. Answers 500 when the digest, the safety sweep or the health check partially
+  // failed; the counts are always in the body. With email not configured it answers 200
+  // with notConfigured (the daily orchestrator treats that as a failure; a direct caller may not).
   if (!settings) {
-    const health = await checkAutomationHealth(admin, null, null);
-    return NextResponse.json({ dryRun: false, sent: 0, notConfigured: true, healthy: health.healthy, schedule: schedule() });
+    let healthy: boolean | null = null;
+    try {
+      healthy = (await checkAutomationHealth(admin, null, null)).healthy;
+    } catch (err) {
+      console.error('Automation health check failed', err);
+    }
+    return NextResponse.json({ dryRun: false, sent: 0, notConfigured: true, healthy, schedule: schedule() });
   }
   const send = sendWith(settings);
+
   let immediate = null;
+  let immediateError = false;
   try {
     immediate = await sendImmediateAlerts(admin, settings, send);
   } catch (err) {
+    immediateError = true;
     console.error('Safety alert sweep failed', err);
   }
-  const summary = await runDigestJob(admin, settings, send);
+
+  let summary = null;
+  let digestError = false;
+  try {
+    summary = await runDigestJob(admin, settings, send);
+  } catch (err) {
+    digestError = true;
+    console.error('Digest job failed', err);
+  }
+
   const operator = operatorGate();
   // Only a configured, well-formed operator address may receive the health
   // email; otherwise the check still reports, it just sends nothing.
-  const health = await checkAutomationHealth(admin, settings, operator.configured ? send : null);
-  return NextResponse.json({
-    ...summary,
-    dryRun: false,
-    immediate,
-    healthy: health.healthy,
-    operatorConfigured: operator.configured,
-    operatorSource: operator.source,
-    operatorEmailed: health.operatorEmailed,
-    schedule: schedule(),
-  });
+  // A health-check failure must not mask the digest counts above.
+  let health: Awaited<ReturnType<typeof checkAutomationHealth>> | null = null;
+  let healthError = false;
+  try {
+    health = await checkAutomationHealth(admin, settings, operator.configured ? send : null);
+  } catch (err) {
+    healthError = true;
+    console.error('Automation health check failed', err);
+  }
+
+  const failed = immediateError || digestError || healthError || cronSummaryFailed(summary) || cronSummaryFailed(immediate);
+  return NextResponse.json(
+    {
+      ...(summary ?? {}),
+      dryRun: false,
+      immediate,
+      healthy: health?.healthy ?? null,
+      operatorConfigured: operator.configured,
+      operatorSource: operator.source,
+      operatorEmailed: health?.operatorEmailed ?? false,
+      schedule: schedule(),
+      ok: !failed,
+    },
+    { status: failed ? 500 : 200 }
+  );
 }
 
 /** Legacy live surface (daily job). Add ?dryRun=1 for a read-only preview. */
