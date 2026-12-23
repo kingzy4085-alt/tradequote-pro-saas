@@ -342,6 +342,13 @@ describe('the routes', () => {
     expect((await getRollup(new Request('http://test/x'))).status).toBe(403);
   });
 
+  it('gives the same live billed and paid figures as the pages', async () => {
+    signIn('project_manager', { invoices: [{ project_id: ID, status: 'Paid', amount: 700, holdback_amount: 70 }] });
+    const [job] = (await (await getRollup(new Request(`http://test/x?project=${ID}`))).json()).data;
+    expect(job.billed_amount).toBe(700);
+    expect(job.paid_amount).toBe(630);
+  });
+
   it('saves a budget, rounded and never negative', async () => {
     const { rpcCalls } = signIn('project_manager');
     const patch = (body: unknown) => patchJob(new Request('http://test/x', { method: 'PATCH', body: JSON.stringify(body) }), { params: { project: ID } });
