@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { VendorQuote } from '@/lib/costbook';
+import { sanitizeVendorQuotes } from '@/lib/price-book';
 import type { SupplierId } from '@/lib/suppliers';
 
 const NONE: VendorQuote[] = [];
@@ -19,7 +20,8 @@ export function useVendorPrices(region: string, supplier: SupplierId | null = nu
     if (supplier) query.set('supplier', supplier);
     fetch(`/api/tools/vendor-prices?${query}`, { signal: stop.signal })
       .then((res) => (res.ok ? res.json() : null))
-      .then((body: { prices?: VendorQuote[] } | null) => setLoaded({ key, prices: Array.isArray(body?.prices) ? body.prices : NONE }))
+      // Stale, future-dated or malformed quotes are dropped here too, so the reference stands
+      .then((body: { prices?: unknown } | null) => setLoaded({ key, prices: sanitizeVendorQuotes(body?.prices) }))
       .catch(() => {});
     return () => stop.abort();
   }, [key, region, supplier]);

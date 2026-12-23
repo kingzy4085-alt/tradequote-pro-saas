@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from 'react';
 import type { CompanyPrice } from '@/lib/costbook';
 import { parseCompanyPrices } from '@/lib/estimate-helpers';
+import { sanitizeCompanyPrices } from '@/lib/price-book';
 
 /**
  * The company's own prices, fetched once the first time a panel needs them. A missing route or a
@@ -19,7 +20,7 @@ export function usePriceBook() {
     try {
       const res = await fetch('/api/price-book', { cache: 'no-store' });
       if (!res.ok) throw new Error(String(res.status));
-      setPrices(parseCompanyPrices(await res.json().catch(() => ({}))));
+      setPrices(sanitizeCompanyPrices(parseCompanyPrices(await res.json().catch(() => ({})))));
       setState('ready');
     } catch {
       setPrices([]);

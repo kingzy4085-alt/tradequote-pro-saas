@@ -1,0 +1,281 @@
+{
+  "name": "ScopeIron Blueprint: Alerts Status + Digest Trigger (Gated)",
+  "nodes": [
+    {
+      "id": "9dea9c94-ebc8-4f64-a57f-0d209bb9853f",
+      "name": "Daily 07:00 Regina",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        180
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 7 * * *"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "d1b921be-ec96-4d6f-90f7-ae718f2b9c94",
+      "name": "Run now (manual)",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        420
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "f0791d05-a658-48b5-9415-a458a72f6806",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "baseUrl",
+              "value": "https://scopeiron.ca",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "dryRun",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "s3",
+              "name": "digestEnabled",
+              "value": false,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a4f41346-8f80-4e9a-919e-5db126709473",
+      "name": "Automation status check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.baseUrl }}/api/cron/status",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 120000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": null,
+          "name": "ScopeIron CRON_SECRET (Bearer)"
+        }
+      }
+    },
+    {
+      "id": "3478bd7e-9f68-4b8c-b4b7-3e77cde0f03f",
+      "name": "Digest allowed? (both gates)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        680,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Settings').first().json.digestEnabled }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            },
+            {
+              "leftValue": "={{ $('Settings').first().json.dryRun }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "3aee9799-d84f-4adf-85c3-342e2a75969c",
+      "name": "Trigger digest (sends real alerts)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        900,
+        300
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $('Settings').first().json.baseUrl }}/api/cron/digest",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 300000,
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "httpBearerAuth": {
+          "id": null,
+          "name": "ScopeIron CRON_SECRET (Bearer)"
+        }
+      }
+    },
+    {
+      "id": "bc0d5eb6-3996-4d19-9a63-9d1c88c6c3d1",
+      "name": "Summarize run + stop conditions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const status = $('Automation status check').first().json ?? {};\nconst s = $('Settings').first().json;\nconst digestRan = s.digestEnabled === true && s.dryRun === false;\nreturn [{ json: { ok: status.healthy === true, dryRun: s.dryRun !== false, digestEnabled: s.digestEnabled === true,\n  digestRan, healthy: status.healthy ?? null, problems: status.problems ?? null,\n  stop: digestRan ? 'Digest ran once. Do not also leave the Vercel daily digest on without deciding one owner.'\n                  : 'STOP: digest not triggered (dryRun/digestEnabled gate). Status check only.' } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Daily 07:00 Regina": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run now (manual)": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Automation status check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Automation status check": {
+      "main": [
+        [
+          {
+            "node": "Digest allowed? (both gates)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Digest allowed? (both gates)": {
+      "main": [
+        [
+          {
+            "node": "Trigger digest (sends real alerts)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarize run + stop conditions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger digest (sends real alerts)": {
+      "main": [
+        [
+          {
+            "node": "Summarize run + stop conditions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "timezone": "America/Regina",
+    "executionTimeout": 900,
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

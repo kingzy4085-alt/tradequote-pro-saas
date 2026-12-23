@@ -122,3 +122,25 @@ not charge a real card (trial account only) during this script.
 Screenshot desktop + phone for: landing, signed proposal, job costing with
 the approved change-order row, calendar agenda. File failures as blockers
 before calling the build selling-ready.
+
+## Automated coverage under this script
+
+This script is the signed-in production proof. The same chains are pinned
+offline, deterministically, so a break is caught before production:
+
+- `tests/unison-money-crew.test.ts` — calculator takeoff -> priced estimate
+  lines -> proposal/contract figures -> approved change order -> progress
+  draw (percent line, holdback, tax) -> invoice/receivable -> partial
+  payment/aging -> job-costing reconciliation; and crew schedule ->
+  timecard totals/pay-hiding -> LOTO + tailgate sign-off order -> calendar
+  day/views/role visibility. Pure lib functions, fixed dates, no database,
+  no network, no sends.
+- `scripts/e2e-local.mjs` (`npm run e2e:local`) — the money loop against a
+  local Supabase + local app over real HTTP/PostgREST/storage. It refuses
+  any non-local address. It does not cover calculator->estimate handoff,
+  crew scheduling/calendar views, or tailgate/inspection sign-off; those
+  are covered above at unit level and by steps 5, 15-17 here in production.
+- Database-level sums: `tests/billing.test.ts`, `tests/jobcost.test.ts`.
+
+Final full-suite + merge/deploy/proof order:
+`docs/end-to-end-final-run-checklist.md`.

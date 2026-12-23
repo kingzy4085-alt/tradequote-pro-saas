@@ -87,6 +87,8 @@ The sender checks the opt-out lists again right before every email, so someone w
 - **If Brevo refuses an email:** the run stops. A problem with the key, credits or rate limit puts the lead back in the queue; anything else marks that lead `uncertain` with the reason in `last_error`. Neither counts toward the cap.
 - **Stops for review:** one spam complaint in the last 7 days, or two or more bounces that are over 3% of the last 7 days' sends. It starts again by itself once they are 7 days old, so switch `sending_enabled` off if you want it to stay stopped.
 - **Every send is logged:** `outreach_send_log` has the template, subject, consent basis, source and outcome. If the log can't be written, the email doesn't go.
+- **Caps count the log, not the lead row:** the daily cap, warm-up, domain cap and bounce stop-rule all count `outreach_send_log` rows (`attempted`, `sent` and `uncertain` count; `refused` and seed rows don't). A follow-up overwrites `outreach_leads.sent_at`, so counting that column used to erase earlier steps from the cap.
+- **Stranded claims heal themselves:** claiming a lead sets `status = 'processing'` and `sent_at = now`. If a run crashes after claiming, the next real run reaps claims older than 30 minutes before sending anything, from send-log proof only: no log row means nothing was sent, so the lead goes back in the queue; a `sent` row restores `sent`; a `refused` row goes back to pending/`sent`; an `attempted`/`uncertain` row may have gone out, so the lead becomes `uncertain` and is never retried automatically. Dry runs and the scoreboard report `stuckProcessing` without writing. If stranded claims can't be read or healed, the run sends nothing.
 - **Fails safe:** if a list, the cap, the template or Brevo's bounce report can't be read, the run stops and sends nothing.
 
 Sending needs all of these: `dryRun` false in n8n, `sending_enabled` true in `outreach_settings`, `OUTREACH_ENABLED` set to exactly `true` (missing or anything else blocks sending), a successful seed test in the last 30 days (the sender refuses without one, and dry runs report `seedReady`), `BREVO_API_KEY`, `BUSINESS_MAILING_ADDRESS`, and `outreach@scopeiron.ca` verified as a sender in Brevo. The site's daily job has its own preview switch, `OUTREACH_DRY_RUN`. **Once `sending_enabled` is true, the daily job sends even if n8n is still on dry run.**
@@ -123,7 +125,7 @@ Three steps, all through the same sender, caps, opt-out checks and send log as s
 | 2 | `step-2-followup` | 4+ days after step 1 was sent |
 | 3 | `step-3-breakup` | 7+ days after step 2 was sent |
 
-- **State comes from `outreach_send_log`**, not a status column: a follow-up needs log proof the earlier step was sent. A reply, bounce or unsubscribe moves the lead out of `sent`, which ends its sequence. Mark replies `replied` in `outreach_leads` when they land in the support inbox.
+- **State comes from `outreach_send_log`**, not a status column: a follow-up needs log proof the earlier step was sent. A reply, bounce or unsubscribe moves the lead out of `sent`, which ends its sequence. Mark replies when they land in the support inbox — see Replies below.
 - **Stale follow-ups never send:** over 45 days since the previous step, the sequence is over.
 - **Follow-ups take up to half of each run** (they convert better than first touches); new leads fill the rest. Every step counts toward the same daily cap and warm-up.
 - **`OUTREACH_MAX_STEP`** in Vercel caps the sequence: `1` = first touch only, blank = all 3, anything unparsable = 1.
@@ -131,3 +133,17 @@ Three steps, all through the same sender, caps, opt-out checks and send log as s
 - **One domain, two a day:** no company domain gets more than 2 emails in a day across all steps and addresses.
 - **A/B subjects:** each template's second line, `Subject-B:`, is the B variant. A lead's variant is fixed by their address and step, and the calculator link carries `utm_campaign=step{n}-{trade}` and `utm_content=subject-{a|b}`, so replies and signups can be tied back to a step, trade and subject.
 - **Scoreboard:** `POST /api/cron/outreach` with `{ "scoreboard": true }` (cron secret) returns counts only — queue by trade/province/consent, sends by step, follow-ups due, bounces, complaints, seed and cap state. No addresses. n8n can poll it; scale only while complaints stay at zero and bounces stay under the stop rule.
+
+## Replies
+
+Replies land in the support inbox and are classified by a human. Nothing reads or answers them automatically, and marking one never sends email. `POST /api/cron/outreach` (cron secret) with:
+
+```json
+{ "dryRun": false, "reply": { "email": "shop@example.ca", "classification": "interested", "note": "Asked for pricing" } }
+```
+
+Without `dryRun: false` it only previews. Classifications: `interested`, `not_interested`, `unsubscribe`, `bounce`, `out_of_office`, `wrong_person`, `other`. Every class ends the sequence. `not_interested`, `unsubscribe` and `bounce` also go on the suppression list (even if no lead row carries the address); the rest move the lead to `replied`. The class, time and note are stored on the lead (`reply_classification`, `replied_at`, `reply_note`) once the canonical migration below is applied; until then marking still ends the sequence and the reply says the classification was not stored. In n8n, a manual HTTP node with the payload above is enough — do not wire it to an inbox trigger that classifies on its own.
+
+## Database shape
+
+`supabase/migrations/20261220120000_outreach_canonical.sql` records the full shape of `outreach_leads`, `outreach_settings`, `outreach_suppressions` and `outreach_send_log` (including the reply columns and an index on `outreach_send_log.lead_id`). It is **written, not applied**: production's tables predate migrations. It is idempotent, adds columns/indexes only, and leaves `sending_enabled` exactly as it finds it (off on a fresh table). Apply it by hand in the Supabase SQL editor after review; the sender does not need it to stay fail-closed, only reply-classification storage does.

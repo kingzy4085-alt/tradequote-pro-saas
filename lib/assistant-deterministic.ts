@@ -16,6 +16,7 @@ import { runAssistantTool, type AssistantToolContext } from '@/lib/assistant';
 import { MODULES } from '@/lib/modules';
 import { REGIONS } from '@/lib/costbook';
 import { hasRank } from '@/lib/roles';
+import { PROVINCES, provinceName } from '@/lib/provinces';
 
 const money = (n: unknown) =>
   typeof n === 'number' && Number.isFinite(n)
@@ -122,7 +123,12 @@ async function serviceUpgradeAnswer(tc: AssistantToolContext, question: string):
   ]);
   if (costs.isError) return null; // e.g. role cannot see costs — let the model explain
   const data = JSON.parse(costs.content);
-  const item = (data.items ?? []).find((i: any) => i.unitCost > 0);
+  // Only an item that actually is the requested size: pricing a 400 A upgrade
+  // off a 200 A loadcentre (or a 2x4 LED panel that matched "panel") would be
+  // an invented budget. No exact-size item -> let the provider explain.
+  const item = (data.items ?? []).find(
+    (i: any) => i.unitCost > 0 && (i.code === `PANEL-${amps}A` || new RegExp(`^loadcentre ${amps} a\\b`, 'i').test(i.description ?? ''))
+  );
   if (!item) return null;
   const rates = labour.isError ? null : JSON.parse(labour.content);
   const hours = typeof item.labourHoursPerUnit === 'number' ? item.labourHoursPerUnit : null;
@@ -150,10 +156,23 @@ async function voltageDropAnswer(tc: AssistantToolContext, question: string): Pr
   const amps = Number(/(\d+(?:\.\d+)?)\s*a\b/.exec(q)?.[1]);
   const lengthM = /(\d+(?:\.\d+)?)\s*(m|metres?|meters?)\b/.exec(q);
   const lengthFt = /(\d+(?:\.\d+)?)\s*(ft|feet|foot)\b/.exec(q);
-  if (!amps || (!lengthM && !lengthFt)) return null;
+  if (!amps || amps > 2000 || (!lengthM && !lengthFt)) return null;
   const material = /\b(aluminum|aluminium)\b/.test(q) ? 'al' : 'cu';
   const volts = /(\d{3})\s*v\b/.exec(q)?.[1];
-  const system = volts === '600' ? 'ac3-600' : volts === '480' ? 'ac3-480' : volts === '208' ? 'ac3-208' : volts === '120' ? 'ac1-120' : 'ac1-240';
+  // 347 V / 575 V and friends are real Canadian systems the calculator does
+  // not model: assuming 120/240 V would size the conductor wrong. Same for a
+  // three-phase run with no voltage. Fall through to the provider instead.
+  const SYSTEMS: Record<string, string> = { '600': 'ac3-600', '480': 'ac3-480', '208': 'ac3-208', '120': 'ac1-120', '240': 'ac1-240' };
+  if (volts && !SYSTEMS[volts]) return null;
+  if (!volts && /\b(three[- ]phase|3[- ]phase|3ph)\b/.test(q)) return null;
+  const system = volts ? SYSTEMS[volts] : 'ac1-240';
+  const systemLabel: Record<string, string> = {
+    'ac1-120': '120 V single-phase',
+    'ac1-240': '120/240 V single-phase',
+    'ac3-208': '208 V three-phase',
+    'ac3-480': '480 V three-phase',
+    'ac3-600': '600 V three-phase',
+  };
   const baseInput = {
     system,
     material,
@@ -193,7 +212,7 @@ async function voltageDropAnswer(tc: AssistantToolContext, question: string): Pr
     ? takeoff.filter((l: any) => l.materialUnitCost > 0).map((l: any) => `- ${l.description}: ${l.quantity} ${l.unit} × ${money(l.materialUnitCost)}`)
     : [];
   return [
-    `For a **${amps} A ${material === 'cu' ? 'copper' : 'aluminum'} run, ${(lengthM ?? lengthFt)![0]} one way**, assuming a ${system === 'ac1-240' ? '120/240 V single-phase feeder' : system} (tell me if that is wrong):`,
+    `For a **${amps} A ${material === 'cu' ? 'copper' : 'aluminum'} run, ${(lengthM ?? lengthFt)![0]} one way**, assuming a ${systemLabel[system]} ${baseInput.circuit} (tell me if that is wrong):`,
     ``,
     ...(smallest ? [`**Smallest size that keeps voltage drop within the limit: ${smallest}**`, ``] : []),
     ...lines,
@@ -208,12 +227,15 @@ async function labourAnswer(tc: AssistantToolContext, question: string): Promise
   const q = question.toLowerCase();
   if (!/\b(burdened|charge[- ]out|labour rate|labor rate|hourly rate)\b/.test(q)) return null;
   const cls = /\bplumb/.test(q) ? 'plumber' : /\bhvac|refrigeration/.test(q) ? 'hvac_mechanic' : /\bcarpent/.test(q) ? 'carpenter' : /\bapprentice/.test(q) ? 'apprentice_electrician' : 'electrician';
-  const out = await runAssistantTool(tc, 'labour_rates', { labour_class: cls, ...( /\bunion\b/.test(q) ? { shop: 'union' } : {}) });
+  // "rate for a journeyperson electrician in Ontario" must answer Ontario,
+  // not silently substitute the company's province.
+  const asked = PROVINCES.find((prov) => norm(question).includes(` ${prov.name.toLowerCase()} `) || new RegExp(`\\b${prov.code}\\b`).test(question));
+  const out = await runAssistantTool(tc, 'labour_rates', { labour_class: cls, ...(asked ? { province: asked.code } : {}), ...( /\bunion\b/.test(q) ? { shop: 'union' } : {}) });
   if (out.isError) return null;
   const d = JSON.parse(out.content);
   const cost = typeof d.cost === 'number' ? d.cost : d.cost?.total;
   return [
-    `Labour rates for **${cls.replace(/_/g, ' ')}** in ${d.province} (${d.assumptions?.shop ?? 'open'} shop):`,
+    `Labour rates for **${cls.replace(/_/g, ' ')}** in ${provinceName(d.province)} (${d.province}, ${d.assumptions?.shop ?? 'open'} shop):`,
     ``,
     ...(money(cost) ? [`- Burdened cost per paid hour: **${money(cost)}**`] : []),
     `- Suggested charge-out rate: **${money(d.chargeOutRatePerHour)}/h**`,

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
 import { JOB_PAGES } from '@/app/free-calculators/jobs';
+import { MobileCta } from '@/components/marketing/mobile-cta';
 import { BuiltBy } from '@/components/marketing/built-by';
 import { FaqList } from '@/components/marketing/faq-list';
 import { getTemplate } from '@/components/marketing/job-templates';
@@ -47,7 +48,7 @@ const FAQ: [q: string, a: string][] = [
   ['Is there a setup fee, a contract or a yearly plan?', 'No. It is one monthly price, and no sales tax is added to it.'],
   ['Is it only for electricians?', 'No. It is for electrical, plumbing, HVAC and general carpenter contractors. Each trade gets 10 calculators priced for your province and city, plus the same estimates, signed proposals, billing and job costing.'],
   ['Is it built for Canada?', 'Yes. Prices are in Canadian dollars, tax follows the province, and progress billing carries holdback on every draw. Safety records are filled in inside the app, and WCB clearance dates for your subs are tracked.'],
-  ['Why not just use Procore or another big platform?', 'They are excellent for large general contractors, and priced and built for them. Scope Iron Pro has one flat monthly price and the records an electrical crew fills in every day.'],
+  ['Why not just use Procore or another big platform?', 'They are excellent for large general contractors, and priced and built for them. Scope Iron Pro has one flat monthly price and the records electrical, plumbing, HVAC and general carpenter crews fill in every day.'],
   ['Does it work on phones and tablets?', 'Yes. Crews can fill in lockout permits, timecards, tailgate meetings and safety checks on iPhone, Android or any browser. Estimators can also build estimate lines by voice.'],
   ['Is there an AI assistant?', 'Yes. Ask it Canadian code and construction questions. It searches current sources and cites them, and it can look things up in your own company’s records.'],
 ];
@@ -76,10 +77,10 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
           <div className={`${WRAP} relative grid gap-10 py-12 sm:py-16 lg:grid-cols-[1fr_minmax(0,30rem)] lg:gap-14 lg:py-20`}>
             <div className="lg:pt-6">
               <h1 className={`${H} text-[3.1rem] text-white sm:text-7xl`}>
-                Quote, bill and track electrical work for <span className="text-amber-400">one flat price.</span>
+                Quote, bill and track trade work for <span className="text-amber-400">one flat price.</span>
               </h1>
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-300">
-                Scope Iron Pro (SIP) prices service upgrades, panel changes, EV chargers and lighting from Canadian costs. Your client signs on a phone, you bill with holdback, and you see the margin while the job is still running.
+                Scope Iron Pro (SIP) prices electrical, plumbing, HVAC and general carpenter work from Canadian costs — 10 calculators per trade, starting in Saskatchewan and Alberta. Your client signs on a phone, you bill with holdback, and you see the margin while the job is still running.
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                 <Link href="/demo" className={`${BTN_GHOST} text-base`}>Try the live demo</Link>
@@ -174,7 +175,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
 
         {/* Comparison */}
         <section id="compare" className={`${WRAP} scroll-mt-20 py-16 sm:py-24`}>
-          <h2 className={`${H} max-w-3xl text-4xl text-white sm:text-5xl`}>Built for electrical work, not adapted to it.</h2>
+          <h2 className={`${H} max-w-3xl text-4xl text-white sm:text-5xl`}>Built for the trades, not adapted to them.</h2>
           <p className="mt-4 max-w-2xl text-lg text-slate-400">The big construction platforms are made for general contractors and priced on construction volume. Spreadsheets are free until they cost you a bid. Scope Iron Pro sits in between.</p>
           <div className="mt-10 overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900">
             <table className="w-full min-w-[40rem] text-left text-sm">
@@ -217,6 +218,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
             <p className="mt-3 text-sm text-slate-400">No credit card. {planPriceLabel()} CAD / month if you stay.</p>
           </div>
         </section>
+        <MobileCta />
       </main>
       <SiteFooter />
     </SiteShell>

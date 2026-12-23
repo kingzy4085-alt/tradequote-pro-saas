@@ -4,9 +4,10 @@ import { ArrowRight } from 'lucide-react';
 import { SiteFooter, SiteShell } from '@/components/marketing/site-footer';
 import { SiteHeader } from '@/components/marketing/site-header';
 import { pageMeta } from '@/components/marketing/seo';
+import { BreadcrumbJsonLd } from '@/components/marketing/json-ld';
 import { TRADE_LABEL } from '@/components/marketing/tool-labels';
 import { BTN_PRIMARY, H, WRAP } from '@/components/marketing/ui';
-import { CALCULATORS, defaultInput, getCalculator } from '@/lib/calc/registry';
+import { CALCULATORS, defaultInput, getCalculator, tradeGroupOf } from '@/lib/calc/registry';
 import ToolWorkbench from './tool-workbench';
 
 export const dynamicParams = false;
@@ -39,7 +40,7 @@ export default async function ToolPage({ params }: { params: Promise<{ id: strin
         <nav aria-label="Breadcrumb" className="text-sm text-slate-400">
           <Link href="/tools" className="inline-flex min-h-[48px] items-center hover:text-white lg:min-h-0">Calculators</Link>
           <span aria-hidden className="mx-2">/</span>
-          <span>{TRADE_LABEL[calc.trade]}</span>
+          <Link href={`/${{ electrical: 'electrical', plumbing: 'plumbing', hvac: 'hvac', general: 'general-carpenter' }[tradeGroupOf(calc.trade)]}`} className="inline-flex min-h-[48px] items-center hover:text-white lg:min-h-0">{TRADE_LABEL[calc.trade]}</Link>
         </nav>
         <h1 className={`${H} mt-2 max-w-4xl text-4xl text-white sm:text-6xl`}>{calc.name}</h1>
         <p className="mt-4 max-w-2xl text-lg text-slate-300">{calc.summary}</p>
@@ -92,6 +93,7 @@ export default async function ToolPage({ params }: { params: Promise<{ id: strin
             </ul>
           </section>
         )}
+        <BreadcrumbJsonLd items={[{ name: 'Scope Iron Pro', path: '/' }, { name: 'Free calculators', path: '/tools' }, { name: calc.name, path: `/tools/${calc.id}` }]} />
       </main>
       <SiteFooter />
     </SiteShell>

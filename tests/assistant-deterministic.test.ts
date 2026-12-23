@@ -95,3 +95,37 @@ describe('sanitizeHistory', () => {
     ]);
   });
 });
+
+describe('deterministic hardening', () => {
+  it('answers Ontario labour rates when Ontario is asked, from a Saskatchewan company', async () => {
+    const out = await deterministicAnswer(ctxFor('owner', {}, 'SK'), 'Burdened cost and charge-out rate for a journeyperson electrician in Ontario');
+    expect(out).toContain('Ontario (ON');
+    expect(out).not.toContain('Saskatchewan');
+  });
+
+  it('does not price a service size with no exact-size loadcentre', async () => {
+    expect(await deterministicAnswer(ctxFor('owner'), 'Price a 400 A service upgrade in Calgary')).toBeNull();
+  });
+
+  it('does not assume 120/240 V for a 347 V or unspecified three-phase run', async () => {
+    expect(await deterministicAnswer(ctxFor('owner'), 'What size copper for a 60 A feeder 40 m away at 347 V?')).toBeNull();
+    expect(await deterministicAnswer(ctxFor('owner'), 'What size copper for a 60 A three-phase feeder 40 m away?')).toBeNull();
+    const ok = await deterministicAnswer(ctxFor('owner'), 'What size copper for a 60 A feeder 40 m away at 600 V?');
+    expect(ok).toContain('600 V three-phase');
+  });
+
+  it('long assistant answers do not poison the next request', async () => {
+    const { ChatRequest } = await import('@/lib/assistant');
+    const long = 'x'.repeat(12_000);
+    const parsed = ChatRequest.safeParse({ messages: [
+      { role: 'user', content: 'hi' },
+      { role: 'assistant', content: long },
+      { role: 'user', content: 'and then?' },
+    ] });
+    expect(parsed.success).toBe(true);
+    const clean = sanitizeHistory(parsed.success ? parsed.data.messages : []);
+    expect(clean[1].content.length).toBeLessThanOrEqual(8_000);
+    // User turns stay capped.
+    expect(ChatRequest.safeParse({ messages: [{ role: 'user', content: 'x'.repeat(8_001) }] }).success).toBe(false);
+  });
+});

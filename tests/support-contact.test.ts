@@ -1,6 +1,7 @@
 // The support contact: where the address comes from, and every screen that shows it. Error screens link
-// to it when it is set and say who else to ask when it is not. The help page and the pricing page add it
-// only when it is set, and otherwise stay exactly as they were.
+// to it when it is set and say who else to ask when it is not. The help page always ends with a contact
+// (the configured address, else the public support@scopeiron.ca) so it is never a dead end; the pricing
+// page adds it only when it is set, and otherwise stays exactly as it was.
 import { readFileSync } from 'node:fs';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -161,14 +162,15 @@ describe('the help page', () => {
     configure(ADDRESS);
     const html = renderToStaticMarkup(createElement(HelpPage));
     expect(html).toContain('Need help?');
-    expect(html).toContain(`href="mailto:${ADDRESS}?subject=Scope%20Iron%20Pro%20help"`);
+    // The mailto carries a prefilled body template after the subject
+    expect(html).toContain(`href="mailto:${ADDRESS}?subject=Scope%20Iron%20Pro%20help&amp;body=`);
   });
 
-  it('adds nothing when none is set', () => {
+  it('falls back to the public address when none is set, never a dead end', () => {
     configure();
     const html = renderToStaticMarkup(createElement(HelpPage));
-    expect(html).not.toContain('Need help?');
-    expect(html).not.toContain('mailto:');
+    expect(html).toContain('Need help?');
+    expect(html).toContain('href="mailto:support@scopeiron.ca?subject=Scope%20Iron%20Pro%20help&amp;body=');
   });
 });
 

@@ -22,6 +22,8 @@ export function isRole(value: unknown): value is Role {
   return typeof value === 'string' && (ROLES as readonly string[]).includes(value);
 }
 
+/** Fails closed: an unknown role or a minimum outside 1-5 (including NaN) allows nobody. */
 export function hasRank(role: Role, minimum: number): boolean {
+  if (!isRole(role) || !Number.isInteger(minimum) || minimum < 1 || minimum > 5) return false;
   return ROLE_RANK[role] >= minimum;
 }

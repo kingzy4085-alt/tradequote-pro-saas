@@ -78,3 +78,14 @@ outreach-master-prompt.txt
 .claude/commands/
 .thetacog/
 
+
+# Build/test artifact dirs: alternate Next.js distDir outputs (e.g. a test
+# build into .next-test/). .vercelignore already excludes .next-* from
+# deploys; git must ignore them too, or a local test build gets committed
+# wholesale (967 files / ~223 MB of .next-test/ were tracked this way).
+# NOTE: ignoring does not untrack files already committed — see
+# docs/build-artifacts.md for the one-time cleanup.
+/.next-*/
+/.next-test/
+/test-results/
+/playwright-report/

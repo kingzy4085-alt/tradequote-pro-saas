@@ -1,8 +1,20 @@
-# ScopeIron
+# Scope Iron Pro
 
-Operations software for Canadian industrial and electrical contractors: estimating, proposals, project controls, field logs, safety, finance and resources in one app, plus an AI assistant for Canadian code and construction questions. Runs in the browser and installs on Windows, Android and iPhone.
+Operations software for Canadian trade contractors — electrical, plumbing, HVAC and general carpenter contractors, starting with Saskatchewan and Alberta before scaling across Canada: estimating and quoting, signed proposals, change orders, progress billing, timecards and safety, and job costing in one app, plus an AI assistant for Canadian code and construction questions. Runs in the browser and installs on Windows, Android and iPhone.
 
-Where things stand, how each part was checked and what is parked: [ROADMAP.md](ROADMAP.md).
+**Current offer (the only version to quote):** one flat CAD monthly price for the whole crew (the figure is `PLAN_PRICE_MONTHLY_CAD` in [`lib/plan.ts`](lib/plan.ts), stated in [STATUS.md](STATUS.md); it is deliberately not hard-coded in this file) (one company, no per-person fee), 7-day free trial, no credit card to start. Checkout adds no sales tax while the business is not GST/PST registered; do not describe the price any other way until registration is confirmed. Selling and support are faceless and asynchronous: self-serve signup, written support at support@scopeiron.ca. There are no sales or support calls.
+
+Where things stand: [STATUS.md](STATUS.md). What is next and what is parked: [ROADMAP.md](ROADMAP.md). Setup is this file. `BUILD_HANDOFF.md` is a short pointer only; older handoff notes in it were superseded on 2026-12-20.
+
+## Doc map
+
+- [STATUS.md](STATUS.md) — current branch/production state, blockers, and what proof is still owed.
+- [ROADMAP.md](ROADMAP.md) — now / next / parked, and owner decisions still open.
+- [`docs/end-to-end-unison-test.md`](docs/end-to-end-unison-test.md) — end-to-end unison test plan on `release/v1`.
+- [`docs/n8n-events.md`](docs/n8n-events.md) — n8n event notes.
+- [`outreach/README.md`](outreach/README.md) — outreach engine. Sending is off and the own-inbox seed test has not been run in production; an updated version is in open lane PR #101.
+- `marketing/` and `sales/` — older go-to-market drafts. Treat them as quarantined until the quarantine flags in open lane PR #103 land: some still carry retired trial and call-based selling copy and must not be sent or published as-is.
+- Lane docs arriving in open PRs #97–#120 (AI, calculators, calendar, outreach, landing/SEO, security, help, mobile, dashboard, exports, transactional email, price book, portal, observability, formatting, analytics, parked migrations, templates, API robustness, proof batches, dependencies, ops runbook) are not on `release/v1` yet. Read them in their PRs; do not link to them from here until they merge.
 
 ## What it does
 
@@ -29,19 +41,19 @@ Where things stand, how each part was checked and what is parked: [ROADMAP.md](R
 - Payables, purchase orders, vendors, sub compliance, employees, hiring, equipment, rentals, fleet, maintenance and warehouse. These are record lists with search, status filters and links to a project.
 - Print pages with your letterhead for estimates, proposals, change orders, invoices and safety records.
 - AI Assistant with cited sources.
-- 14-day trial, then one Stripe subscription. A lapsed company can sign in and read everything but can't change anything except the signed-in person's own profile.
+- 7-day free trial with no credit card, then one Stripe subscription at the flat whole-crew monthly price in `lib/plan.ts`. A lapsed company can sign in and read everything but can't change anything except the signed-in person's own profile.
 - Public pricing and about pages, a lead form, trial onboarding emails with unsubscribe links.
 
-**Not built, so don't sell these:** client portal, AI estimating and proposal writing, plan tiers and seat limits, material catalog and assemblies, general file attachments, CSV import, audit log. See [ROADMAP.md](ROADMAP.md).
+**Don't sell beyond what is proven live.** Plan tiers and seat limits are not sold: there is one whole-crew price. Anything in an open lane PR (#97–#120) is built in git only until it merges, deploys to production on scopeiron.ca, and passes signed-in proof there. See [STATUS.md](STATUS.md) and [ROADMAP.md](ROADMAP.md).
 
 ## How it's built
 
-- **Next.js 14** (App Router) with **Supabase** (Postgres, Auth, Storage) and **Stripe** subscriptions.
+- **Next.js 15.5.29** (App Router, pinned in `package.json`) with **React 19.3.1**, **Supabase** (Postgres, Auth, Storage), **Stripe** subscriptions and **Brevo** email. Production branch is `release/v1`; production site is scopeiron.ca.
 - **One module registry:** [`lib/modules.ts`](lib/modules.ts) defines every module: fields, statuses and which roles can read, write and delete. The API, the shared module page and the generated migrations all follow it.
 - **Security in the database.** Every table has row level security: a user only ever reaches rows of their own company, within their role's rights, and only while the trial or subscription is active. Money rules and locks live in triggers and database functions, not only in the screens. The API runs every query *as the signed-in user*. The service-role key is used only for Stripe webhooks, billing customers, invite emails, the public lead form, email unsubscribe links and the scheduled jobs.
 - **Roles:** Owner, Admin, Project Manager, Foreman, Electrician. Electricians only see their own timecards. Foremen and up see crew time and approve it. Project managers and up see job costs as totals. Receivables and holdback are for admins and owners.
-- **One plan.** Checkout sells a single `STRIPE_PRICE_ID`. The price on the pricing and billing pages is one constant, `PLAN_PRICE_MONTHLY_CAD` in [`lib/plan.ts`](lib/plan.ts), and it has to match that Stripe Price.
-- **AI Assistant** ([`app/api/assistant`](app/api/assistant/route.ts)) uses Claude with web search for current code editions and a tool that searches the company's own records under the same security rules. Fair-use cap per company per day (40 on trial, 400 on a subscription).
+- **One plan.** Checkout sells a single `STRIPE_PRICE_ID` at the flat whole-crew monthly price. The price on the pricing and billing pages is one constant, `PLAN_PRICE_MONTHLY_CAD` in [`lib/plan.ts`](lib/plan.ts), and it has to match that Stripe Price. The founding offer in that file is disabled (`enabled: false`); do not advertise it.
+- **AI Assistant** ([`app/api/assistant`](app/api/assistant/route.ts)) runs Gemini as the primary provider with Groq as backup ([`lib/assistant-providers.ts`](lib/assistant-providers.ts)), with tools that search the company's own records, look up costs and labour rates, and run calculators under the same security rules. Fair-use cap per company per day.
 
 ## Set up
 
@@ -99,17 +111,13 @@ This is a manual setting in the Supabase Dashboard (Auth → Email Templates →
 
 Create a Product with a recurring monthly **CAD** Price at the figure in `lib/plan.ts` and copy its `price_...` id. Add a webhook endpoint at `https://YOUR-DOMAIN/api/stripe/webhook` for `checkout.session.completed` and `customer.subscription.created/updated/deleted`. Turn on the customer portal. Checkout adds no sales tax, because the business is not registered for GST or PST. Registering means changing `automatic_tax` in `app/api/billing/checkout/route.ts` and the price wording.
 
-### 3. Claude API
+### 3. AI providers (Gemini primary, Groq backup)
 
-Create a key at console.anthropic.com and set `ANTHROPIC_API_KEY`. Without it the assistant says it isn't configured and everything else works.
-
-### 3a. Gemini
-
-Voice-to-estimate and scope extraction use Google Gemini: set `GEMINI_API_KEY`. Production builds require it. Preview builds only require `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+Set `GEMINI_API_KEY` (assistant, voice-to-estimate and scope extraction) and `GROQ_API_KEY` (assistant backup). Production builds require `GEMINI_API_KEY`. Preview builds only require `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. There is no Anthropic/Claude dependency in the current stack; older notes naming one are stale.
 
 ### 4. Email
 
-Create a [Brevo](https://www.brevo.com) account, verify your sending domain and add an API key. Owners get five trial emails (days 0, 2, 5, 10 and 13). Foremen and up get the daily alert digest. Each email has an unsubscribe link. Unsubscribing from trial emails doesn't stop safety alerts, which have their own scope.
+Create a [Brevo](https://www.brevo.com) account, verify your sending domain and add an API key. Owners get onboarding emails during the 7-day trial (steps in [`lib/trial-emails.ts`](lib/trial-emails.ts)). Foremen and up get the daily alert digest. Each email has an unsubscribe link. Unsubscribing from trial emails doesn't stop safety alerts, which have their own scope.
 
 | Setting | What it's for |
 | --- | --- |
@@ -119,7 +127,7 @@ Create a [Brevo](https://www.brevo.com) account, verify your sending domain and 
 | `BUSINESS_NAME`, `BUSINESS_MAILING_ADDRESS` | Required in commercial email under Canada's anti-spam law. A PO box is fine |
 | `UNSUBSCRIBE_SECRET` | Signs unsubscribe links. Keep it separate from `CRON_SECRET`, and don't change it later: old links would stop working |
 | `OPERATOR_EMAIL` | Who hears when the automation fails or stops running, and about new leads. Defaults to `EMAIL_REPLY_TO` |
-| `SUPPORT_EMAIL` | Optional. The address customers write to, shown on the help page, every error screen and the pricing page. Defaults to `EMAIL_REPLY_TO`. With neither, error screens say to contact the company that set up the account. Pages built ahead, like pricing, take it at build time, so redeploy after changing it |
+| `SUPPORT_EMAIL` | The public support address shown to customers: support@scopeiron.ca. Never publish a personal email or phone number anywhere. Pages built ahead, like pricing, take it at build time, so redeploy after changing it |
 
 ### 5. Scheduled jobs
 
@@ -200,7 +208,7 @@ npm run build && npm run start -- -p 3200
 npm run e2e:local
 ```
 
-It reads settings from the environment, then `.env.local`. `E2E_APP_URL` and `E2E_MAIL_URL` override the defaults (`http://127.0.0.1:3200`, `http://127.0.0.1:54324`). The walk doesn't reach Stripe, Brevo or Anthropic.
+It reads settings from the environment, then `.env.local`. `E2E_APP_URL` and `E2E_MAIL_URL` override the defaults (`http://127.0.0.1:3200`, `http://127.0.0.1:54324`). The walk doesn't reach Stripe, Brevo or the AI providers.
 
 ## Continuous integration
 
@@ -211,10 +219,11 @@ It reads settings from the environment, then `.env.local`. `E2E_APP_URL` and `E2
 
 ## Known security advisories
 
-`npm audit` still reports advisories, on Next 14.2.35 (the latest 14.x) and on the test tools. On 2026-11-06 it counted 7 packages: 3 critical, 1 high and 3 moderate.
+The old Next 14 advisory note that used to sit here is retired: the app now pins **Next.js 15.5.29** and **React 19.3.1** in `package.json`. Do not quote the November 2026 audit counts; they describe a stack that no longer ships.
 
-- **`next` (critical, production):** npm offers a fix only as a major upgrade to 16. The list includes remote code execution on Windows-hosted servers and through the image optimizer, cache poisoning, middleware bypasses and denial of service. Run `npm audit` for the current list. What limits the exposure today: `next.config.js` turns the image optimizer off and middleware closes its endpoint, the desktop launcher listens only on `127.0.0.1`, pages and API routes re-check the session, and row level security applies to every query. That limits the risk but doesn't remove it. Deciding on the upgrade is on the owner list below.
-- **`vitest` 2 and its `vite`, `esbuild`, `tinypool` chain (critical, development only):** these aren't in the deployed app, but they run on developer machines and in CI.
+- Run `npm audit` for the current list before quoting any advisory state. CI runs it non-blocking (see above); a green CI run does not prove the audit is clean.
+- **`vitest` 2 and its `vite`, `esbuild`, `tinypool` chain (development only):** these aren't in the deployed app, but they run on developer machines and in CI. Upgrading vitest is tracked in the dependency lane (open PR #119, `docs/dependencies.md` once merged).
+- Defence in depth stays regardless of version: `next.config.js` turns the image optimizer off and middleware closes its endpoint, pages and API routes re-check the session, and row level security applies to every query.
 
 ## Adding or changing a module
 
@@ -231,8 +240,10 @@ These need you, not code. Decisions still open are also in [ROADMAP.md](ROADMAP.
 
 **Do first**
 
-- **Check `.continue/agents/new-config.yaml` for an API key.** See cleanup below.
-- **Decide on the Next.js upgrade.** See "Known security advisories".
+- **Batch-merge the open lane PRs in one window, deploy once, then prove signed-in on scopeiron.ca.** Production is behind `release/v1` while the Vercel Hobby deployment rate limit blocks deploys; see [STATUS.md](STATUS.md). Preview success is never final proof.
+- **Wipe all proof/test data** from the production company and verify the dashboard is at zero before any outreach or sending to people.
+- **Outreach stays off** until the own-inbox seed test passes in production and the 30-day seed gate in the outreach engine is satisfied. No prospect email has been sent.
+- **Check git history exposure.** Contact/prospect lists were pushed to this public repo and remain on many branches, and an old `.continue/` config may have held a provider key. History cleanup / private-repo is an owner decision; do not rewrite history or change repo privacy without it. See cleanup below.
 
 **Accounts and hosting**
 
@@ -246,7 +257,7 @@ These need you, not code. Decisions still open are also in [ROADMAP.md](ROADMAP.
 
 **Business and legal**
 
-- Business entity, Stripe account verification, GST/HST registration.
+- Business entity and Stripe account verification. The business is not GST/PST registered today, so checkout adds no sales tax; if that changes, update Stripe tax settings and every price mention together.
 - Finish the **Privacy Policy** and **Terms** in `app/legal/` with a Canadian lawyer (PIPEDA, liability, data location). Both are marked Official Terms of Service & Privacy Policys on the page and still have bracketed details. The retention periods in `lib/automation.ts` are stated in the privacy page, so change them together.
 - Ask the lawyer about account deletion and data export. There is no self-serve way to do either today.
 - A licence from CSA if the assistant should quote Canadian Electrical Code text. Today it summarizes and cites, never reproduces.
@@ -254,9 +265,9 @@ These need you, not code. Decisions still open are also in [ROADMAP.md](ROADMAP.
 
 **Pricing and first checks**
 
-- Decide the price: set `PLAN_PRICE_MONTHLY_CAD` in `lib/plan.ts` (today's figure isn't final) and create the matching Stripe Price.
+- Price is decided: one flat CAD monthly price for the whole crew, 7-day trial, no credit card (`PLAN_PRICE_MONTHLY_CAD` in `lib/plan.ts` must match the live Stripe Price; STATUS.md states the figure).
 - The founding offer (`FOUNDING_OFFER` in `lib/plan.ts`, terms on `/founding` and in the Terms of Service): the first 25 companies accepted in writing pay the normal plan price, locked for their first 12 paid months, with a 30-day money-back guarantee from the first payment. No discount, so no Stripe coupon, promotion code or Price change is needed; founding companies use the same checkout as everyone else. Applications land in the `leads` table with a new-lead notice to `OPERATOR_EMAIL`; accepting a company, honouring a lock if the list price rises, and refunding under the guarantee are manual. To close the offer to new applicants, set `FOUNDING_OFFER.enabled` to `false` in `lib/plan.ts`; terms already accepted still stand.
-- Run one real test on the deployed site: sign up, pay with Stripe, get an invite and a digest email, see the daily cron fire, open it on a phone. None of this has been tried against the real services yet.
+- After the batch deploy, run the signed-in proof batches on scopeiron.ca (desktop and phone), wipe proof data, and confirm the deployed SHA matches the merged `release/v1` tip before calling anything live.
 
 ## Cleanup for the owner
 
@@ -264,7 +275,7 @@ Left in place on purpose. None of it is used by the app.
 
 | Path | What to do |
 | --- | --- |
-| `.continue/` | **Check it first. It may hold an API key.** `.continue/agents/new-config.yaml` is tracked in git and on `origin`, since commit `ae88835`. The two earlier audits disagree: one reported a plaintext provider key in it, the other saw no secret, and it was not opened for this write-up. Only you can settle it. If there is a key, revoke it at the provider, since deleting the file doesn't remove it from history, and consider rewriting history. Either way, untrack the folder and add it to `.gitignore` |
+| `.continue/` (history) | The folder is no longer in the tree, but `.continue/agents/new-config.yaml` was tracked since commit `ae88835` and may have held a provider key; audits disagreed and the value was not read for this write-up. If there was a key, revoke it at the provider — removing the file does not remove it from history. History rewrite / repo privacy is an owner decision (see STATUS.md) |
 | `.lucky/` | Tracked tool leftovers. Delete |
 | `database/legacy/` | Old SQL kept for reference. Never run it. Delete when you no longer want it |
 | `tests/_tmp/` | One leftover scratch file that tests nothing. Delete |

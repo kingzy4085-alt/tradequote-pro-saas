@@ -11,7 +11,7 @@ export default function CalendarInteractiveView(props: Omit<CalendarViewProps, '
   return (
     <>
       <CalendarView {...props} onPickDay={setDay} />
-      {day && <CalendarInteractiveSheet day={day} items={props.items} sources={props.sources} incomplete={props.incomplete} role={props.role} canWrite={props.canWrite} onClose={close} />}
+      {day && <CalendarInteractiveSheet day={day} today={props.today} items={props.items} sources={props.sources} incomplete={props.incomplete} role={props.role} canWrite={props.canWrite} onClose={close} />}
     </>
   );
 }

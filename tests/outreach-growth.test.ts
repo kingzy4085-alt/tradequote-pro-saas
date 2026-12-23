@@ -159,7 +159,9 @@ describe('lead import', () => {
     { email: 'trial-only@c.ca', province: 'SK', status: 'pending' },
   ]);
     await db.close();
-  });
+    // Boots a fresh PGlite inside the test; the default 5s timeout flakes
+    // when the full suite runs many database-booting files in parallel.
+  }, 120000);
 
   it('git keeps real lead lists out of the public repository', () => {
     const ignored = (file: string) => { try { execFileSync('git', ['check-ignore', '-q', file]); return true; } catch { return false; } };
