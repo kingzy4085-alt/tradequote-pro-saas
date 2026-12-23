@@ -31,6 +31,8 @@ const nextConfig = {
     return [
       { source: '/calculators', destination: '/free-calculators', permanent: true },
       { source: '/calculators/:path*', destination: '/free-calculators', permanent: true },
+      // The Command Center lives at /; old bookmarks and links still point at /dashboard
+      { source: '/dashboard', destination: '/', permanent: false },
     ];
   },
   async headers() {
