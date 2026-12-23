@@ -28,25 +28,25 @@ export function EstimateSpeedVideo() {
     v.play().catch(() => setFailed(true));
   };
   return (
-    <section id="estimate-video" className="scroll-mt-20 border-b border-slate-800">
+    <section id="estimate-video" className="scroll-mt-20 overflow-x-clip border-b border-slate-800">
       <div className={`${WRAP} py-14 sm:py-20`}>
         <h2 className={`${H} max-w-3xl text-4xl text-white sm:text-5xl`}>One job, from price to payment, in 30 seconds.</h2>
         <p className="mt-4 max-w-2xl text-slate-300">No sound and no talking head. The job and client are samples; the math is the same estimator you get in the trial.</p>
-        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
-          <div className="overflow-hidden rounded-2xl border border-slate-700 bg-slate-950">
+        <div className="mt-8 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="min-w-0 max-w-full overflow-hidden rounded-2xl border border-slate-700 bg-slate-950">
             {failed ? (
               <div>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/scopeiron-walkthrough-poster.jpg" alt="A priced EV charger estimate with its parts, markup, tax and total" width={1280} height={720} className="aspect-video w-full" />
+                <img src="/scopeiron-walkthrough-poster.jpg" alt="A priced EV charger estimate with its parts, markup, tax and total" width={1280} height={720} className="block aspect-video h-auto max-h-[80svh] w-full max-w-full object-contain" />
                 <p className="p-4 text-slate-200">The video can&apos;t play here. <Link href="/demo" className="font-semibold text-amber-300 underline">Click through the same job in the live demo</Link>.</p>
               </div>
             ) : (
-              <video ref={video} className="aspect-video w-full bg-slate-950 object-contain" controls muted playsInline preload="metadata" poster="/scopeiron-walkthrough-poster.jpg" aria-label="Silent walkthrough of one job from price to payment" onError={() => setFailed(true)}>
+              <video ref={video} width={1280} height={720} className="block aspect-video h-auto max-h-[80svh] w-full max-w-full bg-slate-950 object-contain" controls muted playsInline preload="metadata" poster="/scopeiron-walkthrough-poster.jpg" aria-label="Silent walkthrough of one job from price to payment" onError={() => setFailed(true)}>
                 <source src="/scopeiron-walkthrough-30s.mp4" type="video/mp4" onError={() => setFailed(true)} />
               </video>
             )}
           </div>
-          <ol className="grid content-start gap-1 sm:grid-cols-2 lg:grid-cols-1">
+          <ol className="grid min-w-0 content-start gap-1 sm:grid-cols-2 lg:grid-cols-1">
             {CHAPTERS.map((c) => (
               <li key={c.at}>
                 <button type="button" onClick={() => jump(c.at)} disabled={failed} className="flex min-h-[48px] w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-slate-900 disabled:hover:bg-transparent">
