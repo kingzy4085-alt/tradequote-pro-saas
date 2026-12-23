@@ -4,7 +4,13 @@ import { Bell, X } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import AlertsPanel from '@/components/alerts-panel';
+import dynamic from 'next/dynamic';
+
+// The drawer is closed on every page load, so its panel loads on first open
+// instead of riding in the shell bundle for every signed-in page.
+const AlertsPanel = dynamic(() => import('@/components/alerts-panel'), {
+  loading: () => <p role="status" className="text-sm text-slate-300">Loading alerts…</p>,
+});
 
 const REFRESH_MS = 5 * 60_000;
 
