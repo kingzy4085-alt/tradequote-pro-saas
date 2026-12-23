@@ -1,7 +1,7 @@
 // Partial payments on invoices and the bookkeeping export: the CSV rules, the form's checks, and
 // the database keeping each invoice in step with the money recorded against it.
 import { beforeAll, describe, expect, it } from 'vitest';
-import { csvCell, csvResponse, toCsv } from '@/lib/csv';
+import { csvCell, csvMoney, csvResponse, toCsv } from '@/lib/csv';
 import { invoiceExportRows, paymentExportRows } from '@/lib/exports';
 import { lessPartPayments, type DashboardFigures } from '@/lib/dashboard';
 import { parsePayment, paymentTotals } from '@/lib/payments';
@@ -48,12 +48,12 @@ describe('export rows', () => {
     const rows = invoiceExportRows([
       { invoice_number: 'INV-1', client_name: 'Cargill', issue_date: '2026-11-01', due_date: '2026-12-01', amount: 1000, gst: 50, holdback_amount: 0, total: 1050, status: 'Sent', invoice_payments: [{ amount: 300 }, { amount: '200.10' }] },
     ] as never);
-    expect(rows[0]).toEqual(['INV-1', 'Cargill', '2026-11-01', '2026-12-01', 1000, 50, 0, 1050, 500.1, 549.9, 'Sent']);
+    expect(rows[0]).toEqual(['INV-1', 'Cargill', '2026-11-01', '2026-12-01', csvMoney(1000), csvMoney(50), csvMoney(0), csvMoney(1050), csvMoney(500.1), csvMoney(500.1), csvMoney(549.9), 'Sent']);
   });
 
   it('payments name their invoice whether it arrives as one row or a list of one', () => {
     const base = { paid_on: '2026-11-05', amount: 300, method: 'Cheque', reference: '1042', note: null };
-    expect(paymentExportRows([{ ...base, invoice: { invoice_number: 'INV-1', client_name: 'Cargill' } }])[0]).toEqual(['2026-11-05', 'INV-1', 'Cargill', 300, 'Cheque', '1042', null]);
+    expect(paymentExportRows([{ ...base, invoice: { invoice_number: 'INV-1', client_name: 'Cargill' } }])[0]).toEqual(['2026-11-05', 'INV-1', 'Cargill', csvMoney(300), 'Cheque', '1042', null]);
     expect(paymentExportRows([{ ...base, invoice: [{ invoice_number: 'INV-2', client_name: 'Bravo' }] }])[0].slice(1, 3)).toEqual(['INV-2', 'Bravo']);
     expect(paymentExportRows([{ ...base, invoice: null }])[0].slice(1, 3)).toEqual([undefined, undefined]);
   });

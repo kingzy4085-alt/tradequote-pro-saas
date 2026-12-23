@@ -4,9 +4,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { recordColumns } from '@/lib/crud';
 import { MODULES } from '@/lib/modules';
+import { provinceTimeZone } from '@/lib/provinces';
 
 export const EXPORT_FORMAT = 'ScopeIron-company-export';
-export const EXPORT_VERSION = 1;
+export const EXPORT_VERSION = 2;
 /** Rows per request. Supabase returns at most 1000 by default; reading goes on until the count is reached, whatever the server's limit. */
 export const EXPORT_PAGE_SIZE = 1000;
 
@@ -18,8 +19,9 @@ export interface ExportSource {
   order: string[];
 }
 
-// The company row. default_markup and default_labour_rate are read through company_rates, and the
-// Stripe ids through company_billing_ids: no signed-in user can select them directly.
+// The company row. default_markup and default_labour_rate come from company_rates below (no
+// signed-in user can select them directly); the Stripe ids stay out: they are billing plumbing
+// a contractor leaving does not need, and whoever held the file should not have them.
 export const COMPANY_EXPORT_COLUMNS =
   'id, name, province, subscription_status, trial_ends_at, current_period_end, contact, phone, email, address, default_tax, default_terms, overtime_multiplier, default_holdback_pct, created_at, tax_number, logo_path';
 
@@ -29,7 +31,8 @@ const OTHER_SOURCES: ExportSource[] = [
   // Not the token: whoever held the file could accept a pending invitation with it
   { table: 'invitations', columns: 'id, company_id, email, role, invited_by, created_at, expires_at, accepted_at', order: ['id'] },
   { table: 'estimate_items', columns: '*', order: ['id'] },
-  { table: 'proposal_shares', columns: '*', order: ['id'] },
+  // Not token_hash either: a share link's fingerprint has no use in a records file
+  { table: 'proposal_shares', columns: 'id, company_id, proposal_id, created_by, created_at, expires_at, revoked_at, first_viewed_at, decided_at, decision, signer_name, signature, decline_reason, decided_ip, decided_agent', order: ['id'] },
   { table: 'assemblies', columns: '*', order: ['id'] },
   { table: 'assembly_lines', columns: '*', order: ['id'] },
   { table: 'invoice_payments', columns: '*', order: ['id'] },
@@ -54,15 +57,31 @@ export const EXPORT_SOURCES: ExportSource[] = [...MODULES.map((m) => ({ table: m
 
 /** Columns left out of the file, and why, so whoever reads it knows nothing was lost by accident. */
 export const EXPORT_OMITTED_COLUMNS: Record<string, string[]> = {
-  companies: ['default_markup', 'default_labour_rate', 'stripe_customer_id', 'stripe_subscription_id'],
+  companies: ['stripe_customer_id', 'stripe_subscription_id'],
   invitations: ['token'],
-  ...Object.fromEntries(MODULES.filter((m) => m.fields.some((f) => f.restricted)).map((m) => [m.table, m.fields.filter((f) => f.restricted).map((f) => f.key)])),
+  proposal_shares: ['token_hash'],
 };
 
+/**
+ * Money columns nobody signed in can select directly, served by rank-gated functions that check
+ * the caller's rank and company in the database. The export is owner-only, so it fills these in:
+ * without them a contractor leaving would lose every contract value, change-order price and
+ * frozen labour cost, which is exactly the data this file exists to hand back.
+ */
+export const RESTRICTED_MONEY_SOURCES: Record<string, string> = {
+  projects: 'project_money',
+  change_orders: 'change_order_money',
+  timecards: 'timecard_pay',
+};
+/** Ids per restricted-money call, so a large company never sends one giant array. */
+export const RESTRICTED_MONEY_BATCH = 500;
+
 const NOTES = [
-  'Every record your company has in Scope Iron Pro, one list per table, as the owner could read it on the day of the export.',
-  'Photos and the company logo are not inside this file. Records list the names of their files.',
-  'Some cost and contract columns cannot be read directly by anyone signed in, so they are not in this file. They are listed under omitted_columns.',
+  'Every record your company has in Scope Iron Pro, one list per table, as the owner could read it on the day of the export, including contract values, change-order money and frozen labour costs.',
+  'All money amounts are in CAD. Dates and timestamps are as stored; exported_at is UTC.',
+  'Photos, attachments and the company logo are not inside this file. Records list the names of their files (record_attachments, logo_path); download the files themselves before closing the account.',
+  'Left out on purpose, and listed under omitted_columns: Stripe billing ids, pending invitation tokens and proposal share-link token hashes. Whoever held this file must not be able to act on them.',
+  'Server-only tables with no company records to hand back are listed under omitted_tables.',
 ];
 
 type Row = Record<string, unknown>;
@@ -74,9 +93,12 @@ export interface CompanyExport {
   export_version: typeof EXPORT_VERSION;
   exported_at: string;
   company_name: string;
-  exported_by: string | null;
+  /** The role that made the file, never a login email: this file gets forwarded to bookkeepers. */
+  exported_by: 'company owner';
+  currency: 'CAD';
   notes: string[];
   omitted_columns: Record<string, string[]>;
+  omitted_tables: string[];
   row_counts: Record<string, number>;
   tables: Record<string, Row[]>;
 }
@@ -95,9 +117,39 @@ export async function readAllRows(supabase: SupabaseClient, source: ExportSource
     const page = (data ?? []) as Row[];
     if (first) total = typeof count === 'number' ? count : null;
     rows.push(...page);
-    // Stop on an empty page, or once the count is reached. A server limit below pageSize only means more pages.
-    if (!page.length || (total !== null ? rows.length >= total : page.length < pageSize)) return { rows };
+    // Stop once the count is reached. A server limit below pageSize only means more pages.
+    // An empty page before the count is reached means rows went missing mid-read: fail the
+    // whole export rather than hand over a file that is quietly short.
+    if (total !== null && rows.length >= total) return { rows };
+    if (!page.length) return total !== null && total > 0 ? { error: { message: `read ${rows.length} of ${total} rows` } } : { rows };
+    if (total === null && page.length < pageSize) return { rows };
   }
+}
+
+/**
+ * Fills the restricted money columns into rows already read, batch by batch. The database
+ * function checks rank and company itself, so this can never pull another company's money or
+ * money above the caller's rank. Any failure, or a row the function does not answer for,
+ * fails the whole export: a partial costing history is worse than no file and a retry.
+ */
+export async function hydrateRestrictedMoney(
+  supabase: SupabaseClient,
+  table: string,
+  rows: Row[]
+): Promise<{ rows: Row[] } | { error: DbError }> {
+  const fn = RESTRICTED_MONEY_SOURCES[table];
+  if (!fn || rows.length === 0) return { rows };
+  const money = new Map<string, Row>();
+  for (let i = 0; i < rows.length; i += RESTRICTED_MONEY_BATCH) {
+    const ids = rows.slice(i, i + RESTRICTED_MONEY_BATCH).map((r) => r.id);
+    const { data, error } = await supabase.rpc(fn, { p_ids: ids });
+    if (error) return { error };
+    if (!Array.isArray(data)) return { error: { message: `${fn} did not return rows` } };
+    for (const row of data as Row[]) if (typeof row?.id === 'string') money.set(row.id, row);
+  }
+  const missing = rows.filter((r) => !money.has(String(r.id)));
+  if (missing.length) return { error: { message: `${fn} answered for ${rows.length - missing.length} of ${rows.length} rows` } };
+  return { rows: rows.map((r) => ({ ...r, ...money.get(String(r.id)) })) };
 }
 
 /** Runs `work` over `items`, a few at a time. */
@@ -114,7 +166,7 @@ async function inBatches<T, R>(items: T[], size: number, work: (item: T) => Prom
 export async function buildCompanyExport(
   supabase: SupabaseClient,
   company: { id: string; name: string },
-  options: { exportedBy?: string | null; now?: Date; pageSize?: number } = {}
+  options: { now?: Date; pageSize?: number } = {}
 ): Promise<{ data: CompanyExport } | { error: DbError; table: string }> {
   const { data: companyRow, error: companyError } = await supabase.from('companies').select(COMPANY_EXPORT_COLUMNS).eq('id', company.id).maybeSingle();
   if (companyError) return { error: companyError, table: 'companies' };
@@ -126,6 +178,21 @@ export async function buildCompanyExport(
     tables[source.table] = result.rows;
   }
 
+  // The company's own markup and labour rate, from the rank-gated function. Only merged into a
+  // company row that was actually read, so asking for another company can never dress this
+  // company's rates up as theirs.
+  if (tables.companies.length) {
+    const { data: rates, error: ratesError } = await supabase.rpc('company_rates', {});
+    if (ratesError) return { error: ratesError, table: 'companies' };
+    if (!rates || typeof rates !== 'object' || Array.isArray(rates)) return { error: { message: 'company_rates did not return the company rates' }, table: 'companies' };
+    tables.companies = [{ ...tables.companies[0], ...(rates as Row) }];
+  }
+  for (const table of Object.keys(RESTRICTED_MONEY_SOURCES)) {
+    const hydrated = await hydrateRestrictedMoney(supabase, table, tables[table] ?? []);
+    if ('error' in hydrated) return { error: hydrated.error, table };
+    tables[table] = hydrated.rows;
+  }
+
   const companyName = (companyRow as { name?: string } | null)?.name ?? company.name;
   return {
     data: {
@@ -133,17 +200,22 @@ export async function buildCompanyExport(
       export_version: EXPORT_VERSION,
       exported_at: (options.now ?? new Date()).toISOString(),
       company_name: companyName,
-      exported_by: options.exportedBy ?? null,
+      exported_by: 'company owner',
+      currency: 'CAD',
       notes: NOTES,
       omitted_columns: EXPORT_OMITTED_COLUMNS,
+      omitted_tables: SERVER_ONLY_TABLES,
       row_counts: Object.fromEntries(Object.entries(tables).map(([table, rows]) => [table, rows.length])),
       tables,
     },
   };
 }
 
-/** A file name with the company and the date in it, safe on every operating system. */
-export function exportFileName(companyName: string, now: Date = new Date()): string {
+/** A file name with the company and the date in it, safe on every operating system. The date is the company's own day (its province), the same day the bookkeeping files use, not the server's UTC day. */
+export function exportFileName(companyName: string, now: Date = new Date(), province?: string): string {
+  const day = province
+    ? new Intl.DateTimeFormat('en-CA', { timeZone: provinceTimeZone(province), year: 'numeric', month: '2-digit', day: '2-digit' }).format(now)
+    : now.toISOString().slice(0, 10);
   const slug = companyName
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
@@ -152,6 +224,6 @@ export function exportFileName(companyName: string, now: Date = new Date()): str
     .replace(/^-+|-+$/g, '')
     .slice(0, 60)
     .replace(/-+$/g, '');
-  return `Scope-Iron-Pro-${slug || 'company'}-${now.toISOString().slice(0, 10)}.json`;
+  return `Scope-Iron-Pro-${slug || 'company'}-${day}.json`;
 }
 
