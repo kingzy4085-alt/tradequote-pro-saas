@@ -8,6 +8,9 @@ set local statement_timeout = '60s';
 -- The live public.job_cost_rollup(uuid) returns 'committed', 'billed_amount' and 'paid_amount'
 -- as a constant 0, so the job costing page, the project page, the dashboard and GET
 -- /api/job-costing all show $0 for them. This replaces those three constants with live sums.
+-- It also reads budget hours from budget_labour_hours, where set_job_budget saves them (the live
+-- body read only the older budget_hours, so hours typed in the app came back as 0; budget_hours
+-- is still used when budget_labour_hours is empty).
 -- Everything else in the function is copied unchanged from the live definition of 2026-12-22.
 --
 --   billed    = invoice amounts (before tax) that are Sent, Overdue or Paid
@@ -156,7 +159,9 @@ begin
             coalesce(j.budget_labour, 0) as b_labour,
             coalesce(j.budget_material, 0) as b_material,
             coalesce(j.budget_other, 0) as b_other,
-            coalesce(j.budget_hours, 0) as b_hours,
+            -- set_job_budget saves hours to budget_labour_hours; budget_hours is the older column
+            case when coalesce(j.budget_labour_hours, 0) <> 0 then j.budget_labour_hours
+                 else coalesce(j.budget_hours, 0) end as b_hours,
             coalesce(j.actual_labour, 0) as a_labour,
             coalesce(j.actual_material, 0) as a_material,
             coalesce(j.actual_other, 0) as a_other,
