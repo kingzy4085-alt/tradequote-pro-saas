@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Alert, Button, Input, Label, Select } from '@/components/ui';
 import { useVendorPrices } from '@/components/calc/use-vendor-prices';
-import { COSTBOOK_AS_OF, getRegion, searchCatalog, type CompanyPrice, type Trade } from '@/lib/costbook';
+import { COSTBOOK_AS_OF, REGIONS, getRegion, searchCatalog, type CompanyPrice, type Trade } from '@/lib/costbook';
+import { priceAge, referenceStaleWarning } from '@/lib/price-book';
 import { TRADES } from '@/lib/costbook/types';
 import type { EstimateLine } from '@/lib/estimate-math';
 import { TRADE_LABEL, addedNote, buildEstimateLines, confidenceHint, parseQuantity, priceCatalogRows, priceSourceLabel } from '@/lib/estimate-helpers';
@@ -45,6 +46,9 @@ export default function PriceBookPanel({
   const vendorPrices = useVendorPrices(region, supplier);
   const supplierName = getSupplier(supplier)?.name;
   const regionName = getRegion(region).name;
+  const regionKnown = REGIONS.some((r) => r.code === region);
+  const referenceAge = priceAge(COSTBOOK_AS_OF);
+  const staleWarning = referenceStaleWarning(COSTBOOK_AS_OF);
   const rows = useMemo(() => {
     const items = searchCatalog(query, { trade: trade || undefined, limit: 30 });
     return priceCatalogRows(items, region, prices, vendorPrices);
@@ -64,7 +68,9 @@ export default function PriceBookPanel({
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-400">
-        Reference prices are for {regionName}, last checked {COSTBOOK_AS_OF}.{' '}
+        Reference prices are for {regionName}, {referenceAge.label}. They are dated retail baselines, not live supplier quotes.{' '}
+        {!regionKnown && <span className="text-amber-400">{region} is not a known pricing region, so {regionName} prices are shown. </span>}
+        {staleWarning && <span className="text-amber-400">{staleWarning} </span>}
         {pricesState === 'loading' && 'Loading your own prices…'}
         {pricesState === 'unavailable' && 'Your own prices could not be loaded, so only reference prices are shown.'}
         {pricesState === 'ready' && (prices.length ? `${prices.length} of your own prices are used first.` : 'You have no saved prices yet, so reference prices are shown.')}
@@ -103,6 +109,7 @@ export default function PriceBookPanel({
                 <p className="text-xs text-slate-500 mt-1">
                   <span className={`inline-block border px-2 py-0.5 rounded-full font-semibold mr-2 ${SOURCE_STYLE[priced.priceSource]}`}>{priced.priceSource === 'vendor' && supplierName ? `${supplierName} price` : priceSourceLabel(priced.priceSource)}</span>
                   {confidenceHint(priced.priceSource, priced.confidence)}
+                  {priced.note && <span className="block mt-1">{priced.note}</span>}
                 </p>
               </div>
               <div className="w-24">
