@@ -223,7 +223,9 @@ describe('the portal in the database', () => {
 
   it('the link lasts to the end of the day the prices are valid, and an expired proposal cannot be shared', async () => {
     const { hash } = await shared(`current_date + 3`);
-    const [{ ok }] = await t.asSystem<{ ok: boolean }>(`select expires_at = (current_date + 4)::timestamptz as ok from public.proposal_shares where token_hash = $1`, [hash]);
+    // End of the valid day where the company is (SK in this fixture), not midnight UTC:
+    // 20261220130500_portal_local_date.sql. Midnight UTC was 6pm Regina on the last valid day.
+    const [{ ok }] = await t.asSystem<{ ok: boolean }>(`select expires_at = ((current_date + 4)::timestamp at time zone 'America/Regina') as ok from public.proposal_shares where token_hash = $1`, [hash]);
     expect(ok).toBe(true);
     const [{ id }] = await t.as<{ id: string }>('ownerA', `insert into public.proposals (title, status, valid_until) values ('Stale', 'Sent', current_date - 1) returning id`);
     expect(await t.fails('ownerA', SHARE, [id, hashPortalToken(newPortalToken())])).toMatch(/have expired/);
