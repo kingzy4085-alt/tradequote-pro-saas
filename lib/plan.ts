@@ -19,7 +19,7 @@ export const PLAN_PRICE_MONTHLY_CAD = 299;
  * already accepted by a founding company still stand.
  */
 export const FOUNDING_OFFER: { enabled: boolean; percentOff: number; spots: number; priceLockMonths: number; guaranteeDays: number } = {
-  enabled: true,
+  enabled: false,
   percentOff: 0,
   spots: 25,
   priceLockMonths: 12,

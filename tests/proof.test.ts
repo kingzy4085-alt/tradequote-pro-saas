@@ -119,9 +119,18 @@ describe('the founding group', () => {
   });
 
   it('is open on the owner terms, with no countdown, and saves who applied', async () => {
-    expect(FOUNDING_OFFER).toMatchObject({ enabled: true, percentOff: 0, spots: 25, priceLockMonths: 12, guaranteeDays: 30 });
-    expect(sitemap().some((s) => s.url.endsWith('/founding'))).toBe(true);
-    const out = html(createElement(FoundingPage)).replace(/<!-- -->/g, '');
+    expect(FOUNDING_OFFER).toMatchObject({ enabled: false, percentOff: 0, spots: 25, priceLockMonths: 12, guaranteeDays: 30 });
+    // Closed for now: the sitemap leaves the page out
+    expect(sitemap().some((s) => s.url.endsWith('/founding'))).toBe(false);
+    const saved = { ...FOUNDING_OFFER };
+    let out: string;
+    try {
+      Object.assign(FOUNDING_OFFER, { enabled: true });
+      expect(sitemap().some((s) => s.url.endsWith('/founding'))).toBe(true);
+      out = html(createElement(FoundingPage)).replace(/<!-- -->/g, '');
+    } finally {
+      Object.assign(FOUNDING_OFFER, saved);
+    }
     expect(out).toContain('$299 CAD a month for the whole company, locked for your first 12 paid months');
     expect(out).toContain('30-day money-back guarantee');
     expect(out).toContain('support@scopeiron.ca');
@@ -130,7 +139,15 @@ describe('the founding group', () => {
     expect(terms).toContain('Founding offer');
     expect(terms).toContain('money-back guarantee');
     expect(terms).not.toMatch(/plus (applicable )?tax|plus GST/i);
-    expect((await post(apply)).status).toBe(200);
+    // Closed: a founding application is refused and nothing is saved
+    expect((await post(apply)).status).toBe(404);
+    expect(admin.tables.leads ?? []).toEqual([]);
+    Object.assign(FOUNDING_OFFER, { enabled: true });
+    try {
+      expect((await post(apply)).status).toBe(200);
+    } finally {
+      Object.assign(FOUNDING_OFFER, saved);
+    }
     expect(admin.tables.leads[0]).toMatchObject({ email: 'ann@co.ca', data: { source: 'founding', trade: 'electrical', province: 'SK', consent: { marketing: false, wording: null } } });
     expect(hooks).toEqual([]);
   });

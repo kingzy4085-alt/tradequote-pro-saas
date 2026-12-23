@@ -17,6 +17,7 @@ import { metadata as hvacMetadata } from '@/app/hvac/page';
 import { metadata as carpenterMetadata } from '@/app/general-carpenter/page';
 import { TRADE_PAGES, TradePage } from '@/components/marketing/trade-page';
 import { calculatorsForGroup } from '@/lib/calc/registry';
+import { FOUNDING_OFFER } from '@/lib/plan';
 import { JOB_TEMPLATES } from '@/components/marketing/job-templates';
 import { HoldbackLedger } from '@/components/marketing/product-visuals';
 import QuoteBuilder from '@/components/marketing/quote-builder';
@@ -185,8 +186,22 @@ describe('what a visitor sees adds up', () => {
     }
   });
 
-  it('the homepage has one primary button above the fold, a true offer strip and the price anchored', () => {
+  it('the homepage leaves the founding offer out while it is closed', () => {
+    expect(FOUNDING_OFFER.enabled).toBe(false);
     const html = renderToStaticMarkup(createElement(WelcomePage)).replace(/<!-- -->/g, '');
+    expect(html).toContain('data-testid="offer-strip"');
+    expect(html).not.toMatch(/founding companies|money-back guarantee/i);
+  });
+
+  it('the homepage has one primary button above the fold, a true offer strip and the price anchored', () => {
+    const saved = { ...FOUNDING_OFFER };
+    Object.assign(FOUNDING_OFFER, { enabled: true });
+    let html: string;
+    try {
+      html = renderToStaticMarkup(createElement(WelcomePage)).replace(/<!-- -->/g, '');
+    } finally {
+      Object.assign(FOUNDING_OFFER, saved);
+    }
     const hero = html.slice(0, html.indexOf('data-testid="start-steps"'));
     expect(hero.match(/data-testid="hero-primary"/g)).toHaveLength(1);
     expect(hero).toContain('Quote it once. Get it signed. Know it paid.');

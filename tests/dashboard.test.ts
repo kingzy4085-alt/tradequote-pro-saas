@@ -543,20 +543,21 @@ describe('one plan, sold honestly', () => {
   });
 
   it('the founding offer needs no Stripe change: full price, 12-month lock, 30-day guarantee', async () => {
-    expect(FOUNDING_OFFER).toEqual({ enabled: true, percentOff: 0, spots: 25, priceLockMonths: 12, guaranteeDays: 30 });
+    expect(FOUNDING_OFFER).toEqual({ enabled: false, percentOff: 0, spots: 25, priceLockMonths: 12, guaranteeDays: 30 });
     // No discount, so the founding price is the plan price and checkout needs no coupon or new Price.
     expect(foundingPriceLabel()).toBe(planPriceLabel());
-    const { pricing } = await pages();
-    const open = pricing.replace(/<!-- -->/g, '');
-    expect(open).toContain('Founding offer for the first 25 companies: $299 CAD / month locked for 12 months, with a 30-day money-back guarantee');
-    expect(open).not.toMatch(/promo code|% off|for life|while you stay subscribed/i);
-    const closed = { ...FOUNDING_OFFER };
+    const saved = { ...FOUNDING_OFFER };
     try {
+      // The offer is closed for now; while it is open, the pricing page states its terms exactly
+      Object.assign(FOUNDING_OFFER, { enabled: true });
+      const open = (await pages()).pricing.replace(/<!-- -->/g, '');
+      expect(open).toContain('Founding offer for the first 25 companies: $299 CAD / month locked for 12 months, with a 30-day money-back guarantee');
+      expect(open).not.toMatch(/promo code|% off|for life|while you stay subscribed/i);
       Object.assign(FOUNDING_OFFER, { enabled: false });
       // A closed offer is not mentioned at all
       expect((await pages()).pricing).not.toMatch(/founding|promo code|0% off|spots|when open|for life/i);
     } finally {
-      Object.assign(FOUNDING_OFFER, closed);
+      Object.assign(FOUNDING_OFFER, saved);
     }
   });
 
