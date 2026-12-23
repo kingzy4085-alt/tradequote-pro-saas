@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { AppContext } from '@/lib/context';
 import { REPORT_LIMITS } from '@/lib/error-report';
+import { scrubText, scrubUrl } from '@/lib/observability';
 
 // The server side of the error reports error screens send (lib/error-report.ts, app/api/client-errors).
 
@@ -64,8 +65,10 @@ export function clientErrorLogLine(ctx: Pick<AppContext, 'company' | 'user' | 'r
     company_id: ctx.company.id,
     user_id: ctx.user.id,
     role: ctx.role,
-    path: report.path,
+    // Scrubbed again here: the browser scrubs before sending, but this route takes any signed-in
+    // caller, and a message or path carrying an email or token must not reach the log either way
+    path: scrubUrl(report.path),
     digest: report.digest ?? null,
-    message: report.message,
+    message: scrubText(report.message),
   });
 }
