@@ -100,10 +100,10 @@ describe('auth callback', () => {
   }
   const target = async (r: Response | Promise<Response>) => (await r).headers.get('location');
 
-  it('verifies token_hash and type', async () => {
+  it('does not spend a token_hash on a GET, whatever the link type', async () => {
     const { verifyOtp, exchangeCodeForSession, response } = call('token_hash=abc&type=email&next=/estimates');
-    expect(await target(response)).toBe('https://app.test/estimates');
-    expect(verifyOtp).toHaveBeenCalledWith({ token_hash: 'abc', type: 'email' });
+    expect(await target(response)).toBe('https://app.test/auth/confirm?token_hash=abc&type=email&next=%2Festimates');
+    expect(verifyOtp).not.toHaveBeenCalled();
     expect(exchangeCodeForSession).not.toHaveBeenCalled();
   });
 
@@ -114,9 +114,11 @@ describe('auth callback', () => {
     expect(verifyOtp).not.toHaveBeenCalled();
   });
 
-  it('sends invited people to choose a password, then on to onboarding', async () => {
-    expect(await target(call('token_hash=abc&type=invite&next=/onboarding').response)).toBe('https://app.test/update-password?next=%2Fonboarding');
-    expect(await target(call('token_hash=abc&type=invite').response)).toBe('https://app.test/update-password?next=%2Fonboarding');
+  it('sends invited people through the confirm page, keeping onboarding as the stop after their password', async () => {
+    expect(await target(call('token_hash=abc&type=invite&next=/onboarding').response)).toBe(
+      'https://app.test/auth/confirm?token_hash=abc&type=invite&next=%2Fonboarding'
+    );
+    expect(await target(call('token_hash=abc&type=invite').response)).toBe('https://app.test/auth/confirm?token_hash=abc&type=invite');
   });
 
   it('sends password resets to choose a password', async () => {
@@ -134,13 +136,11 @@ describe('auth callback', () => {
   });
 
   it('never redirects off-site', async () => {
-    expect(await target(call('token_hash=abc&type=email&next=/%09/evil.com').response)).toBe('https://app.test/');
-    expect(await target(call('token_hash=abc&type=invite&next=//evil.com').response)).toBe('https://app.test/update-password?next=%2Fonboarding');
+    expect(await target(call('token_hash=abc&type=email&next=/%09/evil.com').response)).toBe('https://app.test/auth/confirm?token_hash=abc&type=email');
+    expect(await target(call('token_hash=abc&type=invite&next=//evil.com').response)).toBe('https://app.test/auth/confirm?token_hash=abc&type=invite');
   });
 
-  it('sends a bad or unknown link to login with a message', async () => {
-    const bad = call('token_hash=abc&type=email', { message: 'expired' });
-    expect(await target(bad.response)).toMatch(/^https:\/\/app\.test\/login\?error=/);
+  it('sends an unknown link type to login with a code, not reflected text', async () => {
     const unknown = call('token_hash=abc&type=admin');
     expect(await target(unknown.response)).toMatch(/\/login\?error=/);
     expect(unknown.verifyOtp).not.toHaveBeenCalled();
