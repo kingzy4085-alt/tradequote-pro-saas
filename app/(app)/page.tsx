@@ -146,7 +146,7 @@ const SEVERITY_CHIP = {
   info: 'border-slate-700 text-slate-300 hover:border-slate-500',
 } as const;
 
-function AttentionPanel({ attention, today }: { attention: Awaited<ReturnType<typeof loadAttention>>; today: string }) {
+function AttentionPanel({ attention, today, province }: { attention: Awaited<ReturnType<typeof loadAttention>>; today: string; province: string }) {
   if (!attention) {
     return (
       <Panel title="Attention" className="mb-8">
@@ -198,7 +198,7 @@ function AttentionPanel({ attention, today }: { attention: Awaited<ReturnType<ty
         </>
       )}
       <p className={`text-xs mt-4 ${stale ? 'text-amber-300' : 'text-slate-500'}`}>
-        {lastCheckedLabel(summary.last_checked)}
+        {lastCheckedLabel(summary.last_checked, province)}
         {stale ? '. The daily check looks to have been missed, so this list may be behind.' : ''}
       </p>
     </Panel>
@@ -308,7 +308,7 @@ export default async function CommandCenter() {
 
       {progress && <FirstWin progress={progress} canInvite={hasRank(ctx.role, 4)} />}
 
-      <AttentionPanel attention={attention} today={today} />
+      <AttentionPanel attention={attention} today={today} province={ctx.company.province} />
 
       {someFailed && (
         <div className="mb-6">
