@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import { jsonError, readJson } from '@/lib/api';
+import { notifyOperatorOfLead } from '@/lib/lead-notify';
 import { PROVINCES } from '@/lib/provinces';
 import { consumeUserRateLimit } from '@/lib/rate-limit';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
@@ -46,6 +47,13 @@ export async function POST(request: Request) {
     if (error.code === 'P0002') return jsonError(404, 'That invitation has expired. Ask for a new one.');
     console.error('Onboarding failed', error);
     return jsonError(500, 'Could not finish setup. Try again.');
+  }
+  // A brand-new company is the signup the founder wants to hear about. Joining by invite is not. Never throws.
+  if (body.action === 'create') {
+    await notifyOperatorOfLead(
+      { name: body.fullName, company: body.companyName, email: user.email ?? '(no email on the account)' },
+      `A new company account was just created (${body.province}).`
+    );
   }
   return NextResponse.json({ ok: true });
 }

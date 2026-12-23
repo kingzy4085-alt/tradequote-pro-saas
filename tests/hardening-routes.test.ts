@@ -557,6 +557,39 @@ describe('rate limited public endpoints', () => {
     expect(res.status).toBe(429);
   });
 
+  it('emails the operator when a new company is created, and not when someone joins by invite', async () => {
+    vi.stubEnv('OPERATOR_EMAIL', 'kyle@example.ca');
+    vi.stubEnv('BREVO_API_KEY', 're_test');
+    vi.stubEnv('EMAIL_FROM', 'hello@example.ca');
+    const send = vi.fn(async () => ({ ok: true }));
+    mocks.send = send;
+    signedIn({}, 'owner', COMPANY, { rpc: (name) => ({ data: name === 'consume_user_rate_limit' ? true : null, error: null }) });
+    const post = (body: object) => onboarding(new Request('https://app.test/api/onboarding', { method: 'POST', body: JSON.stringify(body) }));
+
+    expect((await post({ action: 'create', fullName: 'Pat Sparks', companyName: 'Sparks Electric', province: 'AB' })).status).toBe(200);
+    expect(send).toHaveBeenCalledTimes(1);
+    const [, message] = send.mock.calls[0] as unknown as [unknown, { to: string; subject: string; text: string }];
+    expect(message.to).toBe('kyle@example.ca');
+    expect(message.subject).toContain('Sparks Electric');
+    expect(message.text).toContain('new company account');
+    expect(message.text).toContain(USER.email);
+
+    expect((await post({ action: 'accept', fullName: 'Pat Sparks', token: 'a'.repeat(64) })).status).toBe(200);
+    expect(send).toHaveBeenCalledTimes(1);
+    vi.unstubAllEnvs();
+  });
+
+  it('still finishes setup when the operator email cannot be sent', async () => {
+    vi.stubEnv('OPERATOR_EMAIL', 'kyle@example.ca');
+    vi.stubEnv('BREVO_API_KEY', 're_test');
+    vi.stubEnv('EMAIL_FROM', 'hello@example.ca');
+    mocks.send = vi.fn(async () => { throw new Error('mail down'); });
+    signedIn({}, 'owner', COMPANY, { rpc: (name) => ({ data: name === 'consume_user_rate_limit' ? true : null, error: null }) });
+    const res = await onboarding(new Request('https://app.test/api/onboarding', { method: 'POST', body: JSON.stringify({ action: 'create', fullName: 'A', companyName: 'B', province: 'SK' }) }));
+    expect(res.status).toBe(200);
+    vi.unstubAllEnvs();
+  });
+
   it('reads the caller address from the proxy headers', () => {
     expect(clientIp(new Request('https://x.test', { headers: { 'x-forwarded-for': '1.2.3.4, 5.6.7.8' } }))).toBe('1.2.3.4');
     expect(clientIp(new Request('https://x.test', { headers: { 'x-real-ip': '9.9.9.9' } }))).toBe('9.9.9.9');
