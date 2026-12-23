@@ -6,16 +6,16 @@ export type Send = (event: object) => void;
 export type ToolRunner = (name: string, input: unknown) => Promise<{ content: string; isError: boolean }>;
 export type History = { role: 'user' | 'assistant'; content: string }[];
 
-export const MAX_TOOL_ROUNDS = 4;
+const MAX_TOOL_ROUNDS = 4;
 /** Total tool executions per provider attempt, however many the model asks for in parallel. */
-export const MAX_TOOL_CALLS = 8;
+const MAX_TOOL_CALLS = 8;
 /** Tool results fed back to the model are capped so one huge record set cannot blow the token/cost budget. */
-export const MAX_TOOL_RESULT_CHARS = 12_000;
+const MAX_TOOL_RESULT_CHARS = 12_000;
 /** Default wall-clock budget for one provider attempt (all rounds), not per round. */
-export const PROVIDER_DEADLINE_MS = 75_000;
+const PROVIDER_DEADLINE_MS = 75_000;
 const TRUNCATED_NOTE = '\n\n(Answer was cut off at the length limit — ask a narrower question for the rest.)';
 
-export function capToolResult(content: string): string {
+function capToolResult(content: string): string {
   return content.length > MAX_TOOL_RESULT_CHARS ? `${content.slice(0, MAX_TOOL_RESULT_CHARS)}\n[tool result truncated]` : content;
 }
 

@@ -458,7 +458,9 @@ export function formatValue(type: FieldType, value: unknown, province?: string |
     case 'date': {
       if (parseDateOnly(value)) return formatDateOnly(value);
       const day = province ? calendarDayInProvince(value, province) : calendarDayInTimeZone(String(value).slice(0, 10), 'UTC');
-      return day ? formatDateOnly(day) : EMPTY;
+      if (day) return formatDateOnly(day);
+      // A date-shaped value that is no real day (2026-02-30) never shows; plain words ('soon', 'TBD') show as typed
+      return /^\d{4}-\d{1,2}-\d{1,2}/.test(String(value).trim()) ? EMPTY : String(value);
     }
     case 'datetime':
       return formatLocalDateTime(value, province, { timeZoneName: false });

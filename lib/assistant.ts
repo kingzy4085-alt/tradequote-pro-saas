@@ -23,7 +23,7 @@ export const MAX_MESSAGE_CHARS = 8_000;
 // on the NEXT request poisoned the whole conversation with a 400. Accept a
 // longer assistant turn here and truncate it in sanitizeHistory before any
 // provider sees it. User turns stay capped at MAX_MESSAGE_CHARS.
-export const MAX_ASSISTANT_CHARS = 24_000;
+const MAX_ASSISTANT_CHARS = 24_000;
 export const ChatRequest = z.object({
   messages: z
     .array(z.object({ role: z.enum(['user', 'assistant']), content: z.string().trim().min(1).max(MAX_ASSISTANT_CHARS) }))

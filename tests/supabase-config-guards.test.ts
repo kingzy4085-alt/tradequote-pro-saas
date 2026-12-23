@@ -60,6 +60,7 @@ function policyTables(): Set<string> {
 // RLS on, deliberately no policy: reachable only via service_role (which
 // bypasses RLS) or security-definer functions. See audit doc section 2.
 const SERVICE_ROLE_ONLY = [
+  'ai_usage_refunds',
   'automation_events',
   'automation_rules',
   'automation_runs',
@@ -68,7 +69,11 @@ const SERVICE_ROLE_ONLY = [
   'email_unsubscribes',
   'growth_events',
   'leads',
+  'operator_alert_claims',
+  'outreach_leads',
   'outreach_send_log',
+  'outreach_settings',
+  'outreach_suppressions',
   'rate_limits',
   'regional_vendor_price_runs',
   'regional_vendor_prices',

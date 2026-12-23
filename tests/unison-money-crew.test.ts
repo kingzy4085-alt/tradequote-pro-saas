@@ -305,7 +305,7 @@ describe('unison crew chain: schedule -> timecard -> safety -> calendar', () => 
     expect(crewKeys).not.toContain('invoice');
     expect(crewKeys).not.toContain('draw-holdback');
     expect(visibleSources('owner').map((s) => s.key)).toContain('invoice');
-    expect(newRecordFill('crew-schedule', day)).toEqual({ start_date: day });
+    expect(newRecordFill('crew-schedule', day)).toEqual({ start_date: day, end_date: day });
     expect(newRecordFill('crew-schedule', 'not-a-day')).toEqual({});
     expect(quickAdds('electrician', false, day)).toEqual([]);
     expect(quickAdds('foreman', true, day).every((q) => q.href.includes(`date=${day}`))).toBe(true);

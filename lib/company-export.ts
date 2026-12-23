@@ -23,7 +23,7 @@ export interface ExportSource {
 // signed-in user can select them directly); the Stripe ids stay out: they are billing plumbing
 // a contractor leaving does not need, and whoever held the file should not have them.
 export const COMPANY_EXPORT_COLUMNS =
-  'id, name, province, subscription_status, trial_ends_at, current_period_end, contact, phone, email, address, default_tax, default_terms, overtime_multiplier, default_holdback_pct, created_at, tax_number, logo_path';
+  'id, name, province, subscription_status, trial_ends_at, current_period_end, contact, phone, email, address, default_tax, default_terms, overtime_multiplier, default_holdback_pct, created_at, tax_number, logo_path, cancel_at_period_end, canceled_at';
 
 /** Company tables outside the module registry that an owner can read. */
 const OTHER_SOURCES: ExportSource[] = [
@@ -45,13 +45,15 @@ const OTHER_SOURCES: ExportSource[] = [
   { table: 'automation_company_state', columns: '*', order: ['company_id'] },
   { table: 'ai_usage', columns: '*', order: ['day'] },
   { table: 'material_price_book', columns: '*', order: ['id'] },
+  // What each change order looked like when it was approved or reopened
+  { table: 'change_order_history', columns: '*', order: ['id'] },
 ];
 
 /**
  * Company tables only the server reads (automation history, digest and trial email sends, funnel counts, number
  * counters). No signed-in user can select them, so they can't be in an export made as the owner.
  */
-export const SERVER_ONLY_TABLES = ['automation_events', 'company_counters', 'digest_sends', 'growth_events', 'trial_emails'];
+export const SERVER_ONLY_TABLES = ['ai_usage_refunds', 'automation_events', 'company_counters', 'digest_sends', 'growth_events', 'trial_emails'];
 
 export const EXPORT_SOURCES: ExportSource[] = [...MODULES.map((m) => ({ table: m.table, columns: recordColumns(m), order: ['id'] })), ...OTHER_SOURCES];
 
