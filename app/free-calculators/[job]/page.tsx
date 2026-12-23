@@ -7,7 +7,9 @@ import QuoteBuilder from '@/components/marketing/quote-builder';
 import { buildQuote } from '@/components/marketing/quote-math';
 import { pageMeta } from '@/components/marketing/seo';
 import Faq from '@/components/marketing/faq';
-import { H, WRAP, money0 } from '@/components/marketing/ui';
+import { BreadcrumbJsonLd } from '@/components/marketing/json-ld';
+import { planPriceLabel } from '@/lib/plan';
+import { BTN_PRIMARY, H, WRAP, money0 } from '@/components/marketing/ui';
 import { getCalculator } from '@/lib/calc/registry';
 import { COSTBOOK_AS_OF, REGIONS } from '@/lib/costbook';
 import { JOB_PAGES, MONEY_PAGES } from '../jobs';
@@ -122,7 +124,15 @@ export default async function JobCalculatorPage({ params }: Props) {
           </div>
           <p className="mt-3 text-sm text-slate-400">Check every job against the code, utility and permit rules that apply where you work.</p>
         </section>
+        <section className="mt-14 flex flex-col items-start gap-4 rounded-2xl border border-amber-500/40 bg-slate-900 p-6 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-xl font-bold text-white">Send this price as a proposal your client signs</p>
+            <p className="mt-1 text-slate-400">Scope Iron Pro keeps the estimate, signature, extras and progress billing on one record. 7 days free, no credit card, then {planPriceLabel()} CAD a month for the whole crew.</p>
+          </div>
+          <Link href="/signup" className={`${BTN_PRIMARY} shrink-0`}>Start free trial</Link>
+        </section>
         <Faq items={faqs} />
+        <BreadcrumbJsonLd items={[{ name: 'Scope Iron Pro', path: '/' }, { name: 'Free calculators', path: '/free-calculators' }, { name: page.heading, path: `/free-calculators/${page.slug}` }]} />
       </main>
       <SiteFooter />
     </SiteShell>

@@ -297,8 +297,8 @@ describe('robots and sitemap', () => {
     expect(r.rules).toMatchObject({ disallow: '/' });
     // The public marketing site is listed too: the landing page, the demo and every free calculator
     const urls = sitemap().map((s) => s.url);
-    for (const path of ['', '/demo', '/tools', '/pricing', '/about', '/legal/terms', '/legal/privacy']) expect(urls).toContain(`https://app.example.ca${path}`);
-    for (const u of urls) expect(u).toMatch(/^https:\/\/app\.example\.ca(\/(demo|tools|free-calculators|electrical|pricing|founding|about|support|legal\/(terms|privacy))(\/[a-z0-9-]+)?)?$/);
+    for (const path of ['', '/demo', '/tools', '/electrical', '/plumbing', '/hvac', '/general-carpenter', '/pricing', '/about', '/legal/terms', '/legal/privacy']) expect(urls).toContain(`https://app.example.ca${path}`);
+    for (const u of urls) expect(u).toMatch(/^https:\/\/app\.example\.ca(\/(demo|tools|free-calculators|electrical|plumbing|hvac|general-carpenter|pricing|founding|about|support|legal\/(terms|privacy))(\/[a-z0-9-]+)?)?$/);
   });
 });
 

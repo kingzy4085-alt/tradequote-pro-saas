@@ -11,6 +11,12 @@ import PricingView from '@/app/pricing/pricing-view';
 import { metadata as toolsMetadata } from '@/app/tools/page';
 import manifest from '@/app/manifest';
 import WelcomePage from '@/app/welcome/page';
+import FreeCalculatorsPage from '@/app/free-calculators/page';
+import { metadata as plumbingMetadata } from '@/app/plumbing/page';
+import { metadata as hvacMetadata } from '@/app/hvac/page';
+import { metadata as carpenterMetadata } from '@/app/general-carpenter/page';
+import { TRADE_PAGES, TradePage } from '@/components/marketing/trade-page';
+import { calculatorsForGroup } from '@/lib/calc/registry';
 import { JOB_TEMPLATES } from '@/components/marketing/job-templates';
 import { HoldbackLedger } from '@/components/marketing/product-visuals';
 import QuoteBuilder from '@/components/marketing/quote-builder';
@@ -53,7 +59,7 @@ describe('marketing routing', () => {
     expect(res.headers.get('x-middleware-next')).toBe('1');
   });
 
-  it.each(['/', '/welcome', '/demo', '/tools', '/tools/heat-loss', '/free-calculators', '/free-calculators/panel-change', '/pricing', '/about', '/electrical', '/support'])('%s renders with no Supabase settings', async (path) => {
+  it.each(['/', '/welcome', '/demo', '/tools', '/tools/heat-loss', '/free-calculators', '/free-calculators/panel-change', '/pricing', '/about', '/electrical', '/plumbing', '/hvac', '/general-carpenter', '/support'])('%s renders with no Supabase settings', async (path) => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', '');
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', '');
     const res = await middleware(request(path));
@@ -78,13 +84,13 @@ describe('sitemap and robots', () => {
   it('lists every public page and every calculator', () => {
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://site.test');
     const urls = sitemap().map((s) => s.url);
-    for (const p of ['', '/electrical', '/demo', '/tools', '/pricing', '/about', '/support', '/legal/privacy', '/legal/terms']) expect(urls).toContain(`https://site.test${p}`);
+    for (const p of ['', '/electrical', '/plumbing', '/hvac', '/general-carpenter', '/demo', '/tools', '/pricing', '/about', '/support', '/legal/privacy', '/legal/terms']) expect(urls).toContain(`https://site.test${p}`);
     for (const j of JOB_PAGES) expect(urls).toContain(`https://site.test/free-calculators/${j.slug}`);
     for (const c of CALCULATORS) expect(urls).toContain(`https://site.test/tools/${c.id}`);
     expect(new Set(urls).size).toBe(urls.length);
     const rules = robots().rules as { allow: string[]; disallow: string };
     expect(rules.disallow).toBe('/');
-    for (const p of ['/$', '/demo', '/tools', '/free-calculators', '/electrical', '/pricing', '/about', '/support']) expect(rules.allow).toContain(p);
+    for (const p of ['/$', '/demo', '/tools', '/free-calculators', '/electrical', '/plumbing', '/hvac', '/general-carpenter', '/pricing', '/about', '/support']) expect(rules.allow).toContain(p);
     vi.unstubAllEnvs();
   });
 });
@@ -210,10 +216,12 @@ describe('what a visitor sees adds up', () => {
     expect(html).not.toMatch(/fewer calculators|use it too|deepest today/i);
   });
 
-  it('the pricing page sells electrical work, with the price and the trial beside each other', () => {
+  it('the pricing page sells all four trades, with the price and the trial beside each other', () => {
     const html = renderToStaticMarkup(createElement(PricingView)).replace(/<!-- -->/g, '');
     expect(html).not.toMatch(/multi-trade|command center|>LOTO<|>Permits</i);
-    expect(html).toMatch(/electrical work/);
+    expect(html).toContain('Quote, bill and track trade work for');
+    expect(html).toContain('electrical, plumbing, HVAC and general carpenter work');
+    expect(html).not.toContain('track electrical work');
     const card = html.slice(html.indexOf('id="pricing"'), html.indexOf('</section>', html.indexOf('id="pricing"')));
     for (const text of ['$299', 'CAD / month', '7-day free trial', 'No credit card']) expect(card).toContain(text);
     for (const j of JOB_PAGES) expect(html).toContain(`href="/free-calculators/${j.slug}"`);
@@ -230,5 +238,62 @@ describe('what a visitor sees adds up', () => {
     expect(manifest().description).toContain('plumbing, HVAC and general carpenter');
     const pricing = renderToStaticMarkup(createElement(PricingView)).replace(/<!-- -->/g, '');
     expect(pricing).toContain('Built for electrical, plumbing, HVAC and general carpenter contractors');
+  });
+});
+
+describe('the four trade hero pages and calculator-to-trial linking', () => {
+  const tradeHtml = () => TRADE_PAGES.map((config) => renderToStaticMarkup(createElement(TradePage, { config })).replace(/<!-- -->/g, ''));
+
+  it('each new trade page is SK/AB-first, lists its 10 calculators and carries the true offer', () => {
+    for (const [i, config] of TRADE_PAGES.entries()) {
+      const html = tradeHtml()[i];
+      expect(html).toContain('Saskatchewan and Alberta');
+      expect(html).toContain('7 days free, no credit card');
+      expect(html).toContain('$299 CAD a month for the whole crew');
+      expect(html).toContain('href="/signup"');
+      expect(html).toContain('data-testid="mobile-cta"');
+      expect(html).toContain('env(safe-area-inset-bottom)');
+      const calcs = calculatorsForGroup(config.calcGroup);
+      expect(calcs).toHaveLength(10);
+      for (const c of calcs) expect(html).toContain(`href="/tools/${c.id}"`);
+      // Cross-links to the other three trades, electrical included
+      for (const slug of ['electrical', 'plumbing', 'hvac', 'general-carpenter'].filter((x) => x !== config.slug)) {
+        expect(html).toContain(`href="/${slug}"`);
+      }
+      expect(html).toContain('BreadcrumbList');
+    }
+  });
+
+  it('trade page metadata names the trade and both provinces, with canonical and social card', () => {
+    for (const [meta, slug] of [[plumbingMetadata, '/plumbing'], [hvacMetadata, '/hvac'], [carpenterMetadata, '/general-carpenter']] as const) {
+      expect(String(meta.title)).toContain('Saskatchewan and Alberta');
+      expect(String(meta.description)).toContain('10 free calculators');
+      expect(meta.alternates?.canonical).toBe(slug);
+      expect(meta.openGraph?.url).toBe(slug);
+    }
+  });
+
+  it('no public page claims a 14-day trial, a demo call or tax on top of the plan price', () => {
+    const pages = [
+      renderToStaticMarkup(createElement(WelcomePage)),
+      renderToStaticMarkup(createElement(PricingView)),
+      renderToStaticMarkup(createElement(FreeCalculatorsPage)),
+      ...tradeHtml(),
+    ].join(' ').replace(/<!-- -->/g, '');
+    expect(pages).not.toMatch(/14-day|14 days free|book a (demo|call)|demo call|plus tax/i);
+    expect(pages).not.toMatch(/testimonial|trusted by|contractors love/i);
+  });
+
+  it('the free calculators index links to the trial and to every trade page', () => {
+    const html = renderToStaticMarkup(createElement(FreeCalculatorsPage)).replace(/<!-- -->/g, '');
+    expect(html).toContain('href="/signup"');
+    expect(html).toContain('7 days free, no credit card');
+    for (const slug of ['electrical', 'plumbing', 'hvac', 'general-carpenter']) expect(html).toContain(`href="/${slug}"`);
+  });
+
+  it('the homepage sticky bar keeps its safe-area padding', () => {
+    const html = renderToStaticMarkup(createElement(WelcomePage)).replace(/<!-- -->/g, '');
+    const bar = html.slice(html.indexOf('data-testid="mobile-cta"') - 400, html.indexOf('data-testid="mobile-cta"'));
+    expect(bar).toContain('env(safe-area-inset-bottom)');
   });
 });

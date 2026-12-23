@@ -1,6 +1,7 @@
+import { pageMeta } from '@/components/marketing/seo';
 import { FOUNDING_OFFER, foundingPriceLabel, planPriceLabel } from '@/lib/plan';
 
-export const metadata = { title: 'Terms of Service · Scope Iron Pro' };
+export const metadata = pageMeta({ title: 'Terms of Service', description: 'The terms for using Scope Iron Pro: one flat CAD price, a 7-day free trial with no credit card, and cancelling any time.', path: '/legal/terms' });
 export default function TermsPage() {
   return (
     <>
