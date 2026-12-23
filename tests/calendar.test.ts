@@ -2,19 +2,28 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import CalendarView, { type CalendarViewProps } from '@/app/(app)/calendar/calendar-view';
+import { companyToday } from '@/lib/alerts';
 import {
   CALENDAR_SOURCES,
   addDays,
   addMonths,
   calendarHref,
+  calendarSummary,
   dateOnly,
+  daysApart,
+  filterItems,
   daysBetween,
   isDate,
+  itemTiming,
   itemsOnDay,
   monthWeeks,
   newRecordFill,
   parseCalendarParams,
   parseOnly,
+  parseProject,
+  parseQuery,
+  parseShow,
+  projectOptions,
   quickAdds,
   rangeLabel,
   startOfWeek,
@@ -108,7 +117,7 @@ describe('calendar date math', () => {
     expect(newRecordFill('punch-list', '2026-12-14')).toEqual({ due_date: '2026-12-14' });
     expect(quickAdds('electrician', true, '2026-12-14').map((a) => a.label)).toEqual(['Add task', 'Daily log', 'Tailgate', 'Punch item']);
     expect(quickAdds('owner', false, '2026-12-14')).toEqual([]);
-    expect(newRecordFill('crew-schedule', '2026-12-14')).toEqual({ start_date: '2026-12-14' });
+    expect(newRecordFill('crew-schedule', '2026-12-14')).toEqual({ start_date: '2026-12-14', end_date: '2026-12-14' });
     expect(newRecordFill('tasks', '2026-12-14')).toEqual({ due_date: '2026-12-14' });
     expect(newRecordFill('tasks', 'soon')).toEqual({});
     expect(newRecordFill('tasks', ['2026-12-14'])).toEqual({});
@@ -124,7 +133,8 @@ describe('calendar items', () => {
       const keys = mod!.fields.map((f) => f.key);
       expect(keys, `${s.module}.${s.start}`).toContain(s.start);
       if (s.end) expect(keys).toContain(s.end);
-      for (const status of [...(s.skipStatuses ?? []), ...(s.doneStatuses ?? [])]) expect(mod!.statuses, s.key).toContain(status);
+      for (const status of [...(s.skipStatuses ?? []), ...(s.doneStatuses ?? []), ...(s.overdueStatuses ?? [])]) expect(mod!.statuses, s.key).toContain(status);
+      if (s.personField) expect(keys, `${s.module}.${s.personField}`).toContain(s.personField);
     }
     expect(new Set(CALENDAR_SOURCES.map((s) => s.key)).size).toBe(CALENDAR_SOURCES.length);
   });
@@ -222,7 +232,7 @@ describe('calendar page', () => {
     expect(html({ items: [], canWrite: false })).not.toContain('new=1');
     const filtered = html({ items: [], only: ['tasks'] });
     expect(filtered).toContain('Nothing from Tasks for November 2026');
-    expect(filtered).toContain('Show everything');
+    expect(filtered).toContain('Clear all filters');
   });
 
   it('never calls a view empty when a module failed to load', () => {
@@ -236,5 +246,132 @@ describe('calendar page', () => {
     expect(page).toContain('href="/calendar?view=month&amp;date=2026-11-11&amp;only=estimates,tasks"');
     expect(page).toContain('<input type="hidden" name="only" value="estimates"/>');
     expect(page).toContain('✓ Estimates (5)');
+  });
+});
+
+describe('calendar timing, filters and summary', () => {
+  const today = '2026-11-11';
+  const task = (id: string, status: string, due: string, extra: Record<string, unknown> = {}) =>
+    toItems(source('task'), [{ id, title: `Task ${id}`, status, due_date: due, ...extra }])[0];
+
+  it('flags overdue only on statuses the alert rules count', () => {
+    const invoice = (status: string) => toItems(source('invoice'), [{ id: status, title: 'INV', status, due_date: '2026-11-08' }])[0];
+    expect(itemTiming(invoice('Sent'), source('invoice'), today)).toEqual({ kind: 'overdue', label: 'Overdue by 3 days' });
+    expect(itemTiming(invoice('Overdue'), source('invoice'), today).kind).toBe('overdue');
+    expect(itemTiming(invoice('Draft'), source('invoice'), today)).toEqual({ kind: 'past', label: null });
+    expect(itemTiming(invoice('Paid'), source('invoice'), today).kind).toBe('done');
+    const proposal = toItems(source('proposal'), [{ id: 'p', title: 'P', status: 'Sent', valid_until: '2026-11-10' }])[0];
+    expect(itemTiming(proposal, source('proposal'), today).label).toBe('Lapsed · 1 day ago');
+    const log = toItems(source('daily-log'), [{ id: 'l', title: 'Log', status: 'Draft', log_date: '2026-11-01' }])[0];
+    expect(itemTiming(log, source('daily-log'), today)).toEqual({ kind: 'past', label: null });
+  });
+
+  it('labels today, tomorrow and the next week, and sorts overdue first on a day', () => {
+    expect(itemTiming(task('a', 'To Do', today), source('task'), today).label).toBe('Due today');
+    expect(itemTiming(task('b', 'To Do', '2026-11-12'), source('task'), today).label).toBe('Tomorrow');
+    expect(itemTiming(task('c', 'To Do', '2026-11-18'), source('task'), today).label).toBe('In 7 days');
+    expect(itemTiming(task('d', 'To Do', '2026-11-19'), source('task'), today).label).toBeNull();
+    const crew = toItems(source('crew'), [{ id: 'k', title: 'Crew A', status: 'On Site', start_date: '2026-11-09', end_date: '2026-11-13' }])[0];
+    expect(itemTiming(crew, source('crew'), today).label).toBe('Booked today');
+    const pastCrew = toItems(source('crew'), [{ id: 'k2', title: 'Crew B', status: 'Scheduled', start_date: '2026-11-02', end_date: '2026-11-04' }])[0];
+    expect(itemTiming(pastCrew, source('crew'), today).label).toBe('Not marked complete · 7 days ago');
+    expect(daysApart('2026-11-11', '2026-11-08')).toBe(-3);
+    const day = [task('open', 'To Do', today), task('late', 'To Do', '2026-11-01'), task('done', 'Done', today)];
+    // The overdue task is not on today; on its own day it still sorts ahead of a done item
+    expect(itemsOnDay(day, today, today).map((i) => i.key)).toEqual(['task:open', 'task:done']);
+  });
+
+  it('keeps a tool in repair and an out-of-service truck off the calendar', () => {
+    expect(toItems(source('tool'), [{ id: 't', title: 'Drill', status: 'In Repair', due_back: today }])).toEqual([]);
+    expect(toItems(source('tool'), [{ id: 't', title: 'Drill', status: 'Retired', due_back: today }])).toEqual([]);
+    expect(toItems(source('fleet'), [{ id: 'f', title: 'Truck', status: 'Out of Service', next_service_date: today }])).toEqual([]);
+    const tailgate = toItems(source('tailgate'), [{ id: 'g', title: 'FLHA', status: 'Completed', meeting_date: today }])[0];
+    expect(tailgate.done).toBe(true);
+  });
+
+  it('carries project and person, and filters by project, show and search', () => {
+    const projectId = '11111111-1111-4111-8111-111111111111';
+    const items = [
+      { ...task('a', 'To Do', '2026-11-01', { project_id: projectId, assigned_to: 'Mike' }), projectTitle: 'Mill job' },
+      task('b', 'Done', today, { assigned_to: 'Raj' }),
+      task('c', 'To Do', today),
+    ];
+    expect(items[0]).toMatchObject({ projectId, person: 'Mike' });
+    const sources = visibleSources('owner');
+    expect(filterItems(items, sources, { project: projectId }, today).map((i) => i.key)).toEqual(['task:a']);
+    expect(filterItems(items, sources, { show: 'overdue' }, today).map((i) => i.key)).toEqual(['task:a']);
+    expect(filterItems(items, sources, { show: 'today' }, today).map((i) => i.key)).toEqual(['task:c']);
+    expect(filterItems(items, sources, { show: 'open' }, today).map((i) => i.key)).toEqual(['task:a', 'task:c']);
+    expect(filterItems(items, sources, { q: 'mike mill' }, today).map((i) => i.key)).toEqual(['task:a']);
+    expect(filterItems(items, sources, { q: 'raj' }, today).map((i) => i.key)).toEqual(['task:b']);
+    expect(projectOptions(items)).toEqual([{ id: projectId, title: 'Mill job', count: 1 }]);
+    expect(calendarSummary(items, sources, today)).toEqual({ total: 3, overdue: 1, today: 1, next7: 0, open: 2 });
+  });
+
+  it('parses the new URL filters safely and keeps them in links', () => {
+    expect(parseShow('overdue')).toBe('overdue');
+    expect(parseShow('everything')).toBe('all');
+    expect(parseProject('11111111-1111-4111-8111-111111111111')).toBe('11111111-1111-4111-8111-111111111111');
+    expect(parseProject('mill')).toBe('');
+    expect(parseQuery('  Mike  ')).toBe('Mike');
+    expect(calendarHref('agenda', today, ['tasks'], { show: 'overdue', q: 'Mike' })).toBe('/calendar?view=agenda&date=2026-11-11&only=tasks&show=overdue&q=Mike');
+  });
+
+  it('today is the Saskatchewan day, not the UTC day', () => {
+    // 2026-11-12T01:30Z is still the evening of Nov 11 in Regina (UTC-6, no clock change)
+    expect(companyToday('SK', new Date('2026-11-12T01:30:00Z'))).toBe('2026-11-11');
+    expect(companyToday('SK', new Date('2026-11-12T07:30:00Z'))).toBe('2026-11-12');
+  });
+});
+
+describe('calendar page filters and summary', () => {
+  const sources = visibleSources('owner');
+  const projectId = '11111111-1111-4111-8111-111111111111';
+  const items = [
+    { ...toItems(source('task'), [{ id: 'a', title: 'Order breakers', status: 'To Do', due_date: '2026-11-09', project_id: projectId, assigned_to: 'Mike' }])[0], projectTitle: 'Mill job' },
+    ...toItems(source('task'), [{ id: 'b', title: 'Label panel', status: 'To Do', due_date: '2026-11-11' }]),
+  ];
+  const html = (over: Partial<CalendarViewProps> = {}) =>
+    renderToStaticMarkup(
+      createElement(CalendarView, {
+        view: 'agenda',
+        date: '2026-11-11',
+        today: '2026-11-11',
+        sources,
+        only: [],
+        items,
+        totalInRange: items.length,
+        summary: calendarSummary(items, sources, '2026-11-11'),
+        projects: projectOptions(items),
+        role: 'owner',
+        canWrite: true,
+        ...over,
+      }),
+    );
+
+  it('shows overdue and due-today counts that filter when tapped', () => {
+    const page = html();
+    expect(page).toContain('1 overdue in this range');
+    expect(page).toContain('1 due today');
+    expect(page).toContain('show=overdue');
+    expect(page).toContain('Overdue by 2 days');
+    expect(page).toContain('Mill job · Mike · To Do');
+    expect(page).toContain(`project=${projectId}`);
+    expect(page).toContain('Mill job (1)');
+  });
+
+  it('says nothing matches when the show filter hides everything in range', () => {
+    const page = html({ items: [], totalInRange: 2, show: 'overdue' });
+    expect(page).toContain('Nothing matches these filters for November 2026');
+    expect(page).toContain('2 items are in this range');
+    expect(page).not.toContain('Nothing dated yet');
+  });
+
+  it('keeps project, show and search while moving between views', () => {
+    const page = html({ project: projectId, show: 'open', q: 'Mike' });
+    expect(page).toContain('show=open');
+    expect(page).toContain('q=Mike');
+    expect(page).toContain('<input type="hidden" name="project"');
+    expect(page).toContain('Filter: everything · Mill job · Still open · “Mike”');
   });
 });
