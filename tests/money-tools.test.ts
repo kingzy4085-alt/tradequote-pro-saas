@@ -183,8 +183,16 @@ describe('the pages', () => {
   it('/calculators goes to the public page before any sign-in check', async () => {
     const config = (await import('../next.config.js')).default as { redirects: () => Promise<{ source: string; destination: string }[]> };
     const rules = await config.redirects();
-    expect(rules.map((r) => [r.source, r.destination])).toEqual([['/calculators', '/free-calculators'], ['/calculators/:path*', '/free-calculators']]);
+    expect(rules.filter((r) => r.source.startsWith('/calculators')).map((r) => [r.source, r.destination])).toEqual([['/calculators', '/free-calculators'], ['/calculators/:path*', '/free-calculators']]);
     for (const p of ['/free-calculators', '/free-calculators/holdback', '/api/leads/breakdown']) expect(isPublicPath(p)).toBe(true);
+  });
+
+  it('/dashboard goes to the Command Center at / instead of a not-found page', async () => {
+    const config = (await import('../next.config.js')).default as { redirects: () => Promise<{ source: string; destination: string; permanent: boolean }[]> };
+    const rules = await config.redirects();
+    expect(rules.filter((r) => r.source.startsWith('/dashboard'))).toEqual([{ source: '/dashboard', destination: '/', permanent: false }]);
+    // / is not public, so a signed-out visitor still lands on the sign-in page
+    expect(isPublicPath('/')).toBe(false);
   });
 });
 
