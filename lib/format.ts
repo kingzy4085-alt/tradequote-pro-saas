@@ -18,6 +18,16 @@ export function formatLocalDate(value: unknown, province?: string | null): strin
   return when.toLocaleDateString('en-CA', { ...(province ? { timeZone: provinceTimeZone(province) } : {}), year: 'numeric', month: 'short', day: 'numeric' });
 }
 
+/** A timestamp in the company's province time zone, so server-rendered and
+ *  browser-rendered copies of the same moment always agree. Without a province
+ *  it falls back to the reader's own time zone (client components). */
+export function formatDateTime(value: unknown, province?: string | null): string {
+  if (!value) return '—';
+  const when = new Date(String(value));
+  if (Number.isNaN(when.getTime())) return String(value);
+  return when.toLocaleString('en-CA', { ...(province ? { timeZone: provinceTimeZone(province) } : {}), year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+
 export function formatValue(type: FieldType, value: unknown): string {
   if (value === null || value === undefined || value === '') return '—';
   switch (type) {

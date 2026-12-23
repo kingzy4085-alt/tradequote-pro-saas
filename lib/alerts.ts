@@ -3,7 +3,7 @@
 // source of truth for the seed in supabase/migrations/20261104000210_automation.sql, and
 // tests/automation.test.ts fails if the two drift apart or a rule stops matching MODULES.
 import { detailHref } from '@/lib/detail-pages';
-import { formatValue } from '@/lib/format';
+import { formatDateTime, formatValue } from '@/lib/format';
 import { getModule } from '@/lib/modules';
 import { provinceTimeZone } from '@/lib/provinces';
 
@@ -213,10 +213,12 @@ export function alertsForMember<T extends AlertRow>(
   });
 }
 
-/** When the daily check last ran, for the foot of an alert list. */
-export function lastCheckedLabel(iso: string | null | undefined): string {
+/** When the daily check last ran, for the foot of an alert list.
+ *  Always rendered in the company's province time zone when known, so the
+ *  server-rendered dashboard and the browser-rendered alerts panel agree. */
+export function lastCheckedLabel(iso: string | null | undefined, province?: string | null): string {
   if (!iso) return 'Not checked yet. The first check runs overnight.';
-  return `Last checked ${formatValue('datetime', iso)}`;
+  return `Last checked ${province ? formatDateTime(iso, province) : formatValue('datetime', iso)}`;
 }
 
 /** Where an alert goes when tapped: its record's page, or its module's list. */

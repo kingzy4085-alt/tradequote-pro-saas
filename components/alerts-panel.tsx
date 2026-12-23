@@ -20,6 +20,7 @@ const SEVERITY_STYLE: Record<AlertSeverity, { heading: string; bar: string }> = 
 export default function AlertsPanel({ canWrite = true, onCountChange, onNavigate, severity, module }: { canWrite?: boolean; onCountChange?: (total: number) => void; onNavigate?: () => void; severity?: AlertSeverity; module?: string }) {
   const [alerts, setAlerts] = useState<AlertRow[]>([]);
   const [summary, setSummary] = useState<AlertSummary | null>(null);
+  const [province, setProvince] = useState<string | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [actionError, setActionError] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -32,6 +33,7 @@ export default function AlertsPanel({ canWrite = true, onCountChange, onNavigate
       const json = await res.json();
       setAlerts(json.data ?? []);
       setSummary(json.summary ?? null);
+      setProvince(json.province ?? null);
       onCountChange?.(json.summary?.total ?? 0);
       setStatus('ready');
     } catch {
@@ -146,7 +148,7 @@ export default function AlertsPanel({ canWrite = true, onCountChange, onNavigate
         </div>
       )}
 
-      <p className="text-xs text-slate-500 mt-6">{lastCheckedLabel(summary?.last_checked)}</p>
+      <p className="text-xs text-slate-500 mt-6">{lastCheckedLabel(summary?.last_checked, province)}</p>
     </div>
   );
 }
