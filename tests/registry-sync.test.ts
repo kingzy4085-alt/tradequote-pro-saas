@@ -66,7 +66,9 @@ describe('upgrading a database on the old baseline', () => {
     }
     [{ id: projectId }] = await upgraded.asSystem<{ id: string }>(`select id from public.projects where title = 'Canola Shutdown'`);
     [{ id: clientId }] = await upgraded.asSystem<{ id: string }>(`select id from public.crm where title = 'Cargill' and company_id = '${COMPANY}'`);
-  });
+    // Boots PGlite and replays every migration; the default hook timeout
+    // (10s) flakes under parallel load. Same allowance as jobcost.test.ts.
+  }, 120000);
 
   const punch = async () =>
     Object.fromEntries((await upgraded.asSystem<{ title: string; project_id: string | null }>('select title, project_id from public.punch_list')).map((r) => [r.title, r.project_id]));
@@ -107,7 +109,8 @@ describe('upgrading a database on the old baseline', () => {
     const fresh = await bootDb(users);
     const [a, b] = [await schemaOf(upgraded), await schemaOf(fresh)];
     for (const key of Object.keys(b)) expect(a[key], key).toEqual(b[key]);
-  });
+    // Boots a second full database inside the test; default 5s flakes under load.
+  }, 120000);
 
   it('enforces the same-company rule on upgraded tables', async () => {
     const [{ id: bravo }] = await upgraded.asSystem<{ id: string }>(`select id from public.projects where title = 'Bravo Only'`);
@@ -137,5 +140,6 @@ describe('running the sync more than once', () => {
     expect(rows['to backfill']).toBe('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
     // The triggers turned off for the backfill are back on
     await expect(t.asSystem(`insert into public.rfis (company_id, title, status, project_id) values ('${COMPANY}', 'Q', 'Open', '99999999-9999-4999-8999-999999999999')`)).rejects.toThrow(/could not be found/);
-  });
+    // Boots PGlite and replays migrations to the sync file; default 5s flakes under load.
+  }, 120000);
 });
