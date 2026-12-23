@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { dbError, jsonError, requireApi } from '@/lib/api';
-import { COMPANY_LOGOS_BUCKET, LOGO_URL_SECONDS, MAX_LOGO_BYTES, isLogoPath, newLogoPath, sniffLogoType } from '@/lib/company-logo';
+import { COMPANY_LOGOS_BUCKET, LOGO_URL_SECONDS, MAX_LOGO_BYTES, isLogoPath, logoBytesProblem, newLogoPath, sniffLogoType } from '@/lib/company-logo';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,6 +46,8 @@ export async function POST(request: Request) {
   // The bytes decide, not the file name or the type the browser claims
   const type = sniffLogoType(bytes);
   if (!type) return jsonError(400, 'Choose a PNG or JPEG image.');
+  const sizeProblem = logoBytesProblem(bytes);
+  if (sizeProblem) return jsonError(400, sizeProblem);
 
   const before = await currentLogo(ctx.supabase, ctx.company.id);
   if (before instanceof Response) return before;

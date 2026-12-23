@@ -2,11 +2,15 @@
 // <company id>/<file>; the database only accepts a path of that shape (companies_logo_path_check),
 // and only the owner and admins can add or remove a file (20261113000140_company_logo_and_closure.sql).
 
+import { imageSizeProblem, sniffImageHead } from './file-content';
+
 export const COMPANY_LOGOS_BUCKET = 'company-logos';
 /** The bucket refuses anything larger. */
 export const MAX_LOGO_BYTES = 1024 * 1024;
 /** Long enough for a print page to load the image when it opens, short enough not to matter if the link is passed on. */
 export const LOGO_URL_SECONDS = 600;
+/** A logo prints small; a 1 MB file can still expand to a picture too large to open safely. */
+export const MAX_LOGO_PIXELS = 25_000_000;
 
 export type LogoType = 'image/png' | 'image/jpeg';
 const EXTENSIONS: Record<LogoType, string> = { 'image/png': 'png', 'image/jpeg': 'jpg' };
@@ -36,4 +40,12 @@ export function logoFileProblem(file: { size: number; type: string }): string | 
   if (file.size > MAX_LOGO_BYTES) return 'That image is over 1 MB. Save it smaller and try again.';
   if (file.size === 0) return 'That file is empty.';
   return null;
+}
+
+/** Why the bytes of a chosen logo can't be kept, beyond their kind: a picture too large to open. Null if it may be. */
+export function logoBytesProblem(bytes: Uint8Array): string | null {
+  const image = sniffImageHead(bytes);
+  if (!image || (image.format !== 'png' && image.format !== 'jpeg')) return 'Choose a PNG or JPEG image.';
+  const problem = imageSizeProblem(image, MAX_LOGO_PIXELS);
+  return problem ? 'That image is too large to print. Save it smaller and try again.' : null;
 }
