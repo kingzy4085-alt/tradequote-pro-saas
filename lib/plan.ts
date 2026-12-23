@@ -8,11 +8,23 @@ export const PLAN_NAME = 'Scope Iron Pro';
 export const PLAN_PRICE_MONTHLY_CAD = 299;
 
 /**
- * Honoured by a Stripe coupon (40% off, duration forever, 25 redemptions) with a promotion code,
- * which checkout already accepts. The owner has to create that coupon. Set enabled to false to
- * take every mention of the offer off the pricing page.
+ * The founding offer, on the owner's terms: the first 25 accepted companies pay the normal
+ * price, locked for their first 12 paid months, with a 30-day money-back guarantee from the
+ * first payment. There is no discount, so there is no Stripe coupon, promotion code or price
+ * change to set up: founding companies check out on the same STRIPE_PRICE_ID as everyone else.
+ * If the list price ever rises inside a founding company's lock, honouring the lock means
+ * keeping that company on the old price (an old Stripe Price or a coupon) until its 12 paid
+ * months are up. The guarantee is honoured by refunding in Stripe on request. Set enabled to
+ * false to close applications and take every mention of the offer off the public pages; terms
+ * already accepted by a founding company still stand.
  */
-export const FOUNDING_OFFER: { enabled: boolean; percentOff: number; spots: number } = { enabled: false, percentOff: 0, spots: 25 };
+export const FOUNDING_OFFER: { enabled: boolean; percentOff: number; spots: number; priceLockMonths: number; guaranteeDays: number } = {
+  enabled: false,
+  percentOff: 0,
+  spots: 25,
+  priceLockMonths: 12,
+  guaranteeDays: 30,
+};
 
 export const PLAN_FEATURES = [
   'Estimates and proposals from one record, printed with your letterhead',

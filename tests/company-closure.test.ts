@@ -1,6 +1,7 @@
 // Closing a company account: the database function that deletes everything the company owns,
 // tested as the real roles on PGlite; the steps before it (Stripe, stored files); and the route
 // on the account page that runs them in order.
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSupabase } from './helpers/fake-supabase';
 import { bootDb, type TestDb } from './helpers/db';
@@ -11,7 +12,17 @@ vi.mock('@/lib/supabase/server', () => ({ createSupabaseAdminClient: () => null,
 vi.mock('@/lib/billing', async (original) => ({ ...(await original<typeof import('@/lib/billing')>()), getStripe: () => mocks.stripe }));
 
 import { POST as closeAccount } from '@/app/api/account/close/route';
-import { COMPANY_FILE_BUCKETS, cancelCompanySubscriptions, mayStillBill, removeCompanyFiles } from '@/lib/company-closure';
+import {
+  BillingCancelError,
+  COMPANY_FILE_BUCKETS,
+  cancelCompanySubscriptions,
+  knownAttachmentPaths,
+  mayBillWithoutStripeIds,
+  mayStillBill,
+  needsStripeToClose,
+  removeCompanyFiles,
+} from '@/lib/company-closure';
+import { JOB_PHOTO_LINK_SECONDS, jobPhotoProblem, sniffJobPhotoType } from '@/lib/daily-log';
 
 const uid = (n: number) => `00000000-0000-4000-8000-0000000014${String(n).padStart(2, '0')}`;
 const users = {
@@ -129,7 +140,7 @@ describe('close_company in the database', () => {
 type Sub = { id: string; status: string; customer: string };
 
 /** Just enough of Stripe's subscriptions API, paging like the real one. */
-function fakeStripe(subs: Sub[], log: string[] = [], options: { failList?: boolean; failCancel?: boolean; pageSize?: number } = {}) {
+function fakeStripe(subs: Sub[], log: string[] = [], options: { failList?: boolean; failCancel?: boolean; failCancelId?: string; pageSize?: number } = {}) {
   const cancelled: { id: string; key?: string }[] = [];
   const stripe = {
     subscriptions: {
@@ -150,7 +161,7 @@ function fakeStripe(subs: Sub[], log: string[] = [], options: { failList?: boole
       },
       cancel: async (id: string, _params: unknown, opts?: { idempotencyKey?: string }) => {
         log.push(`stripe:cancel:${id}`);
-        if (options.failCancel) throw Object.assign(new Error('Stripe is down'), { type: 'StripeConnectionError' });
+        if (options.failCancel || options.failCancelId === id) throw Object.assign(new Error('Stripe is down'), { type: 'StripeConnectionError' });
         cancelled.push({ id, key: opts?.idempotencyKey });
         const sub = subs.find((s) => s.id === id)!;
         sub.status = 'canceled';
@@ -262,24 +273,44 @@ describe('removing the stored files', () => {
   const photos = [`${COMPANY_ID}/daily-logs/log-1/a.jpg`, `${COMPANY_ID}/daily-logs/log-1/b.jpg`, `${COMPANY_ID}/daily-logs/log-2/c.jpg`, `${COMPANY_ID}/loto-permits/permit-1/d.jpg`];
   const theirs = [`${OTHER_ID}/daily-logs/log-9/z.jpg`];
 
-  it('finds every file in every folder of both buckets, removes what storage allows and reports the rest', async () => {
+  it('finds every file in every folder of all three buckets, removes what storage allows and reports the rest', async () => {
+    const attachment = `${COMPANY_ID}/documents/doc-1/spec.pdf`;
     const { storage, buckets } = fakeStorage(
-      { 'job-photos': [...photos, ...theirs], 'company-logos': [`${COMPANY_ID}/logo-1.png`, `${OTHER_ID}/logo-2.png`] },
+      {
+        'job-photos': [...photos, ...theirs],
+        attachments: [attachment, `${OTHER_ID}/documents/doc-9/theirs.pdf`],
+        'company-logos': [`${COMPANY_ID}/logo-1.png`, `${OTHER_ID}/logo-2.png`],
+      },
       [],
       { protect: [`${COMPANY_ID}/daily-logs/log-2/c.jpg`] }
     );
     const result = await removeCompanyFiles({ storage } as never, COMPANY_ID);
-    expect(result).toEqual({ removed: 4, left: [`${COMPANY_ID}/daily-logs/log-2/c.jpg`], complete: true });
+    expect(result).toEqual({
+      removed: 5,
+      left: [`${COMPANY_ID}/daily-logs/log-2/c.jpg`],
+      leftByBucket: { 'job-photos': [`${COMPANY_ID}/daily-logs/log-2/c.jpg`] },
+      complete: true,
+    });
     expect([...buckets.get('job-photos')!].sort()).toEqual([`${COMPANY_ID}/daily-logs/log-2/c.jpg`, ...theirs].sort());
+    expect([...buckets.get('attachments')!]).toEqual([`${OTHER_ID}/documents/doc-9/theirs.pdf`]);
     expect([...buckets.get('company-logos')!]).toEqual([`${OTHER_ID}/logo-2.png`]);
-    expect(COMPANY_FILE_BUCKETS).toEqual(['job-photos', 'company-logos']);
+    expect(COMPANY_FILE_BUCKETS).toEqual(['job-photos', 'attachments', 'company-logos']);
+  });
+
+  it('covers every storage bucket the migrations create, so a new bucket cannot be silently left behind', () => {
+    const created = new Set<string>();
+    for (const file of readdirSync('supabase/migrations')) {
+      const sql = readFileSync(`supabase/migrations/${file}`, 'utf8');
+      for (const match of sql.matchAll(/insert into storage\.buckets[\s\S]{0,300}?values \('([^']+)'/g)) created.add(match[1]);
+    }
+    expect([...created].sort()).toEqual([...COMPANY_FILE_BUCKETS].sort());
   });
 
   it('reads past the first thousand files in a folder and removes them in batches', async () => {
     const many = Array.from({ length: 1201 }, (_, i) => `${COMPANY_ID}/daily-logs/log-1/${String(i).padStart(5, '0')}.jpg`);
     const log: string[] = [];
     const { storage, buckets } = fakeStorage({ 'job-photos': many }, log);
-    expect(await removeCompanyFiles({ storage } as never, COMPANY_ID)).toEqual({ removed: 1201, left: [], complete: true });
+    expect(await removeCompanyFiles({ storage } as never, COMPANY_ID)).toEqual({ removed: 1201, left: [], leftByBucket: {}, complete: true });
     expect(buckets.get('job-photos')!.size).toBe(0);
     expect(log.filter((l) => l === 'storage:remove:job-photos')).toHaveLength(3);
   });
@@ -287,7 +318,7 @@ describe('removing the stored files', () => {
   it('says so when a folder could not be listed or time ran out, instead of claiming it is clean', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const down = fakeStorage({ 'job-photos': photos }, [], { failList: true });
-    expect(await removeCompanyFiles({ storage: down.storage } as never, COMPANY_ID)).toEqual({ removed: 0, left: [], complete: false });
+    expect(await removeCompanyFiles({ storage: down.storage } as never, COMPANY_ID)).toEqual({ removed: 0, left: [], leftByBucket: {}, complete: false });
     const slow = fakeStorage({ 'job-photos': photos });
     expect((await removeCompanyFiles({ storage: slow.storage } as never, COMPANY_ID, { timeLimitMs: -1 })).complete).toBe(false);
     vi.restoreAllMocks();
@@ -299,12 +330,29 @@ describe('removing the stored files', () => {
 const USER = { id: 'user-1', email: 'owner@alpha.ca' };
 const ACTIVE = { id: COMPANY_ID, name: 'Alpha Electric', province: 'SK', subscription_status: 'active', trial_ends_at: '2020-01-01T00:00:00Z', current_period_end: null };
 
-function signedIn(options: { role?: string; company?: typeof ACTIVE; ids?: { stripe_customer_id: string | null; stripe_subscription_id: string | null }; closeError?: { code?: string; message: string }; files?: Record<string, string[]>; protect?: string[] } = {}) {
+function signedIn(
+  options: {
+    role?: string;
+    company?: typeof ACTIVE;
+    ids?: { stripe_customer_id: string | null; stripe_subscription_id: string | null };
+    closeError?: { code?: string; message: string };
+    files?: Record<string, string[]>;
+    protect?: string[];
+    attachmentPaths?: string[];
+    failAttachmentRead?: boolean;
+    failStorageList?: boolean;
+  } = {}
+) {
   const log: string[] = [];
   const company = options.company ?? ACTIVE;
   const fake = fakeSupabase(
-    { company_users: [{ user_id: USER.id, role: options.role ?? 'owner', company }], companies: [{ id: company.id, name: company.name }] },
     {
+      company_users: [{ user_id: USER.id, role: options.role ?? 'owner', company }],
+      companies: [{ id: company.id, name: company.name }],
+      record_attachments: (options.attachmentPaths ?? []).map((path) => ({ company_id: company.id, path })),
+    },
+    {
+      failOn: ({ table }) => (options.failAttachmentRead && table === 'record_attachments' ? { message: 'db is down' } : null),
       rpc: (name, args) => {
         log.push(`rpc:${name}`);
         if (name === 'company_billing_ids') return { data: options.ids ?? { stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1' }, error: null };
@@ -313,7 +361,7 @@ function signedIn(options: { role?: string; company?: typeof ACTIVE; ids?: { str
       },
     }
   );
-  const { storage, buckets } = fakeStorage(options.files ?? {}, log, { protect: options.protect });
+  const { storage, buckets } = fakeStorage(options.files ?? {}, log, { protect: options.protect, failList: options.failStorageList });
   const signOut = vi.fn(async () => {
     log.push('auth:signOut');
     return { error: null };
@@ -372,16 +420,25 @@ describe('POST /api/account/close', () => {
 
   it('cancels the subscription first, then removes the files, then deletes the company, then signs the owner out', async () => {
     let buckets: Map<string, Set<string>>;
-    ({ log, buckets } = signedIn({ files: { 'job-photos': [`${COMPANY_ID}/daily-logs/l/a.jpg`, `${OTHER_ID}/daily-logs/x/b.jpg`], 'company-logos': [`${COMPANY_ID}/logo-1.png`] } }));
+    const attachment = `${COMPANY_ID}/documents/doc-1/spec.pdf`;
+    ({ log, buckets } = signedIn({
+      files: {
+        'job-photos': [`${COMPANY_ID}/daily-logs/l/a.jpg`, `${OTHER_ID}/daily-logs/x/b.jpg`],
+        attachments: [attachment, `${OTHER_ID}/documents/doc-9/theirs.pdf`],
+        'company-logos': [`${COMPANY_ID}/logo-1.png`],
+      },
+      attachmentPaths: [attachment],
+    }));
     const { cancelled } = useStripe();
     const res = await close();
     expect(res.status).toBe(200);
-    expect((await res.json()).data).toEqual({ closed: true, subscriptions_cancelled: 1, files_removed: 2, files_left: 0, files_checked: true });
+    expect((await res.json()).data).toEqual({ closed: true, subscriptions_cancelled: 1, files_removed: 3, files_left: 0, files_left_by_bucket: {}, files_checked: true });
     expect(cancelled.map((c) => c.id)).toEqual(['sub_1']);
     const steps = log.filter((l) => /^(stripe:cancel|storage:remove|rpc:close_company|auth:signOut)/.test(l));
-    expect(steps).toEqual(['stripe:cancel:sub_1', 'storage:remove:job-photos', 'storage:remove:company-logos', 'rpc:close_company', 'auth:signOut']);
+    expect(steps).toEqual(['stripe:cancel:sub_1', 'storage:remove:job-photos', 'storage:remove:attachments', 'storage:remove:company-logos', 'rpc:close_company', 'auth:signOut']);
     // Another company's files are never touched
     expect([...buckets.get('job-photos')!]).toEqual([`${OTHER_ID}/daily-logs/x/b.jpg`]);
+    expect([...buckets.get('attachments')!]).toEqual([`${OTHER_ID}/documents/doc-9/theirs.pdf`]);
   });
 
   it('when Stripe cannot cancel, nothing is deleted and the owner is told to try again', async () => {
@@ -442,5 +499,211 @@ describe('POST /api/account/close', () => {
     ({ log } = signedIn({ closeError: { code: '42501', message: 'Only the owner can close the company account.' } }));
     useStripe();
     expect((await close()).status).toBe(403);
+  });
+});
+
+// Fail-closed billing, partial failure and retry --------------------------------------------------
+
+describe('when closure must not proceed without Stripe', () => {
+  it.each([
+    // status, customer, subscription, needsStripe, mayBillWithoutIds
+    ['active', 'cus_1', 'sub_1', true, false],
+    ['active', null, null, true, true],
+    ['past_due', null, null, true, true],
+    ['canceled', 'cus_1', 'sub_1', true, false], // another live subscription may sit on the customer
+    ['canceled', null, 'sub_1', false, false],
+    ['trialing', null, null, false, false],
+    ['trialing', 'cus_1', null, true, false],
+    ['incomplete', null, 'sub_1', true, false],
+  ])('%s customer=%s subscription=%s: needsStripe=%s noIds=%s', (status, customer, sub, needs, noIds) => {
+    const company = billing({ subscription_status: status, stripe_customer_id: customer, stripe_subscription_id: sub });
+    expect(needsStripeToClose(company)).toBe(needs);
+    expect(mayBillWithoutStripeIds(company)).toBe(noIds);
+  });
+
+  it('a partial cancellation reports what already ended, and a retry only cancels the rest', async () => {
+    const subs = [
+      { id: 'sub_1', status: 'active', customer: 'cus_1' },
+      { id: 'sub_2', status: 'active', customer: 'cus_1' },
+    ];
+    const first = fakeStripe(subs, [], { failCancelId: 'sub_2' });
+    const err = await cancelCompanySubscriptions(first.stripe as never, billing()).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(BillingCancelError);
+    expect((err as BillingCancelError).cancelled).toEqual(['sub_1']);
+    // Retry with Stripe back: sub_1 has ended, so only sub_2 is asked again
+    const second = fakeStripe(subs);
+    expect(await cancelCompanySubscriptions(second.stripe as never, billing())).toEqual(['sub_2']);
+    expect(second.cancelled.map((c) => c.id)).toEqual(['sub_2']);
+  });
+});
+
+describe('attachment paths from the database', () => {
+  const stub = (pages: ({ data: { path: string }[] | null; error: { message: string } | null })[]) => {
+    let call = 0;
+    return {
+      from: () => {
+        const builder = {
+          select: () => builder,
+          eq: () => builder,
+          order: () => builder,
+          range: async () => pages[Math.min(call++, pages.length - 1)],
+        };
+        return builder;
+      },
+    };
+  };
+
+  it('pages through every recorded path and drops any outside the company folder', async () => {
+    const full = Array.from({ length: 1000 }, (_, i) => ({ path: `${COMPANY_ID}/documents/d/${i}.pdf` }));
+    const paths = await knownAttachmentPaths(
+      stub([
+        { data: full, error: null },
+        { data: [{ path: `${COMPANY_ID}/documents/d/last.pdf` }, { path: `${OTHER_ID}/documents/d/theirs.pdf` }], error: null },
+      ]) as never,
+      COMPANY_ID
+    );
+    expect(paths).toHaveLength(1001);
+    expect(paths).not.toContain(`${OTHER_ID}/documents/d/theirs.pdf`);
+  });
+
+  it('throws on a read failure, so closure stops before Stripe', async () => {
+    await expect(knownAttachmentPaths(stub([{ data: null, error: { message: 'down' } }]) as never, COMPANY_ID)).rejects.toThrow(/down/);
+  });
+
+  it('removes a recorded attachment the storage listing cannot see, and never verifies an attachment away', async () => {
+    const hidden = `${COMPANY_ID}/documents/gone-record/spec.pdf`;
+    const stuck = `${COMPANY_ID}/site-vault/vault-1/keys.pdf`;
+    // The attachments read policy hides both from listing; remove works for one, not the other.
+    const storage = {
+      from: (bucket: string) => ({
+        list: async () => ({ data: [], error: null }),
+        remove: async (paths: string[]) => ({ data: bucket === 'attachments' ? paths.filter((p) => p === hidden).map((name) => ({ name })) : [], error: null }),
+      }),
+    };
+    const result = await removeCompanyFiles({ storage } as never, COMPANY_ID, { knownPaths: { attachments: [hidden, stuck, `${OTHER_ID}/documents/x/theirs.pdf`] } });
+    expect(result.removed).toBe(1);
+    // Not listed and not removed still counts as left: listing cannot prove an attachment is gone
+    expect(result.left).toEqual([stuck]);
+    expect(result.leftByBucket).toEqual({ attachments: [stuck] });
+    expect(result.complete).toBe(true);
+  });
+
+  it('a job photo another tab already removed is verified gone, not reported left', async () => {
+    const photo = `${COMPANY_ID}/daily-logs/log-1/a.jpg`;
+    let lists = 0;
+    const storage = {
+      from: (bucket: string) => ({
+        list: async (folder: string) => {
+          lists += 1;
+          // First listing finds the folder tree; the verification listing finds it empty
+          if (bucket !== 'job-photos') return { data: [], error: null };
+          if (folder === COMPANY_ID) return { data: [{ name: 'daily-logs', id: null }], error: null };
+          if (folder === `${COMPANY_ID}/daily-logs`) return { data: [{ name: 'log-1', id: null }], error: null };
+          return { data: lists <= 3 ? [{ name: 'a.jpg', id: 'id-a' }] : [], error: null };
+        },
+        remove: async () => ({ data: [], error: null }),
+      }),
+    };
+    const result = await removeCompanyFiles({ storage } as never, COMPANY_ID);
+    expect(photo).toContain('a.jpg');
+    expect(result).toEqual({ removed: 0, left: [], leftByBucket: {}, complete: true });
+  });
+});
+
+describe('job photo bytes and signed links', () => {
+  const head = (...bytes: number[]) => new Uint8Array([...bytes, ...Array(16).fill(0)].slice(0, 16));
+  const ftyp = (brand: string) => new Uint8Array([0, 0, 0, 24, ...[...'ftyp'].map((c) => c.charCodeAt(0)), ...[...brand].map((c) => c.charCodeAt(0)), 0, 0, 0, 0]);
+
+  it('recognises the four bucket types from their first bytes', () => {
+    expect(sniffJobPhotoType(head(0xff, 0xd8, 0xff, 0xe0))).toEqual({ contentType: 'image/jpeg', ext: 'jpg' });
+    expect(sniffJobPhotoType(head(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a))).toEqual({ contentType: 'image/png', ext: 'png' });
+    expect(sniffJobPhotoType(new Uint8Array([...'RIFF\x24\x00\x00\x00WEBP'].map((c) => c.charCodeAt(0))))).toEqual({ contentType: 'image/webp', ext: 'webp' });
+    expect(sniffJobPhotoType(ftyp('heic'))).toEqual({ contentType: 'image/heic', ext: 'heic' });
+    expect(sniffJobPhotoType(ftyp('mif1'))).toEqual({ contentType: 'image/heic', ext: 'heic' });
+  });
+
+  it('refuses mislabelled files: HTML or a video named .jpg, an empty file, and anything over 10 MB', () => {
+    expect(sniffJobPhotoType(new Uint8Array([...'<!DOCTYPE html>'].map((c) => c.charCodeAt(0))))).toBeNull();
+    expect(sniffJobPhotoType(ftyp('isom'))).toBeNull(); // an MP4, not a photo
+    expect(jobPhotoProblem(0, head(0xff, 0xd8, 0xff))).toEqual({ problem: expect.stringMatching(/empty/) });
+    expect(jobPhotoProblem(10 * 1024 * 1024 + 1, head(0xff, 0xd8, 0xff))).toEqual({ problem: expect.stringMatching(/10 MB/) });
+    expect(jobPhotoProblem(1234, head(0xff, 0xd8, 0xff))).toEqual({ type: { contentType: 'image/jpeg', ext: 'jpg' } });
+  });
+
+  it('signed photo links live ten minutes at every call site, never an hour', () => {
+    expect(JOB_PHOTO_LINK_SECONDS).toBe(600);
+    for (const file of ['app/(app)/daily-logs/[id]/daily-log-editor.tsx', 'components/record-editor.tsx', 'app/print/record/[module]/[id]/page.tsx']) {
+      const source = readFileSync(file, 'utf8');
+      expect(source, file).toContain('createSignedUrls(');
+      expect(source, file).toContain('JOB_PHOTO_LINK_SECONDS');
+      expect(source, file).not.toMatch(/createSignedUrls\([^)]*3600/);
+    }
+  });
+});
+
+describe('POST /api/account/close: fail-closed paths', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubEnv('STRIPE_SECRET_KEY', 'sk_test_value');
+  });
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it('a canceled row with a Stripe customer still needs Stripe: another subscription may be live on it', async () => {
+    vi.stubEnv('STRIPE_SECRET_KEY', '');
+    const { log } = signedIn({ company: { ...ACTIVE, subscription_status: 'canceled' }, ids: { stripe_customer_id: 'cus_1', stripe_subscription_id: 'sub_1' } });
+    const res = await close();
+    expect(res.status).toBe(409);
+    expect(log).not.toContain('rpc:close_company');
+  });
+
+  it('an active subscription with no Stripe ids to cancel by is refused, even with Stripe connected', async () => {
+    const { log } = signedIn({ ids: { stripe_customer_id: null, stripe_subscription_id: null } });
+    mocks.stripe = fakeStripe([]).stripe;
+    const res = await close();
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toMatch(/no billing details[\s\S]*Nothing was deleted/);
+    expect(log).not.toContain('rpc:close_company');
+  });
+
+  it('if the attachment list cannot be read, nothing is cancelled or deleted', async () => {
+    const { log } = signedIn({ failAttachmentRead: true, files: { 'job-photos': [`${COMPANY_ID}/daily-logs/l/a.jpg`] } });
+    const fake = fakeStripe([{ id: 'sub_1', status: 'active', customer: 'cus_1' }], log);
+    mocks.stripe = fake.stripe;
+    const res = await close();
+    expect(res.status).toBe(503);
+    expect(fake.cancelled).toEqual([]);
+    expect(log.some((l) => l.startsWith('storage:remove') || l === 'rpc:close_company')).toBe(false);
+  });
+
+  it('if stored files cannot all be checked, closure stops for a retry instead of orphaning them', async () => {
+    const { log } = signedIn({ failStorageList: true, files: { 'job-photos': [`${COMPANY_ID}/daily-logs/l/a.jpg`] } });
+    const fake = fakeStripe([{ id: 'sub_1', status: 'active', customer: 'cus_1' }], log);
+    mocks.stripe = fake.stripe;
+    const res = await close();
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/subscription was cancelled[\s\S]*not closed[\s\S]*Try again/);
+    expect(log).not.toContain('rpc:close_company');
+    expect(log).not.toContain('auth:signOut');
+  });
+
+  it('a partial Stripe cancellation says what already ended and that nothing was deleted', async () => {
+    const { log } = signedIn();
+    const fake = fakeStripe(
+      [
+        { id: 'sub_1', status: 'active', customer: 'cus_1' },
+        { id: 'sub_2', status: 'active', customer: 'cus_1' },
+      ],
+      log,
+      { failCancelId: 'sub_2' }
+    );
+    mocks.stripe = fake.stripe;
+    const res = await close();
+    expect(res.status).toBe(502);
+    expect((await res.json()).error).toMatch(/1 subscription was cancelled[\s\S]*nothing was deleted/);
+    expect(log).not.toContain('rpc:close_company');
   });
 });

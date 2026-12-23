@@ -7,7 +7,8 @@ import { CalcResultView, CalculatorFields, useCalculator } from '@/components/ca
 import { useVendorPrices } from '@/components/calc/use-vendor-prices';
 import { money } from '@/components/marketing/ui';
 import { COSTBOOK_AS_OF, REGIONS, billingRate, getRegion, priceTakeoff, toEstimateLines, type LabourClass } from '@/lib/costbook';
-import { REGION_STORAGE_KEY, resolveRegion } from '@/lib/estimate-helpers';
+import { REGION_STORAGE_KEY, isLabourOnlyLine, isPricePendingLine, resolveRegion } from '@/lib/estimate-helpers';
+import { trimNumber } from '@/lib/calc/common';
 import { estimateTotals } from '@/lib/estimate-math';
 
 const field = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-white focus:outline-none focus:border-amber-500 min-h-[48px] lg:min-h-0';
@@ -57,11 +58,11 @@ export default function ToolWorkbench({ calcId }: { calcId: string }) {
       <div className="min-w-0 space-y-6">
         <div className="rounded-2xl border border-slate-700 bg-slate-900 p-4 sm:p-5" aria-live="polite">
           <p className="mb-3 text-sm font-semibold text-white">Answer</p>
-          <CalcResultView result={result} showTakeoff={false} />
+          <CalcResultView result={result} showTakeoff={false} trade={calc.trade} />
         </div>
 
-        {result.takeoff.length > 0 && (
-          <div className="rounded-2xl border border-slate-700 bg-slate-900 p-4 sm:p-5">
+        {/* The region and rate show from the start, even before the takeoff has anything to price */}
+        <div className="rounded-2xl border border-slate-700 bg-slate-900 p-4 sm:p-5" data-testid="tool-pricing">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <p className="text-sm font-semibold text-white">Priced takeoff</p>
               <div className="grid w-full grid-cols-2 gap-3 sm:w-auto sm:grid-cols-[14rem_8rem]">
@@ -77,6 +78,10 @@ export default function ToolWorkbench({ calcId }: { calcId: string }) {
                 </div>
               </div>
             </div>
+            {result.takeoff.length === 0 ? (
+              <p className="mt-3 text-sm text-slate-400">Fill in your job above to price it for {getRegion(region).name}. Figures from your code book are left for you to enter.</p>
+            ) : (
+            <>
             <p className="mt-2 text-xs text-slate-400">
               {supplierLines > 0 && `Recent supplier prices used on ${supplierLines} of ${priced.length} lines. `}
               Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {getRegion(region).name}. Confirm them with your supplier. In Scope Iron Pro your own saved prices replace these.
@@ -97,10 +102,10 @@ export default function ToolWorkbench({ calcId }: { calcId: string }) {
                     <tr key={line.code} className="border-b border-slate-800/60">
                       <td className="py-2.5 pr-3">
                         <p className="font-medium text-white">{line.description}</p>
-                        <p className="text-xs text-slate-400">{line.code} · {line.labourHoursPerUnit} h/{line.unit}{line.priceSource === 'vendor' && ' · Supplier price'}</p>
+                        <p className="text-xs text-slate-400">{line.code ?? 'No catalog code'} · {trimNumber(line.labourHoursPerUnit)} h/{line.unit}{line.priceSource === 'vendor' && ' · Supplier price'}{isLabourOnlyLine(line) && ' · Labour only'}{isPricePendingLine(line) && ' · Price pending: enter your cost in an estimate'}</p>
                       </td>
-                      <td className="py-2.5 px-2 text-right tabular-nums text-slate-200">{line.quantity} {line.unit}</td>
-                      <td className="py-2.5 px-2 text-right tabular-nums text-slate-200">{money((line.quantity * line.materialUnitCost))}</td>
+                      <td className="py-2.5 px-2 text-right tabular-nums text-slate-200">{trimNumber(line.quantity)} {line.unit}</td>
+                      <td className="py-2.5 px-2 text-right tabular-nums text-slate-200">{line.materialUnitCost > 0 ? money(line.quantity * line.materialUnitCost) : isLabourOnlyLine(line) ? 'Labour only' : isPricePendingLine(line) ? 'Price pending' : money(0)}</td>
                       <td className="py-2.5 px-2 text-right tabular-nums text-slate-300">{money(line.quantity * line.labourHoursPerUnit * labourRate)}</td>
                       <td className="py-2.5 pl-2 text-right tabular-nums font-semibold text-white">{money((line.quantity * line.materialUnitCost) + line.quantity * line.labourHoursPerUnit * labourRate)}</td>
                     </tr>
@@ -113,8 +118,9 @@ export default function ToolWorkbench({ calcId }: { calcId: string }) {
               <div><dt className="text-xs text-slate-400">Labour ({totals.labourHours.toFixed(1)} h @ ${labourRate}/h)</dt><dd className="text-base font-semibold text-white tabular-nums">{money(totals.labour)}</dd></div>
               <div><dt className="text-xs text-slate-400">Your cost, before markup and tax</dt><dd className="text-base font-bold text-amber-400 tabular-nums">{money(totals.subtotal)}</dd></div>
             </dl>
-          </div>
-        )}
+            </>
+            )}
+        </div>
       </div>
     </div>
   );

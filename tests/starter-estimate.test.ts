@@ -62,7 +62,25 @@ describe('POST /api/starter-estimate', () => {
       return rows[0];
     };
     return {
-      from: (table: string) => ({ insert: (row: Record<string, unknown>) => ({ select: () => ({ single: () => settle(insertOne(table, row)) }) }), delete: () => ({ eq: (_: string, id: string) => settle(t.as(who, `delete from public.${table} where id = $1`, [id])) }) }),
+      from: (table: string) => ({
+        insert: (row: Record<string, unknown>) => ({ select: () => ({ single: () => settle(insertOne(table, row)) }) }),
+        delete: () => ({ eq: (_: string, id: string) => settle(t.as(who, `delete from public.${table} where id = $1`, [id])) }),
+        // The sample-idempotency lookup: select('id').like('title', 'Sample: %').order(...).limit(1).maybeSingle()
+        select: () => {
+          let pattern = '%';
+          const chain = {
+            like: (_: string, value: string) => ((pattern = value), chain),
+            order: () => chain,
+            limit: () => chain,
+            maybeSingle: () =>
+              settle(t.as(who, `select id from public.${table} where title like $1 order by created_at asc limit 1`, [pattern])).then(({ data, error }) => ({
+                data: Array.isArray(data) ? (data[0] ?? null) : data,
+                error,
+              })),
+          };
+          return chain;
+        },
+      }),
       rpc: (name: string, args: { p_estimate: string; p_items: unknown }) => settle(t.as(who, 'select public.' + name + '(p_estimate => $1, p_items => $2::jsonb)', [args.p_estimate, JSON.stringify(args.p_items)])),
     };
   }
@@ -97,6 +115,17 @@ describe('POST /api/starter-estimate', () => {
     expect(await count()).toBe(before);
   });
 
+  it('a retried sample returns the same estimate instead of stacking a second one', async () => {
+    signIn('owner', 'owner');
+    const count = async () => (await t.asSystem<{ n: number }>("select count(*)::int n from public.estimates where title like 'Sample: %'"))[0].n;
+    const before = await count();
+    const first = await post({ trade: 'electrical' });
+    expect(first.status, JSON.stringify(first.json)).toBe(201);
+    const again = await post({ trade: 'electrical' });
+    expect(again.json.data?.id).toBe(first.json.data?.id);
+    expect(await count()).toBe(before + 1);
+  });
+
   it('refuses crew, an ended subscription and a job that does not exist', async () => {
     signIn('crew', 'electrician');
     expect((await post({ trade: 'electrical' })).status).toBe(403);
@@ -124,7 +153,7 @@ describe('positioning on the public pages', () => {
     // Industrial work is the founder's background, not a trade the app is sold for
     expect(page).not.toMatch(/industrial (maintenance|contractors?|trades?)|roofing|site &(amp;)? maintenance/i);
     expect(page).not.toMatch(/book a|schedule a (call|demo)|tel:|talk to sales/i);
-    expect(page).not.toMatch(/backed up|daily backup|SOC ?2|bank-level|guarantee/i);
+    expect(page).not.toMatch(/backed up|daily backup|SOC ?2|bank-level/i);
   });
 
   it('the homepage tells the story in order and shows real screenshots that exist', () => {

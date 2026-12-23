@@ -10,7 +10,7 @@ vi.mock('@/lib/supabase/server', () => ({ createSupabaseAdminClient: () => null,
 
 import { DELETE as priceDelete, GET as priceGet, PUT as pricePut } from '@/app/api/price-book/route';
 import { GET as referenceGet } from '@/app/api/price-book/reference/route';
-import { PRICE_BOOK_MAX_ITEMS, parsePriceBookBody, parsePriceCsv, priceBookCsv, splitCsvLine, toCompanyPrice } from '@/lib/price-book';
+import { PRICE_BOOK_MAX_ITEMS, parsePriceBookBody, parsePriceCsv, priceAge, priceBookCsv, priceBookWarnings, referenceStaleWarning, sanitizeCompanyPrices, sanitizeVendorQuotes, splitCsvLine, toCompanyPrice, vendorPriceAge } from '@/lib/price-book';
 import { priceTakeoff } from '@/lib/costbook';
 
 const MIGRATION = '20261120000100_company_price_book.sql';
@@ -18,7 +18,7 @@ const MIGRATION = '20261120000100_company_price_book.sql';
 describe('price book rules', () => {
   it('reads a list or an object with items, trims codes, and lets later rows win', () => {
     const a = parsePriceBookBody([{ itemCode: ' NMD90-14-2 ', unitCost: 2.5 }, { itemCode: 'NMD90-14-2', unitCost: 3, labourHours: 0.03 }]);
-    expect(a).toEqual({ ok: true, items: [{ itemCode: 'NMD90-14-2', unitCost: 3, labourHours: 0.03 }] });
+    expect(a).toEqual({ ok: true, items: [{ itemCode: 'NMD90-14-2', unitCost: 3, labourHours: 0.03 }], duplicates: ['NMD90-14-2'], warnings: [] });
     expect(parsePriceBookBody({ items: [{ itemCode: 'X', unitCost: 0 }] })).toMatchObject({ ok: true });
   });
 
@@ -41,11 +41,11 @@ describe('price book rules', () => {
 
   it('reads CSV with or without a header, quotes, dollar signs and blank lines', () => {
     expect(splitCsvLine('"A, B",2,"say ""hi"""')).toEqual(['A, B', '2', 'say "hi"']);
-    const ok = parsePriceCsv('code,unit_cost,labour_hours\r\nNMD90-14-2,$2.35,0.025\n\nEMT-1/2,"3,10"\nPEX-1/2,0.4,\n');
+    const ok = parsePriceCsv('code,unit_cost,labour_hours\r\nNMD90-14-2,$2.35,0.025\n\nEMT-1/2,"1,310.50"\nPEX-1/2,0.4,\n');
     expect(ok.errors).toEqual([]);
     expect(ok.items).toEqual([
       { itemCode: 'NMD90-14-2', unitCost: 2.35, labourHours: 0.025 },
-      { itemCode: 'EMT-1/2', unitCost: 310, labourHours: null },
+      { itemCode: 'EMT-1/2', unitCost: 1310.5, labourHours: null },
       { itemCode: 'PEX-1/2', unitCost: 0.4, labourHours: null },
     ]);
     expect(parsePriceCsv('NMD90-14-2,2.35').items).toHaveLength(1);
@@ -68,7 +68,7 @@ describe('price book rules', () => {
     ];
     const text = priceBookCsv(prices);
     expect(text.split('\n')[0]).toBe('code,unit_cost,labour_hours');
-    expect(text).toContain(`"'=HYPERLINK(""x"")",3,0`);
+    expect(text).toContain(`"'=HYPERLINK(""X"")",3,0`);
     expect(text).toContain('"A,1",1.5,0.1');
     const back = parsePriceCsv(priceBookCsv([prices[0], prices[1]]));
     expect(back.errors).toEqual([]);
@@ -311,7 +311,7 @@ describe('PUT /api/price-book', () => {
     const client = signedIn();
     const res = await put([{ itemCode: 'NMD90-14-2', unitCost: 2.6, labourHours: 0.04 }, { itemCode: 'MY-NEW', unitCost: 5, description: 'Mine', unit: 'box' }, { itemCode: 'BARE', unitCost: 1 }]);
     expect(res.status).toBe(200);
-    expect((await res.json()).data).toEqual({ saved: 3 });
+    expect((await res.json()).data).toEqual({ saved: 3, duplicates: [], warnings: [] });
     const rows = client.tables.material_price_book;
     expect(rows).toEqual([
       { item_code: 'NMD90-14-2', category: 'Cable', description: 'NMD90 copper cable 14/2', unit: 'm', unit_cost: 2.6, labour_hours: 0.04 },
@@ -445,5 +445,109 @@ describe('price book routes are guarded', () => {
     for (const text of [route, reference]) expect(text).toContain('if (ctx instanceof Response) return ctx;');
     expect(readdirSync('app/(app)/price-book').sort()).toEqual(['page.tsx', 'price-book-manager.tsx']);
     expect(readFileSync('app/(app)/layout.tsx', 'utf8')).toContain("'/price-book'");
+  });
+});
+
+describe('price book guards', () => {
+  it('upper-cases codes, refuses unknown fields and formula codes, and warns on zero', () => {
+    const ok = parsePriceBookBody([{ itemCode: 'nmd90-14-2', unitCost: 0 }]);
+    expect(ok).toMatchObject({ ok: true, items: [{ itemCode: 'NMD90-14-2', unitCost: 0 }] });
+    if (ok.ok) expect(ok.warnings[0].message).toMatch(/priced at \$0/);
+    expect(parsePriceBookBody([{ itemCode: 'A', unitCost: 1, markup: 20 }])).toMatchObject({ ok: false });
+    expect(parsePriceBookBody([{ itemCode: '=SUM(A1)', unitCost: 1 }])).toMatchObject({ ok: false });
+    expect(parsePriceBookBody([{ itemCode: 'A', unitCost: 1.2345678 }])).toMatchObject({ ok: false });
+    expect(parsePriceBookBody([{ itemCode: 'A', unitCost: 1, labourHours: 1001 }])).toMatchObject({ ok: false });
+    expect(priceBookWarnings([{ itemCode: 'A', unitCost: 100 }], () => 40)[0].message).toMatch(/150% above/);
+    expect(priceBookWarnings([{ itemCode: 'A', unitCost: 50 }], () => 40)).toEqual([]);
+  });
+
+  it('refuses ambiguous CSV money, repeated codes, unclosed quotes and binary files', () => {
+    expect(parsePriceCsv('A,"3,10"').errors[0]).toMatch(/Line 1: unit_cost/);
+    expect(parsePriceCsv('A,$').errors).toHaveLength(1);
+    expect(parsePriceCsv('A,0x10').errors).toHaveLength(1);
+    expect(parsePriceCsv('A,1e3').errors).toHaveLength(1);
+    const dup = parsePriceCsv('a,1\nA,2');
+    expect(dup.items).toHaveLength(1);
+    expect(dup.errors[0]).toMatch(/Line 2: A is already on line 1/);
+    expect(parsePriceCsv('A,"1').errors[0]).toMatch(/never closed/);
+    expect(parsePriceCsv('A,1\u0000').errors[0]).toMatch(/does not look like a CSV/);
+    expect(parsePriceCsv('\n\ncode,unit_cost\nA,1').items).toHaveLength(1);
+    expect(parsePriceCsv('code,banana\nA,1').errors[0]).toMatch(/second column/);
+    const zero = parsePriceCsv('A,0');
+    expect(zero.errors).toEqual([]);
+    expect(zero.warnings[0].message).toMatch(/priced at \$0/);
+  });
+
+  it('labels price age and refuses to call a future or dateless price fresh', () => {
+    const now = new Date('2026-12-20T12:00:00Z');
+    expect(priceAge('2026-11', now)).toMatchObject({ level: 'current' });
+    expect(priceAge('2026-11', now).label).toContain('checked 2026-11');
+    expect(priceAge('2026-08', now).level).toBe('aging');
+    expect(priceAge('2026-01', now).level).toBe('stale');
+    expect(priceAge('2027-01', now)).toMatchObject({ ageDays: null, level: 'unknown' });
+    expect(priceAge('2026-13', now).level).toBe('unknown');
+    expect(priceAge(null, now).level).toBe('unknown');
+    expect(referenceStaleWarning('2026-11', now)).toBeNull();
+    expect(referenceStaleWarning('2026-01', now)).toMatch(/stale/);
+    expect(vendorPriceAge('2026-12-01', now).level).toBe('aging');
+    expect(vendorPriceAge('2026-10-01', now).level).toBe('stale');
+  });
+
+  it('sanitizes saved rows and wire quotes instead of pricing from garbage', () => {
+    expect(
+      sanitizeCompanyPrices([
+        { item_code: 'nmd90-14-2', unit_cost: '2.50', labour_hours: -1 },
+        { item_code: 'BAD', unit_cost: 'x' },
+        { item_code: 'NEG', unit_cost: -5 },
+        { itemCode: 'NMD90-14-2', unitCost: 3, labourHours: 0.03 },
+        null,
+      ])
+    ).toEqual([{ itemCode: 'NMD90-14-2', unitCost: 3, labourHours: 0.03, description: null, unit: null }]);
+    const now = new Date('2026-12-20T12:00:00Z');
+    expect(
+      sanitizeVendorQuotes(
+        [
+          { itemCode: 'A', unitCost: 10, asOf: '2026-12-19' },
+          { itemCode: 'B', unitCost: 10, asOf: '2026-10-01' },
+          { itemCode: 'C', unitCost: -1, asOf: '2026-12-19' },
+          { itemCode: 'D', unitCost: 10, asOf: '2027-01-01' },
+          { itemCode: 'A', unitCost: 11, asOf: '2026-12-20' },
+        ],
+        now
+      )
+    ).toEqual([{ itemCode: 'A', unitCost: 11, asOf: '2026-12-20' }]);
+    expect(sanitizeVendorQuotes('nope', now)).toEqual([]);
+  });
+
+  it('PUT refuses a catalog unit mismatch, reports deviation, and cleans a legacy-case duplicate', async () => {
+    const client = signedIn({ material_price_book: [{ company_id: COMPANY.id, item_code: 'my-door', unit_cost: 100, labour_hours: null, description: 'Door', unit: 'ea', category: '' }] });
+    expect((await put([{ itemCode: 'NMD90-14-2', unitCost: 2.5, unit: 'box' }])).status).toBe(400);
+    const res = await put([{ itemCode: 'MY-DOOR', unitCost: 0 }]);
+    expect(res.status).toBe(200);
+    const { data } = await res.json();
+    expect(data.warnings[0].message).toMatch(/priced at \$0/);
+    expect(client.tables.material_price_book.map((r) => r.item_code)).toEqual(['MY-DOOR']);
+  });
+
+  it('DELETE says when there is no such price', async () => {
+    signedIn({ material_price_book: book.map((r) => ({ ...r })) });
+    const del = (query: string) => priceDelete(new Request(`http://x/api/price-book${query}`, { method: 'DELETE' }));
+    expect((await del('?code=NOPE')).status).toBe(404);
+    expect((await del('?code=my-door')).status).toBe(200);
+  });
+
+  it('reference response names its fallback and carries provenance on every price', async () => {
+    signedIn();
+    const ref = (query = '') => referenceGet(new Request(`http://x/api/price-book/reference${query}`));
+    const unknown = await (await ref('?q=nmd90%2014/2&region=AB-NOWHERE')).json();
+    expect(unknown.region).toMatchObject({ code: 'AB', requestedRegion: 'AB-NOWHERE', fallback: 'province' });
+    expect(unknown.region.fallbackNote).toMatch(/province-wide/);
+    const mars = await (await ref('?q=nmd90%2014/2&region=MARS')).json();
+    expect(mars.region).toMatchObject({ code: 'ON', fallback: 'ontario' });
+    const [item] = unknown.data;
+    expect(item.provenance).toMatchObject({ kind: 'reference', asOf: item.asOf, source: item.source, isLiveSupplierPrice: false, regionCode: 'AB' });
+    expect(item.provenance.ageLabel).toContain(item.asOf);
+    expect((await ref('?limit=0')).status).toBe(400);
+    expect((await ref('?limit=abc')).status).toBe(400);
   });
 });

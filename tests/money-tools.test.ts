@@ -133,14 +133,16 @@ describe('where a visitor came from', () => {
 });
 
 describe('the pages', () => {
-  it('every job page shows the result, the optional email form, one trial button and true figures', async () => {
+  it('every job page shows the result, the optional email form, trial buttons and true figures', async () => {
     for (const j of JOB_PAGES) {
       const out = html(await JobCalculatorPage({ params: Promise.resolve({ job: j.slug }) }));
       const t = JOB_TEMPLATES.find((x) => x.id === j.templateId)!;
       const sk = buildQuote({ templateId: t.id, region: 'SK', markupPct: t.defaultMarkup });
       expect(out, j.slug).toContain(money(sk.totals.total));
       const main = out.slice(out.indexOf('<main'), out.indexOf('</main>'));
-      expect(main.match(/href="\/signup/g), j.slug).toHaveLength(1);
+      // The quote builder's trial button, plus the calculator-to-trial section below the result
+      expect(main.match(/href="\/signup/g), j.slug).toHaveLength(2);
+      expect(main).toContain('7 days free, no credit card');
       expect(main.indexOf('data-testid="qb-totals"')).toBeLessThan(main.indexOf('data-testid="email-breakdown"'));
       expect(main).not.toMatch(/type="checkbox"[^>]*checked/);
       expect(main).toContain(MARKETING_CONSENT_WORDING);

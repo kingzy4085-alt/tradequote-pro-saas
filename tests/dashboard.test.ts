@@ -542,22 +542,22 @@ describe('one plan, sold honestly', () => {
     expect(sold).not.toMatch(/coming soon|client portal|AI estimat|AI proposal|cost prediction|material catalog|Guided onboarding|Data import/i);
   });
 
-  it('keeps the founding offer to what one Stripe coupon can honour', async () => {
-    expect(FOUNDING_OFFER).toEqual({ enabled: false, percentOff: 0, spots: 25 });
-    expect(foundingPriceLabel()).toBe('$299');
-    expect(readFileSync('app/api/billing/checkout/route.ts', 'utf8')).toContain('allow_promotion_codes: true');
-    const { pricing } = await pages();
-    expect(pricing).toContain('$299');
-    // A closed offer is not mentioned at all
-    expect(pricing).not.toMatch(/founding|promo code|0% off|spots|when open|for life/i);
-    const closed = { ...FOUNDING_OFFER };
+  it('the founding offer needs no Stripe change: full price, 12-month lock, 30-day guarantee', async () => {
+    expect(FOUNDING_OFFER).toEqual({ enabled: false, percentOff: 0, spots: 25, priceLockMonths: 12, guaranteeDays: 30 });
+    // No discount, so the founding price is the plan price and checkout needs no coupon or new Price.
+    expect(foundingPriceLabel()).toBe(planPriceLabel());
+    const saved = { ...FOUNDING_OFFER };
     try {
-      Object.assign(FOUNDING_OFFER, { enabled: true, percentOff: 40 });
+      // The offer is closed for now; while it is open, the pricing page states its terms exactly
+      Object.assign(FOUNDING_OFFER, { enabled: true });
       const open = (await pages()).pricing.replace(/<!-- -->/g, '');
-      expect(open).toContain('Founding offer for the first 25 companies: $179.40 CAD / month');
-      expect(open).toContain('promo code to enter at checkout');
+      expect(open).toContain('Founding offer for the first 25 companies: $299 CAD / month locked for 12 months, with a 30-day money-back guarantee');
+      expect(open).not.toMatch(/promo code|% off|for life|while you stay subscribed/i);
+      Object.assign(FOUNDING_OFFER, { enabled: false });
+      // A closed offer is not mentioned at all
+      expect((await pages()).pricing).not.toMatch(/founding|promo code|0% off|spots|when open|for life/i);
     } finally {
-      Object.assign(FOUNDING_OFFER, closed);
+      Object.assign(FOUNDING_OFFER, saved);
     }
   });
 

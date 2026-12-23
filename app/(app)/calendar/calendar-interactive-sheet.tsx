@@ -2,13 +2,14 @@
 
 import { useEffect, useRef } from 'react';
 import { ButtonLink } from '@/components/ui';
-import { dayLabel, itemsOnDay, quickAdds, type CalendarItem, type CalendarSource } from '@/lib/calendar';
+import { dayLabel, itemTiming, itemsOnDay, quickAdds, type CalendarItem, type CalendarSource } from '@/lib/calendar';
 import type { Role } from '@/lib/roles';
 import { ItemRow } from './calendar-view';
 
 /** Everything on one day, pulled up from the bottom of the screen. */
 export function CalendarInteractiveSheet({
   day,
+  today,
   items,
   sources,
   incomplete,
@@ -17,6 +18,7 @@ export function CalendarInteractiveSheet({
   onClose,
 }: {
   day: string;
+  today: string;
   items: CalendarItem[];
   sources: CalendarSource[];
   incomplete: boolean;
@@ -48,14 +50,19 @@ export function CalendarInteractiveSheet({
   }, [onClose]);
 
   const byKey = new Map(sources.map((source) => [source.key, source]));
-  const dayItems = itemsOnDay(items, day);
+  const dayItems = itemsOnDay(items, day, today);
+  const overdue = dayItems.filter((item) => itemTiming(item, byKey.get(item.source), today).kind === 'overdue').length;
   const adds = quickAdds(role, canWrite, day);
 
   return (
     <div role="dialog" aria-modal="true" aria-label={`Schedule for ${dayLabel(day)}`} className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/70" onClick={onClose}>
-      <div ref={panel} className="max-h-[78vh] w-full max-w-3xl overflow-y-auto rounded-t-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl" onClick={(event) => event.stopPropagation()}>
+      <div ref={panel} className="max-h-[85dvh] w-full max-w-3xl overflow-y-auto rounded-t-2xl border border-slate-700 bg-slate-900 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl" onClick={(event) => event.stopPropagation()}>
         <div className="flex items-center justify-between gap-3 border-b border-slate-800 pb-3">
-          <h2 className="text-lg font-semibold text-slate-100">{dayLabel(day)}</h2>
+          <h2 className="text-lg font-semibold text-slate-100">
+            {dayLabel(day)}
+            {day === today ? ' · Today' : ''}
+            {overdue > 0 && <span className="text-base text-red-300"> · {overdue} overdue</span>}
+          </h2>
           <button
             ref={closeButton}
             type="button"
@@ -71,7 +78,7 @@ export function CalendarInteractiveSheet({
           <ul className="mt-4 space-y-2">
             {dayItems.map((item) => (
               <li key={item.key}>
-                <ItemRow item={item} source={byKey.get(item.source)} />
+                <ItemRow item={item} source={byKey.get(item.source)} today={today} />
               </li>
             ))}
           </ul>

@@ -6,7 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { bootDb, type TestDb } from './helpers/db';
 import { fakeSupabase } from './helpers/fake-supabase';
 import { CALENDAR_SOURCES, visibleSources } from '@/lib/calendar';
-import { PER_MODULE, loadCalendar } from '@/lib/calendar-feed';
+import { PER_MODULE, loadCalendar, loadProjectTitles, withProjectTitles } from '@/lib/calendar-feed';
 import type { Role } from '@/lib/roles';
 
 const mocks = vi.hoisted(() => ({ result: null as unknown }));
@@ -179,6 +179,50 @@ describe('calendar feed edges', () => {
     const result = await load({ tasks: rows });
     expect(result.cut).toEqual(['Tasks']);
     expect(result.items).toHaveLength(PER_MODULE);
+  });
+
+  it('reads a signed record status from its signatures, not the cached column', async () => {
+    const result = await load({
+      tailgate_logs: [
+        {
+          id: 'g1',
+          title: 'Morning FLHA',
+          status: 'Needs Sign-off',
+          meeting_date: '2026-12-09',
+          signatures: [
+            { slot: 'attendee', name: 'Mike', signature: 'data:image/png;base64,x', signed_at: '2026-12-09T14:00:00Z' },
+            { slot: 'supervisor', name: 'Raj', signature: 'data:image/png;base64,y', signed_at: '2026-12-09T14:05:00Z' },
+          ],
+        },
+        { id: 'g2', title: 'Unsigned FLHA', status: 'Needs Sign-off', meeting_date: '2026-12-10', signatures: [] },
+      ],
+      loto_permits: [
+        {
+          id: 'l1',
+          title: 'LOTO-1',
+          status: 'Draft',
+          record_date: '2026-12-09',
+          signatures: JSON.stringify([{ slot: 'lock_off', name: 'Mike', signature: 'data:image/png;base64,z', signed_at: '2026-12-09T15:00:00Z' }]),
+        },
+      ],
+    });
+    const byKey = new Map(result.items.map((i) => [i.key, i]));
+    expect(byKey.get('tailgate:g1')).toMatchObject({ status: 'Completed', done: true });
+    expect(byKey.get('tailgate:g2')).toMatchObject({ status: 'Needs Sign-off', done: false });
+    expect(byKey.get('loto:l1')).toMatchObject({ status: 'Released', done: true });
+    // Signature images never ride along to the page
+    expect(JSON.stringify(result.items)).not.toContain('base64');
+  });
+
+  it('names the projects items belong to, and leaves the rest unnamed on failure', async () => {
+    const projectId = '11111111-1111-4111-8111-111111111111';
+    const { items } = await load({ tasks: [{ id: 'a', title: 'Task', status: 'To Do', due_date: '2026-12-09', project_id: projectId, assigned_to: 'Mike' }] });
+    expect(items[0]).toMatchObject({ projectId, projectTitle: null, person: 'Mike' });
+    const supabase = fakeSupabase({ projects: [{ id: projectId, title: 'Mill job' }] }) as unknown as SupabaseClient;
+    const titles = await loadProjectTitles(supabase, items);
+    expect(withProjectTitles(items, titles)[0].projectTitle).toBe('Mill job');
+    const failing = fakeSupabase({}, { failOn: () => ({ message: 'down' }) }) as unknown as SupabaseClient;
+    expect((await loadProjectTitles(failing, items)).size).toBe(0);
   });
 
   it('shows a holdback once when a draw and its invoice share it', async () => {

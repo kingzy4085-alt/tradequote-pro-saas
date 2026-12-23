@@ -63,10 +63,11 @@ export function ExportPanel() {
 /** "Close this company account": typed confirmation, then everything goes. */
 export function ClosePanel({ companyName }: { companyName: string }) {
   const [typed, setTyped] = useState('');
+  const [exportAck, setExportAck] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState<{ filesLeft: number; checked: boolean; cancelled: number } | null>(null);
-  const matches = typed === companyName;
+  const matches = typed === companyName && exportAck;
 
   async function close() {
     if (!matches) return;
@@ -89,7 +90,7 @@ export function ClosePanel({ companyName }: { companyName: string }) {
         .catch(() => undefined);
       setDone({ filesLeft: Number(json.data?.files_left ?? 0), checked: json.data?.files_checked !== false, cancelled: Number(json.data?.subscriptions_cancelled ?? 0) });
     } catch {
-      setError('Network error. Check your connection and try again. Nothing is closed until this page says so.');
+      setError('Network error. The account may or may not have closed: reload this page or sign in again to check before trying again. Closing again is safe either way.');
     } finally {
       setBusy(false);
     }
@@ -100,14 +101,14 @@ export function ClosePanel({ companyName }: { companyName: string }) {
       <Panel title="Company account closed">
         <div className="space-y-4">
           <Alert tone="success">
-            {`${companyName} is closed. Its records, photos and logo are deleted, everyone on the team has lost access, and you are signed out.`}
+            {`${companyName} is closed. Its records are deleted, everyone on the team has lost access, links shared with clients no longer work, and you are signed out.`}
           </Alert>
           {done.cancelled > 0 && <p className="text-sm text-slate-300">Your subscription is cancelled. There will be no more charges.</p>}
           {(done.filesLeft > 0 || !done.checked) && (
             <p className="text-sm text-slate-300">
               {done.filesLeft > 0
-                ? `${done.filesLeft} photos on signed or locked records could not be removed from storage from here. Nobody can open them any more. Ask support to delete them for good.`
-                : 'Some stored photos could not be checked. Nobody can open them any more. Ask support to delete them for good.'}
+                ? `${done.filesLeft} stored file${done.filesLeft === 1 ? '' : 's'} (photos on signed or locked records, attachments, or files kept because the subscription had lapsed) could not be removed from storage from here. Nobody signed in can open them, and any link shared before closing stops working within minutes. Ask support to delete them for good.`
+                : 'Some stored files could not be checked. Nobody signed in can open them. Ask support to delete them for good.'}
             </p>
           )}
           <a href="/pricing" className="min-h-[48px] lg:min-h-0 inline-flex items-center justify-center rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 px-4 py-2.5 font-semibold text-slate-200">
@@ -122,14 +123,21 @@ export function ClosePanel({ companyName }: { companyName: string }) {
     <section className="bg-slate-900 border border-red-500/30 rounded-2xl shadow-xl p-6">
       <h2 className="text-xl font-bold text-white mb-2">Close this company account</h2>
       <div className="space-y-4 text-sm text-slate-300">
-        <p>This cannot be undone. Closing the account:</p>
+        <p>This happens right away. There is no grace period and it cannot be undone. Closing the account:</p>
         <ul className="list-disc pl-5 space-y-1">
-          <li>cancels your subscription right away, so there are no more charges;</li>
+          <li>cancels your subscription right away, so there are no more charges — time already paid for is not refunded;</li>
           <li>deletes every record: clients, estimates, proposals, projects, timecards, invoices, safety records and the rest;</li>
-          <li>deletes your photos and logo, and any links you shared with clients stop working;</li>
-          <li>removes everyone from the company, including you, and signs you out.</li>
+          <li>deletes your photos, attached files and logo, and any links you shared with clients stop working;</li>
+          <li>removes everyone from the company, including you, and signs you out. Team logins themselves stay, with no company attached.</li>
         </ul>
-        <p>Download your company data first if you want to keep a copy.</p>
+        <p>
+          Download your company data first if you want to keep a copy. The download holds your records, but not your photos, attached files or logo — save those separately if you need them. A
+          small amount is kept after closing: your unsubscribe choices, so you are never emailed again, and anonymous usage counts.
+        </p>
+        <label className="flex items-start gap-2">
+          <input type="checkbox" className="mt-1" checked={exportAck} disabled={busy} onChange={(e) => setExportAck(e.target.checked)} />
+          <span>I have downloaded what I want to keep, or I do not want a copy. I understand closing is immediate and cannot be undone.</span>
+        </label>
         {error && <Alert>{error}</Alert>}
         <div>
           <Label htmlFor="close-confirm">{`Type ${companyName} to confirm`}</Label>

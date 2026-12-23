@@ -45,7 +45,7 @@ export function renderPortalNotice(notice: PortalNotice, links: { siteUrl: strin
   const footer = `${links.sender.business} · ${links.sender.address}`;
   return {
     subject: `Proposal ${accepted ? 'accepted' : 'declined'}: ${title}`.slice(0, 200),
-    text: [...lines, '', link, '', footer, `Stop these emails: ${links.unsubscribeUrl}`].join('\n'),
+    text: [...lines, '', link, '', footer, 'Questions about Scope Iron Pro: support@scopeiron.ca', `Stop these emails: ${links.unsubscribeUrl}`].join('\n'),
     html: [
       ...lines.map((l) => `<p>${escapeHtml(l)}</p>`),
       `<p><a href="${escapeHtml(link)}">Open the proposal</a></p>`,

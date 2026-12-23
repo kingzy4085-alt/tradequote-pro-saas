@@ -130,8 +130,12 @@ export async function apiCall<T = unknown>(url: string, method: string, body?: u
 export async function loadRollup(supabase: SupabaseClient, project?: string): Promise<JobCost[]> {
   const { data, error } = await supabase.rpc('job_cost_rollup', project ? { p_project: project } : {});
   if (error) throw new Error(`Could not load job costs: ${error.message}`);
-  const jobs = (data ?? []) as JobCost[];
-  if (!jobs.length) return jobs;
+  return withLiveFigures(supabase, (data ?? []) as JobCost[], project);
+}
+
+/** Lays live invoices, approved change orders and saved budgets over the stored rollup, as the pages show them. */
+export async function withLiveFigures(supabase: SupabaseClient, jobs: JobCost[], project?: string): Promise<JobCost[]> {
+  if (!Array.isArray(jobs) || !jobs.length) return jobs;
   // Billed/paid are read live from invoices: a stored rollup can lag a just-sent
   // invoice (production trigger drift showed Billed $0 beside a Sent invoice).
   let invoices: unknown; let invError: unknown;

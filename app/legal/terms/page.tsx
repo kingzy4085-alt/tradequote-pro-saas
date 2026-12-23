@@ -1,6 +1,7 @@
-import { planPriceLabel } from '@/lib/plan';
+import { pageMeta } from '@/components/marketing/seo';
+import { FOUNDING_OFFER, foundingPriceLabel, planPriceLabel } from '@/lib/plan';
 
-export const metadata = { title: 'Terms of Service · Scope Iron Pro' };
+export const metadata = pageMeta({ title: 'Terms of Service', description: 'The terms for using Scope Iron Pro: one flat CAD price, a 7-day free trial with no credit card, and cancelling any time.', path: '/legal/terms' });
 export default function TermsPage() {
   return (
     <>
@@ -13,6 +14,21 @@ export default function TermsPage() {
         company, billed monthly in Canadian dollars until cancelled. We do not currently add GST, PST or other sales tax to the subscription price; if that
         changes, the price wording will say so before you are charged. You can cancel at any time from the Billing page; access continues to the end of the paid
         period.
+      </p>
+      <h2>Founding offer</h2>
+      <p>
+        The founding offer is open to the first {FOUNDING_OFFER.spots} companies we accept in writing, one spot per company. Applying does not hold a spot. An
+        accepted founding company pays {foundingPriceLabel()} CAD a month, and that price will not increase during the first {FOUNDING_OFFER.priceLockMonths} months
+        from its first payment while its subscription stays active, even if our list price rises. If the subscription is cancelled, the lock ends; a later
+        subscription is at the then-current price. After the {FOUNDING_OFFER.priceLockMonths} months, the then-current price applies, and we will notify the
+        company in writing before its price changes.
+      </p>
+      <p>
+        Founding companies also get a {FOUNDING_OFFER.guaranteeDays}-day money-back guarantee. If the company emails{' '}
+        <a className="underline text-amber-300" href="mailto:support@scopeiron.ca">support@scopeiron.ca</a> within {FOUNDING_OFFER.guaranteeDays} days of its first
+        subscription payment asking for a refund under the guarantee, we will refund the subscription payments it has made and cancel the subscription. The
+        guarantee covers subscription payments only and may be used once per company. Closing the founding offer to new applicants does not change the terms of a
+        company already accepted.
       </p>
       <h2>Your data</h2>
       <p>Your company owns the records it enters. You grant us permission to host and process them only to provide the service. You can export or request deletion of your data. The service providers that process data for us are named in the <a className="underline text-amber-300" href="/legal/privacy">privacy information</a>.</p>

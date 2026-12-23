@@ -27,7 +27,7 @@ export default async function AlertsPage({
       ? resolvedSearchParams.module
       : undefined;
   const tab = (active: boolean) =>
-    `inline-flex items-center min-h-[40px] border rounded-full px-3 py-1 text-sm font-semibold transition-colors ${
+    `inline-flex items-center min-h-[44px] border rounded-full px-3 py-1 text-sm font-semibold transition-colors ${
       active ? 'bg-amber-500 border-amber-500 text-slate-950' : 'border-slate-700 text-slate-300 hover:border-amber-500/50'
     }`;
 
@@ -47,6 +47,11 @@ export default async function AlertsPage({
             {SEVERITY_LABEL[s]}
           </Link>
         ))}
+        {mod && (
+          <Link href={severity ? `/alerts?severity=${severity}` : '/alerts'} className={tab(true)} aria-label={`Clear the ${moduleLabel(mod)} filter`}>
+            {moduleLabel(mod)} ✕
+          </Link>
+        )}
       </nav>
       <div className="max-w-3xl">
         <AlertsPanel key={`${severity ?? ''}-${mod ?? ''}`} canWrite={result.ctx.canWrite} severity={severity} module={mod} />

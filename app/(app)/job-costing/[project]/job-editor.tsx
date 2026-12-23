@@ -115,6 +115,20 @@ export default function JobEditor({ job, entries, today, canWrite, unpricedCards
       />
 
       <div className="space-y-6">
+        <nav aria-label="Money records for this job" className="flex flex-wrap gap-x-4 gap-y-1">
+          {([
+            ['Invoices', `/invoices?project=${job.project_id}`],
+            ['Draws', `/progress-billing?project=${job.project_id}`],
+            ['Change orders', `/change-orders?project=${job.project_id}`],
+            ['Purchase orders', `/purchase-orders?project=${job.project_id}`],
+            ['Bills', `/payables?project=${job.project_id}`],
+            ['Receivables', `/receivables?project=${job.project_id}`],
+          ] as [string, string][]).map(([label, href]) => (
+            <Link key={href} href={href} className="inline-flex items-center min-h-[48px] lg:min-h-0 text-sm font-semibold text-slate-400 hover:text-amber-400 hover:underline">
+              {label} →
+            </Link>
+          ))}
+        </nav>
         {error && <Alert>{error}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
         {confirmDelete && (

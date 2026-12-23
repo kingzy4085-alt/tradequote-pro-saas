@@ -29,6 +29,9 @@ export function SiteFooter() {
           <p className="text-sm font-semibold text-white mb-1">Product</p>
           <Link href="/demo" className={link}>Live demo</Link>
           <Link href="/electrical" className={link}>For electrical contractors</Link>
+          <Link href="/plumbing" className={link}>For plumbing contractors</Link>
+          <Link href="/hvac" className={link}>For HVAC contractors</Link>
+          <Link href="/general-carpenter" className={link}>For general carpenter contractors</Link>
           <Link href="/free-calculators" className={link}>Free calculators</Link>
           <Link href="/tools" className={link}>All sizing calculators</Link>
           <Link href="/pricing" className={link}>Pricing</Link>

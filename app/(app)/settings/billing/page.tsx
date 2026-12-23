@@ -1,20 +1,12 @@
 import { notFound, redirect } from 'next/navigation';
 import { Alert, PageHeader, Panel } from '@/components/ui';
 import { getPageContext } from '@/lib/context';
-import { companyHasLiveSubscription, withBillingIds } from '@/lib/billing';
+import { billingStatusLabel, checkoutBanner, companyHasLiveSubscription, withBillingIds } from '@/lib/billing';
 import { PLAN_FEATURES, PLAN_NAME, planPriceLabel } from '@/lib/plan';
 import { hasRank } from '@/lib/roles';
 import BillingActions from './billing-actions';
 
 export const dynamic = 'force-dynamic';
-
-const STATUS_TEXT: Record<string, string> = {
-  trialing: 'Free trial',
-  active: 'Active',
-  past_due: 'Payment past due',
-  canceled: 'Cancelled',
-  incomplete: 'Payment incomplete',
-};
 
 export default async function BillingPage({ searchParams }: { searchParams: Promise<{ checkout?: string }> }) {
   const resolvedSearchParams = await searchParams;
@@ -27,7 +19,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
 
   const now = new Date();
   const trialEnd = new Date(c.trial_ends_at);
-  const daysLeft = Math.max(1, Math.ceil((trialEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24)));
+  const daysLeft = Number.isFinite(trialEnd.getTime()) ? Math.max(1, Math.ceil((trialEnd.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))) : 0;
   const detail =
     c.subscription_status === 'trialing'
       ? trialEnd > now
@@ -37,22 +29,19 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         ? `Current period ends ${new Date(c.current_period_end).toLocaleDateString('en-CA', { month: 'long', day: 'numeric', year: 'numeric' })}.`
         : '';
 
+  const banner = checkoutBanner(c.subscription_status, resolvedSearchParams.checkout);
+
   return (
     <>
       <PageHeader title="Billing" subtitle="One plan, every module, your whole crew." back={{ href: '/', label: 'Back to Command Center' }} />
-      {resolvedSearchParams.checkout === 'success' && (
+      {banner && (
         <div className="mb-6">
-          <Alert tone="success">Thanks — your subscription is being activated. This page updates within a minute.</Alert>
-        </div>
-      )}
-      {resolvedSearchParams.checkout === 'cancelled' && (
-        <div className="mb-6">
-          <Alert tone="info">Checkout was cancelled. Nothing was charged.</Alert>
+          <Alert tone={banner.tone}>{banner.text}</Alert>
         </div>
       )}
       <Panel title={PLAN_NAME}>
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider">Status</p>
-        <p className="text-2xl font-bold text-white mt-1">{STATUS_TEXT[c.subscription_status] ?? c.subscription_status}</p>
+        <p className="text-2xl font-bold text-white mt-1">{billingStatusLabel(c.subscription_status)}</p>
         {detail && <p className="text-sm text-slate-400 mt-1">{detail}</p>}
         <p className="text-lg font-semibold text-white mt-6">
           {planPriceLabel()} <span className="text-sm font-normal text-slate-400">CAD / month</span>

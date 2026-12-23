@@ -40,6 +40,19 @@ describe('module registry', () => {
     }
   });
 
+  // Regression: the 2026-12-22 production audit found dashboard-era short
+  // URLs /loto, /bid-opportunities, /qc and /deficiencies returning the
+  // in-app 404 because no module slug matches them.
+  it.each([
+    ['loto', 'loto-permits', 'LOTO Permits'],
+    ['bid-opportunities', 'rfp', 'Bid Opportunities'],
+    ['qc', 'quality-control', 'Quality Control'],
+    ['deficiencies', 'defect-liability', 'Deficiencies'],
+  ])('/%s redirects to the %s module', (from, to, label) => {
+    expect(MODULE_REDIRECTS[from]).toBe(to);
+    expect(getModule(to)?.label).toBe(label);
+  });
+
   it('committed migrations match the registry', () => {
     expect(readFileSync(MIGRATION_PATH, 'utf8')).toBe(generateMigration());
     expect(readFileSync(SYNC_PATH, 'utf8')).toBe(generateSync());

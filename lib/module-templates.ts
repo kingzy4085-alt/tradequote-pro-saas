@@ -194,6 +194,11 @@ export const MODULE_TEMPLATES: Record<string, ModuleTemplate[]> = {
       values: { system_type: 'Fire alarm' },
       notes: lines('Verified by: __ (certified technician)', 'Devices tested: __ of __', 'Report number: __'),
     },
+    { title: 'Domestic water pressure test', values: { system_type: 'Plumbing' }, notes: lines('System / zone: __', 'Test pressure and hold time from the spec or code: __', 'Pressure at start / end: __ / __', 'Leaks found and repaired: __') },
+    { title: 'DWV test', values: { system_type: 'Plumbing' }, notes: lines('Stacks / zones tested: __', 'Head or air pressure and hold time: __', 'Result and inspector sign-off: __') },
+    { title: 'HVAC air balance', values: { system_type: 'HVAC' }, notes: lines('System / zone: __', 'Design vs measured airflow: __', 'Balanced by: __ Report #: __') },
+    { title: 'Boiler / heating plant start-up', values: { system_type: 'HVAC' }, notes: lines('Unit tag: __', 'Combustion readings: __', 'Safeties and low-water cut-off tested: yes / no', 'Started by: __') },
+    { title: 'Door hardware and egress check', values: { system_type: 'General carpentry' }, notes: lines('Doors checked: __', 'Closers, latching and panic hardware work: yes / no', 'Fire doors labelled and self-closing: yes / no') },
   ],
 
   'cable-testing': [
@@ -224,6 +229,9 @@ export const MODULE_TEMPLATES: Record<string, ModuleTemplate[]> = {
     { title: 'Conduit and support check', notes: lines('Run: __', 'Supports, fittings and fill checked', 'Expansion fittings where needed') },
     { title: 'Cable tray check', notes: lines('Tray: __', 'Fill, separation of voltages and bonding checked') },
     { title: 'Device mounting heights check', notes: lines('Area: __', 'Heights match the drawings and accessibility requirements') },
+    { title: 'Pipe slope and support check', notes: lines('Run: __', 'Slope to the drawing / code: __', 'Hangers, spacing and firestopping checked') },
+    { title: 'Duct leakage / sealing check', notes: lines('Run: __', 'Joints sealed, insulation and vapour barrier intact', 'Leakage class / test required: __') },
+    { title: 'Framing and firestopping check', notes: lines('Wall / floor: __', 'Stud spacing, blocking and rated assemblies as drawn', 'Penetrations firestopped before cover: yes / no') },
   ],
 
   'non-conformance': [
@@ -241,6 +249,9 @@ export const MODULE_TEMPLATES: Record<string, ModuleTemplate[]> = {
     { title: 'Confirm fixture or device model', notes: lines('Type / tag: __', 'Question: __') },
     { title: 'Circuit missing from the panel schedule', notes: lines('Panel: __', 'Load: __', 'Suggested circuit: __') },
     { title: 'Request a substitution', notes: lines('Specified: __', 'Proposed: __', 'Reason (lead time, cost): __') },
+    { title: 'Confirm pipe material and joining method', notes: lines('System: __', 'Spec section: __', 'Question: __') },
+    { title: 'Confirm equipment location or clearance', notes: lines('Equipment tag: __', 'Drawing: __', 'Service clearance available: __') },
+    { title: 'Wall / floor assembly or fire rating unclear', notes: lines('Location: __', 'Drawing detail: __', 'Question: __') },
   ],
 
   submittals: [
@@ -251,6 +262,72 @@ export const MODULE_TEMPLATES: Record<string, ModuleTemplate[]> = {
     { title: 'Conductors and cables', values: { spec_section: '26 05 19' }, notes: 'Section number from your project spec.' },
     { title: 'Grounding and bonding', values: { spec_section: '26 05 26' }, notes: 'Section number from your project spec.' },
     { title: 'Transfer switches', values: { spec_section: '26 36 23' }, notes: 'Section number from your project spec.' },
+    { title: 'Plumbing fixtures', values: { spec_section: '22 40 00' }, notes: 'Section number from your project spec.' },
+    { title: 'HVAC equipment', values: { spec_section: '23 00 00' }, notes: 'Section number from your project spec.' },
+    { title: 'Doors and hardware', values: { spec_section: '08 10 00' }, notes: 'Section number from your project spec.' },
+  ],
+
+  drawings: [
+    { title: 'Single line diagram', values: { drawing_number: 'E-101' }, notes: lines('Revision: __', 'Issued for construction date: __', 'Supersedes: __') },
+    { title: 'Power and lighting plan', values: { drawing_number: 'E-201' }, notes: lines('Floor / area: __', 'Revision: __') },
+    { title: 'Panel schedules', values: { drawing_number: 'E-601' }, notes: lines('Panels: __', 'As-built circuits confirmed: yes / no') },
+    { title: 'Plumbing plan and riser diagram', values: { drawing_number: 'P-201' }, notes: lines('Floor / area: __', 'Revision: __', 'Fixture units / sizing basis: __') },
+    { title: 'HVAC plan and duct layout', values: { drawing_number: 'M-201' }, notes: lines('Floor / area: __', 'Revision: __', 'Equipment tags match the schedule: yes / no') },
+    { title: 'Architectural floor plan', values: { drawing_number: 'A-201' }, notes: lines('Floor / area: __', 'Revision: __', 'Wall types and fire ratings shown: yes / no') },
+    { title: 'As-built drawings', notes: lines('Sheets marked up: __', 'Sent to: __ on __', 'Redlines include buried / concealed work: yes / no') },
+  ],
+
+  documents: [
+    { title: 'Project specifications', values: { category: 'Specifications' }, notes: lines('Divisions that apply to us: __', 'Addenda received: __') },
+    { title: 'Site safety plan', values: { category: 'Safety' }, notes: lines('Reviewed with the crew on: __', 'Emergency contacts and muster point in it: yes / no') },
+    { title: 'Equipment operation and maintenance manual', values: { category: 'Manual' }, notes: lines('Equipment tag: __', 'Copy handed to the owner on: __') },
+    { title: 'Testing and commissioning procedure', values: { category: 'Procedure' }, notes: lines('Systems covered: __', 'Acceptance values come from: __ (spec / maker)') },
+    { title: 'Permit and inspection records', values: { category: 'Permits' }, notes: lines('Permit #: __', 'Inspections passed: __', 'Final / occupancy: __') },
+    { title: 'Closeout package index', values: { category: 'Closeout' }, notes: lines('As-builts, O&M manuals, warranties, test reports, training records', 'Sent to: __ on __') },
+  ],
+
+  'site-vault': [
+    { title: 'Executed contract and change orders', values: { document_type: 'Contract', confidentiality: 'Confidential' }, notes: lines('Contract date: __', 'Holdback and payment terms noted in the job file: yes / no') },
+    { title: 'Plant access card / key list', values: { document_type: 'Access list', confidentiality: 'Restricted' }, notes: lines('Cards issued to: __', 'Returned on: __') },
+    { title: 'Client confidential drawings', values: { document_type: 'Drawings', confidentiality: 'Restricted' }, notes: lines('Received from: __', 'Return or destroy at job end: __') },
+    { title: 'Insurance certificates', values: { document_type: 'Insurance', confidentiality: 'Internal' }, notes: lines('Liability expiry: __', 'WCB clearance expiry: __') },
+    { title: 'Bonding documents', values: { document_type: 'Bond', confidentiality: 'Confidential' }, notes: lines('Bond #: __', 'Expiry / release condition: __') },
+    { title: 'Alarm, gate and lock codes', values: { document_type: 'Access codes', confidentiality: 'Restricted' }, notes: lines('Site: __', 'Codes changed at handover: yes / no') },
+  ],
+
+  'defect-liability': [
+    { title: 'GFCI tripping', values: { severity: 'Major' }, notes: lines('Location and circuit: __', 'Loads on the circuit: __', 'Tested with loads unplugged: yes / no') },
+    { title: 'Leak at fixture or joint', values: { severity: 'Major' }, notes: lines('Fixture and location: __', 'Water shut off / contained: yes / no', 'Damage to finishes: __') },
+    { title: 'No heat or no cooling', values: { severity: 'Critical' }, notes: lines('Zone and equipment tag: __', 'Thermostat / controls checked: __', 'Temporary heat or cooling in place: yes / no') },
+    { title: 'Door not latching / hardware failing', values: { severity: 'Minor' }, notes: lines('Door and location: __', 'Fire door: yes / no (if yes, treat as urgent)') },
+    { title: 'Cracked tile, grout or drywall', values: { severity: 'Minor' }, notes: lines('Room and wall: __', 'Movement or water behind it: __') },
+    { title: 'Breaker tripping under load', values: { severity: 'Critical' }, notes: lines('Panel and circuit: __', 'Load measured: __ A', 'Left off / made safe: yes / no') },
+  ],
+
+  warranty: [
+    { title: 'Switchgear / panelboard warranty', notes: lines('Equipment tag: __', 'Maker and serial #: __', 'Starts at energization or turnover: __', 'Claim contact: __') },
+    { title: 'Generator warranty', notes: lines('Unit and serial #: __', 'Service visits the warranty requires: __', 'Claim contact: __') },
+    { title: 'HVAC equipment warranty', notes: lines('Unit tag and serial #: __', 'Compressor / parts / labour terms differ: __', 'Registered with the maker: yes / no') },
+    { title: 'Water heater / boiler warranty', notes: lines('Unit and serial #: __', 'Tank vs parts years: __', 'Anode / service requirements: __') },
+    { title: 'Lighting fixture warranty', notes: lines('Fixture type and quantity: __', 'Driver included: yes / no', 'Claim contact: __') },
+    { title: 'Roof / envelope workmanship warranty', notes: lines('Area covered: __', 'Starts at substantial completion: __', 'Exclusions: __') },
+  ],
+
+  rfq: [
+    { title: 'Switchboard / panelboard pricing', notes: lines('Sent to: __', 'Drawings and spec section attached: yes / no', 'Freight and lead time asked for: yes / no', 'Quote due: __') },
+    { title: 'Lighting package pricing', notes: lines('Fixture schedule attached: yes / no', 'Alternates allowed: yes / no', 'Quote due: __') },
+    { title: 'Generator and transfer switch pricing', notes: lines('kW, voltage, fuel: __', 'Start-up and load bank included: yes / no', 'Quote due: __') },
+    { title: 'Plumbing fixtures and trim pricing', notes: lines('Fixture schedule attached: yes / no', 'Rough-in valves included: yes / no', 'Quote due: __') },
+    { title: 'HVAC equipment pricing', notes: lines('Units and tags: __', 'Controls included: yes / no', 'Start-up included: yes / no', 'Quote due: __') },
+    { title: 'Lumber and framing material pricing', notes: lines('Takeoff attached: yes / no', 'Delivery to site included: yes / no', 'Price held until: __') },
+  ],
+
+  rfp: [
+    { title: 'Municipal / public tender', notes: lines('Owner: __', 'Closing date and time: __', 'Bid bond / security required: __', 'Site visit mandatory: yes / no', 'Addenda to watch for: __') },
+    { title: 'General contractor invitation to bid', notes: lines('GC: __', 'Drawings and spec received: yes / no', 'Our scope exclusions to state: __', 'Bid due to the GC: __') },
+    { title: 'Design-build opportunity', notes: lines('Owner: __', 'Performance requirements: __', 'Design cost allowance: __', 'Closing: __') },
+    { title: 'Service / maintenance contract', notes: lines('Facility: __', 'Term and renewal: __', 'Response time required: __', 'Closing: __') },
+    { title: 'Shutdown / turnaround work', notes: lines('Plant: __', 'Shutdown window: __', 'Crew size and tickets required: __', 'Closing: __') },
   ],
 
   tasks: [

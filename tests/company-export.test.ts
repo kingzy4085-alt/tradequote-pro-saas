@@ -89,6 +89,17 @@ function clientAs(t: TestDb<U>, who: U): SupabaseClient {
       };
       return builder;
     },
+    async rpc(name: string, args: Record<string, unknown> = {}) {
+      try {
+        const ids = (args.p_ids as string[] | undefined) ?? [];
+        const rows = ids.length
+          ? await t.as<{ v: unknown }>(who, `select public.${name}($1::uuid[]) as v`, [`{${ids.join(',')}}`])
+          : await t.as<{ v: unknown }>(who, `select public.${name}() as v`);
+        return { data: rows[0]?.v ?? null, error: null };
+      } catch (e) {
+        return { data: null, error: { message: (e as Error).message, code: (e as { code?: string }).code } };
+      }
+    },
   } as unknown as SupabaseClient;
 }
 
@@ -119,7 +130,7 @@ describe('what the export reads, checked against the database', () => {
     await seedCompany(t, { owner: 'ownerA', pm: 'pmA', foreman: 'foremanA', elec: 'elecA' });
     await seedCompany(t, { owner: 'ownerB', pm: 'ownerB', foreman: 'ownerB', elec: 'ownerB' });
     // Small pages, so every table with more than two rows is read in several requests
-    const result = await buildCompanyExport(clientAs(t, 'ownerA'), { id: alpha, name: 'Alpha Electric' }, { pageSize: 2, exportedBy: users.ownerA.email, now: new Date('2026-11-12T15:00:00Z') });
+    const result = await buildCompanyExport(clientAs(t, 'ownerA'), { id: alpha, name: 'Alpha Electric' }, { pageSize: 2, now: new Date('2026-11-12T15:00:00Z') });
     if ('error' in result) throw new Error(`${result.table}: ${result.error.message}`);
     exported = result.data;
   }, 240_000);
@@ -154,18 +165,21 @@ describe('what the export reads, checked against the database', () => {
       const { all, readable } = await columnsOf(table);
       const omitted = EXPORT_OMITTED_COLUMNS[table] ?? [];
       const chosen = columns === '*' ? all : split(columns);
-      expect([...chosen, ...omitted].sort(), table).toEqual([...all].sort());
+      // Money columns nobody can select directly arrive through the rank-gated functions
+      const hydrated = table === 'companies' ? ['default_markup', 'default_labour_rate'] : (MODULES.find((m) => m.table === table)?.fields.filter((f) => f.restricted).map((f) => f.key) ?? []);
+      expect([...chosen, ...hydrated, ...omitted].sort(), table).toEqual([...all].sort());
       expect(chosen.filter((c) => !readable.includes(c)), table).toEqual([]);
-      // Left out only because it can't be read, apart from the invitation token, which is left out on purpose
-      expect(omitted.filter((c) => readable.includes(c)), table).toEqual(table === 'invitations' ? ['token'] : []);
+      expect(hydrated.filter((c) => readable.includes(c)), table).toEqual([]);
+      // Left out on purpose: tokens and Stripe ids, even where a signed-in user could read them
+      expect(omitted.filter((c) => readable.includes(c)), table).toEqual(table === 'invitations' ? ['token'] : table === 'proposal_shares' ? ['token_hash'] : []);
     }
   });
 
-  it('leaves out the columns the registry marks as restricted, and lists them', () => {
+  it('never selects the restricted columns directly; they arrive through the rank-gated functions', () => {
     for (const mod of MODULES) {
       const restricted = mod.fields.filter((f) => f.restricted).map((f) => f.key);
       if (!restricted.length) continue;
-      expect(EXPORT_OMITTED_COLUMNS[mod.table], mod.table).toEqual(restricted);
+      expect(EXPORT_OMITTED_COLUMNS[mod.table], mod.table).toBeUndefined();
       const columns = sourceOf(mod.table)!.columns;
       for (const key of restricted) expect(split(columns), `${mod.table}.${key}`).not.toContain(key);
     }
@@ -186,17 +200,21 @@ describe('what the export reads, checked against the database', () => {
     expect(JSON.stringify(exported)).not.toContain(bravo);
   });
 
-  it('carries the company name, the date, who made it and the counts, and no restricted value', () => {
-    expect(exported).toMatchObject({ export_format: EXPORT_FORMAT, export_version: 1, company_name: 'Alpha Electric', exported_at: '2026-11-12T15:00:00.000Z', exported_by: users.ownerA.email });
+  it('carries the company name, the date, the role that made it, the counts, and the restricted money', () => {
+    expect(exported).toMatchObject({ export_format: EXPORT_FORMAT, export_version: 2, company_name: 'Alpha Electric', exported_at: '2026-11-12T15:00:00.000Z', exported_by: 'company owner', currency: 'CAD', omitted_tables: SERVER_ONLY_TABLES });
     expect(exported.tables.companies).toHaveLength(1);
     expect(exported.tables.companies[0]).toMatchObject({ id: alpha, name: 'Alpha Electric', tax_number: '12345 6789 RT0001' });
-    expect(Object.keys(exported.tables.companies[0])).not.toContain('default_labour_rate');
+    expect(Number(exported.tables.companies[0].default_labour_rate)).toBe(95);
+    expect(exported.tables.companies[0]).not.toHaveProperty('stripe_customer_id');
     for (const [table, rows] of Object.entries(exported.tables)) expect(exported.row_counts[table], table).toBe(rows.length);
-    for (const row of exported.tables.projects) for (const key of ['contract_value', 'approved_changes', 'revised_contract']) expect(row, key).not.toHaveProperty(key);
-    for (const row of exported.tables.timecards) expect(row).not.toHaveProperty('labour_cost');
+    expect(exported.tables.projects.length).toBeGreaterThan(0);
+    for (const row of exported.tables.projects) for (const key of ['contract_value', 'approved_changes', 'revised_contract']) expect(row, key).toHaveProperty(key);
+    for (const row of exported.tables.change_orders) for (const key of ['material_cost', 'price', 'total']) expect(row, key).toHaveProperty(key);
+    for (const row of exported.tables.timecards) expect(row).toHaveProperty('labour_cost');
     for (const row of exported.tables.invitations) expect(row).not.toHaveProperty('token');
+    for (const row of exported.tables.proposal_shares) expect(row).not.toHaveProperty('token_hash');
     expect(exported.tables.invitations.length).toBeGreaterThan(0);
-    expect(exported.omitted_columns.companies).toEqual(['default_markup', 'default_labour_rate', 'stripe_customer_id', 'stripe_subscription_id']);
+    expect(exported.omitted_columns).toEqual({ companies: ['stripe_customer_id', 'stripe_subscription_id'], invitations: ['token'], proposal_shares: ['token_hash'] });
   });
 
   it('as another company, the same calls read only that company', async () => {
@@ -276,7 +294,13 @@ function signedIn(role = 'owner', options: { company?: typeof COMPANY; failOn?: 
       crm: [{ id: 'c1', company_id: company.id, title: 'Cargill' }],
       projects: [{ id: 'p1', company_id: company.id, title: 'Canola plant' }],
     },
-    { failOn: options.failOn }
+    {
+      failOn: options.failOn,
+      rpc: (name, args) =>
+        name === 'company_rates'
+          ? { data: { default_markup: 15, default_labour_rate: 95 }, error: null }
+          : { data: ((args.p_ids as string[]) ?? []).map((id) => ({ id, contract_value: 123000, approved_changes: 0, revised_contract: 123000 })), error: null },
+    }
   );
   mocks.server = Object.assign(fake, { auth: { getUser: async () => ({ data: { user: USER }, error: null }) } });
   return fake;
@@ -296,15 +320,17 @@ describe('GET /api/account/export', () => {
     expect(res.headers.get('Content-Disposition')).toMatch(/^attachment; filename="Scope-Iron-Pro-alpha-electric-\d{4}-\d{2}-\d{2}\.json"$/);
     expect(res.headers.get('Cache-Control')).toBe('no-store');
     const file = JSON.parse(await res.text());
-    expect(file).toMatchObject({ export_format: EXPORT_FORMAT, company_name: 'Alpha Electric', exported_by: USER.email });
+    expect(file).toMatchObject({ export_format: EXPORT_FORMAT, company_name: 'Alpha Electric', exported_by: 'company owner', currency: 'CAD' });
+    expect(file.tables.companies[0]).toMatchObject({ default_markup: 15, default_labour_rate: 95 });
+    expect(file.tables.projects[0]).toMatchObject({ contract_value: 123000 });
     expect(new Date(file.exported_at).getTime()).toBeGreaterThan(Date.now() - 60_000);
     expect(file.tables.crm).toEqual([{ id: 'c1', company_id: COMPANY.id, title: 'Cargill' }]);
     expect(Object.keys(file.tables).sort()).toEqual(['companies', ...EXPORT_SOURCES.map((s) => s.table)].sort());
     // Asked for as the signed-in user, for this company, and never naming a restricted column
     expect(fake.log.find((l) => l.table === 'companies' && l.op === 'select' && l.columns === COMPANY_EXPORT_COLUMNS)?.filters).toContainEqual(['eq', 'id', COMPANY.id]);
-    for (const table of ['projects', 'timecards', 'change_orders']) {
-      const asked = fake.log.find((l) => l.table === table)!.columns!;
-      for (const key of EXPORT_OMITTED_COLUMNS[table]) expect(split(asked), `${table}.${key}`).not.toContain(key);
+    for (const mod of MODULES.filter((m) => m.fields.some((f) => f.restricted))) {
+      const asked = fake.log.find((l) => l.table === mod.table)!.columns!;
+      for (const key of mod.fields.filter((f) => f.restricted).map((f) => f.key)) expect(split(asked), `${mod.table}.${key}`).not.toContain(key);
     }
   });
 

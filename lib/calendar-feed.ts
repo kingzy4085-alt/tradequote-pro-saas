@@ -3,6 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { toItems, type CalendarItem, type CalendarSource } from '@/lib/calendar';
 import { getModule, type ModuleDef } from '@/lib/modules';
+import { recordConfig, withDerivedRecordState } from '@/lib/records';
 
 /** Most records one module puts on a single view. Past this the page says so. */
 export const PER_MODULE = 500;
@@ -12,6 +13,12 @@ type Row = Record<string, unknown>;
 /** One module's records that touch the range. A crew booking counts if any of its days fall in it. */
 async function loadModule(supabase: SupabaseClient, mod: ModuleDef, sources: CalendarSource[], from: string, to: string): Promise<{ rows: Row[]; more: boolean } | null> {
   const columns = new Set(['id', 'title', 'status', ...sources.flatMap((source) => (source.end ? [source.start, source.end] : [source.start]))]);
+  if (mod.fields.some((field) => field.key === 'project_id')) columns.add('project_id');
+  for (const source of sources) if (source.personField) columns.add(source.personField);
+  // Signed records (tailgate, safety inspection, LOTO) read their status from the signatures,
+  // not the cached column, which can lag — the same derivation the list pages use. The
+  // signatures themselves are stripped by withDerivedRecordState and never reach the page.
+  if (recordConfig(mod.slug)) columns.add('signatures');
   if (mod.slug === 'progress-billing') columns.add('invoice_id');
   let query = supabase.from(mod.table).select([...columns].join(', '));
   const span = sources.find((source) => source.end);
@@ -28,7 +35,12 @@ async function loadModule(supabase: SupabaseClient, mod: ModuleDef, sources: Cal
     console.error(`Could not load ${mod.slug} for the calendar`, error);
     return null;
   }
-  const rows = (data ?? []) as unknown as Row[];
+  const rows = ((data ?? []) as unknown as Row[]).map((row) => {
+    if (!recordConfig(mod.slug)) return row;
+    // PostgREST hands jsonb back parsed; a text copy (tests, exports) needs parsing first
+    const signatures = typeof row.signatures === 'string' ? safeParse(row.signatures) : row.signatures;
+    return withDerivedRecordState(mod.slug, { ...row, signatures });
+  });
   return { rows: rows.slice(0, PER_MODULE), more: rows.length > PER_MODULE };
 }
 
@@ -56,4 +68,38 @@ export async function loadCalendar(supabase: SupabaseClient, sources: CalendarSo
     failed: loaded.filter((l) => !l.result).map((l) => l.mod.label),
     cut: loaded.filter((l) => l.result?.more).map((l) => l.mod.label),
   };
+}
+
+function safeParse(value: string): unknown {
+  try {
+    return JSON.parse(value);
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * Names for the projects these items belong to, read as the signed-in user so row security
+ * decides. Only call this for someone who may read projects; a failure leaves names off
+ * rather than failing the calendar.
+ */
+export async function loadProjectTitles(supabase: SupabaseClient, items: CalendarItem[]): Promise<Map<string, string>> {
+  const titles = new Map<string, string>();
+  for (const item of items) if (item.projectId && item.projectTitle) titles.set(item.projectId, item.projectTitle);
+  const ids = [...new Set(items.map((item) => item.projectId).filter((id): id is string => !!id && !titles.has(id)))].slice(0, PER_MODULE);
+  if (ids.length === 0) return titles;
+  const { data, error } = await supabase.from('projects').select('id, title').in('id', ids).limit(PER_MODULE);
+  if (error) {
+    console.error('Could not load project names for the calendar', error);
+    return titles;
+  }
+  for (const row of (data ?? []) as unknown as Row[]) {
+    if (typeof row.id === 'string' && typeof row.title === 'string' && row.title.trim()) titles.set(row.id, row.title.trim());
+  }
+  return titles;
+}
+
+/** Items with their project names attached, where a name was found. */
+export function withProjectTitles(items: CalendarItem[], titles: Map<string, string>): CalendarItem[] {
+  return items.map((item) => (item.projectId && !item.projectTitle && titles.has(item.projectId) ? { ...item, projectTitle: titles.get(item.projectId)! } : item));
 }

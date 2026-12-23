@@ -1,76 +1,36 @@
-# ScopeIron roadmap
+# Scope Iron Pro roadmap
 
-Last updated 2026-11-06. All of this work is on branch `claude/app-build-automation-ed8856` and has not been committed, pushed or deployed. Nothing below has run against a real hosted service.
+Last updated 2026-12-20. Current state and blockers live in [STATUS.md](STATUS.md); setup and architecture in [README.md](README.md). The November 2026 version of this file (unpushed branch, old stack, parked features that have since shipped) was superseded by this rewrite.
 
-The scope decision was the core money loop first: estimate, proposal, job, timecards and change orders, invoice, job cost, plus safety sign-offs and alerts. Everything else is parked below.
+Offer the roadmap serves, exactly: $299 CAD/month for the whole crew, 7-day free trial, no credit card; electrical, plumbing, HVAC and general carpenter contractors; Saskatchewan and Alberta first, then across Canada; faceless, asynchronous, self-serve, written support at support@scopeiron.ca.
 
-## How things were verified
+## Now
 
-| Check | What it is | Latest result |
-| --- | --- | --- |
-| **Tests** | `npm test`. Unit, route and rule tests. Database rules run the real migrations on embedded Postgres (PGlite), with Stripe, email and Anthropic mocked | 1803 passed, 1 skipped (the leftover scratch file), on 2026-11-06 |
-| **Clean copy run** | The CI steps (`npm ci`, migration check, typecheck, tests, placeholder build) on a fresh copy of the tree with no `.env.local`. This stands in for GitHub Actions, which hasn't run yet | All passed on 2026-11-06, on Windows. **Not run on Linux:** Docker wasn't responding, so the first GitHub run is the first Linux run. `npm audit` still reports advisories, as expected |
-| **Local end to end** | `npm run e2e:local`. Real sign-ins, HTTP routes, PostgREST, storage and mail catcher on a local Supabase in Docker, with a fresh database | 193 checks passed, 0 failed, on 2026-11-04. Not rerun since, because Docker wasn't responding on 2026-11-06. The only app file changed after that run is the wording of the Help page |
-| **Migrations, new and upgraded** | All 13 migrations applied to throwaway `supabase/postgres:17.11` containers as the non-superuser `postgres` role: once from empty, once from the old baseline at commit `9441e49`. Then every re-runnable file applied a second time | No failures. Schemas of the two databases identical, ignoring column order. Second run changed nothing, on 2026-11-04. The old baseline had no customer rows in this run. Backfill of old rows is covered by PGlite tests |
-| **Build** | `next build` and `tsc --noEmit` | Pass |
+1. **Batch-merge the open lane PRs** (#84, #89, #91, #93, #94, #97–#120) in one window while the Vercel Hobby deployment rate limit blocks production. Full suite, typecheck and build once on the merged `release/v1` tip.
+2. **One production deploy** to scopeiron.ca; confirm deployed SHA matches the merged tip.
+3. **Signed-in proof batches** on production, desktop and phone, with screenshots. Fix forward from proof, not from test counts.
+4. **Wipe proof/test data**, verify dashboard zero.
+5. **Outreach seed proof**: own-inbox seed test in production, then the 30-day seed gate. Sending stays off until both pass. No prospect email has been sent.
 
-"Tested locally" below means the tests and the local end-to-end walk.
+## Next
 
-## Done
+- Inbound search demand for the four trades in Saskatchewan and Alberta: trade pages, free calculators linked to trial signup, honest pricing page. No invented testimonials, customer counts or guaranteed claims.
+- Async help centre and onboarding depth so support stays written and self-serve.
+- Transactional email reliability (Brevo): no double-sends, honest trial/expiry copy, unsubscribe scopes respected.
+- Price book and regional pricing depth with source/date/stale safeguards; no invented live supplier prices.
+- Dependency hygiene: keep Next.js/React on patched pins, upgrade the development-only vitest chain, run `npm audit` before quoting advisory state.
 
-| Area | What's there | Verified how |
-| --- | --- | --- |
-| Auth | Sign up, login, password reset, invites by email, sessions, links that work across devices | Tested locally. Invite email followed from the local mail catcher to first sign-in. Hosted email templates not tried |
-| Multi-tenant and roles | Company isolation in row level security. Owner, Admin, Project Manager, Foreman, Electrician. Read-only when a trial or subscription lapses, including delete | Tests with another company and a lapsed one. End to end per role |
-| Estimating | Lines, one labour rate per estimate from the company default, one markup, tax, print | Tested locally |
-| Proposals | Created from an estimate, print, status, accepted creates a project | Tested locally |
-| Project hub | Records by project, contract, approved changes, budget, actual, billed, paid | Tested locally |
-| Timecards | Weekly board, approval rules, locks, frozen cost, overtime, payroll export | Tested locally |
-| Change orders | Per-company numbers, signature, approval updates the contract and budget | Tested locally. Signature was a posted image, not a finger on a screen |
-| Invoices and draws | Per-company numbers, holdback, tax, draft from a draw or project, receivable on sent, collected on paid | Tested locally |
-| Job costing | Rollup, status thresholds, committed POs, totals by rank, nightly recompute | Tested locally. Final figures in the walk came out as expected |
-| Safety records | LOTO, tailgate, inspections. Ordered sign-offs, photos on storage, lock, reopen, print | Tested locally on real local storage |
-| Alerts and automation | Daily status flips and alerts, role filters, snooze and dismiss, digest, status route, safe to re-run | Routes run locally by hand with the cron secret. Vercel's scheduler never fired them. Digest and safety email sending covered with mocks only |
-| Trial emails | Five steps, unsubscribe scopes, anti-spam details | Tests with mocks. No real email sent |
-| Billing | One plan, checkout, portal, webhook | Tests with mocks. No real Stripe call |
-| AI Assistant | Claude with web search and a records tool, daily cap | Tests with mocks. No real Anthropic call in this work |
-| RFIs, submittals and the other record modules | Registry-driven lists with search, status, project link and role rules | Shared module tests, and the page-load check per role |
-| CI and tooling | Workflow, Dependabot, migration version check, production settings check | Script checks by tests and the clean copy run. The workflow and gitleaks have never run on GitHub |
+## Parked (don't sell these)
 
-## Not verified at all
+- Plan tiers and seat limits. One whole-crew price is the offer; tiers need an owner decision on names, prices and inclusions before any code.
+- Anything that requires sales or support calls, showing a face, or per-seat pricing.
+- Paid tooling, domains or plans before revenue; free routes on existing accounts first.
+- RebateProof outreach (separate concept, stopped 2026-12-17). Do not revive it unless the owner asks.
 
-- Anything against real Supabase hosting, Stripe, Brevo, Anthropic or Vercel cron.
-- The pages by hand on an actual phone: installing the app, the camera, drawing a signature. The end-to-end page check loads pages over HTTP, and doesn't drive a browser.
-- Upgrading a database with real customer data. Try it on a copy first.
-- Gitleaks, on this repo's history or on our test fixtures. It may need allowlist entries for false positives.
+## Owner decisions still open
 
-## Parked
-
-Deliberately not built. Don't sell these. The product decisions already made are kept here so they don't have to be made twice. Any of them that gets built takes a new migration number after the last one.
-
-- **Client portal.** Token links, not a client login: 32 random bytes, only the SHA-256 stored, expiring in 30 days by default, revocable. A public page served through an explicit column list that never shows cost, labour or markup. Accept or decline records name, signature, time and IP. Drawings by signed URL, only those flagged shared.
-- **AI estimating, proposal writing and cost prediction.** Draft-only: nothing saved until a person accepts it, and costs labelled as estimates. Cost prediction says "not enough history" below 5 closed jobs and never invents a figure. Counts against the daily AI cap.
-- **Plan tiers and seat limits.** Field, Crew and Contractor, monthly and annual, set only by the Stripe webhook. A trial unlocks everything, and an active subscription with no plan keeps full access. Seat caps at invite and accept. Today one plan is sold.
-- **Material catalog and assemblies.** Supplier price lists, labour rates by classification, assemblies that explode into estimate lines.
-- **General file attachments.** Today only daily logs and safety records take photos.
-- **CSV import.**
-- **Audit log.** Append-only, written by database trigger, admin-only viewer.
-
-Also not built, and not parked by any decision:
-
-- A pipeline that applies migrations before deploying. Today they are run by hand. It would need GitHub secrets and a Vercel deploy hook from the owner.
-- Self-serve account deletion and data export.
-- Error tracking such as Sentry. Today it is logs, plus the operator email from the automation.
-- A strict Content Security Policy. Today's header covers framing, base URI, forms and objects, but not scripts.
-- Linting. `eslint.config.mjs` exists, but ESLint isn't installed.
-
-## Owner decisions pending
-
-1. **Possible key in `.continue/`.** Check `.continue/agents/new-config.yaml`, which earlier audits disagree about. Revoke any key in it, and decide whether to rewrite git history. Do this first.
-2. **Next.js upgrade.** The plan was to stop at 14.2.35, and that leaves critical advisories open, including remote code execution on Windows-hosted servers. npm's only fix is a major upgrade to 16. Decide when, and whether the desktop launcher stays in use until then. Upgrading `vitest` clears the development-only advisories.
-3. **Price.** `PLAN_PRICE_MONTHLY_CAD` in `lib/plan.ts` is not final, and needs a matching Stripe Price.
-4. **Founding offer.** Create the Stripe coupon and promotion code, or turn the offer off in `lib/plan.ts`.
-5. **Holdback and WCB periods.** They are company settings today, with holdback defaulting to 10%. Decide whether to supply provincial guidance or leave them as settings.
-6. **How migrations get to production.** By hand, or the pipeline above.
-7. **Which parked item comes first,** after the first paying customers.
-8. **Legal, accounts and hosting.** See "Before you sell it" in the [README](README.md).
+1. **Repo privacy / history cleanup.** Contact lists are on many branches of this public repo and an old `.continue/` config may have held a provider key. Decide, then act once; do not rewrite history piecemeal.
+2. **Legal.** Privacy Policy and Terms with a Canadian lawyer (PIPEDA, liability, data location, account deletion/export wording).
+3. **Tax registration.** Not GST/PST registered today, so checkout adds no sales tax. If registration happens, change Stripe tax settings and every price mention together.
+4. **Vercel plan.** Hobby rate limits are now the deploy bottleneck; upgrading is a money decision for after revenue, so batch merges meanwhile.
+5. **Founding offer.** Disabled in `lib/plan.ts`. Either create the matching Stripe coupon and enable it deliberately, or leave it off and never advertise it.

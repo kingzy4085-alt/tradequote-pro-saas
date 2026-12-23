@@ -1,0 +1,232 @@
+{
+  "name": "ScopeIron Blueprint: Error Notification (Log-Only Default)",
+  "nodes": [
+    {
+      "id": "80f2d35b-deaf-4484-80a4-6fca85513ff1",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        300
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "a2ca0a0a-c3be-4fca-b018-70613491adc6",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        240,
+        300
+      ],
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "dryRun",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "s2",
+              "name": "notifyEnabled",
+              "value": false,
+              "type": "boolean"
+            },
+            {
+              "id": "s3",
+              "name": "notifyUrl",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0718cda2-d1fa-4321-b57a-a57bdb524987",
+      "name": "Format alert (no payload, no secrets)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Only names/ids/message travel. Never forward the failed node's input data:\n// it can contain addresses or tokens.\nconst e = $('Error Trigger').first().json ?? {};\nreturn [{ json: { text: 'ScopeIron n8n workflow failed: ' + (e.workflow?.name ?? 'unknown')\n  + ' | execution ' + (e.execution?.id ?? 'unknown')\n  + ' | ' + String(e.execution?.error?.message ?? 'no message').slice(0, 300),\n  workflow: e.workflow?.name ?? null, executionId: e.execution?.id ?? null,\n  executionUrl: e.execution?.url ?? null, dryRun: true } }];"
+      }
+    },
+    {
+      "id": "af38e70b-456e-4479-afd7-0776abdbeb34",
+      "name": "Notify allowed? (both gates)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        680,
+        300
+      ],
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $('Settings').first().json.notifyEnabled }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              },
+              "rightValue": ""
+            },
+            {
+              "leftValue": "={{ $('Settings').first().json.notifyUrl }}",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              },
+              "rightValue": ""
+            },
+            {
+              "leftValue": "={{ $('Settings').first().json.dryRun }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              },
+              "rightValue": ""
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "480aaf0f-d670-40f8-ada5-dd1b31aee4ec",
+      "name": "POST alert to notify URL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        900,
+        180
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').first().json.notifyUrl }}",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ { text: $json.text, workflow: $json.workflow, executionId: $json.executionId } }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
+    },
+    {
+      "id": "22c5294a-5aae-49d2-8f02-15a6aab56140",
+      "name": "Summarize run + stop conditions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        300
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "const s = $('Settings').first().json;\nconst sent = s.notifyEnabled === true && s.dryRun === false && (s.notifyUrl || '') !== '';\nreturn [{ json: { ok: true, dryRun: s.dryRun !== false, notifyEnabled: s.notifyEnabled === true, alertSent: sent,\n  stop: sent ? 'Alert posted once to the configured notify URL.'\n             : 'STOP: alert logged in this execution only (notify gate off). No email sent.' } }];"
+      }
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Format alert (no payload, no secrets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format alert (no payload, no secrets)": {
+      "main": [
+        [
+          {
+            "node": "Notify allowed? (both gates)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Notify allowed? (both gates)": {
+      "main": [
+        [
+          {
+            "node": "POST alert to notify URL",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Summarize run + stop conditions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "POST alert to notify URL": {
+      "main": [
+        [
+          {
+            "node": "Summarize run + stop conditions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "timezone": "America/Regina",
+    "executionTimeout": 600,
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

@@ -14,7 +14,8 @@ const BUTTON_VARIANTS = {
 } as const;
 
 // Phones and tablets get the 48px the pricing page promises, for gloves. A desk keeps the tighter size.
-const TOUCH_TARGET = 'min-h-[48px] lg:min-h-0';
+// Keep 'min-h-[48px] lg:min-h-0' adjacent: other suites pin that exact pair.
+const TOUCH_TARGET = 'min-h-[48px] lg:min-h-0 min-w-[48px] lg:min-w-0';
 
 const BUTTON_SIZES = {
   sm: 'px-3 py-1.5 text-xs rounded-lg',
@@ -45,14 +46,14 @@ export function Button({
 
 export function ButtonLink({ href, variant = 'primary', size = 'md', children, className }: { href: string; variant?: keyof typeof BUTTON_VARIANTS; size?: keyof typeof BUTTON_SIZES; children: ReactNode; className?: string }) {
   return (
-    <Link href={href} className={cx(TOUCH_TARGET, 'inline-flex items-center justify-center gap-2 transition-colors', BUTTON_VARIANTS[variant], BUTTON_SIZES[size], className)}>
+    <Link href={href} className={cx(TOUCH_TARGET, 'inline-flex items-center justify-center gap-2 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-500', BUTTON_VARIANTS[variant], BUTTON_SIZES[size], className)}>
       {children}
     </Link>
   );
 }
 
 const inputClass =
-  'w-full bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 aria-[invalid=true]:border-red-500/60';
+  'w-full min-h-[48px] lg:min-h-0 bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-white placeholder-slate-400 focus:outline-none focus:border-amber-500 aria-[invalid=true]:border-red-500/60';
 
 export function Label({ htmlFor, children }: { htmlFor?: string; children: ReactNode }) {
   return (
@@ -112,7 +113,7 @@ export function StatCard({ label, value, caption, href, meter }: { label: string
       <p className="text-2xl xl:text-3xl font-extrabold text-white break-words">{value}</p>
       {meter !== undefined && (
         <div aria-hidden="true" className="mt-3 h-1.5 rounded-full bg-slate-800 overflow-hidden">
-          <div className="h-full bg-amber-500" style={{ width: `${meter}%` }} />
+          <div className="h-full bg-amber-500" style={{ width: `${Math.min(100, Math.max(0, meter))}%` }} />
         </div>
       )}
       {caption && <p className="text-xs text-amber-400 mt-2">{caption}</p>}

@@ -696,6 +696,12 @@ export const MODULE_REDIRECTS: Record<string, string> = {
   inventory: 'warehouse-inventory',
   vehicles: 'fleet',
   'asset-tracking': 'equipment',
+  // Short names people and old links use for these four modules: without an
+  // alias the [module] route 404s on them (production audit, 2026-12-22).
+  loto: 'loto-permits',
+  'bid-opportunities': 'rfp',
+  qc: 'quality-control',
+  deficiencies: 'defect-liability',
 };
 
 export const MODULE_GROUPS: ModuleGroup[] = ['Field', 'Estimating & Sales', 'Project Controls', 'Finance', 'Resources'];
