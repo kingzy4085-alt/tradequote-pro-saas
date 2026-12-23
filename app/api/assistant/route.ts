@@ -33,6 +33,7 @@ export async function POST(request: Request) {
   // so a stale earlier question is never answered instead.
   const cleanHistory = sanitizeHistory(input.data.messages);
   const latest = [...cleanHistory].reverse().find((m) => m.role === 'user')?.content ?? '';
+  if (!latest) return jsonError(400, 'Ask a question first.');
   const toolContext = { supabase: ctx.supabase, role: ctx.role, companyId: ctx.company.id, province: ctx.company.province };
   // A deterministic lookup that throws must not take the whole assistant down:
   // fall through to the providers, which can still answer (or fail cleanly).
@@ -88,7 +89,7 @@ export async function POST(request: Request) {
     contextPrompt({ companyName: ctx.company.name, province: ctx.company.province, role: ctx.role, today }),
   ].join('\n\n');
 
-  const history = capHistory(cleanHistory.length ? cleanHistory : input.data.messages);
+  const history = capHistory(cleanHistory);
   const tools = assistantTools(ctx.role);
   const runTool = (name: string, toolInput: unknown) => runAssistantTool(toolContext, name, toolInput);
 
@@ -96,9 +97,15 @@ export async function POST(request: Request) {
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (event: object) => controller.enqueue(encoder.encode(JSON.stringify(event) + '\n'));
+      // One wall-clock budget across both providers and any retry, so a slow
+      // primary cannot leave the user staring at "Thinking…" for minutes.
+      const deadline = Date.now() + 110_000;
+      const left = () => Math.max(0, deadline - Date.now());
+      // Show the cost cap working: the daily allowance this question consumed.
+      send({ type: 'usage', used: usage.used, limit: usage.daily_limit });
       try {
         if (geminiKey) {
-          const outcome = await streamGeminiTools({ key: geminiKey, model: env.geminiModel(), systemText, history, tools, runTool, signal: request.signal, send });
+          const outcome = await streamGeminiTools({ key: geminiKey, model: env.geminiModel(), systemText, history, tools, runTool, signal: request.signal, send, deadlineMs: Math.min(70_000, left()) });
           if (outcome === 'done') return controller.close();
           // Text already reached the user, or the user pressed Stop: a second
           // provider would duplicate the answer or answer a cancelled question.
@@ -108,9 +115,9 @@ export async function POST(request: Request) {
             return controller.close();
           }
         }
-        let outcome = await streamGroqTools({ key: groqKey!, model: env.groqModel(), systemText, history, tools, runTool, signal: request.signal, send });
-        if (outcome === 'failed' && !request.signal.aborted) { // never retry a 429 immediately
-          outcome = await streamGroqTools({ key: groqKey!, model: env.groqModel(), systemText, history, tools, runTool, signal: request.signal, send });
+        let outcome = await streamGroqTools({ key: groqKey!, model: env.groqModel(), systemText, history, tools, runTool, signal: request.signal, send, deadlineMs: left() });
+        if (outcome === 'failed' && !request.signal.aborted && left() > 20_000) { // never retry a 429 immediately
+          outcome = await streamGroqTools({ key: groqKey!, model: env.groqModel(), systemText, history, tools, runTool, signal: request.signal, send, deadlineMs: left() });
         }
         if (outcome !== 'done') send({ type: 'error', text: 'The assistant is busy right now. Try again in a minute.' });
       } catch (err) {

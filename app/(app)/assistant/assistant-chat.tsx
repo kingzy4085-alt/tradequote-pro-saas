@@ -15,6 +15,38 @@ interface Message {
 }
 
 const STORAGE_KEY = 'tq-assistant-history';
+const FAILED = 'I could not answer that one — please ask again.';
+
+/** Stored history is untrusted shape: keep only well-formed turns, https sources. */
+function restoreHistory(raw: string): Message[] {
+  const parsed: unknown = JSON.parse(raw);
+  if (!Array.isArray(parsed)) return [];
+  const out: Message[] = [];
+  for (const m of parsed) {
+    if (!m || typeof m !== 'object') continue;
+    const { role, content, sources } = m as Record<string, unknown>;
+    if ((role !== 'user' && role !== 'assistant') || typeof content !== 'string' || !content.trim()) continue;
+    const cleanSources = Array.isArray(sources)
+      ? sources.filter((x): x is Source => !!x && typeof x === 'object' && typeof (x as Source).url === 'string' && (x as Source).url.startsWith('https://') && typeof (x as Source).title === 'string')
+      : undefined;
+    out.push({ role, content: content.slice(0, 24_000), ...(cleanSources?.length ? { sources: cleanSources } : {}) });
+  }
+  return out.slice(-40);
+}
+
+/**
+ * Payload the API accepts: at most 40 turns, starting and ending with the new
+ * user question, no failed placeholders, long answers truncated. Slicing raw
+ * history could start on an assistant turn (400) or carry an over-long answer.
+ */
+function requestHistory(history: Message[]): { role: 'user' | 'assistant'; content: string }[] {
+  const turns = history
+    .filter((m) => m.content.trim() && m.content !== FAILED)
+    .map(({ role, content }) => ({ role, content: content.slice(0, 8_000) }));
+  const trimmed = turns.slice(-40);
+  while (trimmed.length > 1 && trimmed[0].role !== 'user') trimmed.shift();
+  return trimmed;
+}
 
 export default function AssistantChat({ province }: { province: string }) {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -22,6 +54,8 @@ export default function AssistantChat({ province }: { province: string }) {
   const [status, setStatus] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [usage, setUsage] = useState<{ used: number; limit: number } | null>(null);
+  const [copied, setCopied] = useState(-1);
   const abortRef = useRef<AbortController | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
@@ -38,7 +72,7 @@ export default function AssistantChat({ province }: { province: string }) {
   useEffect(() => {
     try {
       const saved = sessionStorage.getItem(STORAGE_KEY);
-      if (saved) setMessages(JSON.parse(saved));
+      if (saved) setMessages(restoreHistory(saved));
     } catch {} finally { setHydrated(true); }
   }, []);
 
@@ -54,12 +88,15 @@ export default function AssistantChat({ province }: { province: string }) {
     endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages, status, hydrated]);
 
-  async function ask(text: string) {
+  async function ask(text: string, retry = false) {
     const question = text.trim();
     if (!question || busy) return;
     setError('');
     setInput('');
-    const history: Message[] = [...messages, { role: 'user', content: question }];
+    // Retry re-asks the last question in place instead of stacking a duplicate
+    // user turn and a failed placeholder into the history sent to the model.
+    const base = retry ? messages.filter((m, i) => !(i === messages.length - 1 && m.role === 'assistant') && !(i === messages.length - 2 && m.role === 'user' && m.content === question)) : messages;
+    const history: Message[] = [...base, { role: 'user', content: question }];
     setMessages([...history, { role: 'assistant', content: '' }]);
     setBusy(true);
     setStatus('Thinking…');
@@ -71,7 +108,7 @@ export default function AssistantChat({ province }: { province: string }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         // Only send text, and drop any empty assistant turn from a failed earlier answer
-        body: JSON.stringify({ messages: history.filter((m) => m.content.trim() && m.content !== 'I could not answer that one — please ask again.').slice(-40).map(({ role, content }) => ({ role, content })) }),
+        body: JSON.stringify({ messages: requestHistory(history) }),
         signal: controller.signal,
       });
       if (!res.ok || !res.body) {
@@ -82,35 +119,41 @@ export default function AssistantChat({ province }: { province: string }) {
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
+      const handleLine = (line: string) => {
+        if (!line.trim()) return;
+        let event: any;
+        try { event = JSON.parse(line); } catch { return; } // one bad line must not lose the answer
+        if (event.type === 'text' && typeof event.text === 'string') {
+          setStatus('');
+          setMessages((m) => {
+            const copy = [...m];
+            copy[copy.length - 1] = { ...copy[copy.length - 1], content: copy[copy.length - 1].content + event.text };
+            return copy;
+          });
+        } else if (event.type === 'status' && typeof event.text === 'string') {
+          setStatus(event.text);
+        } else if (event.type === 'usage' && typeof event.used === 'number' && typeof event.limit === 'number') {
+          setUsage({ used: event.used, limit: event.limit });
+        } else if (event.type === 'sources' && Array.isArray(event.items)) {
+          const items = event.items.filter((x: any) => x && typeof x.url === 'string' && x.url.startsWith('https://'));
+          setMessages((m) => {
+            const copy = [...m];
+            copy[copy.length - 1] = { ...copy[copy.length - 1], sources: items };
+            return copy;
+          });
+        } else if (event.type === 'error' && typeof event.text === 'string') {
+          setError(event.text);
+        }
+      };
       for (;;) {
         const { value, done } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
         const lines = buffer.split('\n');
         buffer = lines.pop() ?? '';
-        for (const line of lines) {
-          if (!line.trim()) continue;
-          const event = JSON.parse(line);
-          if (event.type === 'text') {
-            setStatus('');
-            setMessages((m) => {
-              const copy = [...m];
-              copy[copy.length - 1] = { ...copy[copy.length - 1], content: copy[copy.length - 1].content + event.text };
-              return copy;
-            });
-          } else if (event.type === 'status') {
-            setStatus(event.text);
-          } else if (event.type === 'sources') {
-            setMessages((m) => {
-              const copy = [...m];
-              copy[copy.length - 1] = { ...copy[copy.length - 1], sources: event.items };
-              return copy;
-            });
-          } else if (event.type === 'error') {
-            setError(event.text);
-          }
-        }
+        for (const line of lines) handleLine(line);
       }
+      handleLine(buffer); // final line may arrive without a trailing newline
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
         setError(err instanceof TypeError ? 'Network error — check your connection and try again.' : err instanceof Error ? err.message : 'The assistant could not answer.');
@@ -119,7 +162,7 @@ export default function AssistantChat({ province }: { province: string }) {
       setBusy(false);
       setStatus('');
       abortRef.current = null;
-      setMessages((m) => (m.length && m[m.length - 1].role === 'assistant' && !m[m.length - 1].content.trim() ? [...m.slice(0, -1), { role: 'assistant' as const, content: 'I could not answer that one — please ask again.' }] : m));
+      setMessages((m) => (m.length && m[m.length - 1].role === 'assistant' && !m[m.length - 1].content.trim() ? [...m.slice(0, -1), { role: 'assistant' as const, content: FAILED }] : m));
     }
   }
 
@@ -163,6 +206,11 @@ export default function AssistantChat({ province }: { province: string }) {
           ) : (
             <div key={i} className="max-w-[95%] bg-slate-900 border border-slate-800 rounded-2xl rounded-bl-md px-5 py-4">
               {m.content ? <Markdown text={m.content} /> : <p className="text-slate-400 text-sm">{status || 'Thinking…'}</p>}
+              {m.content && m.content !== FAILED && (
+                <button type="button" className="mt-2 text-xs text-slate-500 hover:text-amber-300 underline underline-offset-4" onClick={() => { navigator.clipboard?.writeText(m.content).then(() => setCopied(i)).catch(() => {}); }}>
+                  {copied === i ? 'Copied' : 'Copy answer'}
+                </button>
+              )}
               {busy && i === messages.length - 1 && m.content && status && <p className="text-slate-400 text-sm mt-2">{status}</p>}
               {m.sources && m.sources.length > 0 && (
                 <div className="mt-4 pt-3 border-t border-slate-800">
@@ -182,8 +230,13 @@ export default function AssistantChat({ province }: { province: string }) {
           )
         )}
         {error && (
-          <div role="alert">
+          <div role="alert" className="flex flex-wrap items-center gap-3">
             <Alert>{error}</Alert>
+            {!busy && [...messages].reverse().find((m) => m.role === 'user') && (
+              <Button variant="secondary" onClick={() => ask([...messages].reverse().find((m) => m.role === 'user')!.content, true)}>
+                Try again
+              </Button>
+            )}
           </div>
         )}
         <div ref={endRef} />
@@ -223,6 +276,10 @@ export default function AssistantChat({ province }: { province: string }) {
             </Button>
           )}
         </div>
+        {usage && usage.limit > 0 && (
+          <p className="text-[11px] text-slate-500 mt-2">Assistant questions today: {usage.used} of {usage.limit}. Records, pricing and calculator questions answered in the app do not use this allowance.</p>
+        )}
+        {input.length > 7000 && <p className="text-[11px] text-slate-500 mt-2">{input.length} / 8000 characters</p>}
         <p id="assistant-disclaimer" className="text-[11px] text-slate-500 mt-2">
           General information, not engineering or legal advice. Confirm code requirements with your authority having jurisdiction, and prices with your supplier.
         </p>
