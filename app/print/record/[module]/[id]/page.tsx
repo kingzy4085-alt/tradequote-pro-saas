@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import PrintButton from '@/app/print/proposal/[id]/print-button';
 import { getPageContext } from '@/lib/context';
-import { JOB_PHOTOS_BUCKET } from '@/lib/daily-log';
+import { JOB_PHOTOS_BUCKET, JOB_PHOTO_LINK_SECONDS } from '@/lib/daily-log';
 import { detailHref } from '@/lib/detail-pages';
 import { formatValue } from '@/lib/format';
 import { getModule } from '@/lib/modules';
@@ -50,7 +50,7 @@ export default async function PrintRecord({ params }: { params: Promise<{ module
   const [company, projectResult, photoResult] = await Promise.all([
     loadLetterhead(ctx),
     projectId ? ctx.supabase.from('projects').select('title').eq('id', projectId).maybeSingle() : Promise.resolve({ data: null }),
-    photos.length ? ctx.supabase.storage.from(JOB_PHOTOS_BUCKET).createSignedUrls(photos, 3600) : Promise.resolve({ data: [] as { path: string | null; signedUrl: string }[] }),
+    photos.length ? ctx.supabase.storage.from(JOB_PHOTOS_BUCKET).createSignedUrls(photos, JOB_PHOTO_LINK_SECONDS) : Promise.resolve({ data: [] as { path: string | null; signedUrl: string }[] }),
   ]);
   const projectTitle = (projectResult.data as { title: string } | null)?.title;
   const photoUrls = new Map((photoResult.data ?? []).map((p) => [p.path, p.signedUrl]));
