@@ -42,7 +42,7 @@ jobs:
       - name: Run scopeiron.ca smoke checks
         env:
           BASE_URL: ${{ inputs.base_url || 'https://scopeiron.ca' }}
-          RUN_CRON_DRY_RUN: ${{ inputs.run_cron_dry_run || 'true' }}
+          RUN_CRON_DRY_RUN: ${{ inputs.run_cron_dry_run || vars.RUN_CRON_DRY_RUN || 'true' }}
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
         shell: bash
         run: |
