@@ -400,6 +400,8 @@ describe('seams that hold: routes and the service role', () => {
       'app/api/cron/suppressions/route.ts',
       'app/api/cron/trial-emails/route.ts',
       'app/api/cron/vendor-prices/route.ts',
+      // Brevo's webhook: its own secret, fail closed (tests/brevo-events.test.ts)
+      'app/api/email/brevo-webhook/route.ts',
       'app/api/email/unsubscribe/route.ts',
       // Public, so each does one thing: count a visit, and email a visitor their own calculator result
       'app/api/events/route.ts',
@@ -439,7 +441,7 @@ describe('seams that hold: routes and the service role', () => {
   });
 
   it('every route says who may call it', () => {
-    const open = new Set(['app/api/events/route.ts', 'app/api/health/route.ts', 'app/api/leads/breakdown/route.ts', 'app/api/leads/route.ts', 'app/api/email/unsubscribe/route.ts', 'app/api/stripe/webhook/route.ts', 'app/api/portal/[token]/route.ts', 'app/api/tools/vendor-prices/route.ts']);
+    const open = new Set(['app/api/events/route.ts', 'app/api/health/route.ts', 'app/api/leads/breakdown/route.ts', 'app/api/leads/route.ts', 'app/api/email/unsubscribe/route.ts', 'app/api/stripe/webhook/route.ts', 'app/api/email/brevo-webhook/route.ts', 'app/api/portal/[token]/route.ts', 'app/api/tools/vendor-prices/route.ts']);
     for (const { path, src } of routes) {
       if (open.has(path)) continue;
       expect(/requireApi\(|requireCron\(|auth\.getUser\(|from '@\/lib\/crud'/.test(src), path).toBe(true);

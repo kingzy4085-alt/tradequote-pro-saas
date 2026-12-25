@@ -6,7 +6,7 @@ import type { Db } from '@/lib/automation';
 import { env } from '@/lib/env';
 import { pullFromBrevo, type SuppressReason } from '@/lib/suppressions';
 import { loadTemplate, renderTemplate, type OutreachTemplate } from '@/lib/outreach-email';
-import { ALL_TEMPLATES, ctaUrl, leadScore, maxStep, nextStep, stepOfTemplate, templateFor, tradeOf, variantFor, type OutreachStep } from '@/lib/outreach-sequence';
+import { ALL_TEMPLATES, campaignFor, ctaUrl, leadScore, maxStep, nextStep, stepOfTemplate, templateFor, tradeOf, variantFor, variantTag, type OutreachStep } from '@/lib/outreach-sequence';
 import { COUNT_SENDS_FROM, capDay, openProvinces, perRun, warmup } from '@/lib/outreach-schedule';
 import { unsubscribeUrl } from '@/lib/trial-emails';
 
@@ -191,6 +191,7 @@ function compose(template: OutreachTemplate, email: string, to: Recipient, step:
   const replyTo = env.emailReplyTo() || 'support@scopeiron.ca';
   const link = unsubscribeUrl(siteUrl, email, env.unsubscribeSecret());
   const variant = variantFor(email, step);
+  const campaign = campaignFor(step, tradeOf(to.trade));
   const message = renderTemplate(template, {
     GREETING: to.personalized_line?.trim() || `Hi ${to.contact_name?.trim() || 'there'},`,
     COMPANY_NAME: to.company_name?.trim() || 'your crew',
@@ -205,7 +206,12 @@ function compose(template: OutreachTemplate, email: string, to: Recipient, step:
     headers: {
       'List-Unsubscribe': `<mailto:${replyTo}?subject=unsubscribe>, <${link}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+      // Brevo hands this back on every webhook event, so lib/brevo-events.ts can name the campaign even
+      // when the send log can't be matched. Campaign slugs only, never the address.
+      'X-Mailin-custom': new URLSearchParams({ utm_campaign: campaign, utm_content: variantTag(variant) }).toString(),
     },
+    // Lets Brevo's own statistics be filtered by campaign and subject variant
+    tags: [campaign, variantTag(variant)],
     subject: message.subject,
     htmlContent: message.html,
     textContent: message.text,
