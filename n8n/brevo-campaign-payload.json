@@ -1,0 +1,350 @@
+{
+  "name": "ScopeIron: Brevo campaign payload (smoke test template)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "6f0b1a52-1c1e-4d0e-9a51-0c3f5f0d6a01",
+      "name": "Run smoke test",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "manual",
+        "includeOtherFields": false,
+        "assignments": {
+          "assignments": [
+            {
+              "id": "b1",
+              "name": "dry_run",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "b2",
+              "name": "test_batch_limit",
+              "value": 10,
+              "type": "number"
+            },
+            {
+              "id": "b3",
+              "name": "asset_url",
+              "value": "https://scopeiron.ca/opengraph-image",
+              "type": "string"
+            },
+            {
+              "id": "b3a",
+              "name": "asset_id",
+              "value": "SI-A-01",
+              "type": "string"
+            },
+            {
+              "id": "b4",
+              "name": "variant_id",
+              "value": "email_a_v1",
+              "type": "string"
+            },
+            {
+              "id": "b5",
+              "name": "cta_url",
+              "value": "https://scopeiron.ca/",
+              "type": "string"
+            },
+            {
+              "id": "b6",
+              "name": "utm_source",
+              "value": "brevo",
+              "type": "string"
+            },
+            {
+              "id": "b7",
+              "name": "utm_medium",
+              "value": "email",
+              "type": "string"
+            },
+            {
+              "id": "b8",
+              "name": "utm_campaign",
+              "value": "scopeiron_pomelli_a_v1",
+              "type": "string"
+            },
+            {
+              "id": "b9",
+              "name": "utm_content",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "b10",
+              "name": "subject",
+              "value": "[Smoke test] Faster electrical takeoffs without giving up your Sunday",
+              "type": "string"
+            },
+            {
+              "id": "b10a",
+              "name": "template_id",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "b11",
+              "name": "sender_name",
+              "value": "Scope Iron Pro",
+              "type": "string"
+            },
+            {
+              "id": "b12",
+              "name": "sender_email",
+              "value": "outreach@scopeiron.ca",
+              "type": "string"
+            },
+            {
+              "id": "b13",
+              "name": "reply_to",
+              "value": "support@scopeiron.ca",
+              "type": "string"
+            },
+            {
+              "id": "b14",
+              "name": "seed_inboxes",
+              "value": "support@scopeiron.ca,hello@scopeiron.ca",
+              "type": "string"
+            },
+            {
+              "id": "b15",
+              "name": "unsubscribe_url",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "b16",
+              "name": "business_address",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6f0b1a52-1c1e-4d0e-9a51-0c3f5f0d6a02",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// SAMPLE recipients. Replace this node with your real source (for a smoke test: keep the seed inboxes).\n// In live mode (dry_run = false) the next node drops every address that is not in Settings.seed_inboxes,\n// so this template can never cold-email anyone. Real cold volume goes through /api/cron/outreach,\n// which enforces CASL consent, suppressions, caps and the send log.\nreturn [\n  { json: { email: 'support@scopeiron.ca', first_name: 'Kyle', company: 'Scope Iron Pro' } },\n  { json: { email: 'hello@scopeiron.ca', first_name: '', company: 'Scope Iron Pro' } },\n  ...Array.from({ length: 10 }, (_, i) => ({ json: { email: `lead${i + 1}@example.com`, first_name: `Example${i + 1}`, company: `Example Electric ${i + 1}` } })),\n];"
+      },
+      "id": "6f0b1a52-1c1e-4d0e-9a51-0c3f5f0d6a03",
+      "name": "Recipients (replace me)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Maps the launch packet's fields (docs/launch-packet.md 3.1: first_name, company, utm_*, asset_url, variant_id,\n// unsubscribe_url) plus asset_id into Brevo /v3/smtp/email payloads. template_id > 0 uses that Brevo template.\n// Guards (fail closed):\n//  - dry_run is a preview unless it is exactly false\n//  - test_batch_limit defaults to 10 and can never exceed 50\n//  - live mode sends to Settings.seed_inboxes only; every other address is dropped and counted\n//  - every UTM tag must pass the same slug rule as lib/attribution.ts scrubTag, or nothing is built\nconst s = $('Settings').first().json;\nconst ADDRESS = /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/;\nconst SLUG = /^[a-z0-9][a-z0-9._-]*$/;\n\nfunction tag(name, value, max) {\n  const t = String(value ?? '').trim().toLowerCase();\n  const person = t.includes('@') || t.includes('://') || /\\s/.test(t) || /\\d{7,}/.test(t.replace(/[-.]/g, ''));\n  if (!t || t.length > max || person || !SLUG.test(t)) {\n    throw new Error(`${name} must be a short slug (a-z, 0-9, \".\", \"_\", \"-\"), never an address, phone number, URL or free text. Got: \"${value}\"`);\n  }\n  return t;\n}\nfunction httpsUrl(name, value) {\n  let url;\n  try { url = new URL(String(value)); } catch { throw new Error(`${name} must be an absolute https URL`); }\n  if (url.protocol !== 'https:') throw new Error(`${name} must be https`);\n  return url;\n}\n\nconst dryRun = s.dry_run !== false;\nconst requested = Number(s.test_batch_limit);\nconst limit = Math.min(Number.isInteger(requested) && requested > 0 ? requested : 10, 50);\nconst variantId = tag('variant_id', s.variant_id, 40);\nconst utm = {\n  utm_source: tag('utm_source', s.utm_source, 100),\n  utm_medium: tag('utm_medium', s.utm_medium, 100),\n  utm_campaign: tag('utm_campaign', s.utm_campaign, 150),\n  utm_content: tag('utm_content', s.utm_content || variantId, 150),\n};\nconst assetId = s.asset_id ? tag('asset_id', s.asset_id, 80) : '';\nconst templateId = Number.isInteger(Number(s.template_id)) && Number(s.template_id) > 0 ? Number(s.template_id) : null;\nconst unsubscribeUrl = String(s.unsubscribe_url || '').trim();\nif (unsubscribeUrl) httpsUrl('unsubscribe_url', unsubscribeUrl);\nconst footer = String(s.business_address || '').trim();\nconst assetUrl = httpsUrl('asset_url', s.asset_url).toString();\nconst cta = httpsUrl('cta_url', s.cta_url);\nfor (const key of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term']) cta.searchParams.delete(key);\nfor (const [key, value] of Object.entries(utm)) cta.searchParams.set(key, value);\nconst ctaUrl = cta.toString();\n\nconst sender = String(s.sender_email || '').trim().toLowerCase();\nconst replyTo = String(s.reply_to || '').trim().toLowerCase();\nif (!ADDRESS.test(sender)) throw new Error('sender_email must be a sender Brevo has verified');\nif (!ADDRESS.test(replyTo)) throw new Error('reply_to must be an address that reads replies');\nconst seeds = String(s.seed_inboxes || '').split(',').map((e) => e.trim().toLowerCase()).filter((e) => ADDRESS.test(e));\nif (!dryRun && !seeds.length) throw new Error('Live mode needs at least one address in seed_inboxes');\n\nconst tags = [...new Set([utm.utm_campaign, variantId, ...(assetId ? [assetId] : []), 'smoke-test'])];\nconst custom = new URLSearchParams({ utm_campaign: utm.utm_campaign, utm_content: utm.utm_content, ...(assetId ? { asset_id: assetId } : {}) }).toString();\nconst seen = new Set();\nconst skipped = { invalid_or_duplicate: 0, not_seed_inbox: 0, over_limit: 0 };\nconst out = [];\nfor (const item of $input.all()) {\n  const email = String(item.json.email || '').trim().toLowerCase();\n  if (!ADDRESS.test(email) || seen.has(email)) { skipped.invalid_or_duplicate++; continue; }\n  seen.add(email);\n  if (!dryRun && !seeds.includes(email)) { skipped.not_seed_inbox++; continue; }\n  if (out.length >= limit) { skipped.over_limit++; continue; }\n  const firstName = String(item.json.first_name || '').trim().slice(0, 60) || 'there';\n  const company = String(item.json.company || '').trim().slice(0, 120);\n  const name = firstName === 'there' ? '' : firstName;\n  out.push({\n    json: {\n      dry_run: dryRun,\n      to: email,\n      cta_url: ctaUrl,\n      payload: {\n        sender: { name: String(s.sender_name || 'Scope Iron Pro'), email: sender },\n        replyTo: { email: replyTo },\n        to: [name ? { email, name } : { email }],\n        ...(templateId\n          ? { templateId }\n          : {\n              subject: String(s.subject || 'Scope Iron Pro smoke test'),\n              htmlContent:\n                '<p>Hi {{ params.first_name }},</p>' +\n                '<p>Smoke test for campaign <b>{{ params.utm_campaign }}</b>, variant <b>{{ params.variant_id }}</b>, asset <b>{{ params.asset_id }}</b>.</p>' +\n                '<p><img src=\"{{ params.asset_url }}\" alt=\"\" width=\"560\" style=\"max-width:100%;height:auto\"></p>' +\n                '<p><a href=\"{{ params.cta_url }}\">Start a 7-day free trial</a></p>' +\n                '<p style=\"font-size:12px;color:#666\">{{ params.business_address }}<br>Unsubscribe: {{ params.unsubscribe_url }}</p>',\n              textContent: 'Hi {{ params.first_name }},\\n\\nSmoke test for campaign {{ params.utm_campaign }}, variant {{ params.variant_id }}, asset {{ params.asset_id }}.\\n\\nStart a 7-day free trial: {{ params.cta_url }}\\n\\n{{ params.business_address }}\\nUnsubscribe: {{ params.unsubscribe_url }}',\n            }),\n        params: {\n          first_name: firstName,\n          company,\n          utm_source: utm.utm_source,\n          utm_medium: utm.utm_medium,\n          utm_campaign: utm.utm_campaign,\n          asset_url: assetUrl,\n          asset_id: assetId,\n          variant_id: variantId,\n          cta_url: ctaUrl,\n          unsubscribe_url: unsubscribeUrl || `mailto:${replyTo}?subject=unsubscribe`,\n          business_address: footer,\n        },\n        tags,\n        headers: {\n          // The Brevo webhook (app/api/email/brevo-webhook) reads this back to name the campaign, variant and asset of every event\n          'X-Mailin-custom': custom,\n          'List-Unsubscribe': unsubscribeUrl ? `<${unsubscribeUrl}>, <mailto:${replyTo}?subject=unsubscribe>` : `<mailto:${replyTo}?subject=unsubscribe>`,\n        },\n      },\n    },\n  });\n}\nif (!out.length) {\n  throw new Error(dryRun ? 'No valid recipients to preview' : `Live mode sends to seed_inboxes only, and none of the recipients is one (${skipped.not_seed_inbox} dropped)`);\n}\nout[0].json.batch = { dry_run: dryRun, limit, built: out.length, skipped };\nreturn out;"
+      },
+      "id": "6f0b1a52-1c1e-4d0e-9a51-0c3f5f0d6a04",
+      "name": "Build Brevo payloads",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        672,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.dry_run }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "6f0b1a52-1c1e-4d0e-9a51-0c3f5f0d6a05",
+      "name": "Live (seed inboxes only)?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        896,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.brevo.com/v3/smtp/email",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payload) }}",
+        "options": {
+          "timeout": 15000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 1000
+            }
+          }
+        }
+      },
+      "id": "6f0b1a52-1c1e-4d0e-9a51-0c3f5f0d6a06",
+      "name": "Send to Brevo",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1120,
+        96
+      ],
+      "notes": "Credential: Header Auth named \"Brevo API key\", header name api-key. Not included in this file."
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Live seed send finished. Brevo answers each send with { messageId }.\nconst items = $input.all();\nreturn [{ json: { dry_run: false, sent: items.length, message_ids: items.map((i) => i.json.messageId ?? null) } }];"
+      },
+      "id": "6f0b1a52-1c1e-4d0e-9a51-0c3f5f0d6a07",
+      "name": "Summarize send",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1344,
+        96
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// Dry run: nothing was sent. One summary item plus the payloads, ready to inspect.\nconst items = $input.all();\nconst first = items[0]?.json ?? {};\nreturn [\n  { json: { dry_run: true, would_send: items.length, batch: first.batch ?? null, cta_url: first.cta_url ?? null, recipients: items.map((i) => i.json.to) } },\n  ...items.map((i) => ({ json: { to: i.json.to, payload: i.json.payload } })),\n];"
+      },
+      "id": "6f0b1a52-1c1e-4d0e-9a51-0c3f5f0d6a08",
+      "name": "Preview only (dry run)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        304
+      ]
+    }
+  ],
+  "connections": {
+    "Run smoke test": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Recipients (replace me)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recipients (replace me)": {
+      "main": [
+        [
+          {
+            "node": "Build Brevo payloads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Brevo payloads": {
+      "main": [
+        [
+          {
+            "node": "Live (seed inboxes only)?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Live (seed inboxes only)?": {
+      "main": [
+        [
+          {
+            "node": "Send to Brevo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preview only (dry run)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send to Brevo": {
+      "main": [
+        [
+          {
+            "node": "Summarize send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "pinData": {}
+}
