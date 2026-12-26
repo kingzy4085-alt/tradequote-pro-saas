@@ -70,6 +70,7 @@ const SERVICE_ROLE_ONLY = [
   'growth_events',
   'leads',
   'operator_alert_claims',
+  'outreach_email_events',
   'outreach_leads',
   'outreach_send_log',
   'outreach_settings',

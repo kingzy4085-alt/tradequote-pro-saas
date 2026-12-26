@@ -1502,6 +1502,8 @@ describe('the service role stays where it belongs', () => {
       'app/api/cron/digest/route.ts',
       'app/api/cron/status/route.ts',
       'app/api/cron/trial-emails/route.ts',
+      // Brevo's webhook: fails closed without BREVO_WEBHOOK_SECRET, writes only email events and suppressions (tests/brevo-events.test.ts)
+      'app/api/email/brevo-webhook/route.ts',
       'app/api/email/unsubscribe/route.ts',
       // Counts visits to the public pages: one table, no names or addresses (tests/growth-events.test.ts)
       'app/api/events/route.ts',

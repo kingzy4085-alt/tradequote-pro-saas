@@ -1,5 +1,7 @@
 // Sequence, scoring and attribution for cold outreach. Pure functions: the sender in lib/outreach.ts
 // decides what may go out; this file only ranks leads, picks copy and says when a follow-up is due.
+import { buildUtmUrl } from './utm';
+
 export type OutreachStep = 1 | 2 | 3;
 export type OutreachTrade = 'electrical' | 'plumbing' | 'hvac' | 'carpenter' | 'general';
 
@@ -62,15 +64,37 @@ const CTA_PATHS: Record<OutreachTrade, string> = {
   general: '/free-calculators',
 };
 
+/** The utm_campaign a step's CTA carries. supabase/queries/utm_campaign_scoreboard.sql rebuilds the same name in SQL. */
+export function campaignFor(step: OutreachStep, trade: OutreachTrade): string {
+  return `step${step}-${trade}`;
+}
+
+/** The utm_content a subject variant's CTA carries. */
+export function variantTag(variant: 'a' | 'b'): string {
+  return `subject-${variant}`;
+}
+
 export function ctaUrl(siteUrl: string, step: OutreachStep, trade: OutreachTrade, variant: 'a' | 'b'): string {
   const base = siteUrl.replace(/\/$/, '');
-  const params = new URLSearchParams({
+  return buildUtmUrl(`${base}${CTA_PATHS[trade]}`, {
     utm_source: 'outreach',
     utm_medium: 'email',
-    utm_campaign: `step${step}-${trade}`,
-    utm_content: `subject-${variant}`,
+    utm_campaign: campaignFor(step, trade),
+    utm_content: variantTag(variant),
   });
-  return `${base}${CTA_PATHS[trade]}?${params}`;
+}
+
+/**
+ * The campaign a logged send's CTA carried, from its send-log template and the lead's trade. Step-1 copy is
+ * per trade, so its template names the trade; follow-ups share copy, so their trade comes from the lead.
+ */
+export function campaignOfSend(template: string, leadTrade?: string | null): string {
+  const step = stepOfTemplate(template);
+  if (step === 1) {
+    const named = /^step-1-(electrical|plumbing|hvac|carpenter)$/.exec(template)?.[1] as OutreachTrade | undefined;
+    return campaignFor(1, named ?? 'general');
+  }
+  return campaignFor(step, tradeOf(leadTrade));
 }
 
 export interface ScorableLead {
