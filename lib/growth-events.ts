@@ -192,7 +192,9 @@ export async function sweepEvents(admin: Db, now = new Date()): Promise<{ found:
       if (!e.company_id) continue;
       const a = from.get(e.company_id) ?? {};
       Object.assign(e, { trade: a.trade, province: provinceOf.get(e.company_id) ?? a.province, campaign: a.utm_campaign });
-      if (e.type === 'trial_started') e.data = { ...e.data, ...tags(a) };
+      // The trial and the payment both carry the full tags, so a paid customer can be traced to the
+      // platform and post (utm_source / utm_content), not just the campaign every social post shares.
+      if (e.type === 'trial_started' || e.type === 'subscription_started') e.data = { ...e.data, ...tags(a) };
     }
   }
   return { found: events.length, added: await recordEvents(admin, fresh) };
