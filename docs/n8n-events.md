@@ -61,7 +61,7 @@ Answer as soon as the message is saved. The app waits 8 seconds.
 | `progress_invoice_created` | `invoices` | Invoices on a project |
 | `crew_invited` | `invitations` | |
 | `trial_expiring` | `companies` | Two days or less left |
-| `subscription_started` | `companies` | Stripe status became active |
+| `subscription_started` | `companies` | Stripe status became active. `data` has the campaign tags from signup, the same as `trial_started` |
 | `payment_failed` | `companies` | Stripe status is past due. Once per billing period |
 | `subscription_cancelled` | `companies` | |
 | `winback_eligible` | `companies` | Trial or subscription ended 14 to 45 days ago |

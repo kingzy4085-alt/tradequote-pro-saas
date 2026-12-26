@@ -115,6 +115,14 @@ describe('finding what happened', () => {
     expect(JSON.stringify(saved(w))).not.toContain('job=secret');
   });
 
+  it('carries the signup campaign tags on the paid event, so a payment traces to its platform and post', async () => {
+    const w = world({ company_users: [{ user_id: 'u-new', company_id: 'new', role: 'owner' }, { user_id: 'u-new', company_id: 'paid', role: 'owner' }] });
+    await sweepEvents(as(w), NOW);
+    const paid = saved(w).find((e) => e.key === 'subscription_started:sub_1');
+    expect(paid).toMatchObject({ campaign: 'sk-electrical', data: { utm_campaign: 'sk-electrical', landing: '/electrical' } });
+    expect(JSON.stringify(paid)).not.toContain('job=secret');
+  });
+
   it('keeps a lead’s address out unless they agreed to marketing', async () => {
     const w = world();
     await sweepEvents(as(w), NOW);

@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useResendCooldown } from '@/components/auth-cooldown';
 import { Alert, AuthCard, Button, Input, Label } from '@/components/ui';
-import { noteAttribution, readAttribution } from '@/lib/attribution';
+import { firstTouch, lastTouch, noteAttribution, readAttribution } from '@/lib/attribution';
 import { PASSWORD_MIN_LENGTH, PASSWORD_RULE, authFailure, passwordProblem } from '@/lib/auth-flow';
 import { planPriceLabel } from '@/lib/plan';
 import { quoteFromParams, quoteName } from '@/lib/quote-link';
@@ -30,6 +30,12 @@ export default function SignupPage() {
 
   // A quote built on the public site comes with the visitor. Kept in this browser for onboarding.
   useEffect(() => {
+    // A link straight here (SMS, email signature, a social post) carries its campaign tags in this URL.
+    // Note them the same way the marketing pages do, so the signup is not recorded as untagged.
+    const { search, pathname, host } = window.location;
+    const now = new Date().toISOString();
+    noteAttribution(firstTouch(readAttribution(), { search, pathname, host, referrer: document.referrer, now }));
+    noteAttribution(lastTouch({ search, pathname, now }));
     const linked = quoteFromParams(new URLSearchParams(window.location.search));
     if (linked) noteAttribution({ quote: window.location.search.slice(1) });
     const saved = linked ?? quoteFromParams(new URLSearchParams(readAttribution().quote ?? ''));
