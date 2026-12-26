@@ -11,7 +11,9 @@ const MAX_BODY_BYTES = 1_000_000;
  * inbound relay if one is set up. See lib/brevo-events.ts for what is stored and what it changes.
  *
  * Fails closed: without BREVO_WEBHOOK_SECRET (32+ characters) it answers 503 and stores nothing; without the
- * secret in the request it answers 401. A 5xx makes Brevo retry later, and a retry never stores an event twice.
+ * secret in the request it answers 401. Brevo does not retry a 5xx: its docs say any 5xx, and any 4xx but 429, stops
+ * its retries and discards the event. So the secret and the table must be in place before Brevo points here. A
+ * repeated delivery never stores an event twice.
  */
 export async function POST(request: Request) {
   const secret = webhookSecret();

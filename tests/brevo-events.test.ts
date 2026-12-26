@@ -167,7 +167,7 @@ describe('ingestBrevoEvents', () => {
     expect(lead?.reply_classification).toBeUndefined();
   });
 
-  it('fails loudly when the table is missing, so Brevo retries', async () => {
+  it('fails loudly when the table is missing, so the route answers 503 instead of claiming the event was stored', async () => {
     const w = fakeSupabase({ outreach_send_log: [], outreach_leads: [] }, { failOn: ({ table }) => (table === 'outreach_email_events' ? { code: '42P01', message: 'missing' } : null) });
     await expect(ingestBrevoEvents(w as never, [event({ event: 'delivered' })], NOW)).rejects.toThrow(/does not exist yet/);
   });

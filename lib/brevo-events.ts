@@ -1,7 +1,7 @@
 // Brevo's transactional webhook, recorded as rows of outreach_email_events so the campaign scoreboard
 // (supabase/queries/utm_campaign_scoreboard.sql) can count delivered, opened, clicked, bounced and unsubscribed
-// by utm_campaign. Brevo retries a delivery it thinks failed, so every event has a key built from what Brevo sent,
-// and the same event saved twice is one row.
+// by utm_campaign. Brevo resends an event that got no answer in time (after a 5xx it drops the event instead), so
+// every event has a key built from what Brevo sent, and the same event saved twice is one row.
 //
 // What it changes besides its own table, all through lib/suppressions.ts and all idempotent: a hard bounce,
 // an invalid address, a spam report or an unsubscribe goes on the suppression list (the sender already pulls
@@ -211,8 +211,9 @@ export interface IngestSummary {
 
 /**
  * Stores the parsed events, attributing each to the engine's send when its message id is in the send log.
- * Throws when the table is missing (EmailEventsNotReady) or a write fails, so the route answers 5xx and Brevo
- * retries; a retry stores nothing twice and repeats only idempotent suppressions.
+ * Throws when the table is missing (EmailEventsNotReady) or a write fails, so the route answers 5xx. Brevo does
+ * not retry a 5xx (it discards the event). A repeated delivery stores nothing twice and repeats only idempotent
+ * suppressions.
  */
 export async function ingestBrevoEvents(admin: Db, payload: unknown[], now = new Date()): Promise<IngestSummary> {
   const summary: IngestSummary = { received: payload.length, recorded: 0, duplicates: 0, ignored: 0, matchedSends: 0, suppressed: 0, repliesMarked: 0 };
@@ -255,7 +256,7 @@ export async function ingestBrevoEvents(admin: Db, payload: unknown[], now = new
     if (send.consent_basis === 'seed_test') row.is_test = true;
   }
 
-  // Already stored? Then it is a retry: count it, don't write it.
+  // Already stored? Then it is a repeated delivery: count it, don't write it.
   const known = new Set<string>();
   const keys = unique.map((r) => r.event_key);
   for (let i = 0; i < keys.length; i += 200) {
@@ -271,8 +272,9 @@ export async function ingestBrevoEvents(admin: Db, payload: unknown[], now = new
     summary.recorded += data?.length ?? 0;
   }
 
-  // Side effects run for every event, retries included: they are idempotent, and a retry after a failed
-  // suppression must still suppress.
+  // Side effects run for every event, repeats included: they are idempotent, and a repeat of a delivery whose
+  // suppression failed must still suppress. Brevo repeats only a delivery that got no answer, never a 5xx; for an
+  // event lost that way, the copy of Brevo's lists before each real batch (pullFromBrevo) still suppresses.
   for (const reason of ['bounce', 'complaint', 'unsubscribe'] as const) {
     const emails = [...new Set(unique.filter((r) => r.email && suppressionFor(r) === reason).map((r) => r.email!))];
     if (!emails.length) continue;

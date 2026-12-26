@@ -3,8 +3,8 @@
 -- (lib/brevo-events.ts); read by supabase/queries/utm_campaign_scoreboard.sql.
 --
 -- Additive only: one new table and its indexes. It reads and changes no other table, drops nothing, and is safe
--- to run more than once. Until it is applied the webhook answers 503 and Brevo retries, so the order
--- "apply this, then point Brevo at the webhook" loses nothing.
+-- to run more than once. Until it is applied the webhook answers 503, and Brevo does not retry a 5xx, so apply
+-- this before pointing Brevo at the webhook: in that order nothing is lost.
 --
 -- Server-only, like the other outreach tables: row level security is on with no policies, and the client
 -- roles (anon, authenticated) get nothing. The service role reads and writes.
