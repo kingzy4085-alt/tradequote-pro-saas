@@ -147,8 +147,10 @@ function tagsFrom(search: string): Attribution {
 export function firstTouch(saved: Attribution, page: Page): Attribution {
   const params = new URLSearchParams(page.search);
   const tags = tagsFrom(page.search);
-  // A page or link for one trade, such as /electrical or ?trade=electrical
-  const trade = [params.get('trade'), page.pathname.slice(1)].find((t) => t && (TRADE_IDS as readonly string[]).includes(t));
+  // A page or link for one trade, such as /electrical or ?trade=electrical. The carpenter page's path is
+  // /general-carpenter while its trade id is carpentry, so its path is translated before the check.
+  const path = page.pathname.slice(1);
+  const trade = [params.get('trade'), path === 'general-carpenter' ? 'carpentry' : path].find((t) => t && (TRADE_IDS as readonly string[]).includes(t));
   const forTrade: Attribution = trade && !saved.trade ? { trade } : {};
   let referrer: string | undefined;
   try {
