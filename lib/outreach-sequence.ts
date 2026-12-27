@@ -110,14 +110,14 @@ export interface ScorableLead {
 
 /**
  * Who gets emailed first when the cap is smaller than the queue: strongest consent, core trade,
- * Saskatchewan/Alberta wedge first, a named person over a generic inbox, fresher proof over stale.
+ * a named person over a generic inbox, fresher proof over stale. Every province ranks the same;
+ * which provinces may be emailed at all is decided by the send hours (outreach/warmup-schedule.json).
  */
 export function leadScore(lead: ScorableLead, now: Date): number {
   let score = 0;
   score += { express_consent: 40, existing_business_relationship: 30, disclosed_business_address: 20, published_business_address: 10 }[lead.consent_basis ?? ''] ?? 0;
   const trade = tradeOf(lead.trade);
   score += trade === 'electrical' ? 25 : trade === 'general' ? 0 : 18;
-  score += lead.province === 'SK' || lead.province === 'AB' ? 20 : ['BC', 'MB'].includes(lead.province ?? '') ? 10 : 4;
   if (lead.personalized_line?.trim()) score += 12;
   if (lead.contact_name?.trim()) score += 8;
   if (lead.company_name?.trim()) score += 5;

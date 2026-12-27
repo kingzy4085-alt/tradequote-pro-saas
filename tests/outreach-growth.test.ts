@@ -49,7 +49,10 @@ describe('warm-up ramp', () => {
   });
 
   it('follows local business hours, with daylight saving', () => {
-    expect(openProvinces(new Date('2026-12-17T18:00:00Z'))).toHaveLength(13);
+    // Every province and territory except Quebec, which waits for French outreach copy
+    const open = openProvinces(new Date('2026-12-17T18:00:00Z'));
+    expect(open).toHaveLength(12);
+    expect(open).not.toContain('QC');
     // 2:30 in Saskatchewan all year; in Ontario 3:30 in winter and 4:30 in summer
     expect(openProvinces(new Date('2026-12-17T20:30:00Z'))).toEqual(expect.arrayContaining(['SK', 'ON']));
     const summer = openProvinces(new Date('2026-07-16T20:30:00Z'));

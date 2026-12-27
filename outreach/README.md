@@ -19,7 +19,7 @@ Everything the cold email sender uses. This repository is public, so keep real l
 | `first_name` | no | Blank becomes "Hi there," |
 | `company_name` | no | Used in the subject line. Blank becomes "your crew" |
 | `trade_category` | no | |
-| `province` | yes | Two letters, such as `SK` or `ON`. It sets the recipient's time zone. |
+| `province` | yes | Two letters, such as `SK` or `ON`. It sets the recipient's time zone. `QC` leads can be imported but are not emailed until there is French copy. |
 | `city`, `website` | no | `website` stays in your CSV |
 | `source` | yes | Where you got the address: the page URL or how you met |
 | `found_on` | yes | The day you found it, such as `2027-01-15` |
@@ -79,8 +79,8 @@ The sender checks the opt-out lists again right before every email, so someone w
 | 3 | 150 | 15 |
 | 4 and later | 250 | 25 |
 
-- **Hours:** weekdays, 8:00 a.m. to 4:00 p.m. in the recipient's province. Canadian federal holidays are skipped.
-- **Runs:** n8n calls the sender every hour from 8:00 a.m. to 4:00 p.m. Saskatchewan time, and the site's daily job makes one more call. The cap is checked again before every email. Two runs at the same moment could pass it by one.
+- **Hours:** weekdays, 8:00 a.m. to 4:00 p.m. in the recipient's province or territory, in every one except Quebec (no French copy yet, so `QC` is left out of `provinceTimezones`). Canadian federal holidays are skipped.
+- **Runs:** n8n calls the sender every hour from 8:00 a.m. to 4:00 p.m. Saskatchewan time, and the site's daily job makes one more call. That window misses the Atlantic and Newfoundland mornings and the BC and Yukon afternoons. To give every province runs across its whole working day, run n8n every hour from 5:00 a.m. to 5:00 p.m. Saskatchewan time, then set `runsPerDay` in `warmup-schedule.json` to the new number of calls a day (13 n8n runs plus the daily job is 14) so the cap still spreads over the day. The cap is checked again before every email. Two runs at the same moment could pass it by one.
 - **The lower cap wins:** `daily_cap` in `outreach_settings` still applies. If it is 50, week 2 and later send 50.
 - **Weeks move on sending, not the calendar:** a week is 5 days that each reached at least half the cap. Pausing doesn't jump you to a bigger cap. Sends before `countSendsFrom` don't count.
 - **Skipped automatically:** marketing opt-outs, suppressed addresses and domains, and anyone Brevo reports as a hard bounce or spam complaint in the last 90 days.
@@ -129,7 +129,7 @@ Three steps, all through the same sender, caps, opt-out checks and send log as s
 - **Stale follow-ups never send:** over 45 days since the previous step, the sequence is over.
 - **Follow-ups take up to half of each run** (they convert better than first touches); new leads fill the rest. Every step counts toward the same daily cap and warm-up.
 - **`OUTREACH_MAX_STEP`** in Vercel caps the sequence: `1` = first touch only, blank = all 3, anything unparsable = 1.
-- **Ranking:** when the cap is smaller than the queue, leads are scored — express consent first, then existing relationship, disclosed, published; core trades before general; Saskatchewan/Alberta first; a named person and a personalized line beat a generic inbox; fresher consent proof beats stale.
+- **Ranking:** when the cap is smaller than the queue, leads are scored — express consent first, then existing relationship, disclosed, published; core trades before general; every province ranks the same; a named person and a personalized line beat a generic inbox; fresher consent proof beats stale.
 - **One domain, two a day:** no company domain gets more than 2 emails in a day across all steps and addresses.
 - **A/B subjects:** each template's second line, `Subject-B:`, is the B variant. A lead's variant is fixed by their address and step, and the calculator link carries `utm_campaign=step{n}-{trade}` and `utm_content=subject-{a|b}`, so replies and signups can be tied back to a step, trade and subject.
 - **Scoreboard:** `POST /api/cron/outreach` with `{ "scoreboard": true }` (cron secret) returns counts only — queue by trade/province/consent, sends by step, follow-ups due, bounces, complaints, seed and cap state. No addresses. n8n can poll it; scale only while complaints stay at zero and bounces stay under the stop rule.

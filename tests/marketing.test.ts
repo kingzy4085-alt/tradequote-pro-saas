@@ -259,10 +259,14 @@ describe('what a visitor sees adds up', () => {
 describe('the four trade hero pages and calculator-to-trial linking', () => {
   const tradeHtml = () => TRADE_PAGES.map((config) => renderToStaticMarkup(createElement(TradePage, { config })).replace(/<!-- -->/g, ''));
 
-  it('each new trade page is SK/AB-first, lists its 10 calculators and carries the true offer', () => {
+  it('each new trade page is Canada-wide, labels SK/AB as sample prices, lists its 10 calculators and carries the true offer', () => {
     for (const [i, config] of TRADE_PAGES.entries()) {
       const html = tradeHtml()[i];
-      expect(html).toContain('Saskatchewan and Alberta');
+      expect(html).toContain('across Canada');
+      expect(html).not.toMatch(/starting in Saskatchewan/i);
+      // The SK and AB columns stay, honestly labelled as sample baseline reference prices
+      expect(html).toContain('two sample provinces');
+      expect(html).toContain('Saskatchewan and Alberta baseline reference prices');
       expect(html).toContain('7 days free, no credit card');
       expect(html).toContain('$299 CAD a month for the whole crew');
       expect(html).toContain('href="/signup"');
@@ -279,9 +283,10 @@ describe('the four trade hero pages and calculator-to-trial linking', () => {
     }
   });
 
-  it('trade page metadata names the trade and both provinces, with canonical and social card', () => {
+  it('trade page metadata names the trade and Canada, with canonical and social card', () => {
     for (const [meta, slug] of [[plumbingMetadata, '/plumbing'], [hvacMetadata, '/hvac'], [carpenterMetadata, '/general-carpenter']] as const) {
-      expect(String(meta.title)).toContain('Saskatchewan and Alberta');
+      expect(String(meta.title)).toContain('across Canada');
+      expect(String(meta.title)).not.toMatch(/Saskatchewan|Alberta/);
       expect(String(meta.description)).toContain('10 free calculators');
       expect(meta.alternates?.canonical).toBe(slug);
       expect(meta.openGraph?.url).toBe(slug);

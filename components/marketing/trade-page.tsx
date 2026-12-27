@@ -16,7 +16,7 @@ import { COSTBOOK_AS_OF } from '@/lib/costbook';
 import { planPriceLabel } from '@/lib/plan';
 
 /**
- * The Saskatchewan/Alberta hero page for one trade. Electrical has its own
+ * The Canada-wide hero page for one trade. Electrical has its own
  * page at /electrical (it came first); plumbing, HVAC and general carpenter
  * share this one so the four trades carry the same offer, the same dated
  * sample prices from the cost engine, and the same trial terms. Every figure
@@ -42,11 +42,12 @@ export const TRADE_PAGES: readonly TradePageConfig[] = [
     calcGroup: 'plumbing',
     label: 'Plumbing',
     audience: 'plumbing contractors',
-    heading: 'Price plumbing work in Saskatchewan and Alberta.',
+    heading: 'Price plumbing work across Canada.',
     intro: 'Set the job, the province and your markup. You get the parts, the labour and the price to your client. Then send it for a signature, bill the extras and collect.',
     demoJob: 'water-heater',
     faqs: [
-      ['Why are the Saskatchewan and Alberta prices different?', 'Material prices, labour rates and tax are set by region in the calculator, so the same job totals differently in each province. Check the tax treatment for your own work with your accountant.'],
+      ['Does it work in my province?', 'Yes. Material prices, labour rates and sales tax are set for every province and territory. Pick yours in the calculator. The Saskatchewan and Alberta prices on this page are samples.'],
+      ['Why are the Saskatchewan and Alberta sample prices different?', 'Material prices, labour rates and tax are set by region in the calculator, so the same job totals differently in each province. Check the tax treatment for your own work with your accountant.'],
       ['Are permits included?', 'No. Permit and inspection fees change by place and job, so add them as their own lines.'],
       ['Is tankless just a swap for a tank?', 'Usually not. The water heater calculator prices the heater, a valve and the copper to connect it. Venting and any gas line upgrade go on top before you send the quote.'],
       ['Can I use my own prices?', 'Yes. In the app, a price you save replaces ours on your estimates.'],
@@ -58,11 +59,12 @@ export const TRADE_PAGES: readonly TradePageConfig[] = [
     calcGroup: 'hvac',
     label: 'HVAC',
     audience: 'HVAC contractors',
-    heading: 'Price HVAC work in Saskatchewan and Alberta.',
+    heading: 'Price HVAC work across Canada.',
     intro: 'Size the equipment, set the province and your markup. You get the parts, the labour and the price to your client. Then send it for a signature, bill the extras and collect.',
     demoJob: 'furnace-replacement',
     faqs: [
-      ['Why are the Saskatchewan and Alberta prices different?', 'Material prices, labour rates and tax are set by region in the calculator, so the same job totals differently in each province. Check the tax treatment for your own work with your accountant.'],
+      ['Does it work in my province?', 'Yes. Material prices, labour rates and sales tax are set for every province and territory. Pick yours in the calculator. The Saskatchewan and Alberta prices on this page are samples.'],
+      ['Why are the Saskatchewan and Alberta sample prices different?', 'Material prices, labour rates and tax are set by region in the calculator, so the same job totals differently in each province. Check the tax treatment for your own work with your accountant.'],
       ['What size of furnace should I quote?', 'Size it from a heat loss, not from the old nameplate. Many older furnaces are bigger than the house needs. The furnace sizing calculator gives you a starting point.'],
       ['Are permits included?', 'No. Permit and inspection fees change by place and job, so add them as their own lines.'],
       ['Can I use my own prices?', 'Yes. In the app, a price you save replaces ours on your estimates.'],
@@ -74,11 +76,12 @@ export const TRADE_PAGES: readonly TradePageConfig[] = [
     calcGroup: 'general',
     label: 'General Carpenter',
     audience: 'general carpenter contractors',
-    heading: 'Price carpentry work in Saskatchewan and Alberta.',
+    heading: 'Price carpentry work across Canada.',
     intro: 'Set the floor area, the province and your markup. You get the materials, the labour and the price to your client. Then send it for a signature, bill the extras and collect.',
     demoJob: 'basement-finish',
     faqs: [
-      ['Why are the Saskatchewan and Alberta prices different?', 'Material prices, labour rates and tax are set by region in the calculator, so the same job totals differently in each province. Check the tax treatment for your own work with your accountant.'],
+      ['Does it work in my province?', 'Yes. Material prices, labour rates and sales tax are set for every province and territory. Pick yours in the calculator. The Saskatchewan and Alberta prices on this page are samples.'],
+      ['Why are the Saskatchewan and Alberta sample prices different?', 'Material prices, labour rates and tax are set by region in the calculator, so the same job totals differently in each province. Check the tax treatment for your own work with your accountant.'],
       ['Can I use this price per square foot on any basement?', 'Only as a first look. The basement calculator assumes an open layout with no bathroom. Add rooms, doors and plumbing as separate lines once you have walked the job.'],
       ['Are permits included?', 'No. Permit and inspection fees change by place and job, so add them as their own lines.'],
       ['Can I use my own prices?', 'Yes. In the app, a price you save replaces ours on your estimates.'],
@@ -120,7 +123,7 @@ export function TradePage({ config }: { config: TradePageConfig }) {
               </div>
               <p className="mt-4 text-sm text-slate-300">7 days free, no credit card. Then {planPriceLabel()} CAD a month for the whole crew.</p>
               <p className="mt-4 text-sm text-slate-300">
-                Built for Canadian {config.audience}, starting in Saskatchewan and Alberta. {calculators.length} free {config.label.toLowerCase()} calculators, no signup.
+                Built for {config.audience} across Canada. {calculators.length} free {config.label.toLowerCase()} calculators, no signup.
               </p>
             </div>
             <div className="min-w-0"><QuoteBuilder compact initialTemplate={jobs[0]?.t.id} /></div>
@@ -128,8 +131,8 @@ export function TradePage({ config }: { config: TradePageConfig }) {
         </section>
 
         <section className={`${WRAP} py-16 sm:py-24`}>
-          <h2 className={`${H} max-w-3xl text-4xl text-white sm:text-5xl`}>The same job, in both provinces.</h2>
-          <p className="mt-4 max-w-2xl text-lg text-slate-300">Sample prices to the client with tax, at 20% markup. Open one to change the size, rate or parts.</p>
+          <h2 className={`${H} max-w-3xl text-4xl text-white sm:text-5xl`}>The same job, in two sample provinces.</h2>
+          <p className="mt-4 max-w-2xl text-lg text-slate-300">Sample prices to the client with tax, at 20% markup, from the Saskatchewan and Alberta baseline reference prices. Open one to pick your own province or change the size, rate or parts.</p>
           <ul className="mt-10 divide-y divide-slate-800 border-y border-slate-800">
             {jobs.map(({ page, t, sk, ab }) => (
               <li key={page.slug}>
@@ -185,7 +188,7 @@ export function TradePage({ config }: { config: TradePageConfig }) {
             <FaqList items={config.faqs} />
             <p className="mt-10 text-slate-300">
               Other trades: {others.map((t, i) => (
-                <span key={t.slug}>{i > 0 && ', '}<Link href={`/${t.slug}`} className={inline}>{t.label} in Saskatchewan and Alberta</Link></span>
+                <span key={t.slug}>{i > 0 && ', '}<Link href={`/${t.slug}`} className={inline}>{t.label}</Link></span>
               ))}.
             </p>
           </div>
