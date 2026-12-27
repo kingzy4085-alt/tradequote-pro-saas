@@ -42,17 +42,20 @@ export function isFederalHoliday(date: string): boolean {
   return date === goodFriday;
 }
 
-/** Provinces where it is a weekday within sending hours right now, and not a federal holiday there. */
+/**
+ * Provinces where it is a sending day (weekdays in warmup-schedule.json, every day of the week by choice) within
+ * sending hours right now. Federal holidays are skipped only while skipFederalHolidays is true; it is off by choice.
+ */
 export function openProvinces(now: Date): string[] {
   return Object.keys(zones).filter((province) => {
     const { date, weekday, hour } = local(now, zones[province]);
-    return schedule.weekdays.includes(weekday) && hour >= schedule.startHour && hour < schedule.endHour && !isFederalHoliday(date);
+    return schedule.weekdays.includes(weekday) && hour >= schedule.startHour && hour < schedule.endHour && !(schedule.skipFederalHolidays && isFederalHoliday(date));
   });
 }
 
 /**
  * The warm-up week and its daily cap, from the times of past sends. A day counts only once it reached half of that
- * week's cap, and five of those make a week. Pausing, or sending a trickle, therefore never jumps ahead to a bigger cap.
+ * week's cap, and sendingDaysPerWeek (7: sending runs every day) of those make a week. Pausing, or sending a trickle, therefore never jumps ahead to a bigger cap.
  */
 export function warmup(sentAt: string[], now: Date): { week: number; cap: number } {
   const today = capDay(now);

@@ -161,12 +161,12 @@ describe('warm-up limits', () => {
     expect((await run(admin)).reason).toBe('daily cap reached');
   });
 
-  it('sends only where it is a weekday between 8 and 4', async () => {
+  it('sends only where it is between 8 and 4 local time, any day of the week', async () => {
     vi.setSystemTime('2026-12-17T13:30:00Z'); // 8:30 in Ontario, 7:30 in Saskatchewan
     const admin = db([lead(1), lead(2, { province: 'ON' }), lead(3, { province: 'Ontario' })]);
     expect(await run(admin)).toMatchObject({ sent: 1 });
     expect(admin.tables.outreach_leads.map((l) => l.status)).toEqual(['pending', 'sent', 'pending']);
-    for (const closed of ['2026-12-19T18:00:00Z', '2026-12-18T04:00:00Z']) {
+    for (const closed of ['2026-12-18T04:00:00Z', '2026-12-19T03:00:00Z']) {
       vi.setSystemTime(closed);
       expect((await run(admin)).reason).toBe('outside sending hours');
     }
