@@ -3,6 +3,7 @@ import { emailSettings, runAutomationJob, sendImmediateAlerts, sendWith } from '
 import { cronSummaryFailed, internalCronFailed, requireCron } from '@/lib/cron';
 import { env } from '@/lib/env';
 import { runOutreachBatch } from '@/lib/outreach';
+import { previousReginaDate, sendOutreachReport } from '@/lib/outreach-report';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -122,8 +123,23 @@ export async function GET(request: Request) {
     }
   }
 
+  // 4. Yesterday's outreach report (America/Regina day) to the operator, once per date. Counts only; never emails a lead.
+  let outreachReport = null;
+  if (remainingMs() < 20_000) {
+    console.error('Daily cron: no time left for the outreach report');
+    failed.push('outreach-report-out-of-time');
+  } else {
+    try {
+      outreachReport = await sendOutreachReport(admin, { date: previousReginaDate(), apiKey: (process.env.BREVO_API_KEY || '').trim() || null });
+      if (outreachReport.skipped) console.warn(`Outreach report not emailed: ${outreachReport.skipped}`);
+    } catch (err) {
+      console.error('Outreach report failed', err instanceof Error ? err.message : 'unknown error');
+      failed.push('outreach-report');
+    }
+  }
+
   return NextResponse.json(
-    { ok: failed.length === 0, failed, automation, immediate, internalResults, internalSummaries, outreach },
+    { ok: failed.length === 0, failed, automation, immediate, internalResults, internalSummaries, outreach, outreachReport },
     { status: failed.length ? 500 : 200 }
   );
 }
