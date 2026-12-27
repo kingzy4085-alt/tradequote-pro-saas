@@ -148,5 +148,7 @@ it('only these files can email through Brevo, so a new sender has to be added he
   // lib/email.ts is account mail to people who signed up: trial emails, alerts, proposals. It never reads outreach leads.
   // n8n/brevo-campaign-payload.json is a smoke-test template: dry run by default, and a live run sends to the seed
   // inboxes only. tests/n8n-brevo-template.test.ts runs its code and fails if that ever stops being true.
-  expect(found.sort()).toEqual(['lib/email.ts', 'lib/outreach.ts', 'n8n/brevo-campaign-payload.json']);
+  // outreach/provider-history.cjs only lists past sends (GET) to rebuild the hand tracker; it cannot send.
+  // tests/outreach-import-pipeline.test.ts checks that every request it makes is a GET.
+  expect(found.sort()).toEqual(['lib/email.ts', 'lib/outreach.ts', 'n8n/brevo-campaign-payload.json', 'outreach/provider-history.cjs']);
 });

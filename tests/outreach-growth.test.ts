@@ -125,7 +125,7 @@ describe('lead import', () => {
 
   it('drops marketing opt-outs, suppressed addresses and domains, and known leads', async () => {
     const result = await filterLeads(fakeSupabase(tables()), leads);
-    expect(result).toEqual({ fresh: [{ email: 'new@a.ca' }, { email: 'trial-only@c.ca' }], optedOut: 3, known: 1 });
+    expect(result).toEqual({ fresh: [{ email: 'new@a.ca' }, { email: 'trial-only@c.ca' }], optedOut: 3, known: 1, sameBusiness: 0 });
   });
 
   it('drops people emailed by hand, who may not be in the database', async () => {
@@ -137,11 +137,11 @@ describe('lead import', () => {
     const byHand = handledByHand(tracker, suppressed);
     rmSync(dir, { recursive: true });
     expect([...byHand]).toEqual(['new@a.ca', 'trial-only@c.ca']);
-    expect(await filterLeads(fakeSupabase(tables()), leads, byHand)).toEqual({ fresh: [], optedOut: 3, known: 3 });
+    expect(await filterLeads(fakeSupabase(tables()), leads, byHand)).toEqual({ fresh: [], optedOut: 3, known: 3, sameBusiness: 0 });
   });
 
   it('imports nothing if a list cannot be read', async () => {
-    for (const table of ['email_unsubscribes', 'outreach_suppressions', 'outreach_leads']) {
+    for (const table of ['email_unsubscribes', 'outreach_suppressions', 'outreach_leads', 'outreach_send_log']) {
       await expect(filterLeads(fakeSupabase(tables(), { failOn: (c) => (c.table === table ? { message: 'down' } : null) }), leads)).rejects.toThrow(table);
     }
   });
