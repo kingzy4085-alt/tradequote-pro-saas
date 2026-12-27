@@ -39,7 +39,7 @@ describe('warm-up ramp', () => {
     expect(warmup(two, now)).toEqual({ week: 3, cap: 150 });
     expect(warmup(three, now)).toEqual({ week: 4, cap: 250 });
     expect(warmup([...three, ...days(10, 250, 16)], now)).toEqual({ week: 4, cap: 250 });
-    expect([30, 75, 150, 250].map(perRun)).toEqual([3, 8, 15, 25]);
+    expect([30, 75, 150, 250].map(perRun)).toEqual([3, 6, 11, 18]);
   });
 
   it('does not move ahead on a trickle, a pause or today', () => {

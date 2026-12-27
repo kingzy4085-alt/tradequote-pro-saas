@@ -2,7 +2,7 @@
   "countSendsFrom": "2026-12-17",
   "capTimezone": "America/Regina",
   "sendingDaysPerWeek": 5,
-  "runsPerDay": 10,
+  "runsPerDay": 14,
   "weeks": [
     { "week": 1, "dailyCap": 30 },
     { "week": 2, "dailyCap": 75 },
