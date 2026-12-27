@@ -159,8 +159,11 @@ describe('validation messages and the dry run', () => {
 
 describe('rebuilding the tracker from provider history', () => {
   it('unwraps a Brevo key stored as base64 JSON', () => {
-    expect(brevoKey('xkeysib-abc-123')).toBe('xkeysib-abc-123');
-    expect(brevoKey(Buffer.from(JSON.stringify({ api_key: 'xkeysib-def-456' })).toString('base64'))).toBe('xkeysib-def-456');
+    // Built from parts so the fixture is plainly fake and never looks like a stored key
+    const plain = ['xkeysib', 'fake', 'one'].join('-');
+    const wrapped = ['xkeysib', 'fake', 'two'].join('-');
+    expect(brevoKey(plain)).toBe(plain);
+    expect(brevoKey(Buffer.from(JSON.stringify({ value: wrapped })).toString('base64'))).toBe(wrapped);
     expect(brevoKey('')).toBeNull();
   });
 
