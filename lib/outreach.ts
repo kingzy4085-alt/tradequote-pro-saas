@@ -16,7 +16,7 @@ const PAGE = 1000;
 const DAY_MS = 86_400_000;
 const TEMPLATE = 'step-1-intro';
 /** At most this many emails to one company domain in a day, across every step. */
-const DOMAIN_DAILY_CAP = 2;
+export const DOMAIN_DAILY_CAP = 2;
 /** How many leads each queue read ranks. Wider than any run, so ranking covers the queue, not just its oldest rows. */
 const POOL_SIZE = 200;
 /** Sent leads are read in pages of this many, with their send log, until enough follow-ups are due. */
@@ -31,7 +31,7 @@ const RELATIONSHIP_DAYS = 180;
 const dateOnly = (t: number) => new Date(t).toISOString().slice(0, 10);
 
 /** True if the lead says where the address came from, when, and why the email is about their work, and that still counts. */
-function consentProven(lead: { consent_basis?: string | null; consent_source?: string | null; consent_found_on?: string | null; relevance_note?: string | null }, now: Date): boolean {
+export function consentProven(lead: { consent_basis?: string | null; consent_source?: string | null; consent_found_on?: string | null; relevance_note?: string | null }, now: Date): boolean {
   const found = lead.consent_found_on ?? '';
   return (
     CONSENT_BASES.includes(lead.consent_basis ?? '') &&
@@ -95,7 +95,7 @@ export async function isOptedOut(admin: Db, email: string): Promise<boolean | nu
  * Counting reads the send log, never outreach_leads.sent_at: a follow-up claim overwrites sent_at, which used to
  * erase the earlier step from the cap and the warm-up.
  */
-const COUNTED_OUTCOMES = ['attempted', 'sent', 'uncertain'];
+export const COUNTED_OUTCOMES = ['attempted', 'sent', 'uncertain'];
 
 /** When every counted send since the warm-up began went out, or null if that can't be read. */
 async function sendTimes(admin: Db): Promise<string[] | null> {
@@ -122,20 +122,44 @@ async function countToday(admin: Db, now: Date): Promise<number | null> {
 }
 
 /**
+ * Whether today's counted sends, this run's own attempted row included, now exceed the daily cap or the domain's
+ * cap. Read after the row is written, so it sees every overlapping run that has also written one.
+ */
+async function overCap(admin: Db, now: Date, domain: string, dailyCap: number): Promise<'daily cap' | 'domain cap' | 'unreadable' | null> {
+  const { data, error } = await admin.from('outreach_send_log').select('email, created_at, consent_basis').in('outcome', COUNTED_OUTCOMES).gte('created_at', new Date(now.getTime() - DAY_MS - 3_600_000).toISOString()).limit(5000);
+  if (error || !data) return 'unreadable';
+  const today = (data as { email?: string | null; created_at: string; consent_basis?: string }[]).filter((r) => r.consent_basis !== 'seed_test' && Number.isFinite(Date.parse(String(r.created_at))) && capDay(new Date(r.created_at)) === capDay(now));
+  if (today.length > dailyCap) return 'daily cap';
+  if (domain && today.filter((r) => String(r.email ?? '').trim().toLowerCase().split('@')[1] === domain).length > DOMAIN_DAILY_CAP) return 'domain cap';
+  return null;
+}
+
+/**
  * Why the last 7 days say to stop, null if they look fine, undefined if they can't be read. One spam complaint is enough:
  * at this volume it is already past the 0.3% where mail providers start blocking. So are two bounces over 3% of sends.
  * Sends are counted from the log; bounces are leads now marked bounced whose last send was in the window.
+ * It also stops when one address got the same step twice in the window. That is not a threshold: it should never
+ * happen, so if it does a send safeguard has failed, and nothing more goes out until someone has looked.
  */
-async function trouble(admin: Db, now: Date): Promise<string | null | undefined> {
+export async function reputationProblem(admin: Db, now: Date): Promise<string | null | undefined> {
   const since = new Date(now.getTime() - 7 * DAY_MS).toISOString();
   const [sends, bouncedLeads, complaints] = await Promise.all([
-    admin.from('outreach_send_log').select('consent_basis').gt('created_at', since).in('outcome', COUNTED_OUTCOMES),
+    admin.from('outreach_send_log').select('consent_basis, email, template').gt('created_at', since).in('outcome', COUNTED_OUTCOMES),
     admin.from('outreach_leads').select('id').eq('status', 'bounced').gt('sent_at', since),
     admin.from('outreach_suppressions').select('id').eq('reason', 'complaint').gt('created_at', since).limit(1),
   ]);
   if (sends.error || !sends.data || bouncedLeads.error || !bouncedLeads.data || complaints.error || !complaints.data) return undefined;
   if (complaints.data.length) return 'someone reported spam in the last 7 days';
-  const total = sends.data.filter((r: { consent_basis?: string }) => r.consent_basis !== 'seed_test').length;
+  const counted = (sends.data as { consent_basis?: string; email?: string | null; template?: string | null }[]).filter((r) => r.consent_basis !== 'seed_test');
+  const seen = new Set<string>();
+  for (const row of counted) {
+    const address = String(row.email ?? '').trim().toLowerCase();
+    if (!address || !row.template) continue;
+    const key = `${address}|${stepOfTemplate(row.template)}`;
+    if (seen.has(key)) return `one address was sent step ${stepOfTemplate(row.template)} twice in the last 7 days, so a send safeguard failed`;
+    seen.add(key);
+  }
+  const total = counted.length;
   const bounced = bouncedLeads.data.length;
   return bounced >= 2 && total > 0 && bounced / total > 0.03 ? `${bounced} of ${total} emails bounced in the last 7 days` : null;
 }
@@ -400,7 +424,7 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
     }
   }
 
-  const problem = await trouble(admin, now);
+  const problem = await reputationProblem(admin, now);
   if (problem === undefined) return stop('the opt-out list, or recent bounces, could not be read');
   if (problem) return stop(`stopped for review: ${problem}`);
 
@@ -573,15 +597,30 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
 
     // Written before the email goes, so there is never a send without a record of why it was allowed
     const logId = randomUUID();
-    const { error: logError } = await admin.from('outreach_send_log').insert({ id: logId, lead_id: lead.id, email, template: templateName, subject, consent_basis: lead.consent_basis, consent_source: lead.consent_source, created_at: new Date().toISOString() });
+    const { error: logError } = await admin.from('outreach_send_log').insert({ id: logId, lead_id: lead.id, email, template: templateName, subject, consent_basis: lead.consent_basis, consent_source: lead.consent_source, outcome: 'attempted', created_at: new Date().toISOString() });
+    const release = () => admin.from('outreach_leads').update({ status: step === 1 ? 'pending' : 'sent', sent_at: step === 1 ? null : lead.sent_at }).eq('id', lead.id).eq('status', 'processing');
     if (logError) {
-      await admin.from('outreach_leads').update({ status: step === 1 ? 'pending' : 'sent', sent_at: step === 1 ? null : lead.sent_at }).eq('id', lead.id).eq('status', 'processing');
+      await release();
       return stop('the send log could not be written');
     }
     const finish = async (outcome: 'sent' | 'refused' | 'uncertain', more: { detail?: string; provider_message_id?: string | null } = {}) => {
       const { error } = await admin.from('outreach_send_log').update({ outcome, finished_at: new Date().toISOString(), ...more }).eq('id', logId);
       if (error) console.error('Outreach send log not updated; the entry stays as attempted', error);
     };
+
+    // Overlapping runs (the schedule, Run now, the daily cron) each counted before claiming, so two of them can both
+    // see room for one more. Every send is logged as attempted before Brevo is called, so counting again now sees
+    // every overlapping run that got this far. A run that finds the day, or this domain, over its cap holds back:
+    // two runs can both hold back, but they can never both send past it.
+    const over = await overCap(admin, now, domain, dailyCap);
+    if (over) {
+      await release();
+      await finish('refused', { detail: over === 'unreadable' ? 'held back: past sends could not be counted' : `held back: an overlapping run reached the ${over} first` });
+      if (over === 'unreadable') return stop('past sends could not be counted');
+      if (over === 'daily cap') return stop('daily cap reached');
+      summary.domainSkipped++;
+      continue;
+    }
 
     try {
       const res = await fetch('https://api.brevo.com/v3/smtp/email', {

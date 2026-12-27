@@ -4,6 +4,7 @@ import { senderVerified } from '@/lib/brevo-sender';
 import { isDryRun, requireCron } from '@/lib/cron';
 import { outreachScoreboard, runOutreachBatch, runSeedTest } from '@/lib/outreach';
 import { REPLY_CLASSES, markReply } from '@/lib/outreach-reply';
+import { outreachDailyReport, sendOutreachReport } from '@/lib/outreach-report';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -17,17 +18,27 @@ export const maxDuration = 300;
  * With `reply: { email, classification, note? }` it records a manually classified reply instead (see
  * lib/outreach-reply.ts): that never sends, ends the lead's sequence, and suppresses negative classes. Like
  * sending, it is a preview unless dryRun is exactly false.
+ * With `report: true` (and optionally `date: 'YYYY-MM-DD'`, an America/Regina day) it returns the daily delivery
+ * report (lib/outreach-report.ts): counts only, never an address. It reads Brevo's event log and never sends
+ * outreach. Adding `email: true` with dryRun exactly false also emails it to the operator, once per date.
  */
 export async function POST(request: Request) {
   const denied = requireCron(request);
   if (denied) return denied;
-  const body = (await readJson(request).catch(() => null)) as { dryRun?: unknown; checkSender?: unknown; seed?: unknown; scoreboard?: unknown; reply?: unknown } | null;
+  const body = (await readJson(request).catch(() => null)) as { dryRun?: unknown; checkSender?: unknown; seed?: unknown; scoreboard?: unknown; reply?: unknown; report?: unknown; date?: unknown; email?: unknown } | null;
   try {
     if (body?.scoreboard === true) {
       // Read-only counts for n8n/Kyle. Never sends, never returns an address.
       return NextResponse.json({ ok: true, scoreboard: await outreachScoreboard(createSupabaseAdminClient()) });
     }
     const dryRun = isDryRun(request, body?.dryRun);
+    if (body?.report === true) {
+      const admin = createSupabaseAdminClient();
+      const date = typeof body.date === 'string' ? body.date : undefined;
+      const apiKey = (process.env.BREVO_API_KEY || '').trim() || null;
+      if (body.email === true && !dryRun) return NextResponse.json({ ok: true, delivery: await sendOutreachReport(admin, { date, apiKey }) });
+      return NextResponse.json({ ok: true, report: await outreachDailyReport(admin, { date, apiKey }) });
+    }
     if (body?.reply !== undefined) {
       const reply = body.reply as { email?: unknown; classification?: unknown; note?: unknown } | null;
       if (!reply || typeof reply !== 'object') return NextResponse.json({ ok: false, error: `reply must be { email, classification } with classification one of ${REPLY_CLASSES.join(', ')}` }, { status: 400 });
