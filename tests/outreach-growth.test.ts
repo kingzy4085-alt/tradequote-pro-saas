@@ -31,14 +31,14 @@ describe('warm-up ramp', () => {
 
   it('goes 30, 75, 150, then 250 a day for good', () => {
     expect(warmup([], now)).toEqual({ week: 1, cap: 30 });
-    expect(warmup(days(4, 30), now)).toEqual({ week: 1, cap: 30 });
-    const one = days(5, 30);
-    const two = [...one, ...days(5, 75, 6)];
-    const three = [...two, ...days(5, 150, 11)];
+    expect(warmup(days(6, 30), now)).toEqual({ week: 1, cap: 30 });
+    const one = days(7, 30);
+    const two = [...one, ...days(7, 75, 8)];
+    const three = [...two, ...days(7, 150, 15)];
     expect(warmup(one, now)).toEqual({ week: 2, cap: 75 });
     expect(warmup(two, now)).toEqual({ week: 3, cap: 150 });
     expect(warmup(three, now)).toEqual({ week: 4, cap: 250 });
-    expect(warmup([...three, ...days(10, 250, 16)], now)).toEqual({ week: 4, cap: 250 });
+    expect(warmup([...three, ...days(10, 250, 22)], now)).toEqual({ week: 4, cap: 250 });
     expect([30, 75, 150, 250].map(perRun)).toEqual([3, 6, 11, 18]);
   });
 
@@ -58,7 +58,10 @@ describe('warm-up ramp', () => {
     const summer = openProvinces(new Date('2026-07-16T20:30:00Z'));
     expect(summer).toContain('SK');
     expect(summer).not.toContain('ON');
-    expect(openProvinces(new Date('2026-12-20T18:00:00Z'))).toEqual([]);
+    // Every day of the week, by choice: noon on a Sunday in Saskatchewan is open
+    expect(openProvinces(new Date('2026-12-20T18:00:00Z'))).toEqual(open);
+    // Outside 8 to 4 everywhere: 10 p.m. in Saskatchewan, 11:30 p.m. in Newfoundland
+    expect(openProvinces(new Date('2026-12-21T04:00:00Z'))).toEqual([]);
   });
 });
 

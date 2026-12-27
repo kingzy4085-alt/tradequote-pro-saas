@@ -3,7 +3,7 @@
   "nodes": [
     {
       "id": "4775c0e4-e25e-4075-9c97-a22d4f97ebd4",
-      "name": "Weekdays hourly, 8 to 4",
+      "name": "Every day hourly, 5 to 5",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.4,
       "position": [
@@ -15,7 +15,7 @@
           "interval": [
             {
               "field": "cronExpression",
-              "expression": "0 8-16 * * 1-5"
+              "expression": "0 5-17 * * *"
             }
           ]
         }
@@ -195,7 +195,7 @@
     }
   ],
   "connections": {
-    "Weekdays hourly, 8 to 4": {
+    "Every day hourly, 5 to 5": {
       "main": [
         [
           {

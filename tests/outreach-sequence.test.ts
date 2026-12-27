@@ -96,13 +96,15 @@ describe('sequence rules', () => {
     expect(new Set(scores).size).toBe(1);
   });
 
-  it('federal holidays close every province', () => {
+  it('federal holidays are known, but sending runs through them by choice', () => {
     expect(isFederalHoliday('2026-12-25')).toBe(true);
     expect(isFederalHoliday('2026-04-03')).toBe(true); // Good Friday 2026
     expect(isFederalHoliday('2026-05-18')).toBe(true); // Victoria Day 2026
     expect(isFederalHoliday('2026-09-07')).toBe(true); // Labour Day 2026
     expect(isFederalHoliday('2026-12-17')).toBe(false);
-    expect(openProvinces(new Date('2026-12-25T18:00:00Z'))).toEqual([]);
+    // skipFederalHolidays is off in outreach/warmup-schedule.json: Christmas Day at noon in Saskatchewan is open
+    expect(openProvinces(new Date('2026-12-25T18:00:00Z'))).toContain('SK');
+    expect(openProvinces(new Date('2026-12-25T18:00:00Z'))).not.toContain('QC');
   });
 });
 

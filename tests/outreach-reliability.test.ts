@@ -114,9 +114,9 @@ describe('cap and warm-up count the send log, not leads.sent_at', () => {
   });
 
   it('warm-up weeks advance on log rows even when no lead row carries those sent_at times', async () => {
-    // Five earlier days at half the week-1 cap or better, only in the log: week 2, cap 75.
-    vi.setSystemTime('2026-12-24T18:00:00Z'); // a week on, so five counted days fit after countSendsFrom
-    const days = ['2026-12-17', '2026-12-18', '2026-12-21', '2026-12-22', '2026-12-23'];
+    // Seven earlier days (sending runs every day) at half the week-1 cap or better, only in the log: week 2, cap 75.
+    vi.setSystemTime('2026-12-24T18:00:00Z'); // a week on, so seven counted days fit after countSendsFrom
+    const days = ['2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23'];
     const rows = days.flatMap((day, d) => Array.from({ length: 15 }, (_, i) => logRow(`w${d}-${i}`, { created_at: `${day}T18:00:00Z` })));
     const admin = db([lead(1)], {
       outreach_settings: [{ sending_enabled: true, daily_cap: 250 }],
