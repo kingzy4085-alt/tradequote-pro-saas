@@ -1,0 +1,43 @@
+// Rebuilds the lost hand tracker (outreach_tracker.csv) from Resend's and Brevo's own send history.
+// It previews by default; add --write to create the file. It never overwrites a tracker that exists.
+//   node outreach/rebuild-tracker.cjs
+//   node outreach/rebuild-tracker.cjs --write
+// Reads BREVO_API_KEY and RESEND_API_KEY from the environment. Prints counts only, never addresses.
+const fs = require('node:fs');
+const path = require('node:path');
+const { trackerCandidates, findTracker } = require('./import-leads.cjs');
+const { brevoKey, brevoRecipients, resendRecipients, trackerCsv } = require('./provider-history.cjs');
+
+/** Reads every provider it has a key for. A provider that can't be read stops the rebuild: a partial tracker would hide people. */
+async function collect(env = process.env, opts = {}) {
+  const sources = [];
+  const brevo = brevoKey(env.BREVO_API_KEY);
+  const resend = String(env.RESEND_API_KEY || '').trim();
+  if (!brevo && !resend) throw new Error('Neither BREVO_API_KEY nor RESEND_API_KEY is set, so there is no history to rebuild from.');
+  if (resend) sources.push(['Resend', await resendRecipients(resend, opts)]);
+  if (brevo) sources.push(['Brevo', await brevoRecipients(brevo, opts)]);
+  return sources;
+}
+
+async function main() {
+  const write = process.argv.includes('--write');
+  const existing = findTracker();
+  if (existing) return console.log(`A tracker already exists, so nothing was rebuilt: ${existing}`);
+  const target = trackerCandidates()[0];
+  const sources = await collect();
+  for (const [name, map] of sources) {
+    const days = [...map.values()].sort();
+    console.log(`${name}: ${map.size} recipient(s)${days.length ? `, ${days[0]} to ${days[days.length - 1]}` : ''}.`);
+  }
+  const { csv, count } = trackerCsv(sources);
+  console.log(`${count} distinct address(es) would go in ${target}.`);
+  console.log('Providers keep limited history (Brevo about 90 days), so anything sent before their oldest record is not included.');
+  if (!write) return console.log('Preview only. Run again with --write to create the tracker.');
+  fs.mkdirSync(path.dirname(target), { recursive: true });
+  fs.writeFileSync(target, csv, { flag: 'wx' });
+  console.log(`Created ${target}.`);
+}
+
+module.exports = { collect };
+
+if (require.main === module) main().catch((err) => { console.error(err.message); process.exitCode = 1; });

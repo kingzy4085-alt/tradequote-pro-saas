@@ -61,45 +61,126 @@ async function found(supabase, table, column, values, scope) {
   return hits;
 }
 
-// Where scripts/send-outreach.cjs records the emails it sent by hand
-const TRACKER = process.env.OUTREACH_TRACKER_PATH || path.join(os.homedir(), 'Desktop', 'outreach_tracker.csv');
+// Free mailboxes are shared by many businesses, so their domain says nothing about who the business is
+const FREE_MAIL = new Set(['gmail.com', 'googlemail.com', 'hotmail.com', 'hotmail.ca', 'outlook.com', 'outlook.ca', 'live.com', 'live.ca', 'msn.com', 'yahoo.com', 'yahoo.ca', 'icloud.com', 'me.com', 'aol.com', 'shaw.ca', 'telus.net', 'sasktel.net', 'mymts.net', 'xplornet.com', 'eastlink.ca', 'bell.net', 'rogers.com']);
+
+/**
+ * Where the hand tracker may be. The desktop sender wrote it to the Desktop, and Windows often moves the
+ * Desktop into OneDrive, so both are checked. OUTREACH_TRACKER_PATH overrides them all.
+ */
+function trackerCandidates(env = process.env, home = os.homedir()) {
+  if (env.OUTREACH_TRACKER_PATH) return [env.OUTREACH_TRACKER_PATH];
+  const desktops = [env.OneDrive, env.OneDriveConsumer, env.OneDriveCommercial, path.join(home, 'OneDrive')].filter(Boolean).map((d) => path.join(d, 'Desktop'));
+  return [...new Set([...desktops, path.join(home, 'Desktop')].map((d) => path.join(d, 'outreach_tracker.csv')))];
+}
+
+/** The first tracker that exists, or null. */
+function findTracker(candidates = trackerCandidates()) {
+  return candidates.find((file) => fs.existsSync(file)) ?? null;
+}
+
 const SUPPRESSED = process.env.SUPPRESSION_PATH || path.join(__dirname, '..', 'data', 'suppressed_recipients.txt');
 
 /** Addresses already emailed or ruled out by hand, whatever their status there. Most of them are not in the database. */
-function handledByHand(tracker = TRACKER, suppressed = SUPPRESSED) {
+function handledByHand(tracker = findTracker(), suppressed = SUPPRESSED) {
   const emails = new Set();
   for (const file of [tracker, suppressed]) {
-    if (!fs.existsSync(file)) console.warn(`Not found, so it was not checked: ${file}`);
+    if (!file || !fs.existsSync(file)) console.warn(`Not found, so it was not checked: ${file ?? `the hand tracker (looked in ${trackerCandidates().join(', ')})`}`);
     else for (const email of fs.readFileSync(file, 'utf8').match(/[^\s@,;"<>]+@[^\s@,;"<>]+/g) ?? []) emails.add(email.toLowerCase());
   }
   return emails;
 }
 
-/** Drops people who opted out, suppressed addresses and domains, and anyone already emailed by hand or in the table. */
+/** Every row of a table, a page at a time. Throws if it can't be read, so nothing is imported unchecked. */
+async function allRows(supabase, table, columns) {
+  const rows = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.from(table).select(columns).range(from, from + 999);
+    if (error || !data) throw new Error(`${table} could not be read, so nothing was imported`);
+    rows.push(...data);
+    if (data.length < 1000) return rows;
+  }
+}
+
+const domainOf = (email) => String(email || '').split('@')[1] || '';
+const siteOf = (url) => { try { return new URL(String(url || '').trim()).hostname.replace(/^www\./, '').toLowerCase(); } catch { return ''; } };
+const businessName = (name) => String(name || '').toLowerCase().replace(/&/g, 'and').replace(/\b(ltd|inc|corp|corporation|limited|co|the)\b/g, '').replace(/[^a-z0-9]/g, '');
+
+/**
+ * Drops people who opted out, suppressed addresses and domains, anyone already emailed by hand or in the
+ * table, and other addresses at a business that was already emailed or queued (same company domain,
+ * name or website). Only the first address per business in the file is kept, so one business gets one sequence.
+ */
 async function filterLeads(supabase, leads, byHand = new Set()) {
   const emails = leads.map((l) => l.email);
-  const domainOf = (email) => email.split('@')[1];
   const unsubscribed = await found(supabase, 'email_unsubscribes', 'email', emails, 'marketing');
   const byEmail = await found(supabase, 'outreach_suppressions', 'email', emails);
   const byDomain = await found(supabase, 'outreach_suppressions', 'domain', [...new Set(emails.map(domainOf))]);
-  const known = await found(supabase, 'outreach_leads', 'email', emails);
+  const queued = await allRows(supabase, 'outreach_leads', 'email, company_name, consent_source');
+  const logged = await allRows(supabase, 'outreach_send_log', 'email');
+  const known = new Set([...queued, ...logged].map((r) => String(r.email || '').trim().toLowerCase()));
   for (const email of byHand) known.add(email);
+  const businessDomains = new Set([...known].map(domainOf).filter((d) => d && !FREE_MAIL.has(d)));
+  const businessNames = new Set(queued.map((r) => businessName(r.company_name)).filter((n) => n.length > 3));
+  // A business's own website, as the page its address was found on. A host that is the source for
+  // several businesses is a directory (an association list, a social site), not one business's site.
+  const owners = new Map();
+  for (const r of queued) {
+    const site = siteOf(r.consent_source);
+    const domain = domainOf(String(r.email || '').toLowerCase());
+    if (site) owners.set(site, (owners.get(site) ?? new Set()).add(FREE_MAIL.has(domain) ? businessName(r.company_name) || domain : domain));
+  }
+  const businessSites = new Set([...owners].filter(([, who]) => who.size === 1).map(([site]) => site));
+
   const optedOut = leads.filter((l) => unsubscribed.has(l.email) || byEmail.has(l.email) || byDomain.has(domainOf(l.email)));
-  const fresh = leads.filter((l) => !optedOut.includes(l) && !known.has(l.email));
-  return { fresh, optedOut: optedOut.length, known: leads.length - optedOut.length - fresh.length };
+  const notOptedOut = leads.filter((l) => !optedOut.includes(l));
+  const fresh = [];
+  let knownCount = 0;
+  let sameBusiness = 0;
+  for (const lead of notOptedOut) {
+    if (known.has(lead.email)) { knownCount++; continue; }
+    const domain = domainOf(lead.email);
+    const name = businessName(lead.company_name);
+    const site = siteOf(lead.consent_source);
+    if ((!FREE_MAIL.has(domain) && businessDomains.has(domain)) || (name.length > 3 && businessNames.has(name)) || (site && businessSites.has(site))) { sameBusiness++; continue; }
+    fresh.push(lead);
+    if (!FREE_MAIL.has(domain)) businessDomains.add(domain);
+    if (name.length > 3) businessNames.add(name);
+  }
+  return { fresh, optedOut: optedOut.length, known: knownCount, sameBusiness };
+}
+
+/** Refusal reasons with their counts, most common first, for the end-of-run summary. */
+function reasonCounts(refused) {
+  const counts = new Map();
+  for (const r of refused) counts.set(r.reason, (counts.get(r.reason) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1]).map(([reason, count]) => `${count} × ${reason}`);
 }
 
 async function main() {
   const write = process.argv.includes('--write');
   const file = process.argv.slice(2).find((a) => !a.startsWith('--'));
   if (!file) throw new Error('Give the CSV path: node outreach/import-leads.cjs outreach/my-leads.csv');
-  const rows = parseCsv(fs.readFileSync(file, 'utf8').replace(/^﻿/, ''));
-  const missing = COLUMNS.filter((c) => rows[0] && !(c in rows[0]));
-  if (missing.length) throw new Error(`The CSV is missing: ${missing.join(', ')}`);
+  if (!fs.existsSync(file)) throw new Error(`The CSV was not found: ${file}`);
+  const rows = parseCsv(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+  if (!rows.length) throw new Error('The CSV has a header but no rows.');
+  const missing = COLUMNS.filter((c) => !(c in rows[0]));
+  if (missing.length) throw new Error(`The CSV is missing these columns: ${missing.join(', ')}. Start from outreach/leads-template.csv.`);
 
   const { leads, refused } = checkRows(rows);
   for (const r of refused) console.log(`Row ${r.row} skipped: ${r.reason}`);
+  if (refused.length) console.log(`Refused ${refused.length} of ${rows.length} rows:\n  ${reasonCounts(refused).join('\n  ')}`);
   if (!leads.length) return console.log('No rows to import.');
+
+  // The hand tracker is the only record of people emailed outside this system. Writing without it
+  // could email them again, so a real import refuses before it touches the database; a preview only warns.
+  const tracker = findTracker();
+  if (tracker) console.log(`Hand tracker: ${tracker}`);
+  if (write && (!tracker || !fs.existsSync(SUPPRESSED))) {
+    throw new Error(`--write is refused: the ${tracker ? `suppression file (${SUPPRESSED})` : `hand tracker (looked in ${trackerCandidates().join(', ')})`} was not found. Find it, or set OUTREACH_TRACKER_PATH / SUPPRESSION_PATH.`);
+  }
+  const byHand = handledByHand(tracker, SUPPRESSED);
+  console.log(`Emailed or ruled out by hand: ${byHand.size} address(es).`);
 
   loadEnvLocal();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -107,26 +188,19 @@ async function main() {
   if (!url || !key) throw new Error('NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are needed in .env.local');
   const supabase = createClient(url, key, { auth: { persistSession: false } });
 
-  const byHand = handledByHand();
-  // The hand tracker is the only record of people emailed outside this system. Writing without it
-  // could email them again, so a real import refuses; a preview only warns.
-  if (write && (!fs.existsSync(TRACKER) || !fs.existsSync(SUPPRESSED))) {
-    throw new Error('The hand tracker or suppression file was not found, so --write is refused. Find them (or set OUTREACH_TRACKER_PATH / SUPPRESSION_PATH) first.');
-  }
-  const { fresh, optedOut, known } = await filterLeads(supabase, leads, byHand);
-  const domains = new Map();
-  for (const l of fresh) domains.set(l.email.split('@')[1], (domains.get(l.email.split('@')[1]) ?? 0) + 1);
-  const crowded = [...domains.values()].filter((n) => n > 2).length;
-  if (crowded) console.log(`Note: ${crowded} domain(s) have over 2 addresses. The sender caps each domain at 2 a day.`);
-  console.log(`${rows.length} rows: ${fresh.length} new, ${optedOut} opted out or suppressed, ${known} already contacted or in the table, ${refused.length} refused.`);
-  if (!write) return console.log('Preview only. Run again with --write to import the new ones.');
-  if (!fresh.length) return;
-  // ignoreDuplicates: a lead that is already there keeps its status, so nobody is emailed twice
+  const { fresh, optedOut, known, sameBusiness } = await filterLeads(supabase, leads, byHand);
+  console.log(`${rows.length} rows: ${fresh.length} new, ${optedOut} opted out or suppressed, ${known} already contacted or in the table, ${sameBusiness} at a business already emailed or queued, ${refused.length} refused.`);
+  if (!write) return console.log('Preview only. Nothing was saved. Run again with --write to import the new ones.');
+  if (!fresh.length) return console.log('Nothing new to import.');
+  // ignoreDuplicates: a lead that is already there keeps its status, so a re-run never emails anyone twice
   const { error } = await supabase.from('outreach_leads').upsert(fresh, { onConflict: 'email', ignoreDuplicates: true });
-  if (error) throw new Error(`Import failed: ${error.message}`);
+  if (error) throw new Error(`Import failed, so nothing was saved: ${error.message}`);
   console.log(`Imported ${fresh.length} leads.`);
+  // A record of the run, counts only, beside the other automation runs
+  const { error: logError } = await supabase.from('automation_runs').insert({ run_date: new Date().toISOString().slice(0, 10), job: 'lead-import', companies_ok: fresh.length, companies_failed: refused.length, summary: { file: path.basename(file), rows: rows.length, imported: fresh.length, optedOut, known, sameBusiness, refused: refused.length } });
+  if (logError) console.warn(`The leads were imported, but the run could not be recorded: ${logError.message}`);
 }
 
-module.exports = { CASL_BASES, COLUMNS, checkRows, filterLeads, handledByHand };
+module.exports = { CASL_BASES, COLUMNS, FREE_MAIL, checkRows, filterLeads, handledByHand, trackerCandidates, findTracker, reasonCounts };
 
 if (require.main === module) main().catch((err) => { console.error(err.message); process.exitCode = 1; });

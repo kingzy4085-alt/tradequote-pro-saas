@@ -46,11 +46,43 @@ node outreach/import-leads.cjs outreach/my-leads.csv
 node outreach/import-leads.cjs outreach/my-leads.csv --write
 ```
 
-The first line only previews. The script needs `.env.local` and prints counts and row numbers, never addresses. Rows are also refused when: a published address's `source` is not the page URL, the proof is over a year old (re-check the source), `relevance` is under 15 characters, or `trade_category` is not electrical, plumbing, hvac, carpenter or general. An optional `personalized_line` column becomes the greeting. `--write` refuses outright if the hand tracker or suppression file can't be found, because that file is the only record of people emailed outside this system. It removes anyone in `email_unsubscribes` with `scope = 'marketing'`, any address or domain in `outreach_suppressions`, and anyone already in `outreach_leads`. It also removes everyone in the tracker that `scripts/send-outreach.cjs` keeps on your desktop (`outreach_tracker.csv`) and in `data/suppressed_recipients.txt`, because most people emailed by hand are not in the database. If it can't read a database list, it imports nothing. If it can't find the tracker, it says so: stop and find the file before you add `--write`.
+The first line only previews and saves nothing. The script needs `.env.local` and prints counts, row numbers and reasons, never addresses. It ends with a summary of refused rows by reason, then one line: new, opted out, already contacted, same business, refused. Rows are also refused when: a published address's `source` is not the page URL, the proof is over a year old (re-check the source), `relevance` is under 15 characters, or `trade_category` is not electrical, plumbing, hvac, carpenter or general. An optional `personalized_line` column becomes the greeting.
+
+It removes:
+
+- anyone in `email_unsubscribes` with `scope = 'marketing'`, and any address or domain in `outreach_suppressions`;
+- anyone already in `outreach_leads` or ever in `outreach_send_log`;
+- everyone in the hand tracker (`outreach_tracker.csv`) and in `data/suppressed_recipients.txt`, because most people emailed by hand are not in the database;
+- **other addresses at a business already queued or emailed**: the same company domain (not free mail like gmail.com or sasktel.net), the same company name, or an address found on the same business website. Within one file only the first address per business is kept. One business gets one sequence.
+
+If it can't read a database list, it imports nothing. Re-running a file is safe: anything already imported counts as "already contacted", and the insert skips existing addresses. A real import is recorded in `automation_runs` (job `lead-import`, counts only).
+
+**The hand tracker is required for `--write`.** The old desktop sender wrote it to the Desktop. The script looks for it in `%OneDrive%\Desktop` first (Windows often moves the Desktop there), then the plain Desktop; `OUTREACH_TRACKER_PATH` overrides both. If it isn't found, `--write` refuses before it touches the database, and the error lists every place it looked.
+
+### If the tracker is lost
+
+The desktop sender sent through Resend, then Brevo (from early December 2026), so their send history is the record of who was emailed by hand:
+
+```
+node outreach/rebuild-tracker.cjs            (preview: counts only)
+node outreach/rebuild-tracker.cjs --write    (creates outreach_tracker.csv; never overwrites one)
+```
+
+It reads `RESEND_API_KEY` and `BREVO_API_KEY`, and stops if either can't be read, so it never writes a partial tracker. Providers keep limited history: on Dec 27, 2026 Resend listed sends from Nov 30 and Brevo from Dec 6. Anything the desktop sender sent before Nov 30 is not covered.
+
+### Recovering older prospects
+
+`outreach_prospects` holds the earlier prospect list. To turn what still qualifies into a lead file for review:
+
+```
+node outreach/recover-prospects.cjs          (writes outreach/recovered-leads.csv, git-ignored; imports nothing)
+```
+
+It carries over only addresses published on the business's own site (`implied_conspicuous_publication` becomes `published_business_address`). It skips test records, do-not-contact rows and other consent bases, then loads each source page today: the address must still be there and the site must not ask for no unsolicited email. Rows that pass get today's `found_on`. Review the companies (is each one a business that does the work?), then run the file through `import-leads.cjs`, preview first.
 
 ## Import with Supabase or n8n
 
-Run this in the Supabase SQL editor, or in an n8n Postgres node after a "Read CSV" step. It applies the same checks, except one: **it can't see the desktop tracker**, so use the script for any list that may include people you emailed by hand. Rows that fail a check are left out without a message.
+Run this in the Supabase SQL editor, or in an n8n Postgres node after a "Read CSV" step. It applies the same checks, except two: **it can't see the hand tracker**, and it doesn't drop other addresses at the same business. Use the script for any list that may include people you emailed by hand. Rows that fail a check are left out without a message.
 
 ```sql
 insert into public.outreach_leads (email, contact_name, company_name, trade, province, city, status, consent_basis, consent_source, consent_found_on, relevance_note, refusal_checked)
