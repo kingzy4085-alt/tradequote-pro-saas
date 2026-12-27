@@ -80,7 +80,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
                 Quote, bill and track trade work for <span className="text-amber-400">one flat price.</span>
               </h1>
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-300">
-                Scope Iron Pro (SIP) prices electrical, plumbing, HVAC and general carpenter work from Canadian costs — 10 calculators per trade, starting in Saskatchewan and Alberta. Your client signs on a phone, you bill with holdback, and you see the margin while the job is still running.
+                Scope Iron Pro (SIP) prices electrical, plumbing, HVAC and general carpenter work from Canadian costs — 10 calculators per trade, priced for every province and territory. Your client signs on a phone, you bill with holdback, and you see the margin while the job is still running.
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                 <Link href="/demo" className={`${BTN_GHOST} text-base`}>Try the live demo</Link>

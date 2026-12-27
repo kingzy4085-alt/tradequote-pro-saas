@@ -2,8 +2,8 @@ import { pageMeta } from '@/components/marketing/seo';
 import { TRADE_PAGES, TradePage } from '@/components/marketing/trade-page';
 
 export const metadata = pageMeta({
-  title: 'General carpenter estimating software for Saskatchewan and Alberta',
-  description: 'Price basement finishing and carpentry work for Saskatchewan and Alberta, then send a proposal your client signs on a phone. 10 free calculators, no signup.',
+  title: 'General carpenter estimating software for contractors across Canada',
+  description: 'Price basement finishing and carpentry work in any province or territory, then send a proposal your client signs on a phone. 10 free calculators, no signup.',
   path: '/general-carpenter',
 });
 

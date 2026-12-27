@@ -11,7 +11,7 @@ const field = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.
 const label = 'mb-1 block text-sm font-semibold text-slate-300';
 
 export default function FoundingForm() {
-  const [f, setF] = useState({ name: '', company: '', email: '', trade: 'electrical', province: 'SK', now: '', website: '' });
+  const [f, setF] = useState({ name: '', company: '', email: '', trade: 'electrical', province: '', now: '', website: '' });
   const [marketing, setMarketing] = useState(false);
   const [state, setState] = useState<'idle' | 'sending' | 'sent'>('idle');
   const [error, setError] = useState('');
@@ -42,7 +42,7 @@ export default function FoundingForm() {
       <div><label htmlFor="fo-email" className={label}>Email</label><input id="fo-email" type="email" required maxLength={320} autoComplete="email" value={f.email} onChange={on('email')} className={field} /></div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div><label htmlFor="fo-trade" className={label}>Trade</label><select id="fo-trade" value={f.trade} onChange={on('trade')} className={field}>{FOUNDING_TRADES.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></div>
-        <div><label htmlFor="fo-prov" className={label}>Province or territory</label><select id="fo-prov" value={f.province} onChange={on('province')} className={field}>{PROVINCES.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}</select></div>
+        <div><label htmlFor="fo-prov" className={label}>Province or territory</label><select id="fo-prov" required value={f.province} onChange={on('province')} className={field}><option value="">Choose your province</option>{PROVINCES.map((p) => <option key={p.code} value={p.code}>{p.name}</option>)}</select></div>
       </div>
       <div><label htmlFor="fo-now" className={label}>How do you quote jobs now? (optional)</label><textarea id="fo-now" rows={3} maxLength={1000} value={f.now} onChange={on('now')} className={field} /></div>
       <label className="flex min-h-[48px] items-center gap-3 text-sm text-slate-300">

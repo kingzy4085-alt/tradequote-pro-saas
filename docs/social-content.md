@@ -11,8 +11,9 @@ contradict this file. Guarded by `tests/social-copy.test.ts`.
 - **Offer:** Scope Iron Pro — **$299 CAD/month for the whole crew**, **7-day
   trial, no credit card**. Never add a tax qualifier to the price.
 - **Who:** electrical, plumbing, HVAC, and general carpenter contractors.
-  Four trades only in positioning. **Saskatchewan/Alberta first** (SK/AB),
-  then Canada-wide.
+  Four trades only in positioning. **Across Canada**: every province and
+  territory, priced in CAD (no US yet). Built in Saskatchewan; demo and
+  calculator prices default to dated Saskatchewan baseline reference prices.
 - **What:** estimating/quoting, signed proposals, change orders, progress
   billing, timecards/safety, and job costing. Calculators: 10 per trade.
 - **Model:** faceless, asynchronous, self-serve. No face on camera, no
@@ -23,7 +24,8 @@ contradict this file. Guarded by `tests/social-copy.test.ts`.
   asset is made. If a feature is not proven live that day, do not post about
   it. Any reference/material price shown must carry its source and date and
   be labelled a dated reference price, never a live price.
-- **Quebec:** do not target Quebec with English-only commercial posts.
+- **Quebec:** do not target Quebec with English-only commercial posts, and
+  cold outreach skips Quebec until there is French copy.
 
 ## 20 faceless hooks
 
@@ -33,7 +35,7 @@ Feature-show hooks (H17–H20) require the live-proof check above.
 - **H01** The change order you did verbally is the one that doesn't get paid. How are you documenting yours?
 - **H02** Quote in a spreadsheet, proposal in Word, invoice somewhere else. Sound familiar?
 - **H03** Per-seat pricing punishes you for hiring. Why should adding an apprentice raise your software bill?
-- **H04** SK/AB electricians: what breaks first in your quoting — material prices, labour hours, or markup?
+- **H04** Electricians: what breaks first in your quoting — material prices, labour hours, or markup?
 - **H05** A signed proposal before work starts vs. a handshake and a text thread. Which survives a dispute?
 - **H06** Progress billing on a multi-week job: by milestone, by percent complete, or whenever you remember?
 - **H07** Timecards on paper, safety forms in the truck, job costs in your head.
@@ -55,9 +57,9 @@ Feature-show hooks (H17–H20) require the live-proof check above.
 
 | Platform | Bio |
 |---|---|
-| Facebook Page / LinkedIn Page | Scope Iron Pro — estimating, signed proposals, change orders, progress billing, timecards/safety and job costing for electrical, plumbing, HVAC and general carpenter contractors. $299 CAD/month for the whole crew. 7-day trial, no credit card. Saskatchewan/Alberta first. Self-serve at scopeiron.ca · support@scopeiron.ca |
-| Instagram / TikTok / Threads | Contractor ops app, Canada. Electrical · Plumbing · HVAC · Carpentry. $299 CAD/month whole crew · 7-day trial, no card · SK/AB first |
-| X | Estimating to signed proposal to change orders to progress billing to job costing, for Canadian electrical/plumbing/HVAC/carpentry crews. $299 CAD/month whole crew. 7-day trial, no card. SK/AB first. |
+| Facebook Page / LinkedIn Page | Scope Iron Pro — estimating, signed proposals, change orders, progress billing, timecards/safety and job costing for electrical, plumbing, HVAC and general carpenter contractors. $299 CAD/month for the whole crew. 7-day trial, no credit card. Across Canada. Self-serve at scopeiron.ca · support@scopeiron.ca |
+| Instagram / TikTok / Threads | Contractor ops app, Canada. Electrical · Plumbing · HVAC · Carpentry. $299 CAD/month whole crew · 7-day trial, no card · across Canada |
+| X | Estimating to signed proposal to change orders to progress billing to job costing, for Canadian electrical/plumbing/HVAC/carpentry crews. $299 CAD/month whole crew. 7-day trial, no card. Across Canada. |
 | YouTube About | Facebook Page bio, plus: Screen-recorded walkthroughs only — no sales calls, ever. Try it yourself: 7 days, no credit card. Questions: support@scopeiron.ca |
 | Reddit profile | I run Scope Iron Pro (contractor software, scopeiron.ca). Here to talk shop; I'll always disclose when I mention it. |
 
@@ -88,7 +90,7 @@ subreddit/audience — never paste identical text to many places the same day.
 
 ### Facebook Page (own page; pin the launch post)
 
-> Scope Iron Pro is live for Saskatchewan and Alberta trade contractors first.
+> Scope Iron Pro is live for trade contractors across Canada.
 >
 > Estimating/quoting, signed proposals, change orders, progress billing,
 > timecards/safety, and job costing — for electrical, plumbing, HVAC, and
@@ -117,7 +119,7 @@ If rules say ask first, ask one admin once; no follow-up blast.
 Value-first post (no link unless rules allow):
 
 > Disclosure up front: I run a contractor software app, so I'm not neutral
-> here — but this is a real question for SK/AB crews.
+> here — but this is a real question for Canadian crews.
 >
 > When a customer adds work mid-job, how are you documenting the change
 > order before you do it? Signed form, text/email confirmation, or verbal
@@ -131,8 +133,8 @@ Promo-day post (explicit promo thread/day only):
 
 > Disclosure: it's my product. Scope Iron Pro — estimating, signed
 > proposals, change orders, progress billing, timecards/safety, job costing
-> for electrical, plumbing, HVAC and general carpenter contractors. SK/AB
-> first. $299 CAD/month for the whole crew, 7-day trial, no credit card,
+> for electrical, plumbing, HVAC and general carpenter contractors across
+> Canada. $299 CAD/month for the whole crew, 7-day trial, no credit card,
 > fully self-serve. [link] Questions: support@scopeiron.ca
 
 ### Instagram (brand account; link in bio, captions aren't clickable)
@@ -142,12 +144,13 @@ Carousel, 6 slides (text cards + live UI screenshots):
 2. "Add an apprentice, the software bill goes up. Add a crew, up again."
 3. "Scope Iron Pro: $299 CAD/month for the whole crew."
 4. "Estimating · signed proposals · change orders · progress billing · timecards/safety · job costing"
-5. "Electrical · Plumbing · HVAC · General carpentry — SK/AB first"
+5. "Electrical · Plumbing · HVAC · General carpentry — across Canada"
 6. "7-day trial. No credit card. Link in bio."
 
 Caption: H03 + "Run your own per-seat math and compare. Trial link in bio —
 no card, no sales call. Questions: support@scopeiron.ca" + at most 5
-hashtags, rotated per trade (e.g. #Saskatchewan #Alberta #Electrician).
+hashtags, rotated per trade (e.g. #CanadianTrades #Electrician; a province tag only on a
+province-specific post).
 
 Reel: TikTok Script A re-exported clean (no TikTok watermark), captions
 burned in. Stories: 3-frame poll (H19-style: estimating/change orders,
@@ -163,8 +166,8 @@ Script A — change order, 30–40s screen recording:
   the same app as the original quote."
 - 25–35s end card: "Scope Iron Pro · $299 CAD/month whole crew · 7-day
   trial, no card · scopeiron.ca"
-- Caption: "SK/AB electrical, plumbing, HVAC and carpentry crews — how do
-  you handle mid-job add-ons? #Saskatchewan #Alberta #trades" (bio link
+- Caption: "Electrical, plumbing, HVAC and carpentry crews — how do you
+  handle mid-job add-ons? #CanadianTrades #trades" (bio link
   carries the UTM; no link in caption.)
 
 Script B — per-seat math, 25s text cards: H03, then generic crew-size math
@@ -191,7 +194,7 @@ be worth watching with no click.
 
 > Most contractor software pricing assumes a US company adding seats. We
 > built Scope Iron Pro in Saskatchewan, for Canadian electrical, plumbing,
-> HVAC, and general carpenter contractors — starting in SK/AB.
+> HVAC, and general carpenter contractors across Canada.
 >
 > One price: $299 CAD/month for the whole crew. Estimating, signed
 > proposals, change orders, progress billing, timecards/safety, job
@@ -219,7 +222,7 @@ same text to multiple subs.
 
 Value post (no link; only where discussion posts are allowed):
 
-> Title: SK/AB contractors — how are you documenting change orders mid-job?
+> Title: Canadian contractors — how are you documenting change orders mid-job?
 >
 > Disclosure: I run a small contractor-software product, so I'm asking
 > partly to learn. When a customer adds scope mid-job, what do you
@@ -240,7 +243,7 @@ arguing.
 
 1. "Per-seat pricing punishes you for hiring. Scope Iron Pro: $299
    CAD/month for the whole crew. Electrical, plumbing, HVAC, carpentry.
-   SK/AB first. 7-day trial, no card: [link]"
+   Across Canada. 7-day trial, no card: [link]"
 2. H14 + "Document it, price it, get it signed — before the extra work starts."
 3. "Quote in a spreadsheet, proposal in Word, timecards on paper, safety
    forms in the truck. Four trades, same pile. We built one app for it.
@@ -254,7 +257,7 @@ price/trial/link. Link in roughly 1 in 3 posts; bio link always on.
 
 ### Threads (conversational; reword, don't copy the X post verbatim)
 
-1. "Saskatchewan/Alberta trades — genuine question: what's the admin task
+1. "Canadian trades — genuine question: what's the admin task
    that eats your evenings? Estimating, change orders, progress billing,
    or timecards?"
 2. "We charge $299 CAD/month for the whole crew instead of per seat.
@@ -319,7 +322,7 @@ only if approved.
 
 | Day | Asset id | Platforms | Hook / focus | CTA |
 |---|---|---|---|---|
-| 1 | launch-pin | Facebook Page, LinkedIn, X | SK/AB first, whole-crew price | Trial link (UTM per platform) |
+| 1 | launch-pin | Facebook Page, LinkedIn, X | Across Canada, whole-crew price | Trial link (UTM per platform) |
 | 2 | change-order-01 | TikTok, Shorts, Instagram Reel | H14 · electrical | Bio/channel link |
 | 3 | q-change-order | 2–3 Facebook Groups (rewritten), Threads | H01 · all trades | None — replies only |
 | 4 | per-seat-01 | Instagram carousel, Facebook Page, X | H03 · plumbing | Bio link |
@@ -332,7 +335,7 @@ only if approved.
 | 11 | paper-pile-01 | TikTok, Shorts, Instagram Reel | H02 · carpentry | Bio/channel link |
 | 12 | promo-day-01 | Facebook Groups with promo thread; Reddit only if mod-approved | Full offer + disclosure | Group/sub UTM link |
 | 13 | thread-flow | X thread, Threads reword, Facebook Page | H11 flow | Trial link in last post |
-| 14 | q-evenings | Facebook Page, Instagram carousel variant, LinkedIn | H13/H11 · SK/AB cities | Trial link; review UTMs, kill weak hooks |
+| 14 | q-evenings | Facebook Page, Instagram carousel variant, LinkedIn | H13/H11 · cities across Canada | Trial link; review UTMs, kill weak hooks |
 
 After day 14: repeat only the top-2 hooks by trial starts (not likes),
 rewritten, to new groups/subs — never repost identical text to the same

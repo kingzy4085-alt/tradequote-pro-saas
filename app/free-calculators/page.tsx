@@ -82,7 +82,7 @@ export default function FreeCalculatorsPage() {
             <p className="text-xl font-bold text-white">Turn the calculator price into a signed proposal</p>
             <p className="mt-1 text-slate-400">In Scope Iron Pro the takeoff becomes the estimate, the proposal and the invoice. 7 days free, no credit card, then {planPriceLabel()} CAD a month for the whole crew.</p>
             <p className="mt-2 text-sm text-slate-400">
-              Starting in Saskatchewan and Alberta:{' '}
+              For contractors across Canada:{' '}
               {TRADE_LINKS.map((t, i) => (
                 <span key={t.slug}>{i > 0 && ' · '}<Link href={`/${t.slug}`} className="font-semibold text-amber-300 underline underline-offset-4 hover:text-amber-200">{t.label}</Link></span>
               ))}

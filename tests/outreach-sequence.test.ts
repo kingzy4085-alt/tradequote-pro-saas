@@ -84,10 +84,16 @@ describe('sequence rules', () => {
     expect(variantFor('A@Shop.ca', 1)).toBe(variantFor('a@shop.ca', 1));
   });
 
-  it('scoring puts express consent, core trades and SK/AB first', () => {
+  it('scoring puts express consent, core trades and named contacts first', () => {
     const strong = leadScore({ consent_basis: 'express_consent', trade: 'electrical', province: 'SK', contact_name: 'Sam', company_name: 'Shop', email: 'sam@shop.ca', consent_found_on: '2026-12-10' }, NOW);
     const weak = leadScore({ consent_basis: 'published_business_address', trade: 'roofing', province: 'ON', email: 'info@shop.ca', consent_found_on: '2026-01-01' }, NOW);
     expect(strong).toBeGreaterThan(weak + 50);
+  });
+
+  it('scoring ranks every province the same', () => {
+    const lead = { consent_basis: 'express_consent', trade: 'plumbing', contact_name: 'Sam', company_name: 'Shop', email: 'sam@shop.ca', consent_found_on: '2026-12-10' };
+    const scores = ['SK', 'AB', 'BC', 'MB', 'ON', 'NB', 'NS', 'PE', 'NL', 'YT', 'NT', 'NU', undefined].map((province) => leadScore({ ...lead, province }, NOW));
+    expect(new Set(scores).size).toBe(1);
   });
 
   it('federal holidays close every province', () => {

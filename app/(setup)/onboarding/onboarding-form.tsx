@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Alert, AuthCard, Button, Input, Label, Select } from '@/components/ui';
 import { noteAttribution, readAttribution, type Attribution } from '@/lib/attribution';
-import { getRegion } from '@/lib/costbook';
 import { PROVINCES } from '@/lib/provinces';
 import { quoteFromParams, quoteName, type QuoteChoice } from '@/lib/quote-link';
 import { ROLE_LABEL, isRole } from '@/lib/roles';
@@ -21,20 +20,19 @@ export default function OnboardingForm({ email, invitations, signupAttribution =
   const router = useRouter();
   const [fullName, setFullName] = useState('');
   const [companyName, setCompanyName] = useState('');
-  const [province, setProvince] = useState('SK');
+  // No default: a guessed province sets the wrong time zone and sales tax for the whole company
+  const [province, setProvince] = useState('');
   const [trade, setTrade] = useState<TradeId>('electrical');
   const [quote, setQuote] = useState<QuoteChoice | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Start on the trade, province and quote they were working on
+  // Start on the trade and quote they were working on. The province is never carried over: the
+  // calculators open on Saskatchewan's sample prices, so a remembered province is often not theirs.
   useEffect(() => {
     const seen = { ...signupAttribution, ...readAttribution() };
     if (isTrade(seen.trade)) setTrade(seen.trade);
-    const built = quoteFromParams(new URLSearchParams(seen.quote ?? ''));
-    setQuote(built);
-    const where = built ? getRegion(built.region).province : seen.province;
-    if (PROVINCES.some((p) => p.code === where)) setProvince(where!);
+    setQuote(quoteFromParams(new URLSearchParams(seen.quote ?? '')));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Opens on a priced estimate. If that can't be made, the company still exists, so go to the dashboard. */
@@ -117,6 +115,7 @@ export default function OnboardingForm({ email, invitations, signupAttribution =
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
+            if (!PROVINCES.some((p) => p.code === province)) return setError('Choose your province or territory.');
             submit({ action: 'create', companyName, province });
           }}
         >
@@ -130,7 +129,7 @@ export default function OnboardingForm({ email, invitations, signupAttribution =
           </div>
           <div>
             <Label htmlFor="province">Province / Territory</Label>
-            <Select id="province" value={province} onChange={(e) => setProvince(e.target.value)} options={PROVINCES.map((p) => ({ value: p.code, label: `${p.code} — ${p.name}` }))} />
+            <Select id="province" required value={province} onChange={(e) => setProvince(e.target.value)} placeholder="Choose your province" options={PROVINCES.map((p) => ({ value: p.code, label: `${p.code} — ${p.name}` }))} />
             <p className="text-xs text-slate-500 mt-1">Sets your local time for dates and reminders. You set your sales tax, labour rate and holdback in Company Profile after this.</p>
           </div>
           <p className="text-sm text-slate-300">{quote ? `Your ${quoteName(quote)} quote opens next as an estimate.` : 'A sample job for your trade opens next, already priced. Change anything or delete it.'}</p>

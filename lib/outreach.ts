@@ -399,7 +399,7 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
   if (problem) return stop(`stopped for review: ${problem}`);
 
   // A pool wider than the run limit, ranked by leadScore, so the cap goes to the strongest consent,
-  // core trades and the SK/AB wedge first instead of whoever was imported first.
+  // core trades and named contacts first instead of whoever was imported first.
   const poolSize = Math.min(200, limit * 4);
   const leadColumns = 'id, email, company_name, contact_name, personalized_line, trade, province, status, sent_at, consent_basis, consent_source, consent_found_on, relevance_note';
   const consentQuery = (status: string) =>

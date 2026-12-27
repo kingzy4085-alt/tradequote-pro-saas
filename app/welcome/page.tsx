@@ -83,7 +83,7 @@ const ANCHOR_RATE = 95;
 const ANCHOR_MINUTES = Math.ceil(((PLAN_PRICE_MONTHLY_CAD * 12) / 52 / ANCHOR_RATE) * 60);
 
 const FAQ = [
-  ['Who is it for?', 'Canadian electrical, plumbing, HVAC and general carpenter contractors. Each trade gets 10 calculators priced for your province and city, and the same estimates, signed proposals, change orders, billing and job costing. Saskatchewan and Alberta crews are where we are starting.'],
+  ['Who is it for?', 'Canadian electrical, plumbing, HVAC and general carpenter contractors. Each trade gets 10 calculators priced for your province and city, and the same estimates, signed proposals, change orders, billing and job costing. It works in every province and territory.'],
   ['Is the live demo really free?', 'Yes. The demo and the calculators need no account, and nothing you enter is saved unless you ask for it by email.'],
   ['Where do the prices come from?', `They are dated baselines (${COSTBOOK_AS_OF}) checked against public retailer and guide prices and adjusted by region. Treat them as a starting point and confirm with your supplier. Save your own price and it replaces ours.`],
   ['Does it handle Canadian tax and holdback?', 'GST, HST, PST and QST are set by province. Progress billing takes the holdback percentage you set for the contract. Check the rule for your province and contract.'],
@@ -103,7 +103,7 @@ export default function WelcomePage() {
                 {['Electrical', 'Plumbing', 'HVAC', 'General Carpenter'].map((t) => (
                   <li key={t} className="rounded-full border border-amber-500/50 bg-amber-500/10 px-3 py-1 text-sm font-bold text-amber-200">{t} · 10 calculators</li>
                 ))}
-                <li className="rounded-full border border-slate-600 px-3 py-1 text-sm font-semibold text-slate-200">Starting in Saskatchewan &amp; Alberta</li>
+                <li className="rounded-full border border-slate-600 px-3 py-1 text-sm font-semibold text-slate-200">Built for contractors across Canada</li>
               </ul>
               <h1 className={`${H} text-[2.9rem] text-white sm:text-7xl lg:text-[4.4rem]`}>Quote it once. Get it signed. Know it paid.</h1>
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-100">
@@ -131,7 +131,7 @@ export default function WelcomePage() {
               </ul>
               <p className="mt-6 max-w-xl border-l-4 border-amber-500 pl-4 text-base font-semibold leading-relaxed text-white" data-testid="hero-founder">{FOUNDER_LINE}</p>
               <p className="mt-6 max-w-xl text-slate-300">
-                Contractor in Saskatchewan or Alberta? See sample prices for your province:{' '}
+                Pick your trade and price a job for your province:{' '}
                 {[['/electrical', 'Electrical'], ['/plumbing', 'Plumbing'], ['/hvac', 'HVAC'], ['/general-carpenter', 'General Carpenter']].map(([href, label], i) => (
                   <span key={href}>{i > 0 && ' · '}<Link href={href} className="font-semibold text-amber-300 underline underline-offset-4 hover:text-amber-200">{label}</Link></span>
                 ))}.
@@ -293,7 +293,7 @@ export default function WelcomePage() {
         </section>
         <MobileCta />
       </main>
-      <JsonLd data={{ '@type': 'SoftwareApplication', name: PLAN_NAME, url: 'https://scopeiron.ca', applicationCategory: 'BusinessApplication', operatingSystem: 'Web, Android, iOS', description: 'Estimating, signed proposals, change orders, progress billing and job costing for Canadian electrical, plumbing, HVAC and general carpenter contractors, starting in Saskatchewan and Alberta.', offers: { '@type': 'Offer', price: PLAN_PRICE_MONTHLY_CAD, priceCurrency: 'CAD' } }} />
+      <JsonLd data={{ '@type': 'SoftwareApplication', name: PLAN_NAME, url: 'https://scopeiron.ca', applicationCategory: 'BusinessApplication', operatingSystem: 'Web, Android, iOS', description: 'Estimating, signed proposals, change orders, progress billing and job costing for Canadian electrical, plumbing, HVAC and general carpenter contractors across Canada.', offers: { '@type': 'Offer', price: PLAN_PRICE_MONTHLY_CAD, priceCurrency: 'CAD' } }} />
       <SiteFooter />
     </SiteShell>
   );
