@@ -115,7 +115,8 @@ async function overlap(tables: Record<string, Row[]>, seed: number, options: { l
 
 const TRIALS = 40;
 
-describe('simultaneous n8n and daily-cron runs', () => {
+// 40 interleavings take 15-25s alone; under the full parallel suite they can pass the 60s default.
+describe('simultaneous n8n and daily-cron runs', { timeout: 240_000 }, () => {
   it(`never pass the daily cap with one slot left, in ${TRIALS} random interleavings`, async () => {
     let filled = 0;
     for (let seed = 1; seed <= TRIALS; seed++) {

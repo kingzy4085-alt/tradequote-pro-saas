@@ -5,7 +5,8 @@ param(
   [string]$InputCsvPath,
 
   [string]$OutputCsvPath   = (Join-Path (Get-Location).Path "leads.csv"),
-  [string]$TrackerPath     = "$env:USERPROFILE\Desktop\outreach_tracker.csv",
+  # Windows often moves the Desktop into OneDrive, so look there first (outreach/import-leads.cjs does the same)
+  [string]$TrackerPath     = $(if ($env:OUTREACH_TRACKER_PATH) { $env:OUTREACH_TRACKER_PATH } elseif ($env:OneDrive -and (Test-Path -LiteralPath (Join-Path $env:OneDrive 'Desktop'))) { Join-Path $env:OneDrive 'Desktop\outreach_tracker.csv' } else { "$env:USERPROFILE\Desktop\outreach_tracker.csv" }),
   [string]$RejectedPath    = (Join-Path (Get-Location).Path "sales\rejected-leads.csv"),
   [string]$OverflowCsvPath = (Join-Path (Get-Location).Path "sales\overflow-leads.csv"),
   [string]$SuppressionPath = (Join-Path (Get-Location).Path "data\suppressed_recipients.txt"),
