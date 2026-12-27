@@ -17,6 +17,12 @@ const DAY_MS = 86_400_000;
 const TEMPLATE = 'step-1-intro';
 /** At most this many emails to one company domain in a day, across every step. */
 const DOMAIN_DAILY_CAP = 2;
+/** How many leads each queue read ranks. Wider than any run, so ranking covers the queue, not just its oldest rows. */
+const POOL_SIZE = 200;
+/** Sent leads are read in pages of this many, with their send log, until enough follow-ups are due. */
+const FOLLOW_UP_PAGE = 100;
+/** At most this many pages of sent leads are read per run. */
+const FOLLOW_UP_PAGES = 20;
 /** Why the law allows the email. The same list as outreach/import-leads.cjs. A lead without one is never picked. */
 export const CONSENT_BASES = ['express_consent', 'existing_business_relationship', 'published_business_address', 'disclosed_business_address'];
 
@@ -399,8 +405,9 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
   if (problem) return stop(`stopped for review: ${problem}`);
 
   // A pool wider than the run limit, ranked by leadScore, so the cap goes to the strongest consent,
-  // core trades and named contacts first instead of whoever was imported first.
-  const poolSize = Math.min(200, limit * 4);
+  // core trades and named contacts first instead of whoever was imported first. It was limit * 4 (12 rows in
+  // week 1), which ranked only the oldest rows and let a few domain-capped leads crowd out a run.
+  const poolSize = POOL_SIZE;
   const leadColumns = 'id, email, company_name, contact_name, personalized_line, trade, province, status, sent_at, consent_basis, consent_source, consent_found_on, relevance_note';
   const consentQuery = (status: string) =>
     admin
@@ -432,31 +439,57 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
   // A reply, bounce or unsubscribe moves a lead out of 'sent', which ends its sequence here.
   const stepCap = maxStep();
   if (stepCap > 1) {
-    const { data: sentLeads, error: sentError } = await consentQuery('sent');
-    if (sentError || !sentLeads) return stop('the lead queue, or its proof of consent, could not be read');
-    const due = (sentLeads as LeadRow[]).filter((lead) => {
-      const at = Date.parse(lead.sent_at || '');
-      return Number.isFinite(at) && now.getTime() - at >= 4 * DAY_MS && now.getTime() - at <= 45 * DAY_MS;
-    });
-    if (due.length) {
-      const { data: log, error: logError } = await admin
-        .from('outreach_send_log')
-        .select('lead_id, template, created_at')
-        .in('lead_id', due.map((l) => l.id))
-        .eq('outcome', 'sent')
-        .limit(1000);
-      if (logError || !log) return stop('the send log could not be read');
-      const byLead = new Map<string, { step: OutreachStep; at: Date }[]>();
-      for (const row of log as { lead_id: string; template: string; created_at: string }[]) {
-        const list = byLead.get(row.lead_id) ?? [];
-        list.push({ step: stepOfTemplate(row.template), at: new Date(row.created_at) });
-        byLead.set(row.lead_id, list);
+    // A finished sequence stays 'sent' for good, so the due window is applied in the query and the sent leads are
+    // read page by page. Reading a fixed number of the oldest 'sent' rows first, then filtering, let the earliest
+    // recipients hold every slot, and nobody behind them ever got a follow-up.
+    const dueFrom = new Date(now.getTime() - 4 * DAY_MS).toISOString();
+    const staleBefore = new Date(now.getTime() - 45 * DAY_MS).toISOString();
+    const found: { lead: LeadRow; step: OutreachStep; score: number }[] = [];
+    for (let page = 0; page < FOLLOW_UP_PAGES && found.length < poolSize; page++) {
+      const { data: sentLeads, error: sentError } = await admin
+        .from('outreach_leads')
+        .select(leadColumns)
+        .eq('status', 'sent')
+        .in('consent_basis', CONSENT_BASES)
+        .eq('refusal_checked', true)
+        .gt('consent_found_on', '2000-01-01')
+        .gt('relevance_note', '')
+        .or(`consent_basis.neq.existing_business_relationship,consent_found_on.gte.${dateOnly(now.getTime() - RELATIONSHIP_DAYS * DAY_MS)}`)
+        .in('province', provinces)
+        .lte('sent_at', dueFrom)
+        .gte('sent_at', staleBefore)
+        // Oldest touch first, so a due follow-up is sent before it goes stale
+        .order('sent_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(page * FOLLOW_UP_PAGE, (page + 1) * FOLLOW_UP_PAGE - 1);
+      if (sentError || !sentLeads) return stop('the lead queue, or its proof of consent, could not be read');
+      const due = (sentLeads as LeadRow[]).filter((lead) => {
+        const at = Date.parse(lead.sent_at || '');
+        return Number.isFinite(at) && now.getTime() - at >= 4 * DAY_MS && now.getTime() - at <= 45 * DAY_MS;
+      });
+      if (due.length) {
+        const { data: log, error: logError } = await admin
+          .from('outreach_send_log')
+          .select('lead_id, template, created_at')
+          .in('lead_id', due.map((l) => l.id))
+          .eq('outcome', 'sent')
+          .limit(1000);
+        if (logError || !log) return stop('the send log could not be read');
+        const byLead = new Map<string, { step: OutreachStep; at: Date }[]>();
+        for (const row of log as { lead_id: string; template: string; created_at: string }[]) {
+          const list = byLead.get(row.lead_id) ?? [];
+          list.push({ step: stepOfTemplate(row.template), at: new Date(row.created_at) });
+          byLead.set(row.lead_id, list);
+        }
+        for (const lead of due) {
+          const step = nextStep(byLead.get(lead.id) ?? [], now, stepCap);
+          if (step !== null && step > 1) found.push({ lead, step, score: leadScore(lead, now) });
+        }
       }
-      const followUps = due
-        .map((lead) => ({ lead, step: nextStep(byLead.get(lead.id) ?? [], now, stepCap), score: leadScore(lead, now) }))
-        .filter((c): c is { lead: LeadRow; step: OutreachStep; score: number } => c.step !== null && c.step > 1)
-        .sort((a, b) => b.score - a.score)
-        .map(({ lead, step }) => ({ lead, step }));
+      if (sentLeads.length < FOLLOW_UP_PAGE) break;
+    }
+    if (found.length) {
+      const followUps = found.sort((a, b) => b.score - a.score).map(({ lead, step }) => ({ lead, step }));
       // Follow-ups convert better than first touches, so they take up to half the run; new leads fill the rest.
       const merged = [...followUps.slice(0, Math.ceil(limit / 2)), ...candidates, ...followUps.slice(Math.ceil(limit / 2))];
       candidates.length = 0;

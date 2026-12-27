@@ -157,6 +157,53 @@ describe('sequence sending', () => {
     expect(brevo).not.toHaveBeenCalled();
   });
 
+  // Production, Dec 2026: 30 leads got step 1 on one day, and the follow-up read took only the 12 oldest 'sent'
+  // rows before checking which were due. A finished sequence stays 'sent', so those 12 would hold every slot forever.
+  const seedRow: Row = { id: 'seed1', lead_id: 'seed', email: 'support@scopeiron.ca', template: 'step-1-intro', consent_basis: 'seed_test', outcome: 'sent', created_at: '2026-12-17T17:00:00Z' };
+  const finished = (n: number): { lead: Row; log: Row[] } => ({
+    lead: sentLead(n, 5, { created_at: `2026-11-${String(n).padStart(2, '0')}` }),
+    log: [logRow(n, 'step-1-electrical', 20), logRow(n, 'step-2-followup', 15), logRow(n, 'step-3-breakup', 5)],
+  });
+
+  it('a due follow-up is found behind more finished sequences than one run ranks', async () => {
+    const done = Array.from({ length: 12 }, (_, i) => finished(i + 1));
+    const due = sentLead(13, 5, { created_at: '2026-12-01' });
+    const admin = db([...done.map((d) => d.lead), due], { outreach_send_log: [seedRow, ...done.flatMap((d) => d.log), logRow(13, 'step-1-electrical', 5)] });
+    const summary = await run(admin);
+    expect(summary).toMatchObject({ sent: 1, byStep: { 1: 0, 2: 1, 3: 0 } });
+    expect(admin.tables.outreach_send_log.at(-1)).toMatchObject({ lead_id: 'l13', template: 'step-2-followup', outcome: 'sent' });
+  });
+
+  it('reads sent leads page by page, so a due follow-up past the first page is still sent', async () => {
+    const done = Array.from({ length: 105 }, (_, i) => finished(i + 1));
+    // Touched most recently, so it sorts after every finished sequence
+    const due = sentLead(200, 4.5, { created_at: '2026-12-01' });
+    const admin = db([...done.map((d) => d.lead), due], { outreach_send_log: [seedRow, ...done.flatMap((d) => d.log), logRow(200, 'step-1-electrical', 4.5)] });
+    expect(await run(admin)).toMatchObject({ sent: 1, byStep: { 1: 0, 2: 1, 3: 0 } });
+    expect(admin.tables.outreach_send_log.at(-1)).toMatchObject({ lead_id: 'l200', template: 'step-2-followup' });
+    const sentReads = admin.log.filter((c) => c.table === 'outreach_leads' && c.op === 'select' && c.filters.some(([k, col, v]) => k === 'eq' && col === 'status' && v === 'sent'));
+    expect(sentReads.length).toBe(2);
+    expect(sentReads[0].filters.some(([k, col]) => k === 'lte' && col === 'sent_at')).toBe(true);
+    expect(sentReads[0].filters.some(([k, col]) => k === 'gte' && col === 'sent_at')).toBe(true);
+  });
+
+  it('never follows up a sequence that is finished or stale, however many pages there are', async () => {
+    const done = Array.from({ length: 12 }, (_, i) => finished(i + 1));
+    const stale = sentLead(50, 46);
+    const admin = db([...done.map((d) => d.lead), stale], { outreach_send_log: [seedRow, ...done.flatMap((d) => d.log), logRow(50, 'step-1-electrical', 46)] });
+    expect(await run(admin)).toMatchObject({ sent: 0 });
+    expect(brevo).not.toHaveBeenCalled();
+  });
+
+  it('ranks the whole pending queue, not only the oldest rows', async () => {
+    const older = Array.from({ length: 12 }, (_, i) => lead(i + 1, { trade: 'general', created_at: `2026-11-${String(i + 1).padStart(2, '0')}` }));
+    const best = lead(13, { consent_basis: 'express_consent', contact_name: 'Sam', created_at: '2026-12-10' });
+    const admin = db([...older, best]);
+    expect(await run(admin)).toMatchObject({ sent: 3 });
+    expect(admin.tables.outreach_send_log.slice(1).map((r) => r.lead_id)).toContain('l13');
+    expect(admin.tables.outreach_send_log[1]).toMatchObject({ lead_id: 'l13' });
+  });
+
   it('caps one domain at two emails a day', async () => {
     const leads = [1, 2, 3].map((n) => lead(n, { email: `person${n}@bigshop.ca` }));
     const summary = await run(db(leads));
