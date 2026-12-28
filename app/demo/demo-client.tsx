@@ -5,7 +5,7 @@
 // Every figure is buildQuote, which is the real cost engine and estimateTotals.
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, MousePointer2, Play, RotateCcw } from 'lucide-react';
 import { cents, invoiceTotals } from '@/lib/billing-math';
 import { TEMPLATE_ICONS } from '@/components/marketing/template-icons';
@@ -71,6 +71,10 @@ export default function DemoClient() {
   const [clicking, setClicking] = useState(0);
   const [done, setDone] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  // Autoplay fits each scene to the stage: scaled down no further than keeps small text readable, then scrolled
+  const stage = useRef<HTMLDivElement>(null);
+  const fit = useRef<HTMLDivElement>(null);
+  const [fitted, setFitted] = useState({ scale: 1, height: 0 });
 
   const quote = useMemo(() => buildQuote({ templateId, region, markupPct: markup, size, option, labourRate: rate ?? undefined, qty }), [templateId, region, markup, size, option, rate, qty]);
   const signupHref = `/signup?${quoteToParams({ job: templateId, region, markup, size, option, rate: rate ?? undefined, qty: Object.keys(qty).length ? Object.fromEntries(Object.entries(qty)) : undefined })}`;
@@ -98,6 +102,29 @@ export default function DemoClient() {
     setStep(0);
   }, [pick]);
 
+  useLayoutEffect(() => {
+    const box = stage.current;
+    const inner = fit.current;
+    if (!autoplay || !box || !inner) return;
+    box.scrollTop = 0;
+    const measure = () => {
+      const natural = inner.offsetHeight; // layout height, before the scale
+      const pad = getComputedStyle(box);
+      const room = box.clientHeight - parseFloat(pad.paddingTop) - parseFloat(pad.paddingBottom) - 2;
+      if (!natural || room <= 0) return;
+      // Smallest text is text-xs (0.75rem): keep it at 10.5px or more on screen; a slight overflow is always scaled away
+      const rootPx = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      const floor = Math.min(0.92, Math.max(0.6, 10.5 / (0.75 * rootPx)));
+      const scale = Math.min(1, Math.max(floor, room / natural));
+      setFitted((f) => (Math.abs(f.scale - scale) < 0.005 && Math.abs(f.height - natural) < 1 ? f : { scale, height: natural }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(box);
+    ro.observe(inner);
+    return () => ro.disconnect();
+  }, [autoplay, step]);
+
   // Autoplay: one timeline, started once, cleared on unmount.
   useEffect(() => {
     if (!autoplay) return;
@@ -112,6 +139,8 @@ export default function DemoClient() {
       const el = document.querySelector<HTMLElement>(selector);
       const host = root.current;
       if (!el || !host) return;
+      // A scene taller than the stage scrolls so the highlighted control is in view
+      if (stage.current?.contains(el)) el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       const a = el.getBoundingClientRect();
       const b = host.getBoundingClientRect();
       setTarget({ x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height });
@@ -191,7 +220,7 @@ export default function DemoClient() {
         )}
       </header>
 
-      <div className={`grid flex-1 gap-4 px-4 pb-4 sm:px-8 sm:pb-6 landscape:lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.3fr)] landscape:lg:gap-10 ${autoplay ? 'min-h-0 grid-rows-[auto_minmax(0,1fr)] landscape:lg:grid-rows-none' : ''}`}>
+      <div className={`grid flex-1 gap-4 px-4 pb-4 sm:px-8 sm:pb-6 landscape:lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.3fr)] landscape:lg:gap-10 ${autoplay ? 'min-h-0 grid-rows-[auto_minmax(0,1fr)] landscape:sm:grid-cols-[minmax(0,0.85fr)_minmax(0,1.3fr)] landscape:sm:grid-rows-none' : ''}`}>
         {/* Caption */}
         <div className={`flex flex-col justify-center ${autoplay ? 'py-[2vmin] portrait:h-[32vmin]' : 'py-2 landscape:lg:py-8'}`}>
           {step < CTA ? (
@@ -218,7 +247,9 @@ export default function DemoClient() {
         </div>
 
         {/* Stage */}
-        <div className={`min-w-0 ${autoplay ? 'min-h-0 overflow-hidden' : 'min-h-[26rem]'} flex flex-col justify-center ${autoplay ? 'portrait:justify-start portrait:pt-[3vmin]' : ''}`}>
+        <div ref={stage} data-demo-stage className={`min-w-0 ${autoplay ? 'min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-width:thin] [justify-content:safe_center]' : 'min-h-[26rem] justify-center'} flex flex-col ${autoplay ? 'portrait:justify-start portrait:pt-[3vmin]' : ''}`}>
+          <div className="shrink-0" style={autoplay && fitted.scale < 1 ? { height: Math.ceil(fitted.height * fitted.scale) } : undefined}>
+          <div ref={fit} style={autoplay && fitted.scale < 1 ? { transform: `scale(${fitted.scale})`, transformOrigin: 'top center' } : undefined}>
           <div key={step} className="tq-rise">
             {step === 0 && (
               <div className="grid grid-cols-2 gap-3 landscape:lg:grid-cols-4" data-step-panel="job">
@@ -376,6 +407,8 @@ export default function DemoClient() {
                 </div>
               </div>
             )}
+          </div>
+          </div>
           </div>
         </div>
       </div>
