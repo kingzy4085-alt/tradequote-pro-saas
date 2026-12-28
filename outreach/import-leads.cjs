@@ -30,6 +30,7 @@ function checkRows(rows) {
       r.status !== 'pending' ? 'status is not "pending"'
       : !/^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,}$/.test(email) ? 'email is not valid'
       : seen.has(email) ? 'email is repeated in this file'
+      : province === 'QC' ? 'Quebec is refused until the French copy exists'
       : !Object.hasOwn(provinceTimezones, province) ? 'province is not a two-letter code'
       : !CASL_BASES.includes(r.casl_basis) ? `casl_basis is not one of ${CASL_BASES.join(', ')}`
       : !r.source || r.source.trim().length < 8 ? 'source is empty or too short to be proof'
@@ -233,6 +234,6 @@ async function main() {
   if (logError) console.warn(`The leads were imported, but the run could not be recorded: ${logError.message}`);
 }
 
-module.exports = { CASL_BASES, COLUMNS, DEFAULT_TRACKER, FREE_MAIL, LOCAL_DIR, assertLocal, checkRows, filterLeads, handledByHand, insideOneDrive, legacyTrackers, trackerCandidates, findTracker, reasonCounts };
+module.exports = { CASL_BASES, COLUMNS, DEFAULT_TRACKER, FREE_MAIL, LOCAL_DIR, allRows, assertLocal, businessName, checkRows, domainOf, siteOf, filterLeads, handledByHand, insideOneDrive, legacyTrackers, trackerCandidates, findTracker, reasonCounts };
 
 if (require.main === module) main().catch((err) => { console.error(err.message); process.exitCode = 1; });
