@@ -10,6 +10,7 @@ import { PASSWORD_MIN_LENGTH, PASSWORD_RULE, authFailure, passwordProblem } from
 import { planPriceLabel } from '@/lib/plan';
 import { quoteFromParams, quoteName } from '@/lib/quote-link';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
+import { track } from '@/lib/track';
 
 const linkClass = 'text-amber-400 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500';
 
@@ -25,6 +26,13 @@ export default function SignupPage() {
   const [loading, setLoading] = useState(false);
   const [quote, setQuote] = useState('');
   const busy = useRef(false);
+  // The first edit of the form counts once as signup_started. Counted, never sent; see lib/growth-events.ts.
+  const started = useRef(false);
+  const noteStarted = () => {
+    if (started.current) return;
+    started.current = true;
+    track('signup_started');
+  };
   const errorRef = useRef<HTMLDivElement>(null);
   const cooldown = useResendCooldown();
 
@@ -77,6 +85,9 @@ export default function SignupPage() {
         if (failure.retryLater) cooldown.start(failure.waitSeconds ?? undefined);
         return;
       }
+      // The auth service accepted the signup. Not proof of a new account (an address that is already
+      // registered can get the same answer), so the trial is still counted from the companies row.
+      track('signup_submitted');
       if (data.session) {
         router.replace('/onboarding');
         router.refresh();
@@ -215,7 +226,10 @@ export default function SignupPage() {
             required
             className="text-base"
             value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            onChange={(e) => {
+              noteStarted();
+              setEmail(e.target.value);
+            }}
           />
         </div>
         <div>
@@ -230,7 +244,10 @@ export default function SignupPage() {
               aria-describedby="password-rule"
               className="text-base pr-20"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                noteStarted();
+                setPassword(e.target.value);
+              }}
             />
             <button
               type="button"

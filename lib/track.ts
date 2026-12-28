@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { lastTouch, noteAttribution, readAttribution } from './attribution';
 
-type BrowserEvent = 'landing_viewed' | 'calculator_started' | 'calculator_completed' | 'demo_completed';
+type BrowserEvent = 'landing_viewed' | 'calculator_started' | 'calculator_completed' | 'demo_completed' | 'trial_cta_click' | 'signup_started' | 'signup_submitted';
 const KEY = 'sip-visit';
 const SELF_KEY = 'sip-self';
 

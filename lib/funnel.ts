@@ -20,7 +20,9 @@ export const FUNNEL_STEPS = [
 export type FunnelStep = (typeof FUNNEL_STEPS)[number]['step'];
 
 /** Counted and shown after the funnel, never mixed into its conversion rates. */
-export const AUXILIARY_STEPS = ['demo_completed', 'change_order_signed', 'progress_invoice_created', 'payment_failed', 'subscription_cancelled'] as const;
+// The ad path's browser steps (trial button clicked, signup form started, signup accepted) are counted here too,
+// outside the funnel's rates: they are what a browser reported, and trial_started stays the proof of a trial.
+export const AUXILIARY_STEPS = ['demo_completed', 'trial_cta_click', 'signup_started', 'signup_submitted', 'change_order_signed', 'progress_invoice_created', 'payment_failed', 'subscription_cancelled'] as const;
 
 export interface ScoreboardRow {
   day: string;

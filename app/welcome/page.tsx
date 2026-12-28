@@ -13,6 +13,7 @@ import { pageMeta } from '@/components/marketing/seo';
 import { SiteFooter, SiteShell } from '@/components/marketing/site-footer';
 import { SiteHeader } from '@/components/marketing/site-header';
 import { Testimonials } from '@/components/marketing/testimonials';
+import { TrialCta } from '@/components/marketing/trial-cta';
 import { Trust } from '@/components/marketing/trust';
 import { BTN_GHOST, BTN_PRIMARY, H, WRAP } from '@/components/marketing/ui';
 import { COSTBOOK_AS_OF } from '@/lib/costbook';
@@ -113,7 +114,7 @@ export default function WelcomePage() {
                 <span className="font-semibold text-amber-300">Talk the job through on site.</span> Record a voice note and the AI drafts the estimate lines, with parts, hours and prices, for you to check before anything is sent.
               </p>
               <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
-                <Link href="/signup" className={`${BTN_PRIMARY} text-base`} data-testid="hero-primary">Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+                <TrialCta placement="home-hero" className={`${BTN_PRIMARY} text-base`} testId="hero-primary">Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></TrialCta>
                 <Link href="/demo" className="inline-flex min-h-[48px] items-center gap-2 font-semibold text-slate-100 underline-offset-4 hover:text-amber-200 hover:underline">
                   <Play className="h-4 w-4 text-amber-400" aria-hidden /> or try the live demo first
                 </Link>
@@ -275,7 +276,7 @@ export default function WelcomePage() {
               <p className="font-bold text-white">It pays for itself with one catch a month.</p>
               <p className="mt-1">One change order you would otherwise have eaten usually covers it. So does {ANCHOR_MINUTES} minutes a week of time that would have gone unbilled at ${ANCHOR_RATE}/hr.</p>
             </div>
-            <Link href="/signup" className={`${BTN_PRIMARY} mt-6 w-full`}>Start free trial</Link>
+            <TrialCta placement="home-pricing" className={`${BTN_PRIMARY} mt-6 w-full`}>Start free trial</TrialCta>
             <p className="mt-3 text-center text-sm text-slate-300">7 days free. No credit card. Cancel any time.</p>
             <Link href="/pricing" className="mt-3 flex min-h-[48px] items-center justify-center font-semibold text-amber-300 hover:text-amber-200">See what is included</Link>
           </div>
@@ -286,7 +287,7 @@ export default function WelcomePage() {
             <h2 className={`${H} text-4xl text-white sm:text-5xl`}>Questions contractors ask first</h2>
             <FaqList items={FAQ} />
             <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-              <Link href="/signup" className={`${BTN_PRIMARY} text-base`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+              <TrialCta placement="home-faq" className={`${BTN_PRIMARY} text-base`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></TrialCta>
               <Link href="/free-calculators" className={`${BTN_GHOST} text-base`}>Price a job free first</Link>
             </div>
           </div>

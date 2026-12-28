@@ -25,6 +25,8 @@ const PUBLIC_PATHS = [
   '/support',
   '/founding',
   '/welcome',
+  // The paid-ad landing page: one offer, one action (start the trial)
+  '/start',
   '/demo',
   '/tools',
   '/tools/',
@@ -55,7 +57,7 @@ const NO_SESSION_PATHS = ['/api/health', '/api/events', '/api/tools/vendor-price
 
 // The public marketing site. These pages never read a session, so they render even when
 // Supabase is unset or down and the site can be deployed on its own.
-const MARKETING_PATHS = ['/welcome', '/demo', '/tools', '/free-calculators', '/pricing', '/about', '/electrical', '/plumbing', '/hvac', '/general-carpenter', '/support', '/founding', '/opengraph-image'];
+const MARKETING_PATHS = ['/welcome', '/start', '/demo', '/tools', '/free-calculators', '/pricing', '/about', '/electrical', '/plumbing', '/hvac', '/general-carpenter', '/support', '/founding', '/opengraph-image'];
 
 export function isMarketingPath(pathname: string): boolean {
   return MARKETING_PATHS.includes(pathname) || pathname.startsWith('/tools/') || pathname.startsWith('/free-calculators/') || pathname.startsWith('/demo/');
