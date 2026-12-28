@@ -1,11 +1,11 @@
 /** A real screenshot of the app, from a sample company with sample jobs. Files are in public/screens. */
-export function Screen({ src, alt, width, height, phone = false, small, caption }: { src: string; alt: string; width: number; height: number; phone?: boolean; caption?: string; /** A phone-width version, so the text stays readable on a small screen. */ small?: string }) {
+export function Screen({ src, alt, width, height, phone = false, small, caption, priority = false }: { src: string; alt: string; width: number; height: number; phone?: boolean; caption?: string; /** A phone-width version, so the text stays readable on a small screen. */ small?: string; /** The first picture on the page: load it straight away instead of lazily. */ priority?: boolean }) {
   return (
     <figure className={phone ? 'mx-auto max-w-[19rem]' : ''}>
       <picture>
         {small && <source media="(max-width: 639px)" srcSet={small} />}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={src} alt={alt} width={width} height={height} loading="lazy" decoding="async" className={`h-auto w-full border border-slate-700 shadow-xl shadow-black/40 ${phone ? 'rounded-[1.75rem]' : 'rounded-2xl'}`} />
+        <img src={src} alt={alt} width={width} height={height} loading={priority ? 'eager' : 'lazy'} fetchPriority={priority ? 'high' : undefined} decoding="async" className={`h-auto w-full border border-slate-700 shadow-xl shadow-black/40 ${phone ? 'rounded-[1.75rem]' : 'rounded-2xl'}`} />
       </picture>
       <figcaption className="mt-3 text-xs text-slate-300">{caption ?? 'Screenshot of the app with a sample company and a sample job.'}</figcaption>
     </figure>

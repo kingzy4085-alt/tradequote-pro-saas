@@ -11,8 +11,14 @@ export const SENT_EVENTS = [
   'lead_captured', 'calculator_completed', 'demo_completed', 'trial_started', 'first_quote_created', 'proposal_sent', 'proposal_signed', 'change_order_signed',
   'progress_invoice_created', 'crew_invited', 'subscription_started', 'subscription_cancelled', 'trial_expiring', 'payment_failed', 'winback_eligible', 'unsubscribe', 'suppression',
 ] as const;
-/** What a visitor's browser may report. The first two are only counted, never sent. */
-export const BROWSER_EVENTS = ['landing_viewed', 'calculator_started', 'calculator_completed', 'demo_completed'] as const;
+/**
+ * What a visitor's browser may report. landing_viewed, calculator_started and the three signup steps are only
+ * counted, never sent. The signup steps are what a browser says, not proof: trial_cta_click is a click on a
+ * "Start free trial" button (tool = where the button is), signup_started is the first edit of the signup form,
+ * and signup_submitted is a signup request the auth service accepted. Only the companies row (trial_started)
+ * proves a trial exists.
+ */
+export const BROWSER_EVENTS = ['landing_viewed', 'calculator_started', 'calculator_completed', 'demo_completed', 'trial_cta_click', 'signup_started', 'signup_submitted'] as const;
 export type EventType = (typeof SENT_EVENTS)[number] | (typeof BROWSER_EVENTS)[number];
 
 export interface GrowthEvent {
