@@ -9,7 +9,7 @@ import path from 'node:path';
 import { fakeSupabase } from './helpers/fake-supabase';
 
 const require = createRequire(import.meta.url);
-const { COLUMNS, checkRows, filterLeads, handledByHand, trackerCandidates, findTracker, reasonCounts } = require('../outreach/import-leads.cjs');
+const { COLUMNS, DEFAULT_TRACKER, assertLocal, checkRows, filterLeads, handledByHand, insideOneDrive, legacyTrackers, trackerCandidates, findTracker, reasonCounts } = require('../outreach/import-leads.cjs');
 const { brevoKey, brevoRecipients, resendRecipients, trackerCsv } = require('../outreach/provider-history.cjs');
 const { collect } = require('../outreach/rebuild-tracker.cjs');
 const { recoverRows, toCsv } = require('../outreach/recover-prospects.cjs');
@@ -19,12 +19,42 @@ const tmp = () => mkdtempSync(path.join(tmpdir(), 'import-'));
 const json = (body: unknown, status = 200) => ({ ok: status < 400, status, json: async () => body }) as unknown as Response;
 
 describe('finding the hand tracker', () => {
-  it('looks on the OneDrive Desktop first and the plain Desktop last', () => {
-    const home = path.join('C:', 'Users', 'kyle');
-    const onedrive = path.join(home, 'OneDrive');
-    expect(trackerCandidates({ OneDrive: onedrive }, home)).toEqual([path.join(onedrive, 'Desktop', 'outreach_tracker.csv'), path.join(home, 'Desktop', 'outreach_tracker.csv')]);
-    expect(trackerCandidates({}, home)).toEqual([path.join(home, 'OneDrive', 'Desktop', 'outreach_tracker.csv'), path.join(home, 'Desktop', 'outreach_tracker.csv')]);
-    expect(trackerCandidates({ OUTREACH_TRACKER_PATH: 'x.csv', OneDrive: onedrive }, home)).toEqual(['x.csv']);
+  it('defaults to C:\\ScopeIron-Local, outside OneDrive, and takes a local override', () => {
+    expect(DEFAULT_TRACKER).toBe('C:\\ScopeIron-Local\\outreach_tracker.csv');
+    expect(trackerCandidates({}, [])).toEqual([DEFAULT_TRACKER]);
+    expect(trackerCandidates({ OneDrive: 'C:\\Users\\kyle\\OneDrive' }, [])).toEqual([DEFAULT_TRACKER]);
+    expect(trackerCandidates({ OUTREACH_TRACKER_PATH: 'D:\\work\\t.csv', OneDrive: 'C:\\Users\\kyle\\OneDrive' }, [])).toEqual(['D:\\work\\t.csv']);
+  });
+
+  it('refuses an override inside OneDrive unless it is forced', () => {
+    const onedrive = { OneDrive: 'C:\\Users\\kyle\\OneDrive' };
+    const inside = 'C:\\Users\\kyle\\OneDrive\\Desktop\\outreach_tracker.csv';
+    expect(() => trackerCandidates({ ...onedrive, OUTREACH_TRACKER_PATH: inside }, [])).toThrow(/OUTREACH_TRACKER_PATH is inside OneDrive .*--allow-onedrive/);
+    expect(trackerCandidates({ ...onedrive, OUTREACH_TRACKER_PATH: inside }, ['--allow-onedrive'])).toEqual([inside]);
+    expect(trackerCandidates({ ...onedrive, OUTREACH_TRACKER_PATH: inside, OUTREACH_ALLOW_ONEDRIVE: '1' }, [])).toEqual([inside]);
+    expect(() => trackerCandidates({ ...onedrive, OUTREACH_TRACKER_PATH: inside, OUTREACH_ALLOW_ONEDRIVE: 'yes' }, [])).toThrow(/inside OneDrive/);
+    expect(() => assertLocal('x.csv', 'The output file', { OneDrive: process.cwd() }, [])).toThrow(/The output file is inside OneDrive/);
+  });
+
+  it('knows a OneDrive path by the OneDrive variables or by folder name, case and slashes aside', () => {
+    const env = { OneDrive: 'C:\\Users\\kyle\\OneDrive', OneDriveCommercial: 'D:\\Sync\\Work' };
+    expect(insideOneDrive('C:\\ScopeIron-Local\\outreach_tracker.csv', env)).toBe(false);
+    expect(insideOneDrive('C:\\Users\\kyle\\OneDrive\\Desktop\\t.csv', env)).toBe(true);
+    expect(insideOneDrive('c:/users/kyle/onedrive/t.csv', env)).toBe(true);
+    expect(insideOneDrive('D:\\Sync\\Work\\t.csv', env)).toBe(true);
+    expect(insideOneDrive('E:\\OneDrive - Acme Ltd\\t.csv', {})).toBe(true);
+    expect(insideOneDrive('C:\\Users\\kyle\\OneDriveBackup\\t.csv', env)).toBe(false);
+    expect(insideOneDrive('D:\\Sync\\Workshop\\t.csv', env)).toBe(false);
+  });
+
+  it('finds a tracker left on the old Desktop locations without reading it', () => {
+    const home = tmp();
+    expect(legacyTrackers({}, home)).toEqual([]);
+    const old = path.join(home, 'OneDrive', 'Desktop', 'outreach_tracker.csv');
+    mkdirSync(path.dirname(old), { recursive: true });
+    writeFileSync(old, 'Timestamp,Name,Email,Status\r\n');
+    expect(legacyTrackers({}, home)).toEqual([old]);
+    rmSync(home, { recursive: true });
   });
 
   it('uses the first one that exists, and reports none when it is missing', () => {
@@ -107,15 +137,27 @@ describe('one business, one sequence', () => {
   });
 });
 
+// A child process that sees a scratch home and OneDrive, never the real ones. Windows variable names
+// ignore case and process.env can hold ONEDRIVE beside OneDrive, so every spelling is dropped first.
+const childEnv = (dir: string, extra: Record<string, string>) => ({
+  ...Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^(onedrive.*|home|userprofile|outreach_.*)$/i.test(k))),
+  HOME: dir,
+  USERPROFILE: dir,
+  OneDrive: path.join(dir, 'OneDrive'),
+  ...extra,
+});
+
 describe('validation messages and the dry run', () => {
   const header = COLUMNS.join(',');
   const good = 'info@shop.ca,,Shop,electrical,SK,Regina,,https://shop.ca/contact,2026-12-20,published_business_address,They quote service upgrades and panel work,yes,pending';
-  const run = (csv: string, args: string[] = [], env: Record<string, string> = {}) => {
+  type Env = Record<string, string> | ((dir: string) => Record<string, string>);
+  const run = (csv: string, args: string[] = [], env: Env = {}, setup: (dir: string) => void = () => {}) => {
     const dir = tmp();
     const file = path.join(dir, 'leads.csv');
     writeFileSync(file, csv);
+    setup(dir);
     try {
-      return { code: 0, out: execFileSync(process.execPath, ['outreach/import-leads.cjs', file, ...args], { env: { ...process.env, NEXT_PUBLIC_SUPABASE_URL: '', SUPABASE_SERVICE_ROLE_KEY: '', OUTREACH_TRACKER_PATH: path.join(dir, 'missing.csv'), ...env }, encoding: 'utf8', stdio: 'pipe' }) };
+      return { code: 0, out: execFileSync(process.execPath, ['outreach/import-leads.cjs', file, ...args], { env: childEnv(dir, { NEXT_PUBLIC_SUPABASE_URL: '', SUPABASE_SERVICE_ROLE_KEY: '', OUTREACH_TRACKER_PATH: path.join(dir, 'missing.csv'), ...(typeof env === 'function' ? env(dir) : env) }), encoding: 'utf8', stdio: 'pipe' }) };
     } catch (err) {
       const e = err as { status: number; stdout: string; stderr: string };
       return { code: e.status, out: e.stdout + e.stderr };
@@ -152,8 +194,70 @@ describe('validation messages and the dry run', () => {
     expect(out).toMatch(/SUPABASE_SERVICE_ROLE_KEY are needed/);
   });
 
+  it('refuses --write when the only tracker is on the old OneDrive Desktop, and moves nothing', () => {
+    let old = '';
+    const { code, out } = run(`${header}\r\n${good}\r\n`, ['--write'], {}, (dir) => {
+      old = path.join(dir, 'OneDrive', 'Desktop', 'outreach_tracker.csv');
+      mkdirSync(path.dirname(old), { recursive: true });
+      writeFileSync(old, 'Timestamp,Name,Email,Status\r\n');
+    });
+    expect(code).toBe(1);
+    expect(out).toMatch(/--write is refused: no tracker at .*missing\.csv, but an old one is at .*OneDrive.*Move it to .*nothing was moved or deleted/);
+  });
+
+  it('refuses a tracker override inside OneDrive before reading anything, unless --allow-onedrive', () => {
+    const inside = (dir: string) => ({ OUTREACH_TRACKER_PATH: path.join(dir, 'OneDrive', 'outreach_tracker.csv') });
+    const csv = `${header}\r\n${good}\r\n`;
+    const refused = run(csv, [], inside);
+    const forced = run(csv, ['--allow-onedrive'], inside);
+    expect(refused.code).toBe(1);
+    expect(refused.out).toMatch(/OUTREACH_TRACKER_PATH is inside OneDrive/);
+    expect(refused.out).not.toMatch(/SUPABASE_SERVICE_ROLE_KEY/);
+    expect(forced.out).not.toMatch(/inside OneDrive/);
+    expect(forced.out).toMatch(/SUPABASE_SERVICE_ROLE_KEY are needed/);
+  });
+
   it('counts reasons most common first', () => {
     expect(reasonCounts([{ reason: 'a' }, { reason: 'b' }, { reason: 'b' }])).toEqual(['2 × b', '1 × a']);
+  });
+});
+
+describe('working files stay off OneDrive', () => {
+  const cli = (script: string, args: string[], env: (dir: string) => Record<string, string>, setup: (dir: string) => void = () => {}) => {
+    const dir = tmp();
+    setup(dir);
+    try {
+      return { code: 0, out: execFileSync(process.execPath, [script, ...args], { env: childEnv(dir, { BREVO_API_KEY: '', RESEND_API_KEY: '', NEXT_PUBLIC_SUPABASE_URL: '', SUPABASE_SERVICE_ROLE_KEY: '', ...env(dir) }), encoding: 'utf8', stdio: 'pipe' }) };
+    } catch (err) {
+      const e = err as { status: number; stdout: string; stderr: string };
+      return { code: e.status, out: e.stdout + e.stderr };
+    } finally {
+      rmSync(dir, { recursive: true });
+    }
+  };
+
+  it('the rebuild refuses a tracker path inside OneDrive', () => {
+    const { code, out } = cli('outreach/rebuild-tracker.cjs', ['--write'], (dir) => ({ OUTREACH_TRACKER_PATH: path.join(dir, 'OneDrive', 'outreach_tracker.csv') }));
+    expect(code).toBe(1);
+    expect(out).toMatch(/OUTREACH_TRACKER_PATH is inside OneDrive/);
+    expect(out).not.toMatch(/Created/);
+  });
+
+  it('the rebuild stops when an old tracker is on the OneDrive Desktop, before asking any provider', () => {
+    const { code, out } = cli('outreach/rebuild-tracker.cjs', [], (dir) => ({ OUTREACH_TRACKER_PATH: path.join(dir, 'local', 'outreach_tracker.csv') }), (dir) => {
+      mkdirSync(path.join(dir, 'OneDrive', 'Desktop'), { recursive: true });
+      writeFileSync(path.join(dir, 'OneDrive', 'Desktop', 'outreach_tracker.csv'), 'Timestamp,Name,Email,Status\r\n');
+    });
+    expect(code).toBe(1);
+    expect(out).toMatch(/an old one is at .*OneDrive.*nothing was moved or deleted/);
+    expect(out).not.toMatch(/Neither BREVO_API_KEY nor RESEND_API_KEY/);
+  });
+
+  it('the recovery refuses an output file inside OneDrive before reading the database', () => {
+    const { code, out } = cli('outreach/recover-prospects.cjs', ['x.csv'], () => ({ OneDrive: process.cwd() }));
+    expect(code).toBe(1);
+    expect(out).toMatch(/The output file is inside OneDrive/);
+    expect(out).not.toMatch(/SUPABASE_SERVICE_ROLE_KEY/);
   });
 });
 

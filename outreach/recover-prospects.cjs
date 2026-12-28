@@ -2,13 +2,13 @@
 // imported. Each address is re-checked on its source page today; the CSV then goes through
 // outreach/import-leads.cjs (preview first, then --write once approved).
 //   node outreach/recover-prospects.cjs                 (writes outreach/recovered-leads.csv, git-ignored)
-//   node outreach/recover-prospects.cjs out.csv
+//   node outreach/recover-prospects.cjs out.csv      (refused inside OneDrive unless --allow-onedrive)
 // Prints counts, company names and reasons, never addresses.
 const fs = require('node:fs');
 const path = require('node:path');
 const { createClient } = require('@supabase/supabase-js');
 const { loadEnvLocal } = require('../scripts/import-leads-to-supabase.cjs');
-const { COLUMNS } = require('./import-leads.cjs');
+const { COLUMNS, assertLocal } = require('./import-leads.cjs');
 
 // Only a conspicuously published business address carries over. Anything else needs its own proof.
 const BASIS = { implied_conspicuous_publication: 'published_business_address' };
@@ -76,7 +76,7 @@ const cell = (v) => (/[",\r\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '"
 const toCsv = (rows) => [COLUMNS.join(','), ...rows.map((r) => COLUMNS.map((c) => cell(r[c] ?? '')).join(','))].join('\r\n') + '\r\n';
 
 async function main() {
-  const out = process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(__dirname, 'recovered-leads.csv');
+  const out = assertLocal(process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(__dirname, 'recovered-leads.csv'), 'The output file');
   loadEnvLocal();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

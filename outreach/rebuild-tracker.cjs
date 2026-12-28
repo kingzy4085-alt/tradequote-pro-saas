@@ -1,11 +1,12 @@
 // Rebuilds the lost hand tracker (outreach_tracker.csv) from Resend's and Brevo's own send history.
-// It previews by default; add --write to create the file. It never overwrites a tracker that exists.
+// It previews by default; add --write to create C:\ScopeIron-Local\outreach_tracker.csv (or OUTREACH_TRACKER_PATH,
+// which is refused inside OneDrive unless --allow-onedrive). It never overwrites a tracker that exists.
 //   node outreach/rebuild-tracker.cjs
 //   node outreach/rebuild-tracker.cjs --write
 // Reads BREVO_API_KEY and RESEND_API_KEY from the environment. Prints counts only, never addresses.
 const fs = require('node:fs');
 const path = require('node:path');
-const { trackerCandidates, findTracker } = require('./import-leads.cjs');
+const { trackerCandidates, findTracker, legacyTrackers } = require('./import-leads.cjs');
 const { brevoKey, brevoRecipients, resendRecipients, trackerCsv } = require('./provider-history.cjs');
 
 /** Reads every provider it has a key for. A provider that can't be read stops the rebuild: a partial tracker would hide people. */
@@ -24,6 +25,9 @@ async function main() {
   const existing = findTracker();
   if (existing) return console.log(`A tracker already exists, so nothing was rebuilt: ${existing}`);
   const target = trackerCandidates()[0];
+  // A tracker left where the desktop sender kept it must be moved, not silently replaced by a second one
+  const legacy = legacyTrackers();
+  if (legacy.length) throw new Error(`No tracker at ${target}, but an old one is at ${legacy.join(', ')}. Move it to ${target} instead of rebuilding (nothing was moved or deleted).`);
   const sources = await collect();
   for (const [name, map] of sources) {
     const days = [...map.values()].sort();
