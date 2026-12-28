@@ -1,0 +1,13 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API (saved fixture, fake businesses)",
+  "elements": [
+    { "type": "node", "id": 101, "lat": 50.45, "lon": -104.6, "tags": { "craft": "electrician", "name": "Granite Electric", "website": "granite-electric.example", "addr:city": "Regina" } },
+    { "type": "node", "id": 202, "lat": 52.13, "lon": -106.67, "tags": { "craft": "plumber", "name": "Prairie Pipe Plumbing", "contact:website": "https://www.prairie-pipe.example", "addr:city": "Saskatoon" } },
+    { "type": "way", "id": 303, "center": { "lat": 50.39, "lon": -105.53 }, "tags": { "craft": "hvac", "name": "North Wind Heating", "website": "https://northwind-hvac.example/" } },
+    { "type": "node", "id": 404, "tags": { "craft": "electrician", "name": "Social Only Electric", "website": "https://www.facebook.com/socialonly" } },
+    { "type": "node", "id": 505, "tags": { "craft": "electrician", "website": "no-name.example" } },
+    { "type": "node", "id": 606, "tags": { "craft": "carpenter", "name": "Wood Works", "website": "woodworks.example" } },
+    { "type": "node", "id": 707, "tags": { "disused:craft": "plumber", "craft": "plumber", "name": "Closed Plumbing", "website": "closed.example" } }
+  ]
+}

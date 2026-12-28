@@ -80,6 +80,24 @@ node outreach/recover-prospects.cjs          (writes outreach/recovered-leads.cs
 
 It carries over only addresses published on the business's own site (`implied_conspicuous_publication` becomes `published_business_address`). It skips test records, do-not-contact rows and other consent bases, then loads each source page today: the address must still be there and the site must not ask for no unsolicited email. Rows that pass get today's `found_on`. Review the companies (is each one a business that does the work?), then run the file through `import-leads.cjs`, preview first.
 
+### Finding new businesses (OpenStreetMap)
+
+`outreach/discover-leads.cjs` finds electrical, plumbing and HVAC contractors in BC, AB, SK, MB, ON, NB, NS, PE and NL. Quebec is left out until the French copy exists, and the importer refuses `QC` rows. It reads only: nothing is imported.
+
+```
+supabase db query --linked -f outreach/discovery-snapshot.sql > C:\ScopeIron-Local\known-snapshot.json
+node outreach/discover-leads.cjs --snapshot C:\ScopeIron-Local\known-snapshot.json
+```
+
+The snapshot query only selects. Delete the snapshot after the run, because it holds addresses. With `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set, leave out `--snapshot` and the script reads the database directly (selects only).
+
+1. **Find.** OpenStreetMap (Overpass API, one query per province with a pause between) lists businesses tagged `craft=electrician`, `plumber` or `hvac` that have a website. OpenStreetMap is used only to find that a business exists. Social and directory pages are not counted as the business's own site.
+2. **De-duplicate before fetching anything.** It skips businesses already in leads, the send log, prospects, suppressions, unsubscribes or the hand tracker: same website, email domain (not free mail) or company name.
+3. **Check the business's own site.** It honours robots.txt: a missing file allows all, and a server error allows nothing. It makes at most one request a second per site, as `ScopeIronLeadCheck/1.0`, and reads only the home page, `/contact` and `/contact-us`. A site is turned down if any of those pages has a "no solicitation" notice, or if it doesn't use at least two words for its trade. The address must be shown on the page: a `mailto:` link or visible text, including `[at]` and `&#64;` forms. It must be on the business's own domain; free mail counts only when the business's own page shows it, and other domains never count. Role addresses (`info@`, `office@`) come first.
+4. **Write.** It writes at most 100 rows, with the exact page URL, today's UTC date and a relevance line from what the site lists. They go to `C:\ScopeIron-Local\discovered-leads-batch-1.csv`, or `--out`, which is refused inside OneDrive. An existing file is never overwritten. Every row passes `checkRows` before it is written. It prints counts, company names and page URLs, never addresses.
+
+Review the list, then run it through `import-leads.cjs`, preview first. Business listings © OpenStreetMap contributors, ODbL.
+
 ## Import with Supabase or n8n
 
 Run this in the Supabase SQL editor, or in an n8n Postgres node after a "Read CSV" step. It applies the same checks, except two: **it can't see the hand tracker**, and it doesn't drop other addresses at the same business. Use the script for any list that may include people you emailed by hand. Rows that fail a check are left out without a message.

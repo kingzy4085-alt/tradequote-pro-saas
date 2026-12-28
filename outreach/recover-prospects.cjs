@@ -94,6 +94,6 @@ async function main() {
   console.log(`Next: review the companies, then preview with  node outreach/import-leads.cjs ${path.relative(process.cwd(), out)}`);
 }
 
-module.exports = { recoverRows, recheck, toCsv };
+module.exports = { REFUSAL, recoverRows, recheck, toCsv };
 
 if (require.main === module) main().catch((err) => { console.error(err.message); process.exitCode = 1; });
