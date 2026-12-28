@@ -64,14 +64,44 @@ async function found(supabase, table, column, values, scope) {
 // Free mailboxes are shared by many businesses, so their domain says nothing about who the business is
 const FREE_MAIL = new Set(['gmail.com', 'googlemail.com', 'hotmail.com', 'hotmail.ca', 'outlook.com', 'outlook.ca', 'live.com', 'live.ca', 'msn.com', 'yahoo.com', 'yahoo.ca', 'icloud.com', 'me.com', 'aol.com', 'shaw.ca', 'telus.net', 'sasktel.net', 'mymts.net', 'xplornet.com', 'eastlink.ca', 'bell.net', 'rogers.com']);
 
+// ScopeIron working files stay on this PC, outside OneDrive, so nothing with prospect addresses syncs to the cloud
+const LOCAL_DIR = 'C:\\ScopeIron-Local';
+const DEFAULT_TRACKER = `${LOCAL_DIR}\\outreach_tracker.csv`;
+
+/** True when a path is inside a OneDrive folder: the OneDrive variables, or any folder named OneDrive or "OneDrive - <org>". */
+function insideOneDrive(file, env = process.env) {
+  const norm = (p) => String(p).replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase();
+  const raw = String(file);
+  const target = norm(path.win32.isAbsolute(raw) || path.isAbsolute(raw) ? raw : path.resolve(raw));
+  const roots = [env.OneDrive, env.OneDriveConsumer, env.OneDriveCommercial].filter(Boolean).map(norm);
+  if (roots.some((root) => target === root || target.startsWith(`${root}\\`))) return true;
+  return target.split('\\').some((part) => /^onedrive( - .+)?$/.test(part));
+}
+
+/** Refuses a path inside OneDrive unless OUTREACH_ALLOW_ONEDRIVE=1 or --allow-onedrive says to. */
+function assertLocal(file, what, env = process.env, argv = process.argv) {
+  if (insideOneDrive(file, env) && env.OUTREACH_ALLOW_ONEDRIVE !== '1' && !argv.includes('--allow-onedrive')) {
+    throw new Error(`${what} is inside OneDrive (${file}), so it was refused: ScopeIron working files stay in ${LOCAL_DIR}. Use a local path, or add --allow-onedrive (or set OUTREACH_ALLOW_ONEDRIVE=1) to use it anyway.`);
+  }
+  return file;
+}
+
 /**
- * Where the hand tracker may be. The desktop sender wrote it to the Desktop, and Windows often moves the
- * Desktop into OneDrive, so both are checked. OUTREACH_TRACKER_PATH overrides them all.
+ * Where the hand tracker is: C:\ScopeIron-Local\outreach_tracker.csv, or OUTREACH_TRACKER_PATH.
+ * An override inside OneDrive is refused unless forced.
  */
-function trackerCandidates(env = process.env, home = os.homedir()) {
-  if (env.OUTREACH_TRACKER_PATH) return [env.OUTREACH_TRACKER_PATH];
-  const desktops = [env.OneDrive, env.OneDriveConsumer, env.OneDriveCommercial, path.join(home, 'OneDrive')].filter(Boolean).map((d) => path.join(d, 'Desktop'));
-  return [...new Set([...desktops, path.join(home, 'Desktop')].map((d) => path.join(d, 'outreach_tracker.csv')))];
+function trackerCandidates(env = process.env, argv = process.argv) {
+  if (env.OUTREACH_TRACKER_PATH) return [assertLocal(env.OUTREACH_TRACKER_PATH, 'OUTREACH_TRACKER_PATH', env, argv)];
+  return [DEFAULT_TRACKER];
+}
+
+/**
+ * Where the old desktop sender kept the tracker. These are never read or written now; finding one there
+ * stops --write and the rebuild, so a tracker in OneDrive is moved deliberately rather than ignored.
+ */
+function legacyTrackers(env = process.env, home = os.homedir()) {
+  const desktops = [env.OneDrive, env.OneDriveConsumer, env.OneDriveCommercial, path.join(home, 'OneDrive'), home].filter(Boolean).map((d) => path.join(d, 'Desktop', 'outreach_tracker.csv'));
+  return [...new Set(desktops)].filter((file) => fs.existsSync(file));
 }
 
 /** The first tracker that exists, or null. */
@@ -176,8 +206,10 @@ async function main() {
   // could email them again, so a real import refuses before it touches the database; a preview only warns.
   const tracker = findTracker();
   if (tracker) console.log(`Hand tracker: ${tracker}`);
+  const legacy = tracker ? [] : legacyTrackers();
+  if (write && legacy.length) throw new Error(`--write is refused: no tracker at ${trackerCandidates()[0]}, but an old one is at ${legacy.join(', ')}. Move it to ${trackerCandidates()[0]} (nothing was moved or deleted).`);
   if (write && (!tracker || !fs.existsSync(SUPPRESSED))) {
-    throw new Error(`--write is refused: the ${tracker ? `suppression file (${SUPPRESSED})` : `hand tracker (looked in ${trackerCandidates().join(', ')})`} was not found. Find it, or set OUTREACH_TRACKER_PATH / SUPPRESSION_PATH.`);
+    throw new Error(`--write is refused: the ${tracker ? `suppression file (${SUPPRESSED})` : `hand tracker (looked in ${trackerCandidates().join(', ')})`} was not found. Put it there, or set OUTREACH_TRACKER_PATH / SUPPRESSION_PATH.`);
   }
   const byHand = handledByHand(tracker, SUPPRESSED);
   console.log(`Emailed or ruled out by hand: ${byHand.size} address(es).`);
@@ -201,6 +233,6 @@ async function main() {
   if (logError) console.warn(`The leads were imported, but the run could not be recorded: ${logError.message}`);
 }
 
-module.exports = { CASL_BASES, COLUMNS, FREE_MAIL, checkRows, filterLeads, handledByHand, trackerCandidates, findTracker, reasonCounts };
+module.exports = { CASL_BASES, COLUMNS, DEFAULT_TRACKER, FREE_MAIL, LOCAL_DIR, assertLocal, checkRows, filterLeads, handledByHand, insideOneDrive, legacyTrackers, trackerCandidates, findTracker, reasonCounts };
 
 if (require.main === module) main().catch((err) => { console.error(err.message); process.exitCode = 1; });

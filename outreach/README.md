@@ -57,7 +57,7 @@ It removes:
 
 If it can't read a database list, it imports nothing. Re-running a file is safe: anything already imported counts as "already contacted", and the insert skips existing addresses. A real import is recorded in `automation_runs` (job `lead-import`, counts only).
 
-**The hand tracker is required for `--write`.** The old desktop sender wrote it to the Desktop. The script looks for it in `%OneDrive%\Desktop` first (Windows often moves the Desktop there), then the plain Desktop; `OUTREACH_TRACKER_PATH` overrides both. If it isn't found, `--write` refuses before it touches the database, and the error lists every place it looked.
+**The hand tracker is required for `--write`.** It lives at `C:\ScopeIron-Local\outreach_tracker.csv`, on this PC and outside OneDrive, so prospect addresses never sync to the cloud. `OUTREACH_TRACKER_PATH` overrides it, but a path inside OneDrive is refused unless you add `--allow-onedrive` (or set `OUTREACH_ALLOW_ONEDRIVE=1`). If the tracker isn't there, `--write` refuses before it touches the database. If an old tracker is still on the Desktop or OneDrive Desktop, where the desktop sender kept it, `--write` and the rebuild stop and ask you to move it; nothing is moved or deleted for you.
 
 ### If the tracker is lost
 
@@ -65,7 +65,7 @@ The desktop sender sent through Resend, then Brevo (from early December 2026), s
 
 ```
 node outreach/rebuild-tracker.cjs            (preview: counts only)
-node outreach/rebuild-tracker.cjs --write    (creates outreach_tracker.csv; never overwrites one)
+node outreach/rebuild-tracker.cjs --write    (creates C:\ScopeIron-Local\outreach_tracker.csv; never overwrites one)
 ```
 
 It reads `RESEND_API_KEY` and `BREVO_API_KEY`, and stops if either can't be read, so it never writes a partial tracker. Providers keep limited history: on Dec 27, 2026 Resend listed sends from Nov 30 and Brevo from Dec 6. Anything the desktop sender sent before Nov 30 is not covered.
@@ -75,7 +75,7 @@ It reads `RESEND_API_KEY` and `BREVO_API_KEY`, and stops if either can't be read
 `outreach_prospects` holds the earlier prospect list. To turn what still qualifies into a lead file for review:
 
 ```
-node outreach/recover-prospects.cjs          (writes outreach/recovered-leads.csv, git-ignored; imports nothing)
+node outreach/recover-prospects.cjs          (writes outreach/recovered-leads.csv, git-ignored; imports nothing; an output path inside OneDrive is refused)
 ```
 
 It carries over only addresses published on the business's own site (`implied_conspicuous_publication` becomes `published_business_address`). It skips test records, do-not-contact rows and other consent bases, then loads each source page today: the address must still be there and the site must not ask for no unsolicited email. Rows that pass get today's `found_on`. Review the companies (is each one a business that does the work?), then run the file through `import-leads.cjs`, preview first.

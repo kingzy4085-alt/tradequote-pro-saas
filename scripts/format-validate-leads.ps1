@@ -5,13 +5,32 @@ param(
   [string]$InputCsvPath,
 
   [string]$OutputCsvPath   = (Join-Path (Get-Location).Path "leads.csv"),
-  # Windows often moves the Desktop into OneDrive, so look there first (outreach/import-leads.cjs does the same)
-  [string]$TrackerPath     = $(if ($env:OUTREACH_TRACKER_PATH) { $env:OUTREACH_TRACKER_PATH } elseif ($env:OneDrive -and (Test-Path -LiteralPath (Join-Path $env:OneDrive 'Desktop'))) { Join-Path $env:OneDrive 'Desktop\outreach_tracker.csv' } else { "$env:USERPROFILE\Desktop\outreach_tracker.csv" }),
+  # The tracker stays on this PC, outside OneDrive (outreach/import-leads.cjs uses the same path)
+  [string]$TrackerPath     = $(if ($env:OUTREACH_TRACKER_PATH) { $env:OUTREACH_TRACKER_PATH } else { 'C:\ScopeIron-Local\outreach_tracker.csv' }),
   [string]$RejectedPath    = (Join-Path (Get-Location).Path "sales\rejected-leads.csv"),
   [string]$OverflowCsvPath = (Join-Path (Get-Location).Path "sales\overflow-leads.csv"),
   [string]$SuppressionPath = (Join-Path (Get-Location).Path "data\suppressed_recipients.txt"),
-  [int]$MaxBatchSize       = 25
+  [int]$MaxBatchSize       = 25,
+  # Paths inside OneDrive are refused unless this is set (or OUTREACH_ALLOW_ONEDRIVE=1)
+  [switch]$AllowOneDrive
 )
+
+# ScopeIron working files hold prospect addresses, so they stay off OneDrive unless forced
+function Test-InsideOneDrive([string]$Path) {
+  # Not resolved through a drive, so a path on a drive this PC lacks is still judged by its name
+  $full = $(if ([System.IO.Path]::IsPathRooted($Path)) { $Path } else { Join-Path (Get-Location).Path $Path }).Replace('/', '\').TrimEnd('\')
+  foreach ($root in @($env:OneDrive, $env:OneDriveConsumer, $env:OneDriveCommercial)) {
+    if (-not $root) { continue }
+    $root = $root.Replace('/', '\').TrimEnd('\')
+    if ($full -eq $root -or $full.StartsWith($root + '\', [System.StringComparison]::OrdinalIgnoreCase)) { return $true }
+  }
+  return [bool]($full -split '\\' | Where-Object { $_ -match '^onedrive( - .+)?$' })
+}
+if (-not $AllowOneDrive -and $env:OUTREACH_ALLOW_ONEDRIVE -ne '1') {
+  foreach ($p in @(@('TrackerPath', $TrackerPath), @('OutputCsvPath', $OutputCsvPath), @('RejectedPath', $RejectedPath), @('OverflowCsvPath', $OverflowCsvPath))) {
+    if (Test-InsideOneDrive $p[1]) { throw "$($p[0]) is inside OneDrive ($($p[1])), so it was refused: ScopeIron working files stay in C:\ScopeIron-Local. Use a local path, or add -AllowOneDrive." }
+  }
+}
 
 $excludedEmails = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::OrdinalIgnoreCase)
 [void]$excludedEmails.Add("kingzy4085@gmail.com")
