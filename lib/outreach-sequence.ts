@@ -1,5 +1,6 @@
 // Sequence, scoring and attribution for cold outreach. Pure functions: the sender in lib/outreach.ts
 // decides what may go out; this file only ranks leads, picks copy and says when a follow-up is due.
+import { createHash } from 'node:crypto';
 import { normalizeProvinceCode } from './provinces';
 import { buildUtmUrl } from './utm';
 
@@ -49,11 +50,12 @@ export const ALL_TEMPLATES = [
   'step-3-breakup',
 ] as const;
 
-/** Stable A/B subject split per lead and step, so a lead never flips variant between runs. */
+/**
+ * Stable A/B subject split per lead and step. Hashed, so a lead's subject at one step says nothing about the next:
+ * otherwise step 2's test would also be measuring step 1's subject.
+ */
 export function variantFor(email: string, step: OutreachStep): 'a' | 'b' {
-  let hash = step * 31;
-  for (const ch of email.trim().toLowerCase()) hash = (hash * 33 + ch.charCodeAt(0)) >>> 0;
-  return hash % 2 === 0 ? 'a' : 'b';
+  return createHash('sha256').update(`${email.trim().toLowerCase()}|${step}|split`).digest()[0] % 2 === 0 ? 'a' : 'b';
 }
 
 /** Calculator landing page per trade: steps 1 and 2 pitch the quote calculator, so the link opens the trade's own. */

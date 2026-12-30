@@ -184,7 +184,7 @@ Steps 1 and 2 link to the trade's quote calculator. Step 3 pitches the holdback 
 - **`OUTREACH_MAX_STEP`** in Vercel caps the sequence: `1` = first touch only, blank = all 3, anything unparsable = 1.
 - **Ranking:** when the cap is smaller than the queue, leads are scored — express consent first, then existing relationship, disclosed, published; core trades before general; every province ranks the same; a named person and a personalized line beat a generic inbox; fresher consent proof beats stale.
 - **One domain, two a day:** no company domain gets more than 2 emails in a day across all steps and addresses.
-- **A/B subjects:** each template's second line, `Subject-B:`, is the B variant. A lead's variant is fixed by their address and step, and the calculator link carries `utm_campaign=step{n}-{trade}` and `utm_content=subject-{a|b}`, so replies and signups can be tied back to a step, trade and subject.
+- **A/B subjects:** each template's second line, `Subject-B:`, is the B variant. New emails split 50/50 by address and step until one subject clearly gets more opens; then it gets about 80% of them (rules and limits: `docs/campaign-attribution.md`, "Subject line test and automatic winner"). A retry keeps its subject. The calculator link carries `utm_campaign=step{n}-{trade}` and `utm_content=subject-{a|b}`, so replies and signups can be tied back to a step, trade and subject.
 - **Scoreboard:** `POST /api/cron/outreach` with `{ "scoreboard": true }` (cron secret) returns counts only — queue by trade/province/consent, sends by step, follow-ups due, bounces, complaints, seed and cap state. No addresses. n8n can poll it; scale only while complaints stay at zero and bounces stay under the stop rule.
 
 ## Replies

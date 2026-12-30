@@ -8,6 +8,7 @@ import { pullFromBrevo, type SuppressReason } from '@/lib/suppressions';
 import { loadTemplate, renderTemplate, type OutreachTemplate } from '@/lib/outreach-email';
 import { ALL_TEMPLATES, campaignFor, ctaUrl, leadScore, maxStep, nextStep, stepOfTemplate, templateFor, tradeOf, variantFor, variantTag, type OutreachStep } from '@/lib/outreach-sequence';
 import { COUNT_SENDS_FROM, capDay, openProvinces, perRun, warmup } from '@/lib/outreach-schedule';
+import { loadSubjectState, subjectVariant } from '@/lib/outreach-ab';
 import { unsubscribeUrl } from '@/lib/trial-emails';
 
 const BATCH_LIMIT = 25;
@@ -216,11 +217,10 @@ export const outreachEnabled = () => (process.env.OUTREACH_ENABLED || '').trim()
 type Recipient = { company_name?: string | null; contact_name?: string | null; personalized_line?: string | null; trade?: string | null; province?: string | null };
 
 /** The email as Brevo takes it. The seed test and the real batch both use this, so the seed shows what a lead would get. */
-function compose(template: OutreachTemplate, email: string, to: Recipient, step: OutreachStep = 1) {
+function compose(template: OutreachTemplate, email: string, to: Recipient, step: OutreachStep = 1, variant = variantFor(email, step)) {
   const siteUrl = (process.env.OUTREACH_SITE_URL || 'https://scopeiron.ca').replace(/\/$/, '');
   const replyTo = env.emailReplyTo() || 'support@scopeiron.ca';
   const link = unsubscribeUrl(siteUrl, email, env.unsubscribeSecret());
-  const variant = variantFor(email, step);
   const campaign = campaignFor(step, tradeOf(to.trade));
   const message = renderTemplate(template, {
     GREETING: to.personalized_line?.trim() || `Hi ${to.contact_name?.trim() || 'there'},`,
@@ -541,6 +541,9 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
     }
   }
 
+  // Which subject each email gets. Never stops a run: if the numbers can't be read, it is the 50/50 split.
+  const subjects = dryRun ? null : await loadSubjectState(admin, now);
+
   let actionable = 0;
   for (const { lead, step } of candidates) {
     if (actionable >= limit) break;
@@ -579,7 +582,7 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
 
     // Built before the claim, so a missing setting can't strand a claimed lead
     const templateName = templateFor(step, tradeOf(lead.trade));
-    const { subject, body } = compose(templates.get(templateName)!, email, lead, step);
+    const { subject, body } = compose(templates.get(templateName)!, email, lead, step, subjects ? subjectVariant(subjects, { leadId: lead.id, email, step, template: templateName }) : undefined);
 
     // Switching sending off stops a batch that is already running
     const { data: still, error: stillError } = await admin.from('outreach_settings').select('sending_enabled').limit(1).maybeSingle();
