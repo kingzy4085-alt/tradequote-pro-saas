@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { emailSettings, runAutomationJob, sendImmediateAlerts, sendWith } from '@/lib/automation';
 import { cronSummaryFailed, internalCronFailed, requireCron } from '@/lib/cron';
 import { env } from '@/lib/env';
-import { runOutreachBatch } from '@/lib/outreach';
+import { outreachDryRun, runOutreachBatch } from '@/lib/outreach';
 import { previousReginaDate, sendOutreachReport } from '@/lib/outreach-report';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 
@@ -25,11 +25,8 @@ const INTERNAL_TIMEOUT_MS: Record<string, number> = {
 const DEADLINE_MS = 270_000;
 const AUTOMATION_BUDGET_MS = 150_000;
 
-/** A preview unless OUTREACH_DRY_RUN says plainly to send. The batch then checks its own two switches as well. */
-const outreachDryRun = () => (process.env.OUTREACH_DRY_RUN || '').trim().toLowerCase() !== 'false';
-
 /**
- * The one daily job in vercel.json (15:00 UTC). `?dryRun=1` only previews the outreach
+ * The daily job in vercel.json (15:00 UTC). `?dryRun=1` only previews the outreach
  * batch: no emails, no writes, no other jobs. A real run does the automation inline,
  * calls the other cron routes on the public address, then the outreach batch. Every
  * part is judged on its body as well as its status: a 200 with failed counts, a job

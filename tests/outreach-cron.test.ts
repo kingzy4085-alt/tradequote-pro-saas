@@ -1,11 +1,13 @@
 // The cold outreach batch in the daily cron: switches, cap, opt-outs, dry run. fetch is replaced, so nothing is ever sent.
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import schedule from '../outreach/warmup-schedule.json';
 import { fakeSupabase } from './helpers/fake-supabase';
 
 const mocks = vi.hoisted(() => ({ admin: null as unknown }));
 vi.mock('@/lib/supabase/server', () => ({ createSupabaseAdminClient: () => mocks.admin }));
 
-import { POST as batch } from '@/app/api/cron/outreach/route';
+import { GET as hourly, POST as batch } from '@/app/api/cron/outreach/route';
 import { POST as suppressions } from '@/app/api/cron/suppressions/route';
 import { GET as daily } from '@/app/api/cron/daily/route';
 import { POST as unsubscribe } from '@/app/api/email/unsubscribe/route';
@@ -438,5 +440,50 @@ describe('seed test', () => {
     expect((await unsubscribe(new Request(unsubscribeUrl('https://site.test', 'shop1@co1.ca', SECRET), { method: 'POST' }))).status).toBe(200);
     expect(admin.tables.outreach_suppressions).toMatchObject([{ email: 'shop1@co1.ca', reason: 'unsubscribe' }]);
     expect(admin.tables.outreach_leads[0].status).toBe('unsubscribed');
+  });
+});
+
+describe('hourly batch on Vercel schedules', () => {
+  const call = (query = '', auth = `Bearer ${CRON}`) => hourly(new Request(`https://site.test/api/cron/outreach${query}`, { headers: { authorization: auth } }));
+  beforeEach(() => void vi.spyOn(console, 'info').mockImplementation(() => {}));
+
+  it('has one schedule in every hour from 5 a.m. to 5 p.m. in Saskatchewan, each once a day as the free plan requires', () => {
+    const { crons } = JSON.parse(readFileSync('vercel.json', 'utf8')) as { crons: { path: string; schedule: string }[] };
+    for (const c of crons) expect(c.schedule).toMatch(/^\d{1,2} \d{1,2} \* \* \*$/);
+    const hours = crons.filter((c) => c.path === '/api/cron/outreach').map((c) => Number(c.schedule.split(' ')[1]) - 6);
+    expect(hours).toEqual(Array.from({ length: 13 }, (_, i) => i + 5));
+    // The daily job makes one more call. runsPerDay has to match, or the cap is spread wrongly.
+    expect(hours.length + crons.filter((c) => c.path === '/api/cron/daily').length).toBe(schedule.runsPerDay);
+  });
+
+  it('refuses a missing or wrong secret before touching anything', async () => {
+    const admin = (mocks.admin = db([lead(1)]));
+    vi.stubEnv('OUTREACH_DRY_RUN', 'false');
+    for (const auth of ['', 'Bearer wrong']) expect((await call('', auth)).status).toBe(401);
+    expect(admin.log).toHaveLength(0);
+    expect(brevo).not.toHaveBeenCalled();
+  });
+
+  it('sends only when OUTREACH_DRY_RUN is exactly false, and no query value can override that', async () => {
+    for (const [value, query] of [['', ''], ['true', ''], ['', '?dryRun=false'], ['false', '?dryRun=1'], ['false', '?dryRun=true'], ['false', '?dryRun=']]) {
+      mocks.admin = db([lead(1)]);
+      vi.stubEnv('OUTREACH_DRY_RUN', value);
+      expect((await (await call(query)).json()).outreach, `${value} ${query}`).toMatchObject({ dryRun: true, sent: 0 });
+    }
+    expect(brevo).not.toHaveBeenCalled();
+    mocks.admin = db([lead(1)]);
+    vi.stubEnv('OUTREACH_DRY_RUN', 'false');
+    expect((await (await call()).json()).outreach).toMatchObject({ dryRun: false, sent: 1 });
+  });
+
+  it('a repeated call never emails the same contractor twice, and the off switch still stops it', async () => {
+    vi.stubEnv('OUTREACH_DRY_RUN', 'false');
+    mocks.admin = db([lead(1)]);
+    await call();
+    await call();
+    expect(brevo).toHaveBeenCalledTimes(1);
+    mocks.admin = db([lead(2)], { outreach_settings: [{ id: true, sending_enabled: false, daily_cap: 30 }] });
+    expect((await (await call()).json()).outreach.reason).toMatch(/switched off/);
+    expect(brevo).toHaveBeenCalledTimes(1);
   });
 });
