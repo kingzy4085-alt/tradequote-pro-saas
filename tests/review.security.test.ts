@@ -402,6 +402,8 @@ describe('seams that hold: routes and the service role', () => {
       'app/api/cron/vendor-prices/route.ts',
       // Brevo's webhook: its own secret, fail closed (tests/brevo-events.test.ts)
       'app/api/email/brevo-webhook/route.ts',
+      // Records replies and opt-outs a relay reports: the cron or webhook secret, fail closed (tests/reply-handling.test.ts)
+      'app/api/email/inbound-reply/route.ts',
       'app/api/email/unsubscribe/route.ts',
       // Public, so each does one thing: count a visit, and email a visitor their own calculator result
       'app/api/events/route.ts',
@@ -441,7 +443,7 @@ describe('seams that hold: routes and the service role', () => {
   });
 
   it('every route says who may call it', () => {
-    const open = new Set(['app/api/events/route.ts', 'app/api/health/route.ts', 'app/api/leads/breakdown/route.ts', 'app/api/leads/route.ts', 'app/api/email/unsubscribe/route.ts', 'app/api/stripe/webhook/route.ts', 'app/api/email/brevo-webhook/route.ts', 'app/api/portal/[token]/route.ts', 'app/api/tools/vendor-prices/route.ts']);
+    const open = new Set(['app/api/events/route.ts', 'app/api/health/route.ts', 'app/api/leads/breakdown/route.ts', 'app/api/leads/route.ts', 'app/api/email/unsubscribe/route.ts', 'app/api/stripe/webhook/route.ts', 'app/api/email/brevo-webhook/route.ts', 'app/api/email/inbound-reply/route.ts', 'app/api/portal/[token]/route.ts', 'app/api/tools/vendor-prices/route.ts']);
     for (const { path, src } of routes) {
       if (open.has(path)) continue;
       expect(/requireApi\(|requireCron\(|auth\.getUser\(|from '@\/lib\/crud'/.test(src), path).toBe(true);
@@ -456,6 +458,11 @@ describe('seams that hold: routes and the service role', () => {
     }
     expect(routes.find((r) => r.path.endsWith('stripe/webhook/route.ts'))!.src).toContain('constructEvent');
     expect(routes.find((r) => r.path.endsWith('email/unsubscribe/route.ts'))!.src).toContain('verifyUnsubscribeToken');
+    // The reply relay checks its secret before it reads the body or opens the database
+    const replyRoute = routes.find((r) => r.path.endsWith('email/inbound-reply/route.ts'))!.src;
+    expect(replyRoute.indexOf('allowed(request);')).toBeGreaterThan(-1);
+    expect(replyRoute.indexOf('allowed(request);')).toBeLessThan(replyRoute.indexOf('request.text()'));
+    expect(replyRoute.indexOf('request.text()')).toBeLessThan(replyRoute.indexOf('createSupabaseAdminClient()'));
     // The client portal's credential is the link's token: checked before anything else, then rate-limited and looked up by its hash
     const portalRoute = routes.find((r) => r.path.endsWith('portal/[token]/route.ts'))!.src;
     expect(portalRoute.indexOf('isPortalToken(resolvedParams.token)')).toBeGreaterThan(-1);

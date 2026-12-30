@@ -42,7 +42,7 @@ export function fakeSupabase(tables: Record<string, Row[]>, options: FakeOptions
         if (kind === 'gte') return v != null && String(v) >= String(want);
         if (kind === 'lte') return v != null && String(v) <= String(want);
         if (kind === 'in') return (want as unknown[]).includes(v);
-        if (kind === 'ilike') return String(v).toLowerCase().includes(String(want).replace(/%/g, '').toLowerCase());
+        if (kind === 'ilike') return String(v).toLowerCase().includes(String(want).replace(/\\([\\%_])|%/g, '$1').toLowerCase());
         return true;
       });
 

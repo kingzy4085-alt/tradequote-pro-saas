@@ -5,6 +5,9 @@ import type { Db } from '@/lib/automation';
 const BREVO_TIMEOUT_MS = 15_000;
 const ADDRESS = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
+/** For ilike: matches whatever the case, with LIKE's wildcards (an address may hold `_`) taken literally. */
+export const anyCase = (s: string) => s.replace(/[\\%_]/g, '\\$&');
+
 /** What a caller says, and the reason the table stores for it. */
 export const SUPPRESS_REASONS = { unsubscribe: 'unsubscribe', bounce: 'hard_bounce', complaint: 'complaint', not_interested: 'dnc' } as const;
 export type SuppressReason = keyof typeof SUPPRESS_REASONS;
@@ -15,6 +18,10 @@ export type SuppressReason = keyof typeof SUPPRESS_REASONS;
  */
 export async function suppress(admin: Db, emails: Iterable<string>, reason: SuppressReason, source: string): Promise<boolean> {
   const list = [...new Set([...emails].map((e) => e.trim().toLowerCase()))].filter((e) => ADDRESS.test(e));
+  const leadStatus = reason === 'bounce' ? 'bounced' : 'unsubscribed';
+  // 'processing' too: a lead claimed by a running batch must still come out of the queue. The sender only
+  // writes its outcome while the lead is still processing, so it cannot overwrite this afterwards.
+  const ACTIVE = ['pending', 'sent', 'uncertain', 'processing'];
   for (let i = 0; i < list.length; i += 100) {
     const batch = list.slice(i, i + 100);
     const { data, error } = await admin.from('outreach_suppressions').select('email').in('email', batch);
@@ -25,10 +32,22 @@ export async function suppress(admin: Db, emails: Iterable<string>, reason: Supp
       const { error: saveError } = await admin.from('outreach_suppressions').insert(fresh.map((email) => ({ email, reason: SUPPRESS_REASONS[reason], source })));
       if (saveError) return false;
     }
-    // 'processing' too: a lead claimed by a running batch must still come out of the queue. The sender only
-    // writes its outcome while the lead is still processing, so it cannot overwrite this afterwards.
-    const { error: leadError } = await admin.from('outreach_leads').update({ status: reason === 'bounce' ? 'bounced' : 'unsubscribed' }).in('email', batch).in('status', ['pending', 'sent', 'uncertain', 'processing']);
+    const { error: leadError } = await admin.from('outreach_leads').update({ status: leadStatus }).in('email', batch).in('status', ACTIVE);
     if (leadError) return false;
+    // Not every stored lead address is lowercase (provider-history imports kept the case the address arrived
+    // in), and an exact .in('email', …) silently misses those rows — the sender hit the same trap and works
+    // around it in lib/outreach.ts. Resolve any lead the exact update could not have touched, case-insensitively,
+    // confirm the match in code, and move it by id.
+    // Without this, a webhook or one-click unsubscribe for a mixed-case lead recorded the suppression but left
+    // the lead in 'sent', so its next follow-up still went out.
+    for (const email of batch) {
+      const { data: near, error: nearError } = await admin.from('outreach_leads').select('id, email').ilike('email', anyCase(email)).in('status', ACTIVE).limit(5);
+      if (nearError || !near) return false;
+      const ids = (near as { id: string; email: string }[]).filter((l) => String(l.email).trim().toLowerCase() === email).map((l) => l.id);
+      if (!ids.length) continue;
+      const { error: byIdError } = await admin.from('outreach_leads').update({ status: leadStatus }).in('id', ids).in('status', ACTIVE);
+      if (byIdError) return false;
+    }
   }
   return true;
 }
