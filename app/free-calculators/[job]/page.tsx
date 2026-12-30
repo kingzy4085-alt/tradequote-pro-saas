@@ -12,6 +12,7 @@ import { planPriceLabel } from '@/lib/plan';
 import { BTN_PRIMARY, H, WRAP, money0 } from '@/components/marketing/ui';
 import { getCalculator } from '@/lib/calc/registry';
 import { COSTBOOK_AS_OF, REGIONS } from '@/lib/costbook';
+import { cityPagesForJob } from '../cities';
 import { JOB_PAGES, MONEY_PAGES } from '../jobs';
 import { TrialCta } from '@/components/marketing/trial-cta';
 
@@ -53,6 +54,7 @@ export default async function JobCalculatorPage({ params }: Props) {
     ...page.faqs,
     { q: 'Where do the prices come from?', a: `From our own reference cost book, dated ${COSTBOOK_AS_OF}. They are planning figures. Confirm them with your supplier before you quote.` },
   ];
+  const cities = cityPagesForJob(page.slug);
   const related = page.related.flatMap((id) => getCalculator(id) ?? []);
   return (
     <SiteShell>
@@ -124,6 +126,12 @@ export default async function JobCalculatorPage({ params }: Props) {
             </table>
           </div>
           <p className="mt-3 text-sm text-slate-400">Check every job against the code, utility and permit rules that apply where you work.</p>
+          {cities.length > 0 && (
+            <p className="mt-3 text-slate-300">
+              Open it on your city:{' '}
+              {cities.map((c) => <Link key={c.page.slug} href={`/free-calculators/city/${c.page.slug}`} className="mr-5 inline-flex min-h-[48px] items-center font-semibold text-amber-300 hover:text-amber-200 lg:min-h-0">{c.city.name}</Link>)}
+            </p>
+          )}
         </section>
         <section className="mt-14 flex flex-col items-start gap-4 rounded-2xl border border-amber-500/40 bg-slate-900 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
