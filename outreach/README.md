@@ -1,11 +1,13 @@
 # Outreach
 
-Everything the cold email sender uses. This repository is public, so keep real lead lists in this folder only: git ignores every CSV here except `leads-template.csv`.
+Everything the cold email sender uses. This repository is public, so never commit a real lead list. Git ignores every CSV except `leads-template.csv`, plus the tracker, the database snapshot and the opt-out list. The best place for them is `C:\ScopeIron-Local`, outside this folder.
 
 | File | What it does |
 | --- | --- |
 | `leads-template.csv` | The columns to fill in. Copy it, don't edit it. |
 | `import-leads.cjs` | Checks a CSV, removes opted-out people and loads the rest. |
+| `discover-leads.cjs` | Finds new businesses and writes a list for you to review. Imports nothing. |
+| `known-contacts.cjs`, `own-site.cjs`, `refusal.cjs`, `trades.cjs` | The shared rules: who was emailed before, what counts as a business's own site, "no solicitation" wording, and the four trades. |
 | `templates/step-1-*.{txt,html}` | First touch, one per core trade plus a general one. Change the wording here, then deploy. |
 | `templates/step-2-followup.*` | Follow-up, due 4 days after step 1. Sent automatically, see Sequence. |
 | `templates/step-3-breakup.*` | Last touch, due 7 days after step 2. Sent automatically, see Sequence. |
@@ -18,9 +20,10 @@ Everything the cold email sender uses. This repository is public, so keep real l
 | `email` | yes | |
 | `first_name` | no | Blank becomes "Hi there," |
 | `company_name` | no | Used in the subject line. Blank becomes "your crew" |
-| `trade_category` | no | |
-| `province` | yes | Two letters, such as `SK` or `ON`. It sets the recipient's time zone. `QC` leads can be imported but are not emailed until there is French copy. |
-| `city`, `website` | no | `website` stays in your CSV |
+| `trade_category` | no | Electrical, plumbing, HVAC or carpenter. Everyday spellings work: `framing`, `framer`, `renovations`, `finish carpentry` and `general contractor` are all saved as `carpenter`, and get the carpenter email. Other trades, such as roofing, are refused |
+| `province` | yes | Two letters, such as `SK` or `ON`. It sets the recipient's time zone. `QC` rows are refused until there is French copy. |
+| `city` | no | |
+| `website` | for free-mail addresses | The business's own website. Needed when the address is `@gmail.com` or similar, or on a different domain than the page. It stays in your CSV |
 | `source` | yes | Where you got the address: the page URL or how you met |
 | `found_on` | yes | The day you found it, such as `2027-01-15` |
 | `casl_basis` | yes | One of the values below |
@@ -46,16 +49,35 @@ node outreach/import-leads.cjs outreach/my-leads.csv
 node outreach/import-leads.cjs outreach/my-leads.csv --write
 ```
 
-The first line only previews and saves nothing. The script needs `.env.local` and prints counts, row numbers and reasons, never addresses. It ends with a summary of refused rows by reason, then one line: new, opted out, already contacted, same business, refused. Rows are also refused when: a published address's `source` is not the page URL, the proof is over a year old (re-check the source), `relevance` is under 15 characters, or `trade_category` is not electrical, plumbing, hvac, carpenter or general. An optional `personalized_line` column becomes the greeting.
+The first line only previews and saves nothing. The script needs `.env.local` and prints counts, row numbers and reasons, never addresses. It ends with a summary of refused rows by reason, then one line: new, opted out, already contacted, same business, refused, then how many were left out for each exact reason. Rows are also refused when: a published address's `source` is not a page on the business's own website (see below), the proof is over a year old (re-check the source), `relevance` is under 15 characters, or `trade_category` is not electrical, plumbing, hvac, carpenter or general. An optional `personalized_line` column becomes the greeting.
 
 It removes:
 
 - anyone in `email_unsubscribes` with `scope = 'marketing'`, and any address or domain in `outreach_suppressions`;
 - anyone already in `outreach_leads` or ever in `outreach_send_log`;
-- everyone in the hand tracker (`outreach_tracker.csv`) and in `data/suppressed_recipients.txt`, because most people emailed by hand are not in the database;
+- everyone in the hand tracker (`outreach_tracker.csv`) and in `data/suppressed_recipients.txt`, because most people emailed by hand are not in the database. An old tracker still on the Desktop or OneDrive Desktop is read as well;
+- anyone marked do-not-contact in `outreach_prospects`, and every other address at that business (free mail like gmail.com only blocks the one address);
 - **other addresses at a business already queued or emailed**: the same company domain (not free mail like gmail.com or sasktel.net), the same company name, or an address found on the same business website. Within one file only the first address per business is kept. One business gets one sequence.
 
-If it can't read a database list, it imports nothing. Re-running a file is safe: anything already imported counts as "already contacted", and the insert skips existing addresses. A real import is recorded in `automation_runs` (job `lead-import`, counts only).
+Addresses are compared in one spelling, so `Info+web@Shop.ca` is the same person as `info@shop.ca`. Capitals, spaces and `+tags` never matter, and neither do dots at Gmail. The address itself is saved as you typed it, in lower case.
+
+**This check can't be skipped.** If a database list can't be read, or a history file is missing, empty or unreadable, `--write` stops, saves nothing and names the one at fault. A preview still runs, and says that a real import would be refused.
+
+| What you see | What to do |
+| --- | --- |
+| `the hand tracker (...) was not found` or `is empty` | Put `outreach_tracker.csv` back, or rebuild it (below) |
+| `an old hand tracker (...) is empty` | Move that old file somewhere else, such as a folder of its own. Don't delete it |
+| `the suppression file (...) was not found` | Put `data/suppressed_recipients.txt` back. An empty file is fine if nobody opted out by hand |
+| `... could not be read` | Open the file and save it again as plain text or CSV |
+| `outreach_send_log could not be read` (or another table) | Check the internet connection and the keys in `.env.local`, then run it again |
+
+Have another record of past sends, such as an export you recovered? Add it, as many times as needed: `--history C:\ScopeIron-Local\old-sends.csv`. Any text or CSV file with the addresses in it works.
+
+`--no-send-history-exists` tells the import that nobody was ever emailed outside this system, so a missing or empty tracker is expected. **Don't use it for Scope Iron: people were emailed by hand before the database existed.** It excuses nothing else: a tracker that is there is still checked, and a `--history` file you name must be there and have addresses in it.
+
+**Where an address may come from.** Only the business's own website. The importer refuses directories, review sites, social pages, job ads, news stories, permit and tender sites, and contact databases, even if you put one in `website`. It also refuses a site that several different businesses in the file claim as their own, because that is a list. Those places can tell you a business exists. Then go to its own site for the address.
+
+Re-running a file is safe: anything already imported counts as "already contacted", and the insert skips existing addresses. A real import is recorded in `automation_runs` (job `lead-import`, counts only).
 
 **The hand tracker is required for `--write`.** It lives at `C:\ScopeIron-Local\outreach_tracker.csv`, on this PC and outside OneDrive, so prospect addresses never sync to the cloud. `OUTREACH_TRACKER_PATH` overrides it, but a path inside OneDrive is refused unless you add `--allow-onedrive` (or set `OUTREACH_ALLOW_ONEDRIVE=1`). If the tracker isn't there, `--write` refuses before it touches the database. If an old tracker is still on the Desktop or OneDrive Desktop, where the desktop sender kept it, `--write` and the rebuild stop and ask you to move it; nothing is moved or deleted for you.
 
@@ -68,7 +90,7 @@ node outreach/rebuild-tracker.cjs            (preview: counts only)
 node outreach/rebuild-tracker.cjs --write    (creates C:\ScopeIron-Local\outreach_tracker.csv; never overwrites one)
 ```
 
-It reads `RESEND_API_KEY` and `BREVO_API_KEY`, and stops if either can't be read, so it never writes a partial tracker. Providers keep limited history: on Dec 27, 2026 Resend listed sends from Nov 30 and Brevo from Dec 6. Anything the desktop sender sent before Nov 30 is not covered.
+It reads `RESEND_API_KEY` and `BREVO_API_KEY`, and stops if either is missing or can't be read, so it never writes a partial tracker. Providers keep limited history: on Dec 27, 2026 Resend listed sends from Nov 30 and Brevo from Dec 6. Anything the desktop sender sent before Nov 30 is not covered.
 
 ### Recovering older prospects
 
@@ -78,45 +100,36 @@ It reads `RESEND_API_KEY` and `BREVO_API_KEY`, and stops if either can't be read
 node outreach/recover-prospects.cjs          (writes outreach/recovered-leads.csv, git-ignored; imports nothing; an output path inside OneDrive is refused)
 ```
 
-It carries over only addresses published on the business's own site (`implied_conspicuous_publication` becomes `published_business_address`). It skips test records, do-not-contact rows and other consent bases, then loads each source page today: the address must still be there and the site must not ask for no unsolicited email. Rows that pass get today's `found_on`. Review the companies (is each one a business that does the work?), then run the file through `import-leads.cjs`, preview first.
+It carries over only addresses published on the business's own site (`implied_conspicuous_publication` becomes `published_business_address`). It skips test records, do-not-contact rows and other consent bases, then loads each source page today: the address must still be there and the site must not ask for no unsolicited email. If one of its pages can't be read, it is left out. `website` is filled in only when the address is on the same domain as the page. Otherwise the import refuses the row until you check whose site it is and fill it in. Rows that pass get today's `found_on`. Review the companies (is each one a business that does the work?), then run the file through `import-leads.cjs`, preview first.
 
 ### Finding new businesses (OpenStreetMap)
 
-`outreach/discover-leads.cjs` finds electrical, plumbing and HVAC contractors in BC, AB, SK, MB, ON, NB, NS, PE and NL. Quebec is left out until the French copy exists, and the importer refuses `QC` rows. It reads only: nothing is imported.
+`outreach/discover-leads.cjs` finds electrical, plumbing, HVAC and carpentry contractors in BC, AB, SK, MB, ON, NB, NS, PE and NL. Quebec is left out until the French copy exists, and the importer refuses `QC` rows. It reads only: nothing is imported.
 
 ```
 supabase db query --linked -f outreach/discovery-snapshot.sql > C:\ScopeIron-Local\known-snapshot.json
 node outreach/discover-leads.cjs --snapshot C:\ScopeIron-Local\known-snapshot.json
+node outreach/discover-leads.cjs --snapshot C:\ScopeIron-Local\known-snapshot.json --trades carpenter --out C:\ScopeIron-Local\carpenters-1.csv
 ```
+
+`--trades` picks from `electrical,plumbing,hvac,carpenter`. Left out, it looks for all four. `--provinces SK,AB` and `--limit 50` narrow it further.
 
 The snapshot query only selects. Delete the snapshot after the run, because it holds addresses. With `NEXT_PUBLIC_SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` set, leave out `--snapshot` and the script reads the database directly (selects only).
 
-1. **Find.** OpenStreetMap (Overpass API, one query per province with a pause between) lists businesses tagged `craft=electrician`, `plumber` or `hvac` that have a website. OpenStreetMap is used only to find that a business exists. Social and directory pages are not counted as the business's own site.
-2. **De-duplicate before fetching anything.** It skips businesses already in leads, the send log, prospects, suppressions, unsubscribes or the hand tracker: same website, email domain (not free mail) or company name.
-3. **Check the business's own site.** It honours robots.txt: a missing file allows all, and a server error allows nothing. It makes at most one request a second per site, as `ScopeIronLeadCheck/1.0`, and reads only the home page, `/contact` and `/contact-us`. A site is turned down if any of those pages has a "no solicitation" notice, or if it doesn't use at least two words for its trade. The address must be shown on the page: a `mailto:` link or visible text, including `[at]` and `&#64;` forms. It must be on the business's own domain; free mail counts only when the business's own page shows it, and other domains never count. Role addresses (`info@`, `office@`) come first.
+1. **Find.** OpenStreetMap (Overpass API, one query per province with a pause between) lists businesses tagged `craft=electrician`, `plumber`, `hvac`, `carpenter`, `joiner` or `builder`, or as a construction company, that have a website. The map has no tag for framing or renovation, so builders and construction companies are looked at too, and most of the big ones are turned down in step 3. OpenStreetMap is used only to find that a business exists. Social and directory pages are not counted as the business's own site.
+2. **De-duplicate before fetching anything.** Like the import, it stops if the tracker or the opt-out file is missing, or the tracker is empty. It skips businesses already in leads, the send log, prospects, suppressions, unsubscribes or the hand tracker: same website, email domain (not free mail) or company name.
+3. **Check the business's own site.** It honours robots.txt: a missing file allows all, and a server error allows nothing. It makes at most one request a second per site, as `ScopeIronLeadCheck/1.0`, and reads only the home page, `/contact` and `/contact-us`. A site is turned down if any of those pages asks not to be sent unsolicited or marketing email (about 40 wordings are tested, in English and French, including notices in picture text and form hints), if one of the pages can't be read (blocked, an error, or robots.txt says no) so a notice can't be ruled out, or if it doesn't use at least two words for its trade. A carpenter's site must name carpentry, framing or renovation itself: decks or drywall alone are not enough. The address must be shown on the page: a `mailto:` link or visible text, including `[at]` and `&#64;` forms. It must be on the business's own domain; free mail counts only when the business's own page shows it, and other domains never count. Role addresses (`info@`, `office@`) come first.
 4. **Write.** It writes at most 100 rows, with the exact page URL, today's UTC date and a relevance line from what the site lists. They go to `C:\ScopeIron-Local\discovered-leads-batch-1.csv`, or `--out`, which is refused inside OneDrive. An existing file is never overwritten. Every row passes `checkRows` before it is written. It prints counts, company names and page URLs, never addresses.
+
+**What you see:** how many businesses the map listed, how many were skipped as already known and why, how many sites were turned down and why, then one line per business that passed, with its page.
+
+**Before importing, open each page.** The script reads at most three pages, so a notice on another page, such as a terms page, is yours to catch. Delete any row that isn't right.
 
 Review the list, then run it through `import-leads.cjs`, preview first. Business listings © OpenStreetMap contributors, ODbL.
 
-## Import with Supabase or n8n
+## No other way in
 
-Run this in the Supabase SQL editor, or in an n8n Postgres node after a "Read CSV" step. It applies the same checks, except two: **it can't see the hand tracker**, and it doesn't drop other addresses at the same business. Use the script for any list that may include people you emailed by hand. Rows that fail a check are left out without a message.
-
-```sql
-insert into public.outreach_leads (email, contact_name, company_name, trade, province, city, status, consent_basis, consent_source, consent_found_on, relevance_note, refusal_checked)
-select distinct on (lower(btrim(v.email)))
-       lower(btrim(v.email)), nullif(btrim(v.first_name), ''), nullif(btrim(v.company_name), ''), nullif(btrim(v.trade_category), ''), upper(btrim(v.province)), nullif(btrim(v.city), ''), 'pending', v.casl_basis, btrim(v.source), v.found_on::date, btrim(v.relevance), true
-from (values
-  ('info@example-electric.ca', '', 'Example Electric Ltd.', 'electrical', 'SK', 'Saskatoon', 'https://example-electric.ca/contact', '2026-12-01', 'published_business_address', 'They quote residential service upgrades', 'yes')
-) as v (email, first_name, company_name, trade_category, province, city, source, found_on, casl_basis, relevance, refusal_checked)
-where lower(btrim(v.email)) ~ '^[^\s@,;<>]+@[^\s@,;<>]+\.[a-z]{2,}$'
-  and upper(btrim(v.province)) in ('BC', 'YT', 'AB', 'NT', 'SK', 'MB', 'NU', 'ON', 'QC', 'NB', 'NS', 'PE', 'NL')
-  and v.casl_basis in ('express_consent', 'existing_business_relationship', 'published_business_address', 'disclosed_business_address')
-  and btrim(v.source) <> '' and btrim(v.relevance) <> '' and v.refusal_checked = 'yes'
-  and not exists (select 1 from public.email_unsubscribes u where lower(btrim(u.email)) = lower(btrim(v.email)) and u.scope = 'marketing')
-  and not exists (select 1 from public.outreach_suppressions s where s.email = lower(btrim(v.email)) or s.domain = split_part(lower(btrim(v.email)), '@', 2))
-on conflict (email) do nothing;
-```
+`import-leads.cjs` is the only way to add leads. The SQL and n8n import that used to be described here is gone, and `scripts/import-leads-to-supabase.cjs` now refuses to run: neither could see who was emailed by hand, so both could email someone twice.
 
 The sender checks the opt-out lists again right before every email, so someone who unsubscribes after the import is still skipped.
 
