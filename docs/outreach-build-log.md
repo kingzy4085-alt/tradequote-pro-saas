@@ -2,6 +2,13 @@
 
 One short entry per pull request: what changed, what is live, what is still blocked. Newest first.
 
+## 2026-12-30: several sending subdomains
+
+- **Changed:** `lib/sending-domains.json` lists the sending addresses, the warm-up stages and the pause limits. Each subdomain warms up from 20 a day, pauses itself on any spam complaint or on 2 or more bounces over 2% in 7 days (3 or more for `outreach@scopeiron.ca`), and keeps its own follow-ups. It can't send until a seed test from it has gone out. A spam complaint from someone who had already unsubscribed now stops all sending too; before, it was missed. The daily report shows each sender. See `docs/sending-domains.md`.
+- **Tests:** full suite 4,371 passed, 2 skipped, 0 failed.
+- **Live:** still one sender, `outreach@scopeiron.ca`, and still 30 a day in total. New for it: the pause above. Its 2 bounces in 123 emails don't trigger it. A third would.
+- **Blocked:** `outreach@send.scopeiron.ca` is set up in Brevo and DNS (Muse, 2026-12-30). It stays off until a seed test from it, sent through the app once this is live, lands outside spam and Kyle says yes.
+
 ## 2026-12-30: subject line test with an automatic winner
 
 - **Changed:** each template's two subjects are now compared by open rate. A clear winner gets about 80% of new emails; until then it stays 50/50. The daily report shows the counts and the state. Step 3's second subject made a claim ("The holdback math most quotes miss"), so it is now a question: "Does your quote allow for the 10 percent holdback?". Webhook events are filed under the subject that really went out.

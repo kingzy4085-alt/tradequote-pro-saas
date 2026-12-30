@@ -275,13 +275,17 @@ describe('through the sender', () => {
   it('keeps sending at the plain split when the events or the log history can not be read', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     for (const failOn of [
-      ({ table }: { table: string }) => (table === 'outreach_email_events' ? { message: 'down' } : null),
+      ({ table, filters }: { table: string; filters: [string, string, unknown][] }) => (table === 'outreach_email_events' && filters.some(([, , v]) => Array.isArray(v) && v.includes('opened')) ? { message: 'down' } : null),
       ({ table, filters }: { table: string; filters: [string, string, unknown][] }) => (table === 'outreach_send_log' && filters.some(([, col, v]) => col === 'created_at' && v === ago(180)) ? { message: 'down' } : null),
     ]) {
       brevo.mockClear();
       expect(await run(db([lead(moved)], history(150, 60, 15) as never, { failOn }))).toMatchObject({ sent: 1 });
       expect(sentBody().subject).toBe(ELECTRICAL.b);
     }
+    // Bounces and complaints can't be read either: that stops sending (lib/outreach-senders.ts)
+    brevo.mockClear();
+    expect(await run(db([lead(moved)], history(150, 60, 15) as never, { failOn: ({ table }: { table: string }) => (table === 'outreach_email_events' ? { message: 'down' } : null) }))).toMatchObject({ sent: 0 });
+    expect(brevo).not.toHaveBeenCalled();
   });
 
   it('a lead Brevo refused gets the same subject on the retry, though the other won meanwhile', async () => {

@@ -61,6 +61,12 @@ are the consent record, written before the send
 (section 6), never scrub targets. Replacing the error text therefore
 changes no app behaviour, provided status/outcome semantics stay put.
 
+**Changed 2026-12-30: `detail` is now read back in one way.** A send from a
+subdomain ends its `detail` with `[from <sending address>]`
+(`docs/sending-domains.md`), and follow-ups use it to keep the same
+sender. Any cleanup must keep that ending exactly. If it is replaced by
+`Scrubbed`, that lead's follow-ups stop rather than switch sender.
+
 ## 2. Schema and retention, cited
 
 - `outreach_send_log.detail` is `text`, nullable, no length or

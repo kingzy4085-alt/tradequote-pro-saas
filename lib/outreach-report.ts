@@ -11,6 +11,7 @@
 // Thresholds. The two that stop sending are the sender's own (lib/outreach.ts reputationProblem): one spam
 // complaint in 7 days, or 2+ bounces over 3% of 7 days' sends. Everything else here only warns, and the numbers
 // are written down below and in outreach/README.md ("Monitoring").
+// One sender can also be paused on its own (lib/outreach-senders.ts, thresholds in lib/sending-domains.json).
 import type { Db } from '@/lib/automation';
 import { alertsUnsubscribeUrl, emailSettings, sendWith, type EmailSettings, type SendFn } from '@/lib/automation';
 import { env } from '@/lib/env';
@@ -18,6 +19,7 @@ import { normalizeMessageId } from '@/lib/brevo-events';
 import { CLAIM_TTL_MS, CONSENT_BASES, COUNTED_OUTCOMES, DOMAIN_DAILY_CAP, consentProven, outreachScoreboard, reputationProblem } from '@/lib/outreach';
 import { COUNT_SENDS_FROM, capDay, warmup } from '@/lib/outreach-schedule';
 import { loadSubjectState, subjectTestRows, type SubjectTest } from '@/lib/outreach-ab';
+import { globalCap, loadSenders, senderView, type SenderView } from '@/lib/outreach-senders';
 import { stepOfTemplate, type OutreachStep } from '@/lib/outreach-sequence';
 
 const DAY_MS = 86_400_000;
@@ -94,6 +96,10 @@ export interface OutreachDailyReport {
   last7Days: { sends: number; hardBounces: number; complaints: number; unsubscribes: number };
   /** The subject A/B tests as they stand now, not on the reported day. Null if they could not be read. */
   subjectTests?: SubjectTest[] | null;
+  /** Each listed sending domain right now: on, paused (and why), its warm-up stage and its recent numbers. */
+  senders?: SenderView[];
+  /** Why lib/sending-domains.json was refused. Nothing sends while it is. */
+  senderConfigError?: string;
   alerts: ReportAlert[];
 }
 
@@ -213,9 +219,12 @@ export async function outreachDailyReport(admin: Db, options: ReportOptions = {}
   const problem = await reputationProblem(admin, now);
   if (problem === undefined) throw new Error('the stop rules could not be read');
 
+  const loaded = await loadSenders(admin, now, { verify: !!options.apiKey });
+  if ('problem' in loaded && loaded.problem === 'read') throw new Error(loaded.reason);
+
   // The cap that applied on the reported day, from sends before it
   const ramp = warmup(times, new Date(Math.min(end.getTime() - 1, now.getTime())));
-  const dailyCap = Math.min(ramp.cap, Number(settings.daily_cap));
+  const dailyCap = globalCap(ramp.cap, Number(settings.daily_cap));
 
   const attempts: OutreachDailyReport['attempts'] = { attempted: dayLog.length, accepted: 0, refused: 0, heldBack: 0, uncertain: 0, inFlight: 0, byStep: { 1: 0, 2: 0, 3: 0 } };
   const accepted = new Map<string, LogRow>();
@@ -300,6 +309,7 @@ export async function outreachDailyReport(admin: Db, options: ReportOptions = {}
     queue: { pendingEligible: eligible, pendingNotEligible: pending.length - eligible, followUpsDue: board.followUpsDue, replied: board.queue.replied, uncertain: board.queue.uncertain, stuckProcessing: board.stuckProcessing },
     last7Days,
     subjectTests: (await loadSubjectState(admin, now)).tests,
+    ...('problem' in loaded ? { senderConfigError: loaded.reason } : { senders: loaded.senders.map(senderView) }),
     alerts: [],
   };
   report.alerts = alertsFor(report, dayLog, { brevoDelivered, webhookSeen, lastWebhookAt, now, todayDailyCap: board.dailyCap });
@@ -316,10 +326,16 @@ export function alertsFor(
   const push = (level: AlertLevel, code: string, message: string) => alerts.push({ level, code, message });
 
   if (r.sending.stopReason) push('critical', 'sending_stopped', `Sending is stopped for review: ${r.sending.stopReason}. It stays stopped until that is resolved.`);
+  if (r.senderConfigError) push('critical', 'sender_config', `Nothing can send: ${r.senderConfigError}.`);
+  for (const s of r.senders ?? []) {
+    if (s.state === 'paused') push('critical', 'sender_paused', `The sender on ${s.domain} is paused: ${s.reason}. It sends nothing, and its follow-ups wait, until those are out of that window.`);
+    if (s.state === 'unverified' || s.state === 'untested') push('critical', `sender_${s.state}`, `The sender on ${s.domain} is not sending: ${s.reason}.`);
+  }
   if (!r.sending.enabled) push('info', 'paused', 'Sending is switched off in outreach_settings. Nothing turns it back on automatically.');
 
   const counted = dayLog.filter((row) => COUNTED_OUTCOMES.includes(row.outcome));
-  if (r.sending.counted > r.sending.dailyCap) push('critical', 'cap_exceeded', `${r.sending.counted} emails counted against a daily cap of ${r.sending.dailyCap}.`);
+  // A refused config reads as a cap of 0, which is not a cap anything passed
+  if (!r.senderConfigError && r.sending.counted > r.sending.dailyCap) push('critical', 'cap_exceeded', `${r.sending.counted} emails counted against a daily cap of ${r.sending.dailyCap}.`);
   const perAddress = new Map<string, number>();
   const perDomain = new Map<string, number>();
   for (const row of counted) {
@@ -379,6 +395,7 @@ export function renderOutreachReport(r: OutreachDailyReport): { subject: string;
     ['Queue', [['Eligible pending', r.queue.pendingEligible], ['Pending, not eligible', r.queue.pendingNotEligible], ['Follow-ups due', r.queue.followUpsDue], ['Replied', r.queue.replied], ['Uncertain', r.queue.uncertain]]],
     ['Last 7 days', [['Sends', r.last7Days.sends], ['Hard bounces', r.last7Days.hardBounces], ['Complaints', r.last7Days.complaints], ['Unsubscribes', r.last7Days.unsubscribes]]],
     ['Subject tests (now; opens are approximate)', subjectTestRows(r.subjectTests ?? null)],
+    ...(r.senders ? [['Senders', r.senders.map((s): [string, string] => [s.domain, `${s.state}${s.reason ? `: ${s.reason}` : ''}. ${s.cap === null ? 'No cap of its own' : `Stage ${s.stage}, ${s.cap} a day`}, ${s.sentToday} today. Recent: ${s.recent.sends} sent, ${s.recent.bounces} bounced, ${s.recent.complaints} complaints`])] as [string, [string, string][]]] : []),
   ];
   const alertLines = r.alerts.length ? r.alerts.map((a) => `[${a.level.toUpperCase()}] ${a.message}`) : ['No alerts.'];
   const text = [subject, '', ...alertLines, '', ...sections.flatMap(([title, rows]) => [title, ...rows.map(([k, v]) => `  ${k}: ${v}`), ''])].join('\n');
