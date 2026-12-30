@@ -2,7 +2,7 @@
 // this never sends anything and never guesses from the reply text. Marking a reply always ends the sequence:
 // negative classes go on the suppression list, the rest move the lead to 'replied', which the sender never picks.
 import type { Db } from '@/lib/automation';
-import { suppress, type SuppressReason } from '@/lib/suppressions';
+import { anyCase, suppress, type SuppressReason } from '@/lib/suppressions';
 
 export const REPLY_CLASSES = ['interested', 'not_interested', 'unsubscribe', 'bounce', 'out_of_office', 'wrong_person', 'other'] as const;
 export type ReplyClass = (typeof REPLY_CLASSES)[number];
@@ -15,8 +15,6 @@ const SUPPRESSING: Partial<Record<ReplyClass, SuppressReason>> = {
 };
 
 const ADDRESS = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-/** Matches whatever the case, with LIKE's wildcards (an address may hold `_`) taken literally. */
-const anyCase = (s: string) => s.replace(/[\\%_]/g, '\\$&');
 
 export interface ReplyMarking {
   ok: boolean;
@@ -50,7 +48,10 @@ export async function markReply(admin: Db, input: { email?: unknown; classificat
 
   const { data: leads, error: leadError } = await admin.from('outreach_leads').select('id, email, status').ilike('email', anyCase(email)).limit(5);
   if (leadError || !leads) return { ok: false, email, classification: replyClass, reason: 'the lead queue could not be read; nothing was changed' };
-  const lead = (leads as { id: string; email: string; status: string }[]).find((l) => String(l.email).trim().toLowerCase() === email);
+  // Every row for the address: the same one can be stored twice in different cases, and each is emailed on its own
+  const matches = (leads as { id: string; email: string; status: string }[]).filter((l) => String(l.email).trim().toLowerCase() === email);
+  const lead = matches[0];
+  const ids = matches.map((l) => l.id);
 
   const suppressReason = SUPPRESSING[replyClass];
   if (suppressReason) {
@@ -68,12 +69,12 @@ export async function markReply(admin: Db, input: { email?: unknown; classificat
   const { error } = await admin
     .from('outreach_leads')
     .update({ status, reply_classification: replyClass, replied_at: new Date().toISOString(), reply_note: note })
-    .eq('id', lead.id);
+    .in('id', ids);
   if (error) {
     // The sequence is still ended: a suppressing class already moved the lead via suppress(). For the rest,
     // fall back to the status alone, which is what stops follow-ups, and say the classification was not stored.
     if (!suppressReason) {
-      const { error: statusError } = await admin.from('outreach_leads').update({ status }).eq('id', lead.id);
+      const { error: statusError } = await admin.from('outreach_leads').update({ status }).in('id', ids);
       if (statusError) return { ok: false, email, classification: replyClass, leadFound: true, reason: 'the lead could not be updated; it may still be followed up — mark it replied by hand' };
     }
     return {

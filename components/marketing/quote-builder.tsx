@@ -21,11 +21,14 @@ const field = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.
 const TRADE_WORD = { electrical: 'electrician', plumbing: 'plumber', hvac: 'HVAC mechanic', carpentry: 'carpenter' } as const;
 const lab = 'block text-xs font-semibold text-slate-400 mb-1';
 
-/** `locked` keeps it on `initialTemplate`, for a page about that one job. It also offers the link and the email. */
-export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, compact = false, locked = false }: { initialTemplate?: string; compact?: boolean; locked?: boolean }) {
+/**
+ * `locked` keeps it on `initialTemplate`, for a page about that one job. It also offers the link and the email.
+ * `initialRegion` opens it on that costbook region (AB, or a city like AB-CALGARY) instead of the job's default. A shared or ?province= link still wins.
+ */
+export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, compact = false, locked = false, initialRegion }: { initialTemplate?: string; compact?: boolean; locked?: boolean; initialRegion?: string }) {
   const [templateId, setTemplateId] = useState(initialTemplate);
   const template = getTemplate(templateId);
-  const [region, setRegion] = useState(template.defaultRegion);
+  const [region, setRegion] = useState(initialRegion ?? template.defaultRegion);
   // Null means the typical number for this job and region; a number is the visitor's own, and nothing but them changes it
   const [markup, setMarkup] = useState<number | null>(null);
   const [size, setSize] = useState(template.scale.default);
@@ -150,7 +153,7 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
           </div>
           <p className="mt-2 text-xs text-slate-400">
             {rate === null && markup === null ? (
-              <>Labour starts at a typical {TRADE_WORD[template.trade]} rate for {quote.regionName}. Type your own and it stays.</>
+              <>Labour starts at a typical {TRADE_WORD[template.trade]} rate for {quote.provinceName}. Type your own and it stays.</>
             ) : (
               <>
                 Your own {[rate !== null && 'labour rate', markup !== null && 'markup'].filter(Boolean).join(' and ')} will stay when you change the province or the job.{' '}
@@ -209,7 +212,7 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
         </div>
         {quote.unpriced && <p className="mt-3 rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2 text-xs text-amber-200">Reference prices for this job are not loaded yet, so the figures read zero until they are. Quantities and the rate still work.</p>}
         {quote.taxNote && <p className="mt-2 text-xs text-slate-400">{quote.taxNote}</p>}
-        <p className="mt-3 text-xs text-slate-400">Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {quote.regionName}. Confirm with your supplier before you send it.</p>
+        <p className="mt-3 text-xs text-slate-400">Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {quote.materialsName}. Confirm with your supplier before you send it.</p>
         <div className="mt-5" data-testid="qb-trial">
           <TrialCta placement="quote-builder" href={`/signup?${params}`} className={`${BTN_PRIMARY} w-full`}>Start free trial with this quote</TrialCta>
           <p className="mt-3 text-sm text-slate-300">

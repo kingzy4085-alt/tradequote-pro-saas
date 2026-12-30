@@ -41,6 +41,8 @@ const PUBLIC_PATHS = [
   '/api/email/unsubscribe',
   // Brevo's delivery/engagement webhook: carries its own secret (see lib/brevo-events.ts)
   '/api/email/brevo-webhook',
+  // Inbound reply relay (Brevo Inbound Parsing / n8n mailbox trigger): same secret, see lib/inbound-reply.ts
+  '/api/email/inbound-reply',
   // One price per item and region for the public calculators: no supplier names, no company data
   '/api/tools/vendor-prices',
   // The client portal: the link's token is the credential (see lib/portal.ts)
@@ -53,7 +55,7 @@ const PUBLIC_PATHS = [
 // These carry their own authentication (or none) and never read a session, so
 // they must keep working even when Supabase is unset or down. The price list is also cached
 // for everyone, so it must never carry a visitor's session cookies.
-const NO_SESSION_PATHS = ['/api/health', '/api/events', '/api/tools/vendor-prices','/api/stripe/webhook', '/api/email/brevo-webhook', '/robots.txt', '/sitemap.xml'];
+const NO_SESSION_PATHS = ['/api/health', '/api/events', '/api/tools/vendor-prices','/api/stripe/webhook', '/api/email/brevo-webhook', '/api/email/inbound-reply', '/robots.txt', '/sitemap.xml'];
 
 // The public marketing site. These pages never read a session, so they render even when
 // Supabase is unset or down and the site can be deployed on its own.

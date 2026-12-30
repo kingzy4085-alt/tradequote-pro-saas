@@ -21,7 +21,7 @@ there is no second chance until tomorrow unless someone reruns it (safe, see bel
 | `/api/cron/job-costs` | GET | Daily; manual | Recomputes every job's costs from scratch (safety net behind triggers). |
 | `/api/cron/events` | GET | Daily; n8n may call every ~15 min | Sweeps growth events and delivers them to n8n. `ready:false` (200) means its table is not applied yet. |
 | `/api/cron/status` | GET | Daily (last); uptime monitor | Automation health. 200 healthy, 503 not. **Not a pure read:** emails the operator at most once a day when something is wrong. |
-| `/api/cron/scoreboard` | GET | Manual/n8n | Read-only funnel counts, `?days=1..366` (default 30). No writes, no email. |
+| `/api/cron/scoreboard` | GET | Manual/n8n | Read-only funnel counts, `?days=1..366` (default 30) or `?from=&to=`. Includes the cold-email funnel by campaign. No writes, no email. |
 | `/api/cron/outreach` | POST | n8n | Outreach batch / seed / scoreboard. Owned by the outreach lane; dry-run unless `dryRun` is exactly `false`, plus its own switches. |
 | `/api/cron/suppressions` | POST | n8n | One suppression, or `{sync:true}` from Brevo. Owned by the outreach lane. Sends no email. |
 | `/api/cron/vendor-prices` | POST | n8n, biweekly | Supplier price sync. Owned by the pricebook lane; dry-run unless `dryRun` is exactly `false`. |
