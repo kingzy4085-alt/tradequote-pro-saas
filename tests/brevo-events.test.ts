@@ -8,7 +8,6 @@ vi.mock('@/lib/supabase/server', () => ({ createSupabaseAdminClient: () => mocks
 
 import { POST } from '@/app/api/email/brevo-webhook/route';
 import { authorizedWebhook, ingestBrevoEvents, normalizeMessageId, parseBrevoEvent } from '@/lib/brevo-events';
-import { variantFor } from '@/lib/outreach-sequence';
 import { isPublicPath } from '@/middleware';
 
 const SECRET = 'w'.repeat(40);
@@ -21,7 +20,7 @@ function world(extra: Record<string, Record<string, unknown>[]> = {}) {
     {
       outreach_email_events: [],
       outreach_send_log: [
-        { id: 'log1', lead_id: 'lead1', email: 'owner@sparky.ca', template: 'step-2-followup', consent_basis: 'published_business_address', outcome: 'sent', provider_message_id: `<${MID}>` },
+        { id: 'log1', lead_id: 'lead1', email: 'owner@sparky.ca', template: 'step-2-followup', subject: 'Check it against a job you already priced', consent_basis: 'published_business_address', outcome: 'sent', provider_message_id: `<${MID}>` },
         { id: 'seed', lead_id: '00000000-0000-4000-8000-000000000000', email: 'support@scopeiron.ca', template: 'step-1-intro', consent_basis: 'seed_test', outcome: 'sent', provider_message_id: '<seed@smtp-relay.mailin.fr>' },
       ],
       outreach_leads: [
@@ -122,7 +121,14 @@ describe('ingestBrevoEvents', () => {
     const w = world();
     const summary = await ingestBrevoEvents(w as never, [event({ event: 'delivered' })], NOW);
     expect(summary).toMatchObject({ received: 1, recorded: 1, matchedSends: 1, duplicates: 0 });
-    expect(events(w)[0]).toMatchObject({ lead_id: 'lead1', utm_campaign: 'step2-electrical', utm_content: `subject-${variantFor('owner@sparky.ca', 2)}`, provider_message_id: MID, is_test: false });
+    expect(events(w)[0]).toMatchObject({ lead_id: 'lead1', utm_campaign: 'step2-electrical', utm_content: 'subject-b', provider_message_id: MID, is_test: false });
+  });
+
+  it('keeps the tag the email carried when the logged subject is no longer in the template, and never guesses one', async () => {
+    const w = world();
+    (w.tables.outreach_send_log[0] as Record<string, unknown>).subject = 'An older subject';
+    await ingestBrevoEvents(w as never, [event({ event: 'delivered', 'X-Mailin-custom': 'utm_campaign=step2-electrical&utm_content=subject-a' }), event({ event: 'opened' })], NOW);
+    expect(events(w).map((e) => e.utm_content)).toEqual(['subject-a', null]);
   });
 
   it('stores a retried delivery once', async () => {

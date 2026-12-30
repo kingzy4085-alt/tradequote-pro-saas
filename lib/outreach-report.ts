@@ -18,6 +18,7 @@ import { env } from '@/lib/env';
 import { normalizeMessageId } from '@/lib/brevo-events';
 import { CLAIM_TTL_MS, CONSENT_BASES, COUNTED_OUTCOMES, DOMAIN_DAILY_CAP, consentProven, outreachScoreboard, reputationProblem } from '@/lib/outreach';
 import { COUNT_SENDS_FROM, capDay, warmup } from '@/lib/outreach-schedule';
+import { loadSubjectState, subjectTestRows, type SubjectTest } from '@/lib/outreach-ab';
 import { globalCap, loadSenders, senderView, type SenderView } from '@/lib/outreach-senders';
 import { stepOfTemplate, type OutreachStep } from '@/lib/outreach-sequence';
 
@@ -93,6 +94,8 @@ export interface OutreachDailyReport {
   replies: Record<string, number>;
   queue: { pendingEligible: number; pendingNotEligible: number; followUpsDue: number; replied: number; uncertain: number; stuckProcessing: number };
   last7Days: { sends: number; hardBounces: number; complaints: number; unsubscribes: number };
+  /** The subject A/B tests as they stand now, not on the reported day. Null if they could not be read. */
+  subjectTests?: SubjectTest[] | null;
   /** Each listed sending domain right now: on, paused (and why), its warm-up stage and its recent numbers. */
   senders?: SenderView[];
   /** Why lib/sending-domains.json was refused. Nothing sends while it is. */
@@ -305,6 +308,7 @@ export async function outreachDailyReport(admin: Db, options: ReportOptions = {}
     replies: repliesToday,
     queue: { pendingEligible: eligible, pendingNotEligible: pending.length - eligible, followUpsDue: board.followUpsDue, replied: board.queue.replied, uncertain: board.queue.uncertain, stuckProcessing: board.stuckProcessing },
     last7Days,
+    subjectTests: (await loadSubjectState(admin, now)).tests,
     ...('problem' in loaded ? { senderConfigError: loaded.reason } : { senders: loaded.senders.map(senderView) }),
     alerts: [],
   };
@@ -390,6 +394,7 @@ export function renderOutreachReport(r: OutreachDailyReport): { subject: string;
     ['Lists and replies', [['Suppressed today', list(r.suppressions)], ['Replies marked today', list(r.replies)]]],
     ['Queue', [['Eligible pending', r.queue.pendingEligible], ['Pending, not eligible', r.queue.pendingNotEligible], ['Follow-ups due', r.queue.followUpsDue], ['Replied', r.queue.replied], ['Uncertain', r.queue.uncertain]]],
     ['Last 7 days', [['Sends', r.last7Days.sends], ['Hard bounces', r.last7Days.hardBounces], ['Complaints', r.last7Days.complaints], ['Unsubscribes', r.last7Days.unsubscribes]]],
+    ['Subject tests (now; opens are approximate)', subjectTestRows(r.subjectTests ?? null)],
     ...(r.senders ? [['Senders', r.senders.map((s): [string, string] => [s.domain, `${s.state}${s.reason ? `: ${s.reason}` : ''}. ${s.cap === null ? 'No cap of its own' : `Stage ${s.stage}, ${s.cap} a day`}, ${s.sentToday} today. Recent: ${s.recent.sends} sent, ${s.recent.bounces} bounced, ${s.recent.complaints} complaints`])] as [string, [string, string][]]] : []),
   ];
   const alertLines = r.alerts.length ? r.alerts.map((a) => `[${a.level.toUpperCase()}] ${a.message}`) : ['No alerts.'];

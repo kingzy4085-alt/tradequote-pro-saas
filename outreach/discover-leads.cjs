@@ -1,6 +1,6 @@
-// Finds Canadian electrical, plumbing and HVAC contractors for review. It reads only: nothing is imported.
+// Finds Canadian electrical, plumbing, HVAC and carpentry (framing, renovation, finishing) contractors for review. It reads only: nothing is imported.
 //   node outreach/discover-leads.cjs --snapshot <file>     (writes C:\ScopeIron-Local\discovered-leads-batch-1.csv)
-//   node outreach/discover-leads.cjs --snapshot <file> --out C:\ScopeIron-Local\batch-2.csv --limit 50 --provinces SK,AB
+//   node outreach/discover-leads.cjs --snapshot <file> --out C:\ScopeIron-Local\batch-2.csv --limit 50 --provinces SK,AB --trades carpenter
 // OpenStreetMap (Overpass API) only says a business exists and where its website is. The address and the
 // CASL proof come only from the business's own site: robots.txt is honoured, one request a second per site,
 // at most the home page, /contact and /contact-us. Quebec is left out until the French copy exists.
@@ -12,28 +12,26 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createClient } = require('@supabase/supabase-js');
 const { loadEnvLocal, parseCsv } = require('../scripts/import-leads-to-supabase.cjs');
-const { FREE_MAIL, allRows, assertLocal, businessName, checkRows, domainOf, findTracker, handledByHand, siteOf } = require('./import-leads.cjs');
-const { REFUSAL, toCsv } = require('./recover-prospects.cjs');
+const { SUPPRESSED, allRows, assertLocal, checkRows, findTracker, historyFiles } = require('./import-leads.cjs');
+const { NO_HISTORY_FLAG, baseDomain, businessName, canonicalEmail, domainOf, historyError, isFreeMail, readHistory, readText, sameDomain, siteOf } = require('./known-contacts.cjs');
+const { isNotOwnSite } = require('./own-site.cjs');
+const { decodeEntities, refusesEmail, visibleText } = require('./refusal.cjs');
+const { CORE_TRADES, TRADE_WORK, tradeWords, workLabel } = require('./trades.cjs');
+const { toCsv } = require('./recover-prospects.cjs');
 
 const USER_AGENT = 'ScopeIronLeadCheck/1.0 (+https://scopeiron.ca; support@scopeiron.ca)';
 const ROBOTS_TOKEN = 'scopeironleadcheck';
 const OVERPASS_URL = 'https://overpass-api.de/api/interpreter';
 const PROVINCES = ['BC', 'AB', 'SK', 'MB', 'ON', 'NB', 'NS', 'PE', 'NL'];
-const CRAFTS = { electrician: 'electrical', plumber: 'plumbing', hvac: 'hvac' };
+// OpenStreetMap has no framing or renovation tag. Those firms are listed as builders or construction companies,
+// so they are looked at too, and kept only when their own site names carpentry, framing or renovation work.
+const CRAFTS = { electrician: 'electrical', plumber: 'plumbing', hvac: 'hvac', carpenter: 'carpenter', joiner: 'carpenter', builder: 'carpenter' };
+const OFFICES = { construction_company: 'carpenter' };
 const DEFAULT_OUT = 'C:\\ScopeIron-Local\\discovered-leads-batch-1.csv';
 const LIMIT = 100;
 const PAGES = ['', '/contact', '/contact-us'];
 const MAX_BYTES = 2_000_000;
 const TIMEOUT_MS = 15_000;
-const TRADE_WORK = { electrical: 'electrical', plumbing: 'plumbing', hvac: 'heating and cooling' };
-// Words that show the business does the trade now. Two different ones are needed.
-const TRADE_WORDS = {
-  electrical: ['electrical', 'electrician', 'wiring', 'rewiring', 'panel', 'panels', 'lighting', 'generator', 'generators', 'ev charger', 'service upgrade', 'breaker', 'breakers', 'outlets'],
-  plumbing: ['plumbing', 'plumber', 'drain', 'drains', 'water heater', 'water heaters', 'sewer', 'backflow', 'pipes', 'piping', 'fixtures', 'sump pump'],
-  hvac: ['hvac', 'furnace', 'furnaces', 'heating', 'air conditioning', 'boiler', 'boilers', 'heat pump', 'heat pumps', 'ventilation', 'ductwork', 'cooling', 'refrigeration'],
-};
-// Social and directory pages are not the business's own site, so they can't carry the proof
-const NOT_OWN_SITE = /(^|\.)(facebook|fb|instagram|linkedin|twitter|x|yelp|google|goo|youtube|tiktok|yellowpages|homestars|bbb|houzz|kijiji|canada411|411|homeadvisor|angi|nextdoor|linktr)\.(com|ca|gl|be|ee|org)$/;
 const ROLE_ORDER = ['info', 'office', 'admin', 'contact', 'service', 'sales', 'estimating', 'estimates', 'quotes', 'hello', 'mail'];
 const NOT_A_CONTACT = /^(no-?reply|do-?not-?reply|postmaster|abuse|privacy|webmaster|careers|jobs|hr|resumes?|hiring|billing|accounts?payable|ap)$/;
 const NOT_AN_ADDRESS = /\.(png|jpe?g|gif|svg|webp|ico|css|js)$/i;
@@ -44,11 +42,16 @@ const utcToday = (now = new Date()) => now.toISOString().slice(0, 10);
 
 // ---------- OpenStreetMap ----------
 
-/** One Overpass query per province: tradespeople with a website. */
-function overpassQuery(province) {
+/** One Overpass query per province: tradespeople with a website, for the trades asked for. */
+function overpassQuery(province, trades = CORE_TRADES) {
+  const tagged = (key, map) => {
+    const values = Object.keys(map).filter((v) => trades.includes(map[v]));
+    return values.length ? `  nwr(area.p)["${key}"~"^(${values.join('|')})$"][~"^(website|contact:website)$"~"."];\n` : '';
+  };
   return `[out:json][timeout:180];
 area["ISO3166-2"="CA-${province}"]["admin_level"="4"]->.p;
-nwr(area.p)["craft"~"^(electrician|plumber|hvac)$"][~"^(website|contact:website)$"~"."];
+(
+${tagged('craft', CRAFTS)}${tagged('office', OFFICES)});
 out tags center;`;
 }
 
@@ -60,7 +63,7 @@ function normalizeWebsite(value) {
   try {
     const url = new URL(raw);
     if (!['http:', 'https:'].includes(url.protocol) || !url.hostname.includes('.')) return null;
-    if (NOT_OWN_SITE.test(url.hostname.toLowerCase().replace(/^www\./, ''))) return null;
+    if (isNotOwnSite(url.hostname)) return null;
     url.hash = '';
     return url.toString();
   } catch {
@@ -73,11 +76,13 @@ function parseOverpass(json, province) {
   const out = [];
   for (const el of json?.elements ?? []) {
     const tags = el.tags ?? {};
-    const trade = CRAFTS[tags.craft];
+    const trade = CRAFTS[tags.craft] ?? OFFICES[tags.office];
     const company = String(tags.name || '').trim();
     const stated = String(tags['addr:province'] || tags['addr:state'] || '').trim().toLowerCase();
     if (!trade || !company) continue;
     if (/^(qc|québec|quebec)$/.test(stated) || province === 'QC') continue;
+    // Quebec postal codes start with G, H or J
+    if (/^[ghj]\d/i.test(String(tags['addr:postcode'] || '').trim())) continue;
     if (tags['disused:craft'] || tags['end_date']) continue;
     const website = normalizeWebsite(tags.website || tags['contact:website']);
     out.push({ osmId: `${el.type}/${el.id}`, company, trade, province, city: String(tags['addr:city'] || '').trim(), website, rawWebsite: tags.website || tags['contact:website'] || '' });
@@ -86,7 +91,7 @@ function parseOverpass(json, province) {
 }
 
 /** Asks Overpass for each province in turn, with a pause between, and one retry when it is busy. */
-async function fetchOverpass(provinces, { fetchImpl = fetch, wait = sleep, pauseMs = 5000, retryMs = 30_000 } = {}) {
+async function fetchOverpass(provinces, { trades = CORE_TRADES, fetchImpl = fetch, wait = sleep, pauseMs = 5000, retryMs = 30_000 } = {}) {
   const candidates = [];
   const failed = [];
   for (const [i, province] of provinces.entries()) {
@@ -95,7 +100,7 @@ async function fetchOverpass(provinces, { fetchImpl = fetch, wait = sleep, pause
     let res = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        res = await fetchImpl(OVERPASS_URL, { method: 'POST', headers: { 'User-Agent': USER_AGENT, 'Content-Type': 'application/x-www-form-urlencoded' }, body: `data=${encodeURIComponent(overpassQuery(province))}` });
+        res = await fetchImpl(OVERPASS_URL, { method: 'POST', headers: { 'User-Agent': USER_AGENT, 'Content-Type': 'application/x-www-form-urlencoded' }, body: `data=${encodeURIComponent(overpassQuery(province, trades))}` });
       } catch {
         res = null;
       }
@@ -106,7 +111,7 @@ async function fetchOverpass(provinces, { fetchImpl = fetch, wait = sleep, pause
       failed.push(province);
       continue;
     }
-    candidates.push(...parseOverpass(await res.json(), province));
+    candidates.push(...parseOverpass(await res.json(), province).filter((c) => trades.includes(c.trade)));
   }
   return { candidates, failed };
 }
@@ -117,9 +122,7 @@ const TABLES = ['outreach_leads', 'outreach_send_log', 'outreach_prospects', 'ou
 
 /** Reads a --snapshot file: the supabase CLI's output of discovery-snapshot.sql, or the tables object itself. */
 function readSnapshot(file) {
-  // PowerShell 5's > writes UTF-16, so read that too
-  const bytes = fs.readFileSync(file);
-  const text = bytes[0] === 0xff && bytes[1] === 0xfe ? bytes.toString('utf16le') : bytes.toString('utf8');
+  const text = readText(file);
   const start = text.indexOf('{');
   if (start < 0) throw new Error(`${file} is not a snapshot: no JSON found`);
   const parsed = JSON.parse(text.slice(start));
@@ -146,15 +149,16 @@ async function readDatabase(supabase) {
  */
 function buildKnown(tables, byHand = new Set()) {
   const lower = (v) => String(v || '').trim().toLowerCase();
-  const emails = new Set([...byHand].map(lower));
-  for (const t of TABLES) for (const r of tables[t]) if (r.email) emails.add(lower(r.email));
+  const emails = new Set([...byHand].map(canonicalEmail));
+  for (const t of TABLES) for (const r of tables[t]) if (r.email) emails.add(canonicalEmail(r.email));
+  emails.delete('');
   const blockedDomains = new Set(tables.outreach_suppressions.map((r) => lower(r.domain)).filter(Boolean));
   const domains = new Set([...blockedDomains]);
   for (const e of emails) {
     const d = domainOf(e);
-    if (d && !FREE_MAIL.has(d)) domains.add(d);
+    if (d && !isFreeMail(d)) domains.add(baseDomain(d));
   }
-  for (const r of tables.outreach_prospects) if (r.email_domain && !FREE_MAIL.has(lower(r.email_domain))) domains.add(lower(r.email_domain));
+  for (const r of tables.outreach_prospects) if (r.email_domain && !isFreeMail(lower(r.email_domain))) domains.add(baseDomain(r.email_domain));
   const names = new Set();
   const owners = new Map();
   for (const r of [...tables.outreach_leads, ...tables.outreach_prospects]) {
@@ -166,9 +170,6 @@ function buildKnown(tables, byHand = new Set()) {
   const sites = new Set([...owners].filter(([, who]) => who.size === 1).map(([site]) => site));
   return { emails, domains, blockedDomains, names, sites };
 }
-
-/** The same domain, or one inside the other (www.shop.ca and shop.ca). */
-const sameDomain = (a, b) => !!a && !!b && (a === b || a.endsWith(`.${b}`) || b.endsWith(`.${a}`));
 
 /** Drops businesses already known, before any of their pages is fetched, and businesses listed twice. */
 function preDedupe(candidates, known) {
@@ -270,23 +271,6 @@ async function robotsFor(origin, opts) {
 
 // ---------- Reading a business's own site ----------
 
-function decodeEntities(s) {
-  return String(s)
-    .replace(/&#(\d+);/g, (_, d) => String.fromCharCode(Number(d)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
-    .replace(/&commat;/gi, '@')
-    .replace(/&period;/gi, '.')
-    .replace(/&nbsp;/gi, ' ')
-    .replace(/&amp;/gi, '&');
-}
-
-/** The words a visitor sees: no scripts, styles, comments or tags. */
-function visibleText(html) {
-  return decodeEntities(String(html || '').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<(script|style|template|svg)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' '))
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
 /** Addresses shown on a page: mailto links and visible text, including "name [at] shop [dot] ca" and &#64; forms. */
 function extractEmails(html) {
   const found = new Set();
@@ -308,12 +292,6 @@ function extractEmails(html) {
   return [...found];
 }
 
-/** The trade words a site uses, by distinct word. */
-function tradeWords(text, trade) {
-  const lower = String(text || '').toLowerCase();
-  return (TRADE_WORDS[trade] ?? []).filter((w) => new RegExp(`\\b${w.replace(/ /g, '\\s+')}\\b`).test(lower));
-}
-
 /**
  * The one address to use: on the business's own domain first, a free-mail address only when its own page
  * shows it, never someone else's domain. Role addresses (info@, office@) before people's names.
@@ -326,7 +304,7 @@ function pickEmail(found, ownHosts) {
   };
   const usable = found.filter((f) => !NOT_A_CONTACT.test(f.email.split('@')[0]));
   const own = usable.filter((f) => ownHosts.some((h) => sameDomain(domainOf(f.email), h)));
-  const free = usable.filter((f) => FREE_MAIL.has(domainOf(f.email)));
+  const free = usable.filter((f) => isFreeMail(domainOf(f.email)));
   const pool = own.length ? own : free;
   if (!pool.length) return { reason: found.length ? 'only addresses on another domain, not the business’s own' : 'no published email address on the site' };
   return { pick: [...pool].sort((a, b) => rank(a.email) - rank(b.email) || a.order - b.order)[0] };
@@ -339,6 +317,7 @@ async function qualify(c, known, { today, ...opts }) {
   if (!robots.ok) return { reason: 'robots.txt could not be read (server error), so the site was not read' };
   const pages = [];
   let blocked = 0;
+  let unread = 0;
   for (const p of PAGES) {
     const url = p ? `${origin}${p}` : c.website;
     if (!robotsAllows(robots.rules, new URL(url).pathname)) {
@@ -346,21 +325,28 @@ async function qualify(c, known, { today, ...opts }) {
       continue;
     }
     const page = await getPage(url, opts);
+    if (isNotOwnSite(page.url)) return { reason: 'its website sends visitors to a directory or social page, not its own site' };
     if (page.body !== null && /html|text\/plain|^$/i.test(page.type || '')) pages.push(page);
+    else if (page.status !== 404 && page.status !== 410) unread++;
   }
   if (!pages.length) return { reason: blocked === PAGES.length ? 'robots.txt disallows these pages' : 'site did not load' };
   const texts = pages.map((p) => visibleText(p.body));
-  if (texts.some((t) => REFUSAL.test(t.toLowerCase()))) return { reason: 'has a "no solicitation" notice' };
+  if (pages.some((p) => refusesEmail(p.body))) return { reason: 'has a "no solicitation" notice' };
+  // Proof needs "no notice was found", which a page that wasn't read can't give, whatever the cause: only a page that doesn't exist (404 or 410) is fine
+  if (unread || blocked) return { reason: 'one of its pages could not be read, so a "no solicitation" notice could not be ruled out' };
   const words = tradeWords(texts.join(' '), c.trade);
   if (words.length < 2) return { reason: `site does not show active ${TRADE_WORK[c.trade]} work` };
+  const label = workLabel(c.trade, words);
   const ownHosts = [...new Set([siteOf(c.website), ...pages.map((p) => siteOf(p.url))].filter(Boolean))];
   const found = pages.flatMap((p, order) => extractEmails(p.body).map((email) => ({ email, url: p.url, order })));
   const { pick, reason } = pickEmail(found, ownHosts);
   if (!pick) return { reason };
   const domain = domainOf(pick.email);
-  if (known.emails.has(pick.email)) return { reason: 'address already emailed, queued, suppressed or in the tracker' };
+  if (known.emails.has(canonicalEmail(pick.email))) return { reason: 'address already emailed, queued, suppressed or in the tracker' };
   if ([...known.blockedDomains].some((d) => sameDomain(d, domain))) return { reason: 'domain is suppressed' };
-  if (!FREE_MAIL.has(domain) && [...known.domains].some((d) => sameDomain(d, domain))) return { reason: 'already emailed, queued or suppressed (same domain)' };
+  if (!isFreeMail(domain) && [...known.domains].some((d) => sameDomain(d, domain))) return { reason: 'already emailed, queued or suppressed (same domain)' };
+  // A site can move visitors to a new address, so the business is checked again under the one that answered
+  if (ownHosts.some((h) => known.sites.has(h) || [...known.domains].some((d) => sameDomain(d, h)))) return { reason: 'already emailed, queued or suppressed (same website)' };
   const where = c.city ? `${c.city}, ${c.province}` : c.province;
   return {
     row: {
@@ -370,21 +356,24 @@ async function qualify(c, known, { today, ...opts }) {
       trade_category: c.trade,
       province: c.province,
       city: c.city,
-      website: c.website,
+      website: siteOf(pick.url) === siteOf(c.website) ? c.website : `${new URL(pick.url).origin}/`,
       source: pick.url,
       found_on: today,
       casl_basis: 'published_business_address',
-      relevance: `${c.company} does ${TRADE_WORK[c.trade]} work in ${where} (its site lists ${words.slice(0, 3).join(', ')}) and publishes this address for business enquiries`,
+      relevance: `${c.company} does ${label} work in ${where} (its site lists ${words.slice(0, 3).join(', ')}) and publishes this address for business enquiries`,
       refusal_checked: 'yes',
       status: 'pending',
     },
   };
 }
 
-/** Takes candidates a province at a time in turn, so one batch covers every province. */
+/** Takes candidates in turn by province and trade, so one batch covers every province and all four trades. */
 function roundRobin(candidates) {
   const by = new Map();
-  for (const c of candidates) by.set(c.province, [...(by.get(c.province) ?? []), c]);
+  for (const c of candidates) {
+    const key = `${c.province}|${c.trade}`;
+    by.set(key, [...(by.get(key) ?? []), c]);
+  }
   const lists = [...by.values()];
   const out = [];
   for (let i = 0; out.length < candidates.length; i++) for (const l of lists) if (l[i]) out.push(l[i]);
@@ -392,9 +381,9 @@ function roundRobin(candidates) {
 }
 
 /** The whole run, with every network call and clock injectable for tests. */
-async function discover({ provinces = PROVINCES, tables, byHand = new Set(), limit = LIMIT, concurrency = 6, fetchImpl = fetch, wait = sleep, now = Date.now, today = utcToday(), pauseMs, retryMs, onProgress = () => {} }) {
+async function discover({ provinces = PROVINCES, trades = CORE_TRADES, tables, byHand = new Set(), limit = LIMIT, concurrency = 6, fetchImpl = fetch, wait = sleep, now = Date.now, today = utcToday(), pauseMs, retryMs, onProgress = () => {} }) {
   const known = buildKnown(tables, byHand);
-  const { candidates, failed } = await fetchOverpass(provinces.filter((p) => p !== 'QC'), { fetchImpl, wait, pauseMs, retryMs });
+  const { candidates, failed } = await fetchOverpass(provinces.filter((p) => p !== 'QC'), { trades, fetchImpl, wait, pauseMs, retryMs });
   const { fresh, skipped } = preDedupe(candidates, known);
   const opts = { fetchImpl, limit: hostLimiter({ now, wait }), today };
   const queue = roundRobin(fresh);
@@ -408,12 +397,13 @@ async function discover({ provinces = PROVINCES, tables, byHand = new Set(), lim
       const c = queue[next++];
       const { row, reason } = await qualify(c, known, opts);
       if (row) {
-        const d = domainOf(row.email);
+        const d = baseDomain(domainOf(row.email));
+        const key = canonicalEmail(row.email);
         if (rows.length >= limit) results.push({ ...c, stage: 'site', reason: 'not needed: the batch was full' });
-        else if (seenEmails.has(row.email) || (!FREE_MAIL.has(d) && seenDomains.has(d))) results.push({ ...c, stage: 'site', reason: 'same business as another row in this batch' });
+        else if (seenEmails.has(key) || (!isFreeMail(d) && seenDomains.has(d))) results.push({ ...c, stage: 'site', reason: 'same business as another row in this batch' });
         else {
-          seenEmails.add(row.email);
-          if (!FREE_MAIL.has(d)) seenDomains.add(d);
+          seenEmails.add(key);
+          if (!isFreeMail(d)) seenDomains.add(d);
           rows.push(row);
           results.push({ ...c, stage: 'site', pass: true, source: row.source });
         }
@@ -449,10 +439,14 @@ async function main() {
   const unknown = provinces.filter((p) => !PROVINCES.includes(p));
   if (unknown.length) throw new Error(`Not searched: ${unknown.join(', ')}. Use any of ${PROVINCES.join(', ')} (Quebec is left out until the French copy exists).`);
 
-  // The hand tracker is the only record of people emailed outside this system, so discovery refuses without it
-  const tracker = findTracker();
-  if (!tracker) throw new Error('The hand tracker was not found, so nothing could be checked against it. Rebuild it first (outreach/rebuild-tracker.cjs).');
-  const byHand = handledByHand(tracker);
+  const trades = (arg('--trades') || CORE_TRADES.join(',')).split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
+  const notOurs = trades.filter((t) => !CORE_TRADES.includes(t));
+  if (notOurs.length) throw new Error(`Not a trade ScopeIron writes to: ${notOurs.join(', ')}. Use any of ${CORE_TRADES.join(', ')}.`);
+
+  // These files are the only record of people emailed outside this system, so discovery refuses without them, as the import does
+  const past = readHistory(historyFiles(findTracker(), SUPPRESSED, process.argv.flatMap((a, i) => (a === '--history' && process.argv[i + 1] ? [process.argv[i + 1]] : []))), { noHistory: process.argv.includes(NO_HISTORY_FLAG) });
+  if (past.problems.length) throw new Error(`Nothing was searched: ${historyError(past.problems)}`);
+  const byHand = past.emails;
 
   let tables;
   const snapshot = arg('--snapshot');
@@ -465,11 +459,12 @@ async function main() {
     tables = await readDatabase(createClient(url, key, { auth: { persistSession: false } }));
   }
   console.log(`Known: ${tables.outreach_leads.length} leads, ${tables.outreach_send_log.length} sends, ${tables.outreach_prospects.length} prospects, ${tables.outreach_suppressions.length} suppressions, ${tables.email_unsubscribes.length} unsubscribes, ${byHand.size} hand-sent or ruled out.`);
-  console.log(`Searching OpenStreetMap: ${provinces.join(', ')} (electrical, plumbing, HVAC). Business listings © OpenStreetMap contributors, ODbL.`);
+  console.log(`Searching OpenStreetMap: ${provinces.join(', ')} (${trades.join(', ')}). Business listings © OpenStreetMap contributors, ODbL.`);
 
   let last = 0;
   const res = await discover({
     provinces,
+    trades,
     tables,
     byHand,
     limit,

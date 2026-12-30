@@ -1,6 +1,6 @@
 # Automated prospect discovery: implementation plan
 
-Status: **plan only.** Nothing here is built or scheduled yet. Each phase needs Kyle's approval, and no prospect is imported or emailed without it.
+Status (Dec 30, 2026): **phase 1 is built for OpenStreetMap, for all four trades** (`outreach/discover-leads.cjs`, how to run it is in `outreach/README.md`). It is run by hand and writes a list to review. The licence registries, the weekly schedule and the monthly re-check below are still only a plan. Each phase needs Kyle's approval, and no prospect is imported or emailed without it.
 
 ## Goal
 
@@ -17,7 +17,7 @@ Keep about 2 weeks of eligible leads queued (420 at the full 30-a-day warm-up ra
 | `outreach/import-leads.cjs` | Validates proof, drops opt-outs, hand-sent addresses, known leads and same-business duplicates. | Improved in this PR. It is the single gate for discovery output too. |
 | `scripts/format-validate-leads.ps1`, `scripts/import-leads-to-supabase.cjs` | Desktop-era queue builder and CSV helpers. | The queue builder belongs to the retired desktop sender. Only the CSV helpers are still used. |
 
-There is no automated discovery today. Every lead so far was found by hand.
+The table is the state on Dec 27, before discovery was built. The CSV importer that ran from `scripts/import-leads-to-supabase.cjs` has since been retired.
 
 ## The legal line this design follows
 
@@ -38,8 +38,10 @@ Use only sources whose terms allow this use. Check each one's terms of use and r
 | TSASK "Find a licensed Contractor" | Saskatchewan licensed electrical, gas and plumbing contractors. Licensing moved here from SaskPower in 2018. | Find businesses. |
 | ECAS member list (ecasask.ca/contractors) | Saskatchewan electrical contractors. | Already used. Find businesses only. ECAS itself is an association, not a prospect. |
 | Provincial associations (for example, electrical contractor associations in AB and MB, and plumbing and HVAC associations) | Member names and websites. | Find businesses. |
-| OpenStreetMap (Overpass API, ODbL) | Businesses tagged `craft=electrician`, `craft=plumber`, `craft=hvac` or `craft=carpenter`, often with a website. | Find businesses. Free, with attribution. |
+| OpenStreetMap (Overpass API, ODbL) | Businesses tagged `craft=electrician`, `craft=plumber`, `craft=hvac`, `craft=carpenter`, `craft=joiner` or `craft=builder`, or `office=construction_company`, often with a website. | Find businesses. Free, with attribution. |
 | The business's own website | The published address, the work they do, and any refusal notice. | **The only source of the address and the proof.** |
+
+**Triggers.** A building permit, a job ad or a news story can also tell us a business exists. It works the same way: the name only, never the address. The importer refuses a published address whose page is on any of these.
 
 **Not used:** Google Maps or Places scraping (against its terms; the Places API needs billing), Yellow Pages and 411 scraping, LinkedIn, Facebook, BBB, Apollo, ZoomInfo and similar email databases (no conspicuous-publication proof, and some are paid), CAPTCHA or login bypass, and any page robots.txt disallows.
 
@@ -67,7 +69,7 @@ Run it as an n8n workflow (Schedule → per-source HTTP nodes → Code node for 
 | 1 | OSM and one registry adapter, de-duplication, site qualifier, CSV output. Dry run only. | Kyle approves the sources. |
 | 2 | Weekly schedule writing to `outreach_prospects` (no migration if the existing columns suffice). | Kyle approves database writes. |
 | 3 | Monthly source re-check of pending leads. | Kyle approves marking leads `dnc` automatically. |
-| 4 | Other trades (plumbing, HVAC, carpentry) once electrical results look good. | Kyle approves each trade. |
+| 4 | Other trades (plumbing, HVAC, carpentry). Built: pick them with `--trades`. | Kyle approves each list. |
 
 ## Tests to write with it
 

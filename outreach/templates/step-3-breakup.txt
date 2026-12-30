@@ -1,5 +1,5 @@
 Subject: Last note from me, {{COMPANY_NAME}}
-Subject-B: The holdback math most quotes miss
+Subject-B: Does your quote allow for the 10 percent holdback?
 
 {{GREETING}}
 

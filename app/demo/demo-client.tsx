@@ -316,7 +316,7 @@ export default function DemoClient() {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-2 text-xs text-slate-400">Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {quote.regionName}. Confirm with your supplier.</p>
+                <p className="mt-2 text-xs text-slate-400">Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {quote.materialsName}. Confirm with your supplier.</p>
                 {quote.taxNote && <p className="mt-1 text-xs text-slate-400">{quote.taxNote}</p>}
               </div>
             )}

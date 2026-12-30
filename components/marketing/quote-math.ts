@@ -65,6 +65,10 @@ export interface Quote {
   totals: ReturnType<typeof estimateTotals>;
   province: string;
   regionName: string;
+  /** The labour rate is always the province's, so copy about labour uses this name, never the city's. */
+  provinceName: string;
+  /** The city only when its material prices differ from its province's; the province otherwise. */
+  materialsName: string;
   materialFactor: number;
   taxPct: number;
   taxNote: string | undefined;
@@ -80,6 +84,7 @@ export function buildQuote(opts: QuoteOptions): Quote {
   const template = getTemplate(opts.templateId);
   const size = clamp(opts.size ?? template.scale.default, template.scale.min, template.scale.max);
   const region = getRegion(opts.region);
+  const province = getRegion(region.province);
   const parts = templateTakeoff(template, size, opts.option);
   const takeoff = parts.flatMap((p) => p.lines).map((l, i) => (opts.qty && opts.qty[i] !== undefined ? { ...l, quantity: Math.max(0, opts.qty[i]) } : l));
   const all = priceTakeoff(takeoff, { region: region.code });
@@ -106,6 +111,8 @@ export function buildQuote(opts: QuoteOptions): Quote {
     totals,
     province: region.province,
     regionName: region.name,
+    provinceName: province.name,
+    materialsName: region.materialFactor === province.materialFactor ? province.name : region.name,
     materialFactor: region.materialFactor,
     taxPct: tax.total,
     taxNote: tax.pstOnInstalledMaterials ? 'You pay PST on installed materials here, so the client is charged GST only. The material prices above already include it.' : undefined,
