@@ -86,6 +86,15 @@ describe('email templates', () => {
     expect(`${out.subject}${out.text}${out.html}`).not.toContain('{{');
   });
 
+  it.each(['step-1-intro', 'step-1-electrical', 'step-1-plumbing', 'step-1-hvac', 'step-1-carpenter'] as const)('%s asks one question, before the link', (name) => {
+    const t = loadTemplate(name);
+    for (const body of [t.text, t.html]) {
+      const words = body.replace(/\{\{\w+\}\}/g, (key) => (key === '{{CTA_URL}}' ? 'LINK' : 'x'));
+      expect(words.match(/\?/g)).toHaveLength(1);
+      expect(words.indexOf('?')).toBeLessThan(words.indexOf('LINK'));
+    }
+  });
+
   it('does not fill placeholders inside lead details, or send with a blank address', () => {
     const t = loadTemplate('step-1-intro');
     expect(renderTemplate(t, { ...values, GREETING: 'Hi {{BUSINESS_ADDRESS}}' }).text).toContain('Hi {{BUSINESS_ADDRESS}}');

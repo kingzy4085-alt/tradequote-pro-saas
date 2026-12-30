@@ -1,15 +1,13 @@
-Subject: A free quote calculator for {{COMPANY_NAME}}
-Subject-B: Basement finishing, priced in minutes
+Subject: How does {{COMPANY_NAME}} price basement finishing?
+Subject-B: Basement finishing: by the square foot or by the hour?
 
 {{GREETING}}
 
-I'm Kyle, a Saskatchewan tradesman. I built Scope Iron Pro because too many quotes get priced at the kitchen table after a full day on the tools.
+I'm Kyle, a Saskatchewan tradesman. One question: when {{COMPANY_NAME}} quotes a basement finishing job, do you price by the square foot, or work out materials and hours each time?
 
-There's a free calculator on the site. Pick a job, such as basement finishing, a deck or a kitchen renovation. Set your province, labour rate and markup, and you get materials, labour hours, tax and a total in Canadian dollars.
+I ask because I built Scope Iron Pro, quoting software for Canadian trades, and I want it to fit how shops really price. A one-line reply is plenty. I read every one.
 
-No signup and nothing to install: {{CTA_URL}}
-
-If a number looks off for your area, reply and tell me. I read every one.
+The free calculator prices that job with your province, labour rate and markup, in Canadian dollars. No signup: {{CTA_URL}}
 
 Kyle
 Scope Iron Pro (Ingzys Automation)
