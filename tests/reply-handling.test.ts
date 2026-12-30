@@ -227,6 +227,52 @@ describe('whose words count', () => {
     ]) expect(isOptOutMessage('Re: How do you price it?', text), text).toBe(false);
   });
 
+  it('hears an opt-out through formatting, misspelling and signatures', () => {
+    for (const text of ['*Unsubscribe*', '"STOP"', '- unsubscribe', '(unsubscribe)', 'unsubscribe \u{1F64F}', '<p>Unsubscribe</p>', 'Unsubscribe<br>', 'Unsubscribe\u200b',
+      'Unsubscribe&nbsp;', 'Don&#39;t email me again', 'unsubcribe', 'un-subscribe', 'Unsub me', 'Unsubscribe - Dave', 'Unsubscribe Sent from my iPhone'])
+      expect(isOptOutMessage('Re: hi', text), text).toBe(true);
+    for (const subject of ['Please unsubscribe', 'STOP', 'Remove me from your list'])
+      expect(isOptOutMessage(subject, 'Dave Smith\nSparky Electric'), subject).toBe(true);
+    // After "Re:" the subject is one we wrote
+    expect(isOptOutMessage('Re: Stop writing quotes at night', 'Tell me more')).toBe(false);
+  });
+
+  it('hears the other ways people ask, in English and French', () => {
+    for (const text of ['Stop emails', 'Quit emailing me', 'Quit sending me emails', 'Get me off this list', 'Take us off', 'Please remove me as I am retired', 'I asked to be removed from your list',
+      'I told you to stop emailing me', 'Yes unsubscribe me', "Don't send me this", 'Cancel subscription', 'No emails please', 'Leave me alone', 'Lose my email', 'I do not wish to receive this',
+      'Please do not reach out again', 'Please take my name off of your contact list', "I don't want to be on your list", 'Do not ever email me again', 'I withdraw my consent', 'Stop, not interested',
+      'Please remove Dave from your list', 'No need to email me again', 'Effacez-moi de votre liste', "Don't contact me by phone or email", 'Unsubscribe from your emails',
+      'You contacted me in error. Remove this email from your list.', 'I read what Scope Iron wrote:\nUnsubscribe me', 'Hi Scope Iron, I got what you wrote -\n\nPlease unsubscribe me', 'I would prefer not to receive these emails', 'I want off this list', 'Please refrain from contacting us again',
+      'Je ne veux plus recevoir vos courriels', 'Je souhaite me d\u00e9sabonner', "Veuillez m'enlever de votre liste", 'Retirez mon adresse de votre liste', 'Ne me contactez plus', "Ne m'\u00e9crivez plus",
+      "Arr\u00eatez de m'\u00e9crire", 'Pas int\u00e9ress\u00e9, merci de me retirer'])
+      expect(isOptOutMessage('Re: hi', text), text).toBe(true);
+  });
+
+  it('does not suppress a lead who writes about their own mail, quotes or clients', () => {
+    for (const text of ['I want to stop writing quotes by hand', 'I need to stop emailing PDFs to clients. Show me', "We don't send emails, only texts. Does it text?", "We don't email quotes, we print them",
+      'I never message clients back in time', "I don't want to get emails from every client", 'No more emails to clients by hand, nice', 'Can you get us off our old system?', 'Can I get pricing from your list?',
+      'How do I remove a customer from the list?', 'Can clients unsubscribe from my emails?', 'I want to stop with the paper quotes', 'Can I cancel?', "If you email me again next week I'll have time", 'How do I get off Excel?', 'How do we stop getting undercut?', 'Will I lose my contacts?',
+      "Don't contact me by phone, email is better", 'I unsubscribed from Jobber. What is your price?', 'Sounds good. If you received it by accident please delete this email',
+      'If you email me again in March I will look',
+      'Je ne peux pas recevoir de paiements en ligne. Et vous?', 'Arr\u00eatez les pertes, \u00e7a me parle'])
+      expect(isOptOutMessage('Re: hi', text), text).toBe(false);
+  });
+
+  it('never reads a confidentiality footer as an opt-out, in a reply or an out-of-office', async () => {
+    const footer = 'This email is confidential. If you are not the intended recipient, please notify the sender and delete this email from your system.';
+    expect(isOptOutMessage('Re: hi', `Yes, call me Tuesday.\n\nDave\n\n${footer}`)).toBe(false);
+    expect(isOptOutMessage('Re: hi', `Please remove me from your list.\n\nDave\n\n${footer}`)).toBe(true);
+    const w = world();
+    const away = parseInboundPayload({ from: 'dave@pipes.ca', subject: 'OOO: hi', text: `Back January 5.\n\n${footer}` })[0];
+    expect(await recordInboundReply(w as never, away)).toMatchObject({ ignored: 'automatic' });
+  });
+
+  it('stays quick on long junk', () => {
+    const start = performance.now();
+    for (const junk of [`x${'!'.repeat(19_990)}x`, `x${' ,'.repeat(9_990)}z`, `x${' ,please'.repeat(2_400)}z`, `remove ${'a@'.repeat(9_000)}`, 'i want to '.repeat(1_999)]) isOptOutMessage(null, junk);
+    expect(performance.now() - start).toBeLessThan(1_500);
+  });
+
   it('an opt-out also stops trial emails, and closes both rows when an address is stored twice', async () => {
     const w = world({ email_unsubscribes: [] });
     (w.tables.outreach_leads as Record<string, unknown>[]).push({ id: 'lead9', email: 'Owner@Sparky.ca', trade: 'electrical', status: 'sent' });
