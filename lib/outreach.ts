@@ -1,13 +1,14 @@
 // Cold outreach, run by n8n and the daily cron. Fails closed: if a switch, cap, opt-out list, bounce list or template
 // can't be read, nothing is sent.
 import { randomUUID } from 'node:crypto';
-import { OUTREACH_SENDER } from './brevo-sender';
+import { OUTREACH_SENDER, verifiedSenders } from './brevo-sender';
 import type { Db } from '@/lib/automation';
 import { env } from '@/lib/env';
 import { pullFromBrevo, type SuppressReason } from '@/lib/suppressions';
 import { loadTemplate, renderTemplate, type OutreachTemplate } from '@/lib/outreach-email';
 import { ALL_TEMPLATES, campaignFor, ctaUrl, leadScore, maxStep, nextStep, stepOfTemplate, templateFor, tradeOf, variantFor, variantTag, type OutreachStep } from '@/lib/outreach-sequence';
 import { COUNT_SENDS_FROM, capDay, openProvinces, perRun, warmup } from '@/lib/outreach-schedule';
+import { SenderPlan, firstSender, globalCap, loadSenders, markSender, senderConfig, senderOf, senderView, type SenderView } from '@/lib/outreach-senders';
 import { unsubscribeUrl } from '@/lib/trial-emails';
 
 const BATCH_LIMIT = 25;
@@ -68,6 +69,10 @@ export interface OutreachSummary {
   byStep: Record<OutreachStep, number>;
   /** Left for a later run because their domain already had its share today. */
   domainSkipped: number;
+  /** Each listed sender's state, once the run got far enough to work it out. */
+  senders?: SenderView[];
+  /** Left for a later run because no sender may send it now: a follow-up whose own sender is paused, off or full. */
+  senderWaiting: number;
   /** Claims left in 'processing' past their expiry when the run started (a crashed run). */
   stuckProcessing: number;
   /** Of those, how many this run healed. Always 0 on a dry run, which never writes. */
@@ -123,33 +128,36 @@ async function countToday(admin: Db, now: Date): Promise<number | null> {
 
 /**
  * Whether today's counted sends, this run's own attempted row included, now exceed the daily cap or the domain's
- * cap. Read after the row is written, so it sees every overlapping run that has also written one.
+ * cap, or its sender's own cap. Read after the row is written, so it sees every overlapping run that has also written one.
  */
-async function overCap(admin: Db, now: Date, domain: string, dailyCap: number): Promise<'daily cap' | 'domain cap' | 'unreadable' | null> {
-  const { data, error } = await admin.from('outreach_send_log').select('email, created_at, consent_basis').in('outcome', COUNTED_OUTCOMES).gte('created_at', new Date(now.getTime() - DAY_MS - 3_600_000).toISOString()).limit(5000);
+async function overCap(admin: Db, now: Date, domain: string, dailyCap: number, from: { address: string; cap: number | null }): Promise<'daily cap' | 'domain cap' | 'sender cap' | 'unreadable' | null> {
+  const { data, error } = await admin.from('outreach_send_log').select('email, created_at, consent_basis, detail').in('outcome', COUNTED_OUTCOMES).gte('created_at', new Date(now.getTime() - DAY_MS - 3_600_000).toISOString()).limit(5000);
   if (error || !data) return 'unreadable';
-  const today = (data as { email?: string | null; created_at: string; consent_basis?: string }[]).filter((r) => r.consent_basis !== 'seed_test' && Number.isFinite(Date.parse(String(r.created_at))) && capDay(new Date(r.created_at)) === capDay(now));
+  const today = (data as { email?: string | null; created_at: string; consent_basis?: string; detail?: string | null }[]).filter((r) => r.consent_basis !== 'seed_test' && Number.isFinite(Date.parse(String(r.created_at))) && capDay(new Date(r.created_at)) === capDay(now));
   if (today.length > dailyCap) return 'daily cap';
   if (domain && today.filter((r) => String(r.email ?? '').trim().toLowerCase().split('@')[1] === domain).length > DOMAIN_DAILY_CAP) return 'domain cap';
+  if (from.cap !== null && today.filter((r) => senderOf(r.detail) === from.address).length > from.cap) return 'sender cap';
   return null;
 }
 
 /**
  * Why the last 7 days say to stop, null if they look fine, undefined if they can't be read. One spam complaint is enough:
  * at this volume it is already past the 0.3% where mail providers start blocking. So are two bounces over 3% of sends.
- * Sends are counted from the log; bounces are leads now marked bounced whose last send was in the window.
+ * A complaint counts from the suppression list or from Brevo's events: someone who had already unsubscribed is on the
+ * list for that, so their later complaint is only in the events. Sends are counted from the log; bounces are leads now marked bounced whose last send was in the window.
  * It also stops when one address got the same step twice in the window. That is not a threshold: it should never
  * happen, so if it does a send safeguard has failed, and nothing more goes out until someone has looked.
  */
 export async function reputationProblem(admin: Db, now: Date): Promise<string | null | undefined> {
   const since = new Date(now.getTime() - 7 * DAY_MS).toISOString();
-  const [sends, bouncedLeads, complaints] = await Promise.all([
+  const [sends, bouncedLeads, complaints, reported] = await Promise.all([
     admin.from('outreach_send_log').select('consent_basis, email, template').gt('created_at', since).in('outcome', COUNTED_OUTCOMES),
     admin.from('outreach_leads').select('id').eq('status', 'bounced').gt('sent_at', since),
     admin.from('outreach_suppressions').select('id').eq('reason', 'complaint').gt('created_at', since).limit(1),
+    admin.from('outreach_email_events').select('id').eq('event', 'complained').eq('is_test', false).gt('occurred_at', since).limit(1),
   ]);
-  if (sends.error || !sends.data || bouncedLeads.error || !bouncedLeads.data || complaints.error || !complaints.data) return undefined;
-  if (complaints.data.length) return 'someone reported spam in the last 7 days';
+  if (sends.error || !sends.data || bouncedLeads.error || !bouncedLeads.data || complaints.error || !complaints.data || reported.error || !reported.data) return undefined;
+  if (complaints.data.length || reported.data.length) return 'someone reported spam in the last 7 days';
   const counted = (sends.data as { consent_basis?: string; email?: string | null; template?: string | null }[]).filter((r) => r.consent_basis !== 'seed_test');
   const seen = new Set<string>();
   for (const row of counted) {
@@ -216,7 +224,7 @@ export const outreachEnabled = () => (process.env.OUTREACH_ENABLED || '').trim()
 type Recipient = { company_name?: string | null; contact_name?: string | null; personalized_line?: string | null; trade?: string | null; province?: string | null };
 
 /** The email as Brevo takes it. The seed test and the real batch both use this, so the seed shows what a lead would get. */
-function compose(template: OutreachTemplate, email: string, to: Recipient, step: OutreachStep = 1) {
+function compose(template: OutreachTemplate, email: string, to: Recipient, step: OutreachStep = 1, from: string = OUTREACH_SENDER) {
   const siteUrl = (process.env.OUTREACH_SITE_URL || 'https://scopeiron.ca').replace(/\/$/, '');
   const replyTo = env.emailReplyTo() || 'support@scopeiron.ca';
   const link = unsubscribeUrl(siteUrl, email, env.unsubscribeSecret());
@@ -230,7 +238,7 @@ function compose(template: OutreachTemplate, email: string, to: Recipient, step:
     CTA_URL: ctaUrl(siteUrl, step, tradeOf(to.trade), variant, to.province),
   }, variant);
   const body = JSON.stringify({
-    sender: { name: 'Kyle Ingalls · Scope Iron Pro', email: OUTREACH_SENDER },
+    sender: { name: 'Kyle Ingalls · Scope Iron Pro', email: from },
     replyTo: { email: replyTo, name: 'Scope Iron Pro' },
     to: [{ email, name: to.contact_name || to.company_name || undefined }],
     headers: {
@@ -273,9 +281,10 @@ export interface SeedSummary {
 /**
  * Sends the real email to our own inboxes, to check delivery and the opt-out link before sending_enabled goes on.
  * A dry run unless dryRun is exactly false. Like the batch, a real one needs OUTREACH_ENABLED, readable opt-out lists
- * and a written send log. It doesn't need sending_enabled, and takes no address from the caller.
+ * and a written send log. It doesn't need sending_enabled, and takes no recipient from the caller. `from` tests another
+ * sender: it must be listed in lib/sending-domains.json (it may still be off) and be verified in Brevo.
  */
-export async function runSeedTest(admin: Db, options: { dryRun?: boolean } = {}): Promise<SeedSummary> {
+export async function runSeedTest(admin: Db, options: { dryRun?: boolean; from?: unknown } = {}): Promise<SeedSummary> {
   const dryRun = options.dryRun !== false;
   const apiKey = (process.env.BREVO_API_KEY || '').trim();
   let templateReady = false;
@@ -312,6 +321,11 @@ export async function runSeedTest(admin: Db, options: { dryRun?: boolean } = {})
   if (!(process.env.BUSINESS_MAILING_ADDRESS || '').trim()) return stop('BUSINESS_MAILING_ADDRESS is not set');
   if (!templateReady) return stop('an email template could not be loaded, or is missing its business-address, unsubscribe or calculator-link placeholder');
   if (!unsubscribeConfigured) return stop('UNSUBSCRIBE_SECRET / CRON_SECRET is not set, so unsubscribe links cannot be signed');
+  const listed = senderConfig();
+  if ('error' in listed) return stop(`lib/sending-domains.json is not valid: ${listed.error}`);
+  const from = options.from === undefined ? OUTREACH_SENDER : listed.config.senders.find((s) => s.address === options.from)?.address;
+  if (!from) return stop('that sender is not listed in lib/sending-domains.json');
+  if (!dryRun && from !== OUTREACH_SENDER && !(await verifiedSenders())?.has(from)) return stop('that sender is not verified in Brevo, or Brevo could not be asked');
 
   for (const email of SEED_INBOXES) {
     const optedOut = await isOptedOut(admin, email);
@@ -320,7 +334,7 @@ export async function runSeedTest(admin: Db, options: { dryRun?: boolean } = {})
       summary.results.push({ email, outcome: 'opted out' });
       continue;
     }
-    const { subject, body } = compose(loadTemplate(TEMPLATE), email, { company_name: 'Scope Iron Pro (seed test)' });
+    const { subject, body } = compose(loadTemplate(TEMPLATE), email, { company_name: 'Scope Iron Pro (seed test)' }, 1, from);
     if (dryRun) {
       summary.results.push({ email, outcome: 'would send' });
       continue;
@@ -348,7 +362,7 @@ export async function runSeedTest(admin: Db, options: { dryRun?: boolean } = {})
     } catch (err) {
       detail = err instanceof Error ? err.message : 'Network error';
     }
-    const { error: logError } = await admin.from('outreach_send_log').update({ outcome, finished_at: new Date().toISOString(), detail: detail ?? null, provider_message_id: messageId }).eq('id', id);
+    const { error: logError } = await admin.from('outreach_send_log').update({ outcome, finished_at: new Date().toISOString(), detail: markSender(detail, from) ?? null, provider_message_id: messageId }).eq('id', id);
     if (logError) console.error('Seed test log not updated; the entry stays as attempted', logError);
     summary.results.push({ email, outcome: outcome === 'sent' ? 'sent' : 'failed', detail });
   }
@@ -369,8 +383,10 @@ async function seedProven(admin: Db, now: Date): Promise<boolean | null> {
 export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } = {}): Promise<OutreachSummary> {
   const dryRun = options.dryRun !== false;
   const apiKey = (process.env.BREVO_API_KEY || '').trim();
-  const summary: OutreachSummary = { dryRun, seedReady: false, sendingEnabled: false, brevoConfigured: !!apiKey, addressConfigured: !!(process.env.BUSINESS_MAILING_ADDRESS || '').trim(), processed: 0, sent: 0, wouldSend: 0, suppressed: 0, uncertain: 0, noConsent: 0, byStep: { 1: 0, 2: 0, 3: 0 }, domainSkipped: 0, stuckProcessing: 0, reaped: 0 };
+  const summary: OutreachSummary = { dryRun, seedReady: false, sendingEnabled: false, brevoConfigured: !!apiKey, addressConfigured: !!(process.env.BUSINESS_MAILING_ADDRESS || '').trim(), processed: 0, sent: 0, wouldSend: 0, suppressed: 0, uncertain: 0, noConsent: 0, byStep: { 1: 0, 2: 0, 3: 0 }, domainSkipped: 0, senderWaiting: 0, stuckProcessing: 0, reaped: 0 };
   const stop = (reason: string) => ({ ...summary, reason });
+  const listed = senderConfig();
+  if ('error' in listed) return stop(`lib/sending-domains.json is not valid: ${listed.error}`);
 
   const { data: settings, error: settingsError } = await admin.from('outreach_settings').select('sending_enabled, daily_cap').limit(1).maybeSingle();
   if (settingsError || !settings) return stop('outreach_settings could not be read');
@@ -406,7 +422,7 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
   const [times, sentToday] = await Promise.all([sendTimes(admin), countToday(admin, now)]);
   if (!times || sentToday === null) return stop('past sends could not be counted');
   const ramp = warmup(times, now);
-  const dailyCap = Math.min(ramp.cap, Number(settings.daily_cap));
+  const dailyCap = globalCap(ramp.cap, Number(settings.daily_cap));
   Object.assign(summary, { week: ramp.week, dailyCap, sentToday });
   const provinces = openProvinces(now);
   if (!provinces.length) return stop('outside sending hours');
@@ -428,6 +444,13 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
   const problem = await reputationProblem(admin, now);
   if (problem === undefined) return stop('the opt-out list, or recent bounces, could not be read');
   if (problem) return stop(`stopped for review: ${problem}`);
+
+  // Which addresses may send right now, and how much each has left
+  const loaded = await loadSenders(admin, now, { verify: !dryRun });
+  if ('problem' in loaded) return stop(loaded.reason);
+  summary.senders = loaded.senders.map(senderView);
+  const plan = new SenderPlan(loaded.senders);
+  if (!plan.open) return stop(`no sender may send now: ${loaded.senders.map((s) => `${s.domain} ${s.state === 'active' ? 'reached its own cap' : `${s.state} (${s.reason})`}`).join('; ')}`);
 
   // A pool wider than the run limit, ranked by leadScore, so the cap goes to the strongest consent,
   // core trades and named contacts first instead of whoever was imported first. It was limit * 4 (12 rows in
@@ -455,7 +478,7 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
   if (leadsError || !pending) return stop('the lead queue, or its proof of consent, could not be read');
 
   type LeadRow = (typeof pending)[number] & { trade?: string | null; province?: string | null; status?: string; sent_at?: string | null };
-  const candidates: { lead: LeadRow; step: OutreachStep }[] = (pending as LeadRow[])
+  const candidates: { lead: LeadRow; step: OutreachStep; from?: string | null }[] = (pending as LeadRow[])
     .map((lead) => ({ lead, step: 1 as OutreachStep, score: leadScore(lead, now) }))
     .sort((a, b) => b.score - a.score)
     .map(({ lead, step }) => ({ lead, step }));
@@ -469,7 +492,7 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
     // recipients hold every slot, and nobody behind them ever got a follow-up.
     const dueFrom = new Date(now.getTime() - 4 * DAY_MS).toISOString();
     const staleBefore = new Date(now.getTime() - 45 * DAY_MS).toISOString();
-    const found: { lead: LeadRow; step: OutreachStep; score: number }[] = [];
+    const found: { lead: LeadRow; step: OutreachStep; score: number; from: string | null }[] = [];
     for (let page = 0; page < FOLLOW_UP_PAGES && found.length < poolSize; page++) {
       const { data: sentLeads, error: sentError } = await admin
         .from('outreach_leads')
@@ -495,7 +518,7 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
       if (due.length) {
         const { data: log, error: logError } = await admin
           .from('outreach_send_log')
-          .select('lead_id, template, created_at')
+          .select('lead_id, template, created_at, detail')
           .in('lead_id', due.map((l) => l.id))
           .eq('outcome', 'sent')
           .limit(1000);
@@ -508,13 +531,17 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
         }
         for (const lead of due) {
           const step = nextStep(byLead.get(lead.id) ?? [], now, stepCap);
-          if (step !== null && step > 1) found.push({ lead, step, score: leadScore(lead, now) });
+          if (step === null || step === 1) continue;
+          // Only from the address that sent the first email. If that one isn't sending, the follow-up waits.
+          const from = firstSender((log as { lead_id: string; template: string; created_at: string; detail?: string | null }[]).filter((r) => r.lead_id === lead.id));
+          if (plan.isActive(from)) found.push({ lead, step, score: leadScore(lead, now), from });
+          else summary.senderWaiting++;
         }
       }
       if (sentLeads.length < FOLLOW_UP_PAGE) break;
     }
     if (found.length) {
-      const followUps = found.sort((a, b) => b.score - a.score).map(({ lead, step }) => ({ lead, step }));
+      const followUps = found.sort((a, b) => b.score - a.score).map(({ lead, step, from }) => ({ lead, step, from }));
       // Follow-ups convert better than first touches, so they take up to half the run; new leads fill the rest.
       const merged = [...followUps.slice(0, Math.ceil(limit / 2)), ...candidates, ...followUps.slice(Math.ceil(limit / 2))];
       candidates.length = 0;
@@ -542,8 +569,8 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
   }
 
   let actionable = 0;
-  for (const { lead, step } of candidates) {
-    if (actionable >= limit) break;
+  for (const { lead, step, from: firstFrom } of candidates) {
+    if (actionable >= limit || !plan.open) break;
     summary.processed++;
     const email = String(lead.email).trim().toLowerCase();
     // Saved in mixed case, so the update above missed it
@@ -569,6 +596,12 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
       summary.domainSkipped++;
       continue;
     }
+    const from = plan.pick(email, firstFrom);
+    if (!from) {
+      summary.senderWaiting++;
+      continue;
+    }
+    plan.take(from);
     domainToday.set(domain, (domainToday.get(domain) ?? 0) + 1);
     actionable++;
     if (dryRun) {
@@ -579,7 +612,7 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
 
     // Built before the claim, so a missing setting can't strand a claimed lead
     const templateName = templateFor(step, tradeOf(lead.trade));
-    const { subject, body } = compose(templates.get(templateName)!, email, lead, step);
+    const { subject, body } = compose(templates.get(templateName)!, email, lead, step, from);
 
     // Switching sending off stops a batch that is already running
     const { data: still, error: stillError } = await admin.from('outreach_settings').select('sending_enabled').limit(1).maybeSingle();
@@ -598,14 +631,15 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
 
     // Written before the email goes, so there is never a send without a record of why it was allowed
     const logId = randomUUID();
-    const { error: logError } = await admin.from('outreach_send_log').insert({ id: logId, lead_id: lead.id, email, template: templateName, subject, consent_basis: lead.consent_basis, consent_source: lead.consent_source, outcome: 'attempted', created_at: new Date().toISOString() });
+    const { error: logError } = await admin.from('outreach_send_log').insert({ id: logId, lead_id: lead.id, email, template: templateName, subject, consent_basis: lead.consent_basis, consent_source: lead.consent_source, outcome: 'attempted', created_at: new Date().toISOString(), ...(from === OUTREACH_SENDER ? {} : { detail: markSender(undefined, from) }) });
     const release = () => admin.from('outreach_leads').update({ status: step === 1 ? 'pending' : 'sent', sent_at: step === 1 ? null : lead.sent_at }).eq('id', lead.id).eq('status', 'processing');
     if (logError) {
       await release();
       return stop('the send log could not be written');
     }
     const finish = async (outcome: 'sent' | 'refused' | 'uncertain', more: { detail?: string; provider_message_id?: string | null } = {}) => {
-      const { error } = await admin.from('outreach_send_log').update({ outcome, finished_at: new Date().toISOString(), ...more }).eq('id', logId);
+      const detail = markSender(more.detail, from);
+      const { error } = await admin.from('outreach_send_log').update({ outcome, finished_at: new Date().toISOString(), ...more, ...(detail ? { detail } : {}) }).eq('id', logId);
       if (error) console.error('Outreach send log not updated; the entry stays as attempted', error);
     };
 
@@ -613,13 +647,14 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
     // see room for one more. Every send is logged as attempted before Brevo is called, so counting again now sees
     // every overlapping run that got this far. A run that finds the day, or this domain, over its cap holds back:
     // two runs can both hold back, but they can never both send past it.
-    const over = await overCap(admin, now, domain, dailyCap);
+    const over = await overCap(admin, now, domain, dailyCap, { address: from, cap: loaded.senders.find((s) => s.address === from)!.cap });
     if (over) {
       await release();
       await finish('refused', { detail: over === 'unreadable' ? 'held back: past sends could not be counted' : `held back: an overlapping run reached the ${over} first` });
       if (over === 'unreadable') return stop('past sends could not be counted');
       if (over === 'daily cap') return stop('daily cap reached');
-      summary.domainSkipped++;
+      if (over === 'sender cap') summary.senderWaiting++;
+      else summary.domainSkipped++;
       continue;
     }
 
@@ -706,7 +741,7 @@ export async function outreachScoreboard(admin: Db): Promise<OutreachScoreboard 
     seedReady: seeded,
     sendingEnabled: settings.data.sending_enabled === true,
     week: ramp.week,
-    dailyCap: Math.min(ramp.cap, Number(settings.data.daily_cap)),
+    dailyCap: globalCap(ramp.cap, Number(settings.data.daily_cap)),
     sentToday,
     queue: { pending: 0, sent: 0, bounced: 0, unsubscribed: 0, uncertain: 0, replied: 0, processing: 0, other: 0 },
     pendingByTrade: {},

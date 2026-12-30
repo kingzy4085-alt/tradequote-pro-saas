@@ -10,6 +10,7 @@ Everything the cold email sender uses. This repository is public, so keep real l
 | `templates/step-2-followup.*` | Follow-up, due 4 days after step 1. Sent automatically, see Sequence. |
 | `templates/step-3-breakup.*` | Last touch, due 7 days after step 2. Sent automatically, see Sequence. |
 | `warmup-schedule.json` | Daily caps, sending hours and time zones. |
+| `../lib/sending-domains.json` | The sending addresses, each one's warm-up stages and pause limits. See `docs/sending-domains.md`. |
 
 ## Lead columns
 
@@ -136,12 +137,13 @@ The sender checks the opt-out lists again right before every email, so someone w
 - **Skipped automatically:** marketing opt-outs, suppressed addresses and domains, and anyone Brevo reports as a hard bounce or spam complaint in the last 90 days.
 - **If Brevo refuses an email:** the run stops. A problem with the key, credits or rate limit puts the lead back in the queue; anything else marks that lead `uncertain` with the reason in `last_error`. Neither counts toward the cap.
 - **Stops for review:** one spam complaint in the last 7 days, or two or more bounces that are over 3% of the last 7 days' sends. It starts again by itself once they are 7 days old, so switch `sending_enabled` off if you want it to stay stopped.
+- **One sender can pause on its own:** any spam complaint, or over 2% of its emails bounced with at least 2 bounces (3 for `outreach@scopeiron.ca`), in 7 days. With one sender on, that stops all sending. See `docs/sending-domains.md`.
 - **Every send is logged:** `outreach_send_log` has the template, subject, consent basis, source and outcome. If the log can't be written, the email doesn't go.
 - **Caps count the log, not the lead row:** the daily cap, warm-up, domain cap and bounce stop-rule all count `outreach_send_log` rows (`attempted`, `sent` and `uncertain` count; `refused` and seed rows don't). A follow-up overwrites `outreach_leads.sent_at`, so counting that column used to erase earlier steps from the cap.
 - **Stranded claims heal themselves:** claiming a lead sets `status = 'processing'` and `sent_at = now`. If a run crashes after claiming, the next real run reaps claims older than 30 minutes before sending anything, from send-log proof only: no log row means nothing was sent, so the lead goes back in the queue; a `sent` row restores `sent`; a `refused` row goes back to pending/`sent`; an `attempted`/`uncertain` row may have gone out, so the lead becomes `uncertain` and is never retried automatically. Dry runs and the scoreboard report `stuckProcessing` without writing. If stranded claims can't be read or healed, the run sends nothing.
 - **Fails safe:** if a list, the cap, the template or Brevo's bounce report can't be read, the run stops and sends nothing.
 
-Sending needs all of these: `dryRun` false in n8n, `sending_enabled` true in `outreach_settings`, `OUTREACH_ENABLED` set to exactly `true` (missing or anything else blocks sending), a successful seed test in the last 30 days (the sender refuses without one, and dry runs report `seedReady`), `BREVO_API_KEY`, `BUSINESS_MAILING_ADDRESS`, and `outreach@scopeiron.ca` verified as a sender in Brevo. The site's daily job has its own preview switch, `OUTREACH_DRY_RUN`. **Once `sending_enabled` is true, the daily job sends even if n8n is still on dry run.**
+Sending needs all of these: `dryRun` false in n8n, `sending_enabled` true in `outreach_settings`, `OUTREACH_ENABLED` set to exactly `true` (missing or anything else blocks sending), a successful seed test in the last 30 days (the sender refuses without one, and dry runs report `seedReady`), `BREVO_API_KEY`, `BUSINESS_MAILING_ADDRESS`, a valid `sending-domains.json`, and each sender in use verified in Brevo (a new one also needs one successful seed test from its own address). The site's daily job has its own preview switch, `OUTREACH_DRY_RUN`. **Once `sending_enabled` is true, the daily job sends even if n8n is still on dry run.**
 
 ## Seed test, before the first real batch
 
@@ -149,7 +151,7 @@ Sending needs all of these: `dryRun` false in n8n, `sending_enabled` true in `ou
 
 1. Run it and check that both emails arrive, not in spam.
 2. Press unsubscribe in one of them and run it again. That inbox must come back as `opted out`.
-3. Only then switch `sending_enabled` on, and only with leads that have proof of consent. A dry run with `{ "seed": true, "checkSender": true }` reports readiness (`outreachEnabled`, `brevoConfigured`, `addressConfigured`, `senderVerified`) without sending.
+3. Only then switch `sending_enabled` on, and only with leads that have proof of consent. A dry run with `{ "seed": true, "checkSender": true }` reports readiness (`outreachEnabled`, `brevoConfigured`, `addressConfigured`, `senderVerified`, and `sendersVerified` for each listed sender) without sending.
 
 `scripts/send-outreach.cjs` is retired as a sender (preview only): it bypassed the caps, hours, bounce pull, seed gate and send log. The site engine above is the only sender.
 
@@ -206,7 +208,7 @@ Brevo's webhook has no reply event, so replies are never linked to a lead automa
 - **The operator email**: the daily cron (09:00 Regina) emails yesterday's report to `OPERATOR_EMAIL`, once per date (an `automation_runs` row, job `outreach-report`). `{ "report": true, "email": true, "dryRun": false }` sends it by hand, with the same once-per-date rule. It never emails a lead.
 - **Stop rules, unchanged**: one spam complaint in 7 days, or 2+ bounces over 3% of 7 days' sends, stops every real run. New: a run also stops for review when one address got the same step twice in 7 days. That should never happen, so it means a send safeguard failed. Nothing restarts sending after `sending_enabled` is switched off; only a person turns it back on.
 - **Overlapping runs**: every send is logged as `attempted` before Brevo is called, and the run counts again right after. A run that finds the day over its cap, or the domain over 2, holds back (`refused`, detail `held back: …`) and puts the lead back. Two runs can both hold back, but never both send past a cap. Claiming a lead (`pending` → `processing` only while still pending) already stops two runs emailing the same person.
-- **Alert thresholds** (warnings only; none of them stops sending): an accepted email with no delivery outcome after 2 hours; 2 or more refused plus uncertain Brevo calls in a day; any uncertain send; any send stuck mid-send; any hard bounce, soft bounce, block or error; 2 or more unsubscribes over 7 days that are also over 2% of 7 days' sends; Brevo reporting deliveries the webhook never recorded; fewer eligible leads than 3 days at today's cap. Critical: a stop rule in force, a spam complaint, Brevo refusing the key (401/403), counted sends over the cap, an address sent the same step twice, a domain over 2.
+- **Alert thresholds** (warnings only; none of them stops sending): an accepted email with no delivery outcome after 2 hours; 2 or more refused plus uncertain Brevo calls in a day; any uncertain send; any send stuck mid-send; any hard bounce, soft bounce, block or error; 2 or more unsubscribes over 7 days that are also over 2% of 7 days' sends; Brevo reporting deliveries the webhook never recorded; fewer eligible leads than 3 days at today's cap. Critical: a stop rule in force, a paused, unverified or untested sender, a refused `sending-domains.json`, a spam complaint, Brevo refusing the key (401/403), counted sends over the cap, an address sent the same step twice, a domain over 2.
 
 ## Database shape
 
