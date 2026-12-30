@@ -10,9 +10,9 @@ Earlier I sent you a free quote calculator. One quick way to check it: take a jo
 If it saves you time, the full app turns the same numbers into an estimate and a proposal your client signs online. You can try it free for 7 days, no credit card, from the button on that page. After that it is $299 CAD a month for the whole crew, only if you subscribe. If not, the calculator stays free either way.
 
 Kyle
-Scope Iron Pro (Ingzys Automation)
+Scope Iron
 https://scopeiron.ca
 
 --
-Sent by Scope Iron Pro (Ingzys Automation), {{BUSINESS_ADDRESS}}
+Sent by Scope Iron, {{BUSINESS_ADDRESS}}
 Unsubscribe: {{UNSUBSCRIBE_URL}}

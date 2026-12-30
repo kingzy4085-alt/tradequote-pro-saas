@@ -26,7 +26,7 @@ export default function PrivacyPage() {
   return (
     <>
       <h1>Privacy information</h1>
-      <p>Last updated: December 20, 2026. Scope Iron Pro is operated by Ingzys Automation, Moose Jaw, Saskatchewan, Canada.</p>
+      <p>Last updated: December 30, 2026. Scope Iron Pro is operated by Scope Iron, Moose Jaw, Saskatchewan, Canada.</p>
       <p>
         The application handles account details and information entered by a company, including estimates, proposals, project and employee records, timecards, safety records, uploaded files and company logos. Company records are protected by company-scoped access controls and role permissions, and are used only to provide the service.
       </p>

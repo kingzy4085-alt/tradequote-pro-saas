@@ -73,7 +73,10 @@ describe('email templates', () => {
     for (const body of [t.text, t.html]) {
       expect(body).toContain('{{UNSUBSCRIBE_URL}}');
       expect(body).toContain('{{BUSINESS_ADDRESS}}');
-      expect(body).toContain('Scope Iron Pro (Ingzys Automation)');
+      // One business name in the signature and the sender line; the app keeps its own name, Scope Iron Pro
+      expect(body).toMatch(/Kyle(<br>|\n)Scope Iron(<br>|\n)/);
+      expect(body).toContain('Sent by Scope Iron, {{BUSINESS_ADDRESS}}');
+      expect(body).not.toContain('Ingzys');
       expect(body).toContain('https://scopeiron.ca');
       expect(body).not.toMatch(/\b(book|schedule|hop on|jump on|quick) (a |an )?(call|demo|meeting)\b|act now|limited time|\b\d{3}[-. ]\d{3}[-. ]\d{4}\b|\b[A-Z]\d[A-Z] ?\d[A-Z]\d\b/i);
     }
