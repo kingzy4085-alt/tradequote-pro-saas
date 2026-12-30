@@ -19,6 +19,7 @@ import { getCalculator } from '@/lib/calc/registry';
 import { MARKETING_CONSENT_WORDING } from '@/lib/consent';
 import { BILLING_DEFAULTS, billingRate, labourCost, salesTax } from '@/lib/costbook';
 import { holdbackBreakdown, hourlyBreakdown, markupBreakdown, markupForMargin, progressClaim } from '@/lib/money-tools';
+import { provinceFromParams } from '@/lib/provinces';
 import { quoteFromParams, quoteName, quoteOptions, quoteToParams } from '@/lib/quote-link';
 import { isPublicPath } from '@/middleware';
 import { fakeSupabase } from './helpers/fake-supabase';
@@ -107,6 +108,14 @@ describe('quote links', () => {
   it('ignore links that are not a usable quote', () => {
     for (const s of ['', 'region=SK', 'job=nope&region=SK', 'job=panel-change&region=zz', 'job=panel-change&size=-4', 'job=panel-change&rate=abc', 'job=panel-change&qty=x:1']) expect(quoteFromParams(new URLSearchParams(s)), s).toBeNull();
   });
+
+  it('can name just the province to open on, and only a real one', () => {
+    const from = (s: string) => provinceFromParams(new URLSearchParams(s));
+    expect(from('province=AB')).toBe('AB');
+    expect(from('utm_source=outreach&province=%20bc%20')).toBe('BC');
+    expect(from('province=Alberta')).toBe('AB');
+    for (const s of ['', 'province=', 'province=ZZ', 'province=AB-CALGARY', 'province=%3Cb%3E', 'region=AB']) expect(from(s), s).toBeNull();
+  });
 });
 
 describe('where a visitor came from', () => {
@@ -151,6 +160,42 @@ describe('the pages', () => {
       for (const id of j.related) expect(getCalculator(id), `${j.slug}: ${id}`).toBeDefined();
       const data = JSON.parse(/<script type="application\/ld\+json">(.*?)<\/script>/.exec(main)![1]);
       expect(data.mainEntity.length).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  /** One job page's <main>, with finders that fail loudly instead of comparing a missing position. */
+  const jobMain = async (slug: string) => {
+    const out = html(await JobCalculatorPage({ params: Promise.resolve({ job: slug }) }));
+    const main = out.slice(out.indexOf('<main'), out.indexOf('</main>'));
+    const at = (text: string) => {
+      expect(main, `${slug}: ${text}`).toContain(text);
+      return main.indexOf(text);
+    };
+    return { main, at, tag: (testId: string) => new RegExp(`<[a-z]+[^>]*data-testid="${testId}"[^>]*>`).exec(main)?.[0] ?? '' };
+  };
+  const dollars = (part: string) => [...part.replace(/<[^>]+>/g, ' ').matchAll(/\$[\d,]+\.\d\d/g)].map((m) => m[0]);
+
+  it('the price comes before anything to fill in, stays in sight, and is the one the breakdown ends on', async () => {
+    for (const j of JOB_PAGES) {
+      const { main, at, tag } = await jobMain(j.slug);
+      const top = dollars(main.slice(at('data-testid="qb-price"'), at('id="qb-size"')));
+      const breakdown = dollars(main.slice(at('data-testid="qb-totals"'), at('data-testid="qb-trial"')));
+      expect(top, j.slug).toEqual([breakdown.at(-1)]);
+      expect(tag('qb-price'), j.slug).toContain('tq-pin');
+      // overflow-hidden would make the card a scroll container, and the price would scroll away with it
+      expect(tag('quote-builder'), j.slug).not.toContain('overflow-hidden');
+    }
+  });
+
+  it('the trial button follows the answer, says what happens to the quote and what it costs, and comes before the email form', async () => {
+    for (const j of JOB_PAGES) {
+      const { main, at } = await jobMain(j.slug);
+      expect(at('data-testid="qb-totals"'), j.slug).toBeLessThan(at('data-testid="qb-trial"'));
+      const next = main.slice(at('data-testid="qb-trial"'), at('data-testid="email-breakdown"'));
+      expect(next).toContain(`href="/signup?job=${j.templateId}&amp;region=SK`);
+      expect(next).toContain('Start free trial with this quote');
+      expect(next).toContain('7 days free, no credit card, then $299 CAD a month for the whole crew');
+      expect(next).toContain('opens in your account as an estimate');
     }
   });
 

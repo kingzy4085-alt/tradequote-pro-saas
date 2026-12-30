@@ -34,6 +34,17 @@
   .tq-rise-3 { animation-delay: 240ms; }
 }
 .tq-range { accent-color: #f59e0b; width: 100%; }
+/* The calculator's total stays in sight while the numbers under it change. On a short screen (a phone on its side, a page
+   zoomed in) it would cover the fields, so there it scrolls away. */
+@media (min-height: 480px) {
+  .tq-pin { position: sticky; top: 4rem; z-index: 10; }
+}
+/* Room for the page header, and the pinned total, when the keyboard moves to a field below. A margin on the field is not
+   enough: the browser also scrolls to the text inside it. */
+html:has(.tq-pin ~ * :focus) { scroll-padding-top: 5rem; }
+@media (min-height: 480px) {
+  html:has(.tq-pin ~ * :focus) { scroll-padding-top: 11rem; }
+}
 @keyframes tq-fill { from { width: 0; } to { width: 100%; } }
 .tq-fill { animation: tq-fill var(--tq-dur, 3s) linear both; }
 @media (prefers-reduced-motion: reduce) { .tq-fill { animation: none; width: 100%; } }

@@ -61,6 +61,11 @@ export function normalizeProvinceCode(value: unknown): ProvinceCode | null {
   return byCodeOrName?.code ?? ALIASES[key] ?? null;
 }
 
+/** The province a link asks a calculator to open on (`?province=AB`), or null. An outreach email sends the contractor's own. */
+export function provinceFromParams(params: URLSearchParams): ProvinceCode | null {
+  return normalizeProvinceCode(params.get('province'));
+}
+
 export function isProvinceCode(value: unknown): value is ProvinceCode {
   return typeof value === 'string' && PROVINCE_CODES.includes(value as ProvinceCode);
 }

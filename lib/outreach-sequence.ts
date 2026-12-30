@@ -1,5 +1,6 @@
 // Sequence, scoring and attribution for cold outreach. Pure functions: the sender in lib/outreach.ts
 // decides what may go out; this file only ranks leads, picks copy and says when a follow-up is due.
+import { normalizeProvinceCode } from './provinces';
 import { buildUtmUrl } from './utm';
 
 export type OutreachStep = 1 | 2 | 3;
@@ -76,9 +77,11 @@ export function variantTag(variant: 'a' | 'b'): string {
   return `subject-${variant}`;
 }
 
-export function ctaUrl(siteUrl: string, step: OutreachStep, trade: OutreachTrade, variant: 'a' | 'b'): string {
+/** `province` is the lead's own. Without it the calculators open on Saskatchewan's labour rate and tax. */
+export function ctaUrl(siteUrl: string, step: OutreachStep, trade: OutreachTrade, variant: 'a' | 'b', province?: string | null): string {
   const base = siteUrl.replace(/\/$/, '');
-  return buildUtmUrl(`${base}${step === 3 ? HOLDBACK_PATH : CTA_PATHS[trade]}`, {
+  const code = normalizeProvinceCode(province);
+  return buildUtmUrl(`${base}${step === 3 ? HOLDBACK_PATH : CTA_PATHS[trade]}${code ? `?province=${code}` : ''}`, {
     utm_source: 'outreach',
     utm_medium: 'email',
     utm_campaign: campaignFor(step, trade),

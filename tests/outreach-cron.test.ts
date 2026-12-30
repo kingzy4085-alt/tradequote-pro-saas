@@ -54,6 +54,13 @@ describe('outreach batch', () => {
     expect(brevo).toHaveBeenCalledTimes(1);
   });
 
+  it('links each contractor to the calculator in their own province', async () => {
+    await run(db([lead(1, { province: 'AB' }), lead(2, { province: 'ON' })]));
+    const sent = brevo.mock.calls.map((c) => JSON.parse(c[1].body));
+    expect(sent.map((b) => /[?&]province=([A-Z]{2})\b/.exec(b.textContent)?.[1]).sort()).toEqual(['AB', 'ON']);
+    for (const b of sent) expect(b.htmlContent).toMatch(/[?&](amp;)?province=(AB|ON)\b/);
+  });
+
   it('escapes lead details in the HTML', async () => {
     await run(db([lead(1, { contact_name: '<img src=x>' })]));
     expect(JSON.parse(brevo.mock.calls[0][1].body).htmlContent).not.toContain('<img');

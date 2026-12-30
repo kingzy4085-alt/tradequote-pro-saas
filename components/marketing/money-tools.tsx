@@ -8,7 +8,7 @@ import { changeOrderTotals } from '@/lib/billing-math';
 import { BILLING_DEFAULTS, labourCost, salesTax } from '@/lib/costbook';
 import type { LabourClass } from '@/lib/costbook/types';
 import { HOLDBACK_RULES, holdbackBreakdown, hourlyBreakdown, markupBreakdown, markupForMargin, progressClaim } from '@/lib/money-tools';
-import { PROVINCES } from '@/lib/provinces';
+import { PROVINCES, provinceFromParams } from '@/lib/provinces';
 import EmailBreakdown from './email-breakdown';
 import { BTN_GHOST, BTN_PRIMARY, money } from './ui';
 import { TrialCta } from './trial-cta';
@@ -75,6 +75,14 @@ function useNote(tool: string, province?: string) {
   }, [tool, province]);
 }
 
+/** Opens on the province the link names, which an outreach email knows. Read after mount: the page itself is static. */
+function useLinkProvince(choose: (province: string) => void) {
+  useEffect(() => {
+    const province = provinceFromParams(new URLSearchParams(window.location.search));
+    if (province) choose(province);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 function TaxChoice({ value, set }: { value: boolean; set: (v: boolean) => void }) {
   return (
     <label className="mt-2 flex min-h-[48px] items-center gap-3 text-sm text-slate-300">
@@ -93,11 +101,18 @@ export function HoldbackTool() {
   const known = rule(province);
   const i = { billed: pos(billed), holdbackPct: pos(holdbackPct, 100), taxPct: pos(taxPct, 100), taxHoldbackNow };
   const r = holdbackBreakdown(i);
+  function chooseProvince(p: string) {
+    setProvince(p);
+    setTax(String(taxFor(p)));
+    const k = rule(p);
+    if (k) setHoldback(String(k.pct));
+  }
+  useLinkProvince(chooseProvince);
   useNote('holdback', province);
   return (
     <div className={card} data-testid="holdback-tool">
       <div className="grid gap-4 sm:grid-cols-2">
-        <Province id="hb-prov" value={province} set={(p) => { setProvince(p); setTax(String(taxFor(p))); const k = rule(p); if (k) setHoldback(String(k.pct)); }} />
+        <Province id="hb-prov" value={province} set={chooseProvince} />
         <Num id="hb-billed" label="Work on this bill, before tax ($)" value={billed} set={setBilled} />
         <Num id="hb-pct" label="Holdback (%)" value={holdbackPct} set={setHoldback} hint={known ? `${known.pct}% under the ${known.act.replace(/^The /, '')}, ${known.section}.` : 'Enter the percentage in your contract or your province’s lien Act.'} />
         <Num id="hb-tax" label="Sales tax (%)" value={taxPct} set={setTax} hint="Set from the province. Change it if your job is taxed differently." />

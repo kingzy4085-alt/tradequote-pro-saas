@@ -163,7 +163,7 @@ Every template must keep `{{UNSUBSCRIBE_URL}}`, `{{BUSINESS_ADDRESS}}` and `{{CT
 | `{{COMPANY_NAME}}` | Company name |
 | `{{BUSINESS_ADDRESS}}` | Your mailing address |
 | `{{UNSUBSCRIBE_URL}}` | A signed one-click link for that person |
-| `{{CTA_URL}}` | The trade's free calculator page, with UTM tags for step, trade and subject variant |
+| `{{CTA_URL}}` | The trade's free calculator page, opened on the lead's own province (`?province=AB`), with UTM tags for step, trade and subject variant |
 
 ## Sequence
 
