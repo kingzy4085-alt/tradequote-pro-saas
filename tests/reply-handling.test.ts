@@ -2,6 +2,7 @@
 // before the next follow-up goes out. Covers the three gaps this change closes: suppress() missing
 // mixed-case lead addresses, webhook replies that could only be matched by the send's own message id, and
 // plain-email replies/opt-outs having no recording path at all. The database is a fake; nothing is sent.
+import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSupabase } from './helpers/fake-supabase';
 
@@ -115,32 +116,31 @@ describe('webhook replies that are not the send itself', () => {
 });
 
 describe('inbound reply recording', () => {
-  it('recognises only a whole-message opt-out, never a sentence inside a real reply', () => {
+  it('recognises a message that is only an opt-out, and leaves a real reply alone', () => {
     expect(isOptOutMessage('Re: Your quote tool', 'Unsubscribe')).toBe(true);
     expect(isOptOutMessage(null, '  STOP. ')).toBe(true);
     expect(isOptOutMessage(null, 'Please remove me')).toBe(true);
     expect(isOptOutMessage('Unsubscribe', '')).toBe(true);
-    expect(isOptOutMessage('Re: pricing', 'Not interested, we built our own. Please stop emailing.')).toBe(false);
     expect(isOptOutMessage('Re: pricing', 'What does it cost for a crew of six?')).toBe(false);
     expect(isOptOutMessage(null, '')).toBe(false);
   });
 
   it('parses Brevo Inbound Parsing items and a flat relay payload alike', () => {
     expect(parseInboundPayload({ items: [{ From: { Address: 'Owner@Sparky.ca', Name: 'Pat' }, Subject: 'Re: hi', RawTextBody: 'Tell me more' }] })).toEqual([
-      { email: 'owner@sparky.ca', subject: 'Re: hi', text: 'Tell me more' },
+      { email: 'owner@sparky.ca', subject: 'Re: hi', text: 'Tell me more', automatic: false },
     ]);
-    expect(parseInboundPayload({ from: 'Pat <boss@pipes.ca>', subject: null, text: 'stop' })).toEqual([{ email: 'boss@pipes.ca', subject: null, text: 'stop' }]);
+    expect(parseInboundPayload({ from: 'Pat <boss@pipes.ca>', subject: null, text: 'stop' })).toEqual([{ email: 'boss@pipes.ca', subject: null, text: 'stop', automatic: false }]);
     expect(parseInboundPayload({ nope: true })).toEqual([]);
     expect(parseInboundPayload('junk')).toEqual([]);
   });
 
   it('a plain reply ends the sequence without suppressing; a plain opt-out suppresses', async () => {
     const w = world();
-    const reply = await recordInboundReply(w as never, { email: 'owner@sparky.ca', subject: 'Re: hi', text: 'What does it cost?' });
+    const reply = await recordInboundReply(w as never, { email: 'owner@sparky.ca', subject: 'Re: hi', text: 'What does it cost?', automatic: false });
     expect(reply).toMatchObject({ ok: true, status: 'replied', suppressed: false });
     expect(lead(w, 'lead1')).toMatchObject({ status: 'replied' });
 
-    const optOut = await recordInboundReply(w as never, { email: 'boss@pipes.ca', subject: 'Re: hi', text: 'Unsubscribe' });
+    const optOut = await recordInboundReply(w as never, { email: 'boss@pipes.ca', subject: 'Re: hi', text: 'Unsubscribe', automatic: false });
     expect(optOut).toMatchObject({ ok: true, status: 'unsubscribed', suppressed: true });
     expect(lead(w, 'lead2')).toMatchObject({ status: 'unsubscribed' });
     expect(w.tables.outreach_suppressions).toMatchObject([{ email: 'boss@pipes.ca', reason: 'unsubscribe', source: 'manual_reply' }]);
@@ -158,6 +158,7 @@ describe('POST /api/email/inbound-reply', () => {
   it('fails closed: 503 without a configured secret, 401 without the secret, and records nothing', async () => {
     const w = world();
     mocks.admin = w;
+    vi.stubEnv('CRON_SECRET', '');
     vi.stubEnv('BREVO_WEBHOOK_SECRET', 'short');
     expect((await call({ from: 'owner@sparky.ca', text: 'hi' }, 'Bearer short')).status).toBe(503);
     vi.stubEnv('BREVO_WEBHOOK_SECRET', SECRET);
@@ -185,5 +186,142 @@ describe('POST /api/email/inbound-reply', () => {
     mocks.admin = world();
     vi.stubEnv('BREVO_WEBHOOK_SECRET', SECRET);
     expect((await call({ subject: 'hi', text: 'no sender' }, `Bearer ${SECRET}`)).status).toBe(400);
+  });
+});
+
+// Quoted underneath every real reply, with our own unsubscribe link in it
+const QUOTED = [
+  'On Tue, Dec 29, 2026 at 9:02 AM Scope Iron <support@scopeiron.ca>',
+  'wrote:',
+  '> How do you price a 200 A service upgrade?',
+  '> Unsubscribe: https://scopeiron.ca/api/email/unsubscribe?e=x',
+].join('\n');
+
+describe('whose words count', () => {
+  it('finds an opt-out above the quoted email, and in a longer sentence', () => {
+    for (const text of ['Unsubscribe', 'STOP', 'Please unsubscribe me.\n\nDave\nSparky Electric', 'Not interested, we built our own. Please stop emailing.', 'Take us off your list please', 'Remove me from this list', "Don\u2019t email me again"]) {
+      expect(isOptOutMessage('Re: How do you price it?', `${text}\n\n${QUOTED}`), text).toBe(true);
+    }
+    // What Gmail's own Unsubscribe button sends
+    expect(isOptOutMessage('unsubscribe', 'This message was automatically generated by Gmail.')).toBe(true);
+  });
+
+  it('never reads our own quoted footer as an opt-out, however the original is marked', () => {
+    const answer = 'We charge by the hour. What does yours cost?';
+    const originals = [
+      QUOTED,
+      '-----Original Message-----\nFrom: Scope Iron\nUnsubscribe: https://scopeiron.ca/x',
+      '________________________________\nFrom: Scope Iron <support@scopeiron.ca>\nUnsubscribe',
+      'From: Scope Iron <support@scopeiron.ca>\nSent: Tuesday\nUnsubscribe',
+      'Sent by Scope Iron, PO Box 1\nUnsubscribe',
+    ];
+    for (const original of originals) expect(isOptOutMessage('Re: hi', `${answer}\n\n${original}`), original).toBe(false);
+    expect(isOptOutMessage('Re: hi', 'We had to stop work on that job. Remove the old panel first.')).toBe(false);
+  });
+});
+
+describe('mail that is not a new reply', () => {
+  const none = { subject: 'Re: hi', text: 'Thanks', automatic: false };
+
+  it('an out-of-office changes nothing, by header or by subject, but an opt-out in one still counts', async () => {
+    const w = world();
+    const items = parseInboundPayload([
+      { from: 'owner@sparky.ca', subject: 'Re: hi', text: 'Back Monday', headers: { 'auto-submitted': 'Auto-Submitted: auto-replied' } },
+      { from: 'owner@sparky.ca', subject: 'Automatic reply: hi', text: 'Back Monday' },
+    ]);
+    for (const item of items) expect(await recordInboundReply(w as never, item)).toMatchObject({ ok: true, ignored: 'automatic' });
+    expect(lead(w, 'lead1')).toMatchObject({ status: 'sent' });
+    expect(parseInboundPayload({ from: 'a@b.ca', text: 'hi', headers: { 'auto-submitted': 'Auto-Submitted: no' } })[0].automatic).toBe(false);
+    await recordInboundReply(w as never, { email: 'owner@sparky.ca', subject: 'unsubscribe', text: '', automatic: true });
+    expect(lead(w, 'lead1')).toMatchObject({ status: 'unsubscribed' });
+  });
+
+  it('a customer who is not a lead changes nothing and is not an error', async () => {
+    const w = world();
+    expect(await recordInboundReply(w as never, { ...none, email: 'customer@shop.ca' })).toMatchObject({ ok: true, ignored: 'not_a_lead' });
+    expect(w.tables.outreach_suppressions).toHaveLength(0);
+  });
+
+  it('a second message never erases an opt-out or a class a person chose', async () => {
+    const w = world({
+      outreach_leads: [
+        { id: 'a', email: 'out@x.ca', status: 'unsubscribed' },
+        { id: 'b', email: 'keen@x.ca', status: 'replied', reply_classification: 'interested' },
+      ],
+    });
+    for (const email of ['out@x.ca', 'keen@x.ca']) expect(await recordInboundReply(w as never, { ...none, email })).toMatchObject({ ok: true, ignored: 'already_closed' });
+    expect(lead(w, 'a')).toMatchObject({ status: 'unsubscribed' });
+    expect(lead(w, 'b')).toMatchObject({ status: 'replied', reply_classification: 'interested' });
+  });
+
+  it('matches an address with an underscore exactly, never a lookalike', async () => {
+    const w = world({ outreach_leads: [{ id: 'a', email: 'joexsmith@x.ca', status: 'sent' }, { id: 'b', email: 'Joe_Smith@x.ca', status: 'sent' }] });
+    expect(await suppress(w as never, ['joe_smith@x.ca'], 'unsubscribe', 'test')).toBe(true);
+    expect(lead(w, 'a')).toMatchObject({ status: 'sent' });
+    expect(lead(w, 'b')).toMatchObject({ status: 'unsubscribed' });
+    const asked = w.log.filter((l) => l.filters.some(([kind]) => kind === 'ilike')).flatMap((l) => l.filters.filter(([kind]) => kind === 'ilike').map(([, , v]) => v));
+    expect(asked).toContain('joe\\_smith@x.ca');
+  });
+
+  it('only a reply is tied to a lead by address alone', async () => {
+    const w = world();
+    await ingestBrevoEvents(w as never, [{ event: 'delivered', email: 'owner@sparky.ca', ts: TS }], NOW);
+    expect((w.tables.outreach_email_events as Record<string, unknown>[])[0]).toMatchObject({ event: 'delivered', lead_id: null });
+  });
+});
+
+describe('the n8n support inbox workflow', () => {
+  const raw = readFileSync('n8n/scopeiron-support-inbox-replies.json', 'utf8');
+  const wf = JSON.parse(raw) as { active: boolean; nodes: { name: string; type: string; parameters: Record<string, unknown>; credentials?: Record<string, { id: unknown }> }[]; connections: Record<string, { main: { node: string }[][] }> };
+  const node = (type: string) => wf.nodes.find((n) => n.type.endsWith(type))!;
+  /** Runs the workflow's own code on emails shaped as n8n's Gmail Trigger returns them (Simplify off). */
+  const tidy = (emails: Record<string, unknown>[]) =>
+    (new Function('$input', node('.code').parameters.jsCode as string)({ all: () => emails.map((json) => ({ json })) }) as { json: Record<string, unknown> }[]).map((i) => i.json);
+  const mail = (address: string, subject: string, text: string, headers = {}) => ({ id: 'm1', from: { value: [{ address, name: 'Pat' }], text: `Pat <${address}>` }, subject, text, headers: { from: `From: ${address}`, ...headers } });
+
+  it('imports switched off, holds no secret, and only reads mail sent to support', () => {
+    expect(wf.active).toBe(false);
+    expect(wf.nodes).toHaveLength(3);
+    for (const n of wf.nodes) for (const c of Object.values(n.credentials ?? {})) expect(c.id).toBeNull();
+    expect(raw).not.toMatch(/eyJ[A-Za-z0-9_-]{10}|xkeysib-|gmail\.com/);
+    for (const email of raw.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) ?? []) expect(email).toBe('support@scopeiron.ca');
+    expect(node('.gmailTrigger').parameters).toMatchObject({ simple: false, filters: { q: 'to:support@scopeiron.ca -from:scopeiron.ca', readStatus: 'both' } });
+    expect(node('.httpRequest').parameters).toMatchObject({ url: 'https://scopeiron.ca/api/email/inbound-reply', genericAuthType: 'httpBearerAuth' });
+    for (const [from, c] of Object.entries(wf.connections)) for (const name of [from, ...c.main.flat().map((e) => e.node)]) expect(wf.nodes.some((n) => n.name === name)).toBe(true);
+  });
+
+  it('end to end: a test reply and a test opt-out stop both sequences, with the secret n8n already has', async () => {
+    const w = world();
+    mocks.admin = w;
+    vi.stubEnv('CRON_SECRET', 'c'.repeat(40));
+    vi.stubEnv('BREVO_WEBHOOK_SECRET', '');
+    const bodies = tidy([
+      mail('Owner@Sparky.ca', 'Re: How do you price it?', `What does it cost?\n\n${QUOTED}`),
+      mail('boss@pipes.ca', 'Re: How do you price it?', `unsubscribe\n\n${QUOTED}`),
+      mail('crew@hvac.ca', 'Automatic reply: hi', 'Back Monday', { 'auto-submitted': 'Auto-Submitted: auto-replied' }),
+    ]);
+    const answers = [];
+    for (const body of bodies) {
+      const res = await inboundPOST(new Request('https://scopeiron.ca/api/email/inbound-reply', { method: 'POST', headers: { authorization: `Bearer ${'c'.repeat(40)}` }, body: JSON.stringify(body) }));
+      expect(res.status).toBe(200);
+      answers.push(await res.json());
+    }
+    expect(answers.map((a) => [a.recorded, a.results[0].status, a.results[0].suppressed, a.results[0].ignored])).toEqual([
+      [1, 'replied', false, null],
+      [1, 'unsubscribed', true, null],
+      [0, null, false, 'automatic'],
+    ]);
+    expect(lead(w, 'lead1')).toMatchObject({ status: 'replied', reply_classification: 'other' });
+    expect(lead(w, 'lead2')).toMatchObject({ status: 'unsubscribed', reply_classification: 'unsubscribe' });
+    expect(lead(w, 'lead3')).toMatchObject({ status: 'processing' });
+    expect(w.tables.outreach_suppressions).toMatchObject([{ email: 'boss@pipes.ca', reason: 'unsubscribe' }]);
+  });
+
+  it('answers 500 when the database fails, so n8n tries again, and 401 to a wrong secret', async () => {
+    mocks.admin = fakeSupabase({ outreach_leads: [] }, { failOn: () => ({ message: 'down' }) });
+    vi.stubEnv('CRON_SECRET', 'c'.repeat(40));
+    const call = (secret: string) => inboundPOST(new Request('https://scopeiron.ca/x', { method: 'POST', headers: { authorization: `Bearer ${secret}` }, body: JSON.stringify({ from: 'owner@sparky.ca', text: 'hi' }) }));
+    expect((await call('c'.repeat(40))).status).toBe(500);
+    expect((await call('d'.repeat(40))).status).toBe(401);
   });
 });

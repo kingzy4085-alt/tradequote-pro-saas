@@ -5,6 +5,9 @@ import type { Db } from '@/lib/automation';
 const BREVO_TIMEOUT_MS = 15_000;
 const ADDRESS = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
+/** For ilike: matches whatever the case, with LIKE's wildcards (an address may hold `_`) taken literally. */
+export const anyCase = (s: string) => s.replace(/[\\%_]/g, '\\$&');
+
 /** What a caller says, and the reason the table stores for it. */
 export const SUPPRESS_REASONS = { unsubscribe: 'unsubscribe', bounce: 'hard_bounce', complaint: 'complaint', not_interested: 'dnc' } as const;
 export type SuppressReason = keyof typeof SUPPRESS_REASONS;
@@ -34,11 +37,11 @@ export async function suppress(admin: Db, emails: Iterable<string>, reason: Supp
     // Not every stored lead address is lowercase (provider-history imports kept the case the address arrived
     // in), and an exact .in('email', …) silently misses those rows — the sender hit the same trap and works
     // around it in lib/outreach.ts. Resolve any lead the exact update could not have touched, case-insensitively,
-    // confirm the match in code (ILIKE's wildcards are not escaped, so it can over-match), and move it by id.
+    // confirm the match in code, and move it by id.
     // Without this, a webhook or one-click unsubscribe for a mixed-case lead recorded the suppression but left
     // the lead in 'sent', so its next follow-up still went out.
     for (const email of batch) {
-      const { data: near, error: nearError } = await admin.from('outreach_leads').select('id, email').ilike('email', email).in('status', ACTIVE).limit(5);
+      const { data: near, error: nearError } = await admin.from('outreach_leads').select('id, email').ilike('email', anyCase(email)).in('status', ACTIVE).limit(5);
       if (nearError || !near) return false;
       const ids = (near as { id: string; email: string }[]).filter((l) => String(l.email).trim().toLowerCase() === email).map((l) => l.id);
       if (!ids.length) continue;

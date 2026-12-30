@@ -18,7 +18,7 @@ import { createHash, timingSafeEqual } from 'node:crypto';
 import type { Db } from '@/lib/automation';
 import { scrubTag } from '@/lib/attribution';
 import { campaignOfSend, stepOfTemplate, variantFor, variantTag } from '@/lib/outreach-sequence';
-import { suppress, type SuppressReason } from '@/lib/suppressions';
+import { anyCase, suppress, type SuppressReason } from '@/lib/suppressions';
 import { utmTagsOf } from '@/lib/utm';
 
 export const EMAIL_EVENTS = ['delivered', 'opened', 'clicked', 'bounced', 'unsubscribed', 'complained', 'replied'] as const;
@@ -168,7 +168,7 @@ export function parseBrevoEvent(raw: unknown, now = new Date()): Parsed {
   const email = emailText && ADDRESS.test(emailText) && emailText.length <= 320 ? emailText : null;
   // For a reply, the send it answers (In-Reply-To / References) is the id the send log can be matched on;
   // the reply's own message id matches nothing we sent.
-  const messageId = normalizeMessageId(r['message-id'] ?? r.messageId ?? r.message_id) ?? (known.event === 'replied' ? replyTargetId(r) : null);
+  const messageId = (known.event === 'replied' ? replyTargetId(r) : null) ?? normalizeMessageId(r['message-id'] ?? r.messageId ?? r.message_id);
   if (!email && !messageId) return { ok: false, ignored: 'no address and no message id' };
 
   const tags = tagsOf(r);
@@ -279,13 +279,13 @@ export async function ingestBrevoEvents(admin: Db, payload: unknown[], now = new
     if (send.consent_basis === 'seed_test') row.is_test = true;
   }
 
-  // No send matched: fall back to the address itself. A reply arrives from the lead's own address, and a
+  // A reply with no send matched: fall back to the address itself. A reply arrives from the lead's own address, and a
   // relay may carry no usable message id at all; without this, such a reply was stored with no lead and the
   // sequence kept going. Stored addresses are not all lowercase, so the match is confirmed in code.
-  const unresolved = [...new Set(unique.filter((r) => !r.lead_id && r.email).map((r) => r.email!))];
+  const unresolved = [...new Set(unique.filter((r) => r.event === 'replied' && !r.lead_id && r.email).map((r) => r.email!))];
   const byEmail = new Map<string, string>();
   for (const email of unresolved) {
-    const { data, error } = await admin.from('outreach_leads').select('id, email').ilike('email', email).limit(5);
+    const { data, error } = await admin.from('outreach_leads').select('id, email').ilike('email', anyCase(email)).limit(5);
     check(error);
     for (const l of (data ?? []) as { id: string; email: string }[]) {
       if (String(l.email).trim().toLowerCase() === email) {
@@ -294,7 +294,7 @@ export async function ingestBrevoEvents(admin: Db, payload: unknown[], now = new
       }
     }
   }
-  if (byEmail.size) for (const row of unique) if (!row.lead_id && row.email) row.lead_id = byEmail.get(row.email) ?? row.lead_id;
+  if (byEmail.size) for (const row of unique) if (row.event === 'replied' && !row.lead_id && row.email) row.lead_id = byEmail.get(row.email) ?? row.lead_id;
 
   // Already stored? Then it is a repeated delivery: count it, don't write it.
   const known = new Set<string>();

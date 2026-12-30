@@ -1,0 +1,126 @@
+{
+  "name": "ScopeIron: Support Inbox Replies",
+  "nodes": [
+    {
+      "id": "5b0b3b0e-52a6-4c0e-9d3e-6f1f6c0a1101",
+      "name": "New mail to support",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyX",
+              "value": 10,
+              "unit": "minutes"
+            }
+          ]
+        },
+        "authentication": "oAuth2",
+        "event": "messageReceived",
+        "simple": false,
+        "maxResults": 50,
+        "filters": {
+          "q": "to:support@scopeiron.ca -from:scopeiron.ca",
+          "readStatus": "both",
+          "includeSpamTrash": true
+        },
+        "options": {
+          "downloadAttachments": false
+        }
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": null,
+          "name": "Gmail that receives support@scopeiron.ca"
+        }
+      }
+    },
+    {
+      "id": "5b0b3b0e-52a6-4c0e-9d3e-6f1f6c0a1102",
+      "name": "Keep sender, subject and text",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// One item per email, with only what the endpoint needs. Attachments and other headers stay here.\nreturn $input.all().flatMap((item) => {\n  const m = item.json;\n  const from = m.from?.value?.[0]?.address ?? m.from?.text ?? m.from ?? '';\n  if (typeof from !== 'string' || !from.includes('@')) return [];\n  const html = typeof m.html === 'string' ? m.html : '';\n  const text = m.text || html.replace(/<(br|\\/p|\\/div|blockquote)[^>]*>/gi, '\\n').replace(/<[^>]+>/g, ' ');\n  const headers = {};\n  for (const key of ['auto-submitted', 'precedence', 'x-autoreply', 'x-autorespond', 'x-autoresponder']) {\n    if (m.headers?.[key]) headers[key] = String(m.headers[key]);\n  }\n  return [{ json: { from, subject: m.subject ?? '', text: String(text).slice(0, 20000), headers } }];\n});"
+      }
+    },
+    {
+      "id": "5b0b3b0e-52a6-4c0e-9d3e-6f1f6c0a1103",
+      "name": "Record reply or opt-out",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://scopeiron.ca/api/email/inbound-reply",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "credentials": {
+        "httpBearerAuth": {
+          "id": null,
+          "name": "ScopeIron CRON_SECRET (Bearer)"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 5,
+      "waitBetweenTries": 5000
+    }
+  ],
+  "connections": {
+    "New mail to support": {
+      "main": [
+        [
+          {
+            "node": "Keep sender, subject and text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep sender, subject and text": {
+      "main": [
+        [
+          {
+            "node": "Record reply or opt-out",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "timezone": "America/Regina",
+    "executionTimeout": 300,
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

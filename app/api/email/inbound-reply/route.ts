@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { authorizedWebhook, webhookSecret } from '@/lib/brevo-events';
+import { authorizedCron } from '@/lib/cron';
 import { parseInboundPayload, recordInboundReply } from '@/lib/inbound-reply';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 
@@ -14,18 +15,31 @@ const MAX_BODY_BYTES = 1_000_000;
  * through the outreach cron route) a reply is just an email in an inbox nobody's process reads, and the
  * lead's follow-ups keep going. See docs/reply-handling.md for the setup options and the manual path.
  *
- * Same fail-closed auth as the Brevo webhook: without BREVO_WEBHOOK_SECRET (32+ characters) it answers 503
- * and records nothing; without the secret in the request it answers 401. Recording never sends anything: a
- * reply ends the lead's sequence, and a whole-message opt-out also suppresses the address (lib/inbound-reply.ts).
- * The reply text is never stored or echoed back — only its sender, and the subject as the marking's note.
+ * Takes either secret: the cron secret n8n already holds for the outreach workflow, so the relay needs no new
+ * one, or BREVO_WEBHOOK_SECRET (32+ characters) for Brevo's own relay. With neither set it answers 503; with
+ * neither in the request, 401. Recording never sends anything: a reply ends the lead's sequence, and an opt-out
+ * also suppresses the address (lib/inbound-reply.ts). The reply text is never stored or echoed back: only its
+ * sender, and the subject as the marking's note. A database failure answers 500, so the relay tries again.
  */
-export async function POST(request: Request) {
+function allowed(request: Request): 'yes' | 'no' | 'not configured' {
+  let cron: boolean | null = null;
+  try {
+    cron = authorizedCron(request);
+  } catch {
+    // CRON_SECRET is not set; the webhook secret may still be
+  }
   const secret = webhookSecret();
-  if (!secret) {
-    console.error('Inbound reply endpoint is not configured: BREVO_WEBHOOK_SECRET is missing or shorter than 32 characters');
+  if (cron === null && !secret) return 'not configured';
+  return cron || (secret && authorizedWebhook(request.headers.get('authorization'), secret)) ? 'yes' : 'no';
+}
+
+export async function POST(request: Request) {
+  const access = allowed(request);
+  if (access === 'not configured') {
+    console.error('Inbound reply endpoint is not configured: set CRON_SECRET, or a BREVO_WEBHOOK_SECRET of 32 or more characters');
     return NextResponse.json({ ok: false, error: 'Not configured' }, { status: 503 });
   }
-  if (!authorizedWebhook(request.headers.get('authorization'), secret)) {
+  if (access === 'no') {
     return NextResponse.json({ ok: false, error: 'Unauthorized' }, { status: 401 });
   }
   const declared = Number(request.headers.get('content-length') ?? '0');
@@ -46,7 +60,8 @@ export async function POST(request: Request) {
   const results = [];
   for (const reply of replies) {
     const marked = await recordInboundReply(admin, reply);
-    results.push({ email: marked.email ?? reply.email, ok: marked.ok, status: marked.status ?? null, suppressed: marked.suppressed === true, leadFound: marked.leadFound ?? null });
+    results.push({ email: marked.email ?? reply.email, ok: marked.ok, status: marked.status ?? null, suppressed: marked.suppressed === true, leadFound: marked.leadFound ?? null, ignored: marked.ignored ?? null });
   }
-  return NextResponse.json({ ok: results.every((r) => r.ok), recorded: results.filter((r) => r.ok).length, results });
+  const ok = results.every((r) => r.ok);
+  return NextResponse.json({ ok, recorded: results.filter((r) => r.ok && !r.ignored).length, results }, { status: ok ? 200 : 500 });
 }

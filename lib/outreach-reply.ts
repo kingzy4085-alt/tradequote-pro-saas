@@ -2,7 +2,7 @@
 // this never sends anything and never guesses from the reply text. Marking a reply always ends the sequence:
 // negative classes go on the suppression list, the rest move the lead to 'replied', which the sender never picks.
 import type { Db } from '@/lib/automation';
-import { suppress, type SuppressReason } from '@/lib/suppressions';
+import { anyCase, suppress, type SuppressReason } from '@/lib/suppressions';
 
 export const REPLY_CLASSES = ['interested', 'not_interested', 'unsubscribe', 'bounce', 'out_of_office', 'wrong_person', 'other'] as const;
 export type ReplyClass = (typeof REPLY_CLASSES)[number];
@@ -15,8 +15,6 @@ const SUPPRESSING: Partial<Record<ReplyClass, SuppressReason>> = {
 };
 
 const ADDRESS = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
-/** Matches whatever the case, with LIKE's wildcards (an address may hold `_`) taken literally. */
-const anyCase = (s: string) => s.replace(/[\\%_]/g, '\\$&');
 
 export interface ReplyMarking {
   ok: boolean;

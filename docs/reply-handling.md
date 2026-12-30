@@ -12,8 +12,8 @@ every way a "stop" or an answer can arrive, what records it and what still needs
 | One-click unsubscribe (the `List-Unsubscribe` link / `List-Unsubscribe-Post`) | `POST /api/email/unsubscribe` writes `email_unsubscribes`, then `suppress()` | `unsubscribed`, suppressed, copied to Brevo's blocked list |
 | Brevo `unsubscribed` event (e.g. Brevo's own footer link) | Brevo webhook → `lib/brevo-events.ts` → `suppress()` | `unsubscribed`, suppressed |
 | Brevo hard bounce / invalid / spam report | Brevo webhook → `suppress()` | `bounced` / `unsubscribed`, suppressed |
-| A reply relayed to the webhook (`event: replied` / `reply`) | Webhook matches the send by message id, by the reply's In-Reply-To / References, or by the sender's address, in that order | `replied` |
-| A reply relayed to `POST /api/email/inbound-reply` | `lib/inbound-reply.ts` → `markReply` | `replied`; if the whole message is only an opt-out ("unsubscribe", "stop", "remove me"), `unsubscribed` and suppressed |
+| A reply relayed to the webhook (`event: replied` / `reply`) | Webhook matches the send by the reply's In-Reply-To / References, by message id, or by the sender's address, in that order | `replied` |
+| A reply relayed to `POST /api/email/inbound-reply` | `lib/inbound-reply.ts` → `markReply` | `replied`, or `unsubscribed` and suppressed when the sender asks not to be emailed |
 | A reply or opt-out a person sees in the inbox | A person, through the manual path below | Depends on the class recorded |
 | A reply or opt-out nobody records | **Nothing. The follow-ups keep going.** | Still `sent` |
 
@@ -39,29 +39,89 @@ Classes: `interested`, `not_interested`, `unsubscribe`, `bounce`, `out_of_office
 Use this for anything seen in the support inbox until a relay below is live — including replies to mail
 sent before the one-click-only List-Unsubscribe header, whose Gmail opt-outs can still arrive as email.
 
-## Options for hearing replies automatically (pick one; none needs a database change)
+## The relay: n8n reads the support inbox
 
-1. **n8n mailbox trigger (no new mail routing).** Add an IMAP/Gmail trigger on the reply-to inbox to the
-   outreach workflow: on a new message, POST its `{ from, subject, text }` to
-   `https://scopeiron.ca/api/email/inbound-reply` with header `Authorization: Bearer <BREVO_WEBHOOK_SECRET>`.
-   Needs whoever holds the inbox credentials to connect them in n8n. This is the smallest change: the
-   inbox address stays the same.
-2. **Brevo Inbound Parsing (no inbox polling).** Create an inbound domain/subdomain in Brevo (e.g.
-   `reply.scopeiron.ca`, MX records Brevo specifies), set `EMAIL_REPLY_TO` to an address on it, and point
-   Brevo's inbound webhook at the same `/api/email/inbound-reply` URL — it already accepts Brevo's
-   `{ items: [...] }` payload. Replies stop landing in the support inbox, so anything that is not a lead
-   reply (a customer writing for help) must be watched there or forwarded; that trade-off is the decision
-   to make before switching.
-3. **Relay to the existing webhook.** Any relay that can POST JSON can instead send
-   `{ "event": "replied", "email": "<sender>", "in-reply-to": "<original message id>" }` to
-   `/api/email/brevo-webhook` with the same bearer secret. The sender's address alone also matches.
+Mail to `support@scopeiron.ca` is forwarded by Cloudflare Email Routing to a Gmail inbox.
+`n8n/scopeiron-support-inbox-replies.json` watches that inbox and reports each new email to
+`POST /api/email/inbound-reply`. It has three steps: Gmail trigger, tidy, post. It sends no email.
 
-Not possible: Brevo's transactional webhook itself reporting replies. It does not have the event.
+**Set up, once, after this is deployed:**
+
+1. In n8n, **Workflows**, then the arrow beside **Add workflow**, then **Import from file**, and pick
+   `n8n/scopeiron-support-inbox-replies.json`. It arrives switched off.
+2. Open **New mail to support** and choose or connect the Gmail account that receives the support mail.
+3. Open **Record reply or opt-out** and choose the credential the outreach workflow already uses,
+   `ScopeIron CRON_SECRET (Bearer)`. No new secret is needed.
+4. Switch the workflow on.
+
+**What it reads.** Every 10 minutes, only email addressed to `support@scopeiron.ca` and not sent by us,
+read or unread, spam folder included (an opt-out can land there). Nothing else in the inbox is fetched.
+Sender, subject, text and the auto-reply headers go to our own site and nowhere else. The text is read once
+to look for an opt-out and is not stored, and n8n keeps no copy of successful runs.
+
+**Who decides reply or opt-out.** The endpoint, in `lib/inbound-reply.ts`, not the workflow, so there is one
+rule and it is tested. The endpoint's answer names what it did: `status` is `replied` or `unsubscribed`.
+
+| The email | What happens |
+| --- | --- |
+| Asks to be unsubscribed, removed or not emailed, in its own words | Suppressed, sequence ends |
+| Any other reply from a lead | Marked `replied`, sequence ends |
+| An out-of-office or other automatic answer | Nothing changes, follow-ups carry on |
+| From someone who is not a lead, such as a customer | Nothing changes |
+| From a lead who already unsubscribed, bounced or replied | Nothing changes, the earlier record stands |
+
+**Check it.** Send a reply and an opt-out to the support address from two test addresses that are in the lead
+queue, wait 10 minutes, and read the two leads: one should be `replied`, one `unsubscribed`.
+
+**If it fails.** n8n tries five times. After that the run shows as failed under **Executions**, with the email in
+it: open it and choose **Retry**. The trigger does not fetch the same email again by itself.
+
+## Fallback, ready but not applied: a second forwarding address
+
+If Gmail cannot be connected to n8n, Muse can read the replies through its own mailbox. Kyle's Gmail keeps
+receiving everything. **Apply this only on Kyle's explicit yes. Muse's side makes the change.**
+
+1. Cloudflare, `scopeiron.ca`, **Email**, **Email Routing**, **Destination addresses**: add Muse's mailbox (the
+   address is in Kyle's December 30 message; it stays out of this public repository) and confirm it from the
+   email Cloudflare sends.
+2. A routing rule forwards to one address, so a second needs an Email Worker. Create one that forwards to both,
+   Kyle's address first, and point the `support@scopeiron.ca` rule at it:
+
+   ```js
+   export default {
+     async email(message, env) {
+       await message.forward(env.OWNER_ADDRESS); // Kyle's inbox: first, so it never depends on the second
+       try {
+         await message.forward(env.MUSE_ADDRESS);
+       } catch (error) {
+         console.error('second forward failed', error.message);
+       }
+     },
+   };
+   ```
+
+3. Send one test email and see it arrive in both.
+4. To undo it, point the rule back at Kyle's address.
+
+What Kyle would be agreeing to: every email sent to support, customers' included, is also delivered to Muse.
+This only lets Muse read replies. Recording them still takes the endpoint or the manual path above.
+
+## Other ways in
+
+- **Brevo Inbound Parsing.** The endpoint accepts its `{ items: [...] }` payload, with `BREVO_WEBHOOK_SECRET` as
+  the bearer token. It needs a separate reply domain, and replies would stop reaching the support inbox.
+- **The Brevo webhook.** `{ "event": "replied", "email": "<sender>", "in-reply-to": "<original message id>" }` to
+  `/api/email/brevo-webhook` also works. The sender's address alone matches too.
+
+Brevo's transactional webhook has no reply event of its own.
 
 ## Known limits
 
-- A substantive reply is recorded as `replied` / class `other` — never classified by its text. Only a
-  message that is *nothing but* an opt-out is treated as one (`lib/inbound-reply.ts`).
+- A reply is recorded as `replied`, class `other`. What it meant is never guessed. The one thing read from the text
+  is a request not to be emailed, in the sender's own words, above the quoted original.
+- The sender's address on an email can be faked. The most a faked email can do here is stop our outreach to that
+  address.
+- A lead who answers from a different address than the one we wrote to is not matched. Mark those by hand.
 - Marking a reply stores `replied_at` and, through `markReply`, a classification. Those columns arrive
   with the outreach canonical migration (`20261220120000_outreach_canonical.sql`). Where they are missing,
   the status alone is written — the sequence still ends — and `markReply` says so in its result.
