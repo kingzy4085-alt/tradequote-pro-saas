@@ -25,7 +25,7 @@
         "simple": false,
         "maxResults": 50,
         "filters": {
-          "q": "to:support@scopeiron.ca -from:scopeiron.ca",
+          "q": "{to:hello@scopeiron.ca to:support@scopeiron.ca to:outreach@scopeiron.ca} -from:scopeiron.ca",
           "readStatus": "both",
           "includeSpamTrash": true
         },
@@ -36,7 +36,7 @@
       "credentials": {
         "gmailOAuth2": {
           "id": null,
-          "name": "Gmail that receives support@scopeiron.ca"
+          "name": "Gmail that receives Scope Iron mail"
         }
       }
     },

@@ -20,11 +20,12 @@ every way a "stop" or an answer can arrive, what records it and what still needs
 ## The gap this closes, in plain words
 
 Brevo's transactional webhook has no reply event. Outreach mail is sent with reply-to
-`support@scopeiron.ca` (or `EMAIL_REPLY_TO`), so a lead's answer — including a typed "unsubscribe" — is a
+`EMAIL_REPLY_TO` (`support@scopeiron.ca` when that is not set; in production real answers have arrived at
+`hello@scopeiron.ca`), so a lead's answer — including a typed "unsubscribe" — is a
 plain email in that inbox. Before this change, no code, cron or n8n workflow read that inbox, and the only
 recording path was a person noticing the email and marking it by hand. One Gmail opt-out already arrived
-that way (from mail sent before the List-Unsubscribe header carried only the one-click link), was not
-recorded, and a follow-up stayed due.
+that way, from mail sent before the List-Unsubscribe header carried only the one-click link. It was recorded
+by hand on 2026-12-30.
 
 ## Recording a reply or opt-out by hand (works today, no setup)
 
@@ -41,20 +42,22 @@ sent before the one-click-only List-Unsubscribe header, whose Gmail opt-outs can
 
 ## The relay: n8n reads the support inbox
 
-Mail to `support@scopeiron.ca` is forwarded by Cloudflare Email Routing to a Gmail inbox.
+Mail to `hello@scopeiron.ca` and `support@scopeiron.ca` is forwarded by Cloudflare Email Routing to a Gmail inbox.
 `n8n/scopeiron-support-inbox-replies.json` watches that inbox and reports each new email to
 `POST /api/email/inbound-reply`. It has three steps: Gmail trigger, tidy, post. It sends no email.
 
 **Set up, once, after this is deployed:**
 
-1. In n8n, **Workflows**, then the arrow beside **Add workflow**, then **Import from file**, and pick
-   `n8n/scopeiron-support-inbox-replies.json`. It arrives switched off.
-2. Open **New mail to support** and choose or connect the Gmail account that receives the support mail.
+1. In n8n, open a new workflow, then the three-dot menu, then **Import JSON** (older versions: **Import from
+   file**), and pick `n8n/scopeiron-support-inbox-replies.json`. It arrives switched off.
+2. Open **New mail to support** and choose or connect (**Sign in with Google**) the Gmail account that receives
+   this mail. n8n asks Google for full Gmail access; it can be removed in the Google account at any time.
 3. Open **Record reply or opt-out** and choose the credential the outreach workflow already uses,
    `ScopeIron CRON_SECRET (Bearer)`. No new secret is needed.
-4. Switch the workflow on.
+4. **Publish** the workflow (older versions: switch it on). It sees only mail that arrives after this, so check
+   older mail by hand.
 
-**What it reads.** Every 10 minutes, only email addressed to `support@scopeiron.ca` and not sent by us,
+**What it reads.** Every 10 minutes, only email addressed to `hello@`, `support@` or `outreach@scopeiron.ca` and not sent by us,
 read or unread, spam folder included (an opt-out can land there). Nothing else in the inbox is fetched.
 Sender, subject, text and the auto-reply headers go to our own site and nowhere else. The text is read once
 to look for an opt-out and is not stored, and n8n keeps no copy of successful runs.
@@ -76,7 +79,10 @@ queue, wait 10 minutes, and read the two leads: one should be `replied`, one `un
 **If it fails.** n8n tries five times. After that the run shows as failed under **Executions**, with the email in
 it: open it and choose **Retry**. The trigger does not fetch the same email again by itself.
 
-## Fallback, ready but not applied: a second forwarding address
+## Fallback, declined by Kyle on 2026-12-30: a second forwarding address
+
+Kyle approved not forwarding. Reopen this only if Gmail cannot be connected to n8n, and only with a new yes.
+The steps cover `support@` only; `hello@` would need the same.
 
 If Gmail cannot be connected to n8n, Muse can read the replies through its own mailbox. Kyle's Gmail keeps
 receiving everything. **Apply this only on Kyle's explicit yes. Muse's side makes the change.**
@@ -118,7 +124,7 @@ Brevo's transactional webhook has no reply event of its own.
 ## Known limits
 
 - A reply is recorded as `replied`, class `other`. What it meant is never guessed. The one thing read from the text
-  is a request not to be emailed, in the sender's own words, above the quoted original.
+  is a request not to be emailed, in the sender's own words, in English or French, not in the text they quote.
 - The sender's address on an email can be faked. The most a faked email can do here is stop our outreach to that
   address.
 - A lead who answers from a different address than the one we wrote to is not matched. Mark those by hand.
