@@ -14,6 +14,7 @@ import { BTN_PRIMARY, H, WRAP, money0 } from '@/components/marketing/ui';
 import { COSTBOOK_AS_OF } from '@/lib/costbook';
 import { JOB_PAGES, MONEY_PAGES } from '../../jobs';
 import { FIRST_BATCH_PAGES, cityPlacement, cityPriceBasis, getCityTradePage } from '../../cities';
+import { PermitSection } from '../../permit-section';
 import { TrialCta } from '@/components/marketing/trial-cta';
 
 // Programmatic city x trade pages. Only the first batch renders; the rest of the matrix in
@@ -85,6 +86,7 @@ export default async function CityCalculatorPage({ params }: Props) {
         <div className="mt-6 grid items-start gap-10 sm:mt-10 lg:grid-cols-2">
           <QuoteBuilder initialTemplate={template.id} initialRegion={city.regionCode} locked />
           <div className="space-y-10">
+            <PermitSection cityName={city.name} permit={page.permit} />
             <section>
               <h2 className={h2}>What changes the price</h2>
               <ul className="mt-3 list-disc space-y-2 pl-5 text-slate-300">{job.priceFactors.map((f) => <li key={f}>{f}</li>)}</ul>
