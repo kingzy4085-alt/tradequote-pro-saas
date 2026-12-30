@@ -2,6 +2,13 @@
 
 One short entry per pull request: what changed, what is live, what is still blocked. Newest first.
 
+## 2026-12-30: hourly sending without n8n
+
+- **Changed:** Vercel now starts the hourly outreach batch: 13 schedules in `vercel.json`, 5 a.m. to 5 p.m. Saskatchewan time, calling `GET /api/cron/outreach`. The n8n subscription lapsed and its last run was at 11 a.m. on 2026-12-30. The daily cap (30), the 3 emails a run, the local-time window and every stop rule are unchanged.
+- **Tests:** full suite 4,581 passed, 2 skipped, 0 failed.
+- **Live:** nothing until this is merged and deployed. No new cost, setting, secret or migration.
+- **Blocked:** automatic reply and opt-out recording still needs an inbox connection (`n8n/scopeiron-support-inbox-replies.json`), so replies are read by hand each day. The unsubscribe link keeps working by itself.
+
 ## 2026-12-30: several sending subdomains
 
 - **Changed:** `lib/sending-domains.json` lists the sending addresses, the warm-up stages and the pause limits. Each subdomain warms up from 20 a day, pauses itself on any spam complaint or on 2 or more bounces over 2% in 7 days (3 or more for `outreach@scopeiron.ca`), and keeps its own follow-ups. It can't send until a seed test from it has gone out. A spam complaint from someone who had already unsubscribed now stops all sending too; before, it was missed. The daily report shows each sender. See `docs/sending-domains.md`.

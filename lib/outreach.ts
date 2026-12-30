@@ -45,6 +45,9 @@ export function consentProven(lead: { consent_basis?: string | null; consent_sou
   );
 }
 
+/** Scheduled sends are a preview unless OUTREACH_DRY_RUN says plainly to send. The batch then checks its own two switches as well. */
+export const outreachDryRun = (): boolean => (process.env.OUTREACH_DRY_RUN || '').trim().toLowerCase() !== 'false';
+
 export interface OutreachSummary {
   dryRun: boolean;
   /** Why nothing was attempted, or why the batch stopped early. */

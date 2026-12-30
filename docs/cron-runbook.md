@@ -6,8 +6,10 @@ comment, trust the code and fix this file.
 
 ## Inventory
 
-There is exactly **one** Vercel cron (`vercel.json`): `GET /api/cron/daily` at
-**15:00 UTC** daily (09:00 in Regina in winter, 09:00 CST year-round in Saskatchewan).
+Vercel (`vercel.json`) runs `GET /api/cron/daily` at **15:00 UTC** daily (09:00 in
+Saskatchewan, year-round) and `GET /api/cron/outreach` once in each hour from 11:00 to
+23:00 UTC (05:00 to 17:00 in Saskatchewan). The free plan allows one run a day per
+schedule, at any minute of its hour, so the hourly job is 13 schedules.
 Everything else is either called by that job, called by n8n, or called by hand.
 Vercel does not retry a failed cron, and a 500 from the daily job is the signal —
 there is no second chance until tomorrow unless someone reruns it (safe, see below).
@@ -22,7 +24,8 @@ there is no second chance until tomorrow unless someone reruns it (safe, see bel
 | `/api/cron/events` | GET | Daily; n8n may call every ~15 min | Sweeps growth events and delivers them to n8n. `ready:false` (200) means its table is not applied yet. |
 | `/api/cron/status` | GET | Daily (last); uptime monitor | Automation health. 200 healthy, 503 not. **Not a pure read:** emails the operator at most once a day when something is wrong. |
 | `/api/cron/scoreboard` | GET | Manual/n8n | Read-only funnel counts, `?days=1..366` (default 30) or `?from=&to=`. Includes the cold-email funnel by campaign. No writes, no email. |
-| `/api/cron/outreach` | POST | n8n | Outreach batch / seed / scoreboard. Owned by the outreach lane; dry-run unless `dryRun` is exactly `false`, plus its own switches. |
+| `/api/cron/outreach` | GET | Vercel, hourly 11:00 to 23:00 UTC | One outreach batch, under the same switches and caps as the daily job's. `?dryRun=1` previews. |
+| `/api/cron/outreach` | POST | n8n (its hourly workflow stays off) or by hand | Outreach batch / seed / scoreboard. Owned by the outreach lane; dry-run unless `dryRun` is exactly `false`, plus its own switches. |
 | `/api/cron/suppressions` | POST | n8n | One suppression, or `{sync:true}` from Brevo. Owned by the outreach lane. Sends no email. |
 | `/api/cron/vendor-prices` | POST | n8n, biweekly | Supplier price sync. Owned by the pricebook lane; dry-run unless `dryRun` is exactly `false`. |
 
@@ -30,8 +33,8 @@ Known doc drift (not fixed here, outside this lane's partition): the README
 "Scheduled jobs" table still lists five separate Vercel schedules
 (job-costs 09:00, automation 10:00/11:00, trial-emails 15:00, digest 15:00,
 status 16:00 UTC) and `.env.example` says trial-emails is "scheduled in
-vercel.json". Neither is true today: only the daily job is scheduled, and it
-calls the rest at 15:00 UTC. Alert "today" boundaries still use each company's
+vercel.json". Neither is true today: only the daily job and the hourly outreach
+batch are scheduled, and the daily job calls the rest at 15:00 UTC. Alert "today" boundaries still use each company's
 local date, so the single UTC time does not shift anyone's due dates.
 
 ## Auth
