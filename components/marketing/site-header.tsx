@@ -25,7 +25,7 @@ export function SiteHeader() {
   const link = 'inline-flex items-center min-h-[48px] lg:min-h-0 px-3 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors';
   return (
     <header className="sticky top-0 z-40 border-b border-amber-500/20 bg-slate-950/85 shadow-[0_10px_30px_rgba(0,0,0,0.35)] backdrop-blur">
-      <div className={`${WRAP} flex items-center justify-between gap-3 py-2 lg:py-3`}>
+      <div className={`${WRAP} flex items-center justify-between gap-3 py-2 max-[379px]:gap-2 lg:py-3`}>
         <Logo />
         <nav aria-label="Main" className="hidden lg:flex items-center gap-1">
           {NAV.map((n) => (
@@ -34,11 +34,11 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 max-[379px]:gap-1">
           <Link href="/login" className={`${link} hidden sm:inline-flex`}>
             Sign in
           </Link>
-          <TrialCta placement="header" className={`${BTN} bg-amber-500 text-slate-950 hover:bg-amber-400 !px-3 sm:!px-4 !py-2.5 text-sm whitespace-nowrap`}>
+          <TrialCta placement="header" className={`${BTN} bg-amber-500 text-slate-950 hover:bg-amber-400 !px-3 max-[379px]:!px-2 sm:!px-4 !py-2.5 text-sm whitespace-nowrap`}>
             Start free trial
           </TrialCta>
           <details className="relative lg:hidden group">

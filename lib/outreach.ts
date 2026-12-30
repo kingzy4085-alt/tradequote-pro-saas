@@ -213,7 +213,7 @@ async function reapStuckClaims(admin: Db, now: Date): Promise<number | null> {
 /** Only the word true turns sending on. Missing, blank or anything else leaves it off. */
 export const outreachEnabled = () => (process.env.OUTREACH_ENABLED || '').trim().toLowerCase() === 'true';
 
-type Recipient = { company_name?: string | null; contact_name?: string | null; personalized_line?: string | null; trade?: string | null };
+type Recipient = { company_name?: string | null; contact_name?: string | null; personalized_line?: string | null; trade?: string | null; province?: string | null };
 
 /** The email as Brevo takes it. The seed test and the real batch both use this, so the seed shows what a lead would get. */
 function compose(template: OutreachTemplate, email: string, to: Recipient, step: OutreachStep = 1) {
@@ -227,7 +227,7 @@ function compose(template: OutreachTemplate, email: string, to: Recipient, step:
     COMPANY_NAME: to.company_name?.trim() || 'your crew',
     BUSINESS_ADDRESS: env.businessAddress(),
     UNSUBSCRIBE_URL: link,
-    CTA_URL: ctaUrl(siteUrl, step, tradeOf(to.trade), variant),
+    CTA_URL: ctaUrl(siteUrl, step, tradeOf(to.trade), variant, to.province),
   }, variant);
   const body = JSON.stringify({
     sender: { name: 'Kyle Ingalls · Scope Iron Pro', email: OUTREACH_SENDER },

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { AttributionSchema, firstTouch, lastTouch } from '@/lib/attribution';
 import { campaignFor, campaignOfSend, ctaUrl, templateFor, tradeOf, variantTag } from '@/lib/outreach-sequence';
+import { provinceFromParams } from '@/lib/provinces';
 import { buildUtmUrl, utmTagsOf, UtmTagError } from '@/lib/utm';
 
 const tags = { utm_source: 'outreach', utm_medium: 'email', utm_campaign: 'step1-electrical', utm_content: 'subject-a' };
@@ -59,6 +60,18 @@ describe('outreach CTA links', () => {
     );
     // Step 3 pitches the holdback calculator, so that is the page it opens (tests/growth-funnel.test.ts)
     expect(ctaUrl('https://scopeiron.ca', 3, 'general', 'b')).toBe('https://scopeiron.ca/free-calculators/holdback?utm_source=outreach&utm_medium=email&utm_campaign=step3-general&utm_content=subject-b');
+  });
+
+  it('open the calculator in the contractor’s own province, with the same campaign tags', () => {
+    for (const step of [1, 2, 3] as const) {
+      const plain = ctaUrl('https://scopeiron.ca', step, 'electrical', 'a');
+      const local = ctaUrl('https://scopeiron.ca', step, 'electrical', 'a', 'AB');
+      expect(provinceFromParams(new URL(local).searchParams)).toBe('AB');
+      expect(new URL(local).pathname).toBe(new URL(plain).pathname);
+      expect(utmTagsOf(local)).toEqual(utmTagsOf(plain));
+      // A lead with no province, or one we can't read, gets the plain link
+      for (const none of [undefined, null, '', ' ', 'zz', 'Ontario, Canada']) expect(ctaUrl('https://scopeiron.ca', step, 'electrical', 'a', none)).toBe(plain);
+    }
   });
 
   it('name the same campaign from the send log as the CTA carried', () => {

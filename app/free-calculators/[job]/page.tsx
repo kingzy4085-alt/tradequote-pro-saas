@@ -57,16 +57,16 @@ export default async function JobCalculatorPage({ params }: Props) {
   return (
     <SiteShell>
       <SiteHeader />
-      <main id="main-content" className={`${WRAP} py-10 sm:py-14`}>
+      <main id="main-content" className={`${WRAP} pb-10 pt-4 sm:py-14`}>
         <nav aria-label="Breadcrumb" className="text-sm text-slate-400">
           <Link href="/free-calculators" className="inline-flex min-h-[48px] items-center hover:text-white lg:min-h-0">Job quote calculators</Link>
           <span aria-hidden className="mx-2">/</span>
           <span>{template.name}</span>
         </nav>
         <h1 className={`${H} mt-2 max-w-4xl text-4xl text-white sm:text-6xl`}>{page.heading}</h1>
-        <p className="mt-4 max-w-2xl text-lg text-slate-300">{page.intro}</p>
+        <p className="mt-3 max-w-2xl text-slate-300 sm:mt-4 sm:text-lg">{page.intro}</p>
 
-        <div className="mt-10 grid items-start gap-10 lg:grid-cols-2">
+        <div className="mt-6 grid items-start gap-10 sm:mt-10 lg:grid-cols-2">
           <QuoteBuilder initialTemplate={template.id} locked />
           <div className="space-y-10">
             <section>
