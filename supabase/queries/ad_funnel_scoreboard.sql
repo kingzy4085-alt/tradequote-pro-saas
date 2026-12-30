@@ -11,7 +11,7 @@
 --   landing_tabs      landing_viewed: browser tabs that opened a public page with these tags. Browsers that send
 --                     Do Not Track / Global Privacy Control, bots and automated browsers are not counted, so this
 --                     undercounts real visits. Read the ad platform's landing-page views beside it.
---   cta_clicks        trial_cta_click: tabs that clicked a "Start your free 7-day trial" button (once per tab and button).
+--   cta_clicks        trial_cta_click: tabs that clicked a trial button on any public page (once per tab and button).
 --   signup_started    signup_started: tabs that typed into the signup form.
 --   signup_submitted  signup_submitted: signups the auth service accepted. NOT proof of an account: an address that
 --                     already has one can get the same answer, and the email may still need confirming.

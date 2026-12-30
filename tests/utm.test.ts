@@ -57,7 +57,8 @@ describe('outreach CTA links', () => {
     expect(ctaUrl('https://scopeiron.ca/', 1, 'electrical', 'a')).toBe(
       'https://scopeiron.ca/free-calculators/200a-service-upgrade?utm_source=outreach&utm_medium=email&utm_campaign=step1-electrical&utm_content=subject-a',
     );
-    expect(ctaUrl('https://scopeiron.ca', 3, 'general', 'b')).toBe('https://scopeiron.ca/free-calculators?utm_source=outreach&utm_medium=email&utm_campaign=step3-general&utm_content=subject-b');
+    // Step 3 pitches the holdback calculator, so that is the page it opens (tests/growth-funnel.test.ts)
+    expect(ctaUrl('https://scopeiron.ca', 3, 'general', 'b')).toBe('https://scopeiron.ca/free-calculators/holdback?utm_source=outreach&utm_medium=email&utm_campaign=step3-general&utm_content=subject-b');
   });
 
   it('name the same campaign from the send log as the CTA carried', () => {

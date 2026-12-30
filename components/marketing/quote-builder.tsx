@@ -14,6 +14,7 @@ import { JOB_TEMPLATES, getTemplate } from './job-templates';
 import { buildQuote } from './quote-math';
 import { TEMPLATE_ICONS } from './template-icons';
 import { BTN_PRIMARY, money } from './ui';
+import { TrialCta } from './trial-cta';
 
 const field = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500 min-h-[48px] lg:min-h-0';
 const TRADE_WORD = { electrical: 'electrician', plumbing: 'plumber', hvac: 'HVAC mechanic', carpentry: 'carpenter' } as const;
@@ -194,9 +195,9 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
         {quote.taxNote && <p className="mt-2 text-xs text-slate-400">{quote.taxNote}</p>}
         <p className="mt-3 text-xs text-slate-400">Reference prices are dated baselines ({COSTBOOK_AS_OF}) for {quote.regionName}. Confirm with your supplier before you send it.</p>
         {locked && <EmailBreakdown request={{ kind: 'job', quote: choice }} />}
-        <Link href={`/signup?${params}`} className={`${BTN_PRIMARY} mt-4 w-full`}>
+        <TrialCta placement="quote-builder" href={`/signup?${params}`} className={`${BTN_PRIMARY} mt-4 w-full`}>
           Start free trial <ArrowRight className="h-4 w-4" aria-hidden />
-        </Link>
+        </TrialCta>
         <div className="mt-1 flex flex-wrap items-center justify-center gap-x-6">
           <Link href={`/demo?${params}`} className="inline-flex min-h-[48px] items-center text-sm font-semibold text-amber-300 hover:text-amber-200">See this quote signed and billed in the demo</Link>
           {locked && <CopyLink params={params} />}

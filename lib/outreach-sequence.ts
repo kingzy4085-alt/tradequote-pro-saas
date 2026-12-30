@@ -55,7 +55,7 @@ export function variantFor(email: string, step: OutreachStep): 'a' | 'b' {
   return hash % 2 === 0 ? 'a' : 'b';
 }
 
-/** Calculator landing page per trade: the email pitches a calculator, so the link opens one. */
+/** Calculator landing page per trade: steps 1 and 2 pitch the quote calculator, so the link opens the trade's own. */
 const CTA_PATHS: Record<OutreachTrade, string> = {
   electrical: '/free-calculators/200a-service-upgrade',
   plumbing: '/free-calculators/water-heater-replacement',
@@ -63,6 +63,8 @@ const CTA_PATHS: Record<OutreachTrade, string> = {
   carpenter: '/free-calculators/basement-finishing',
   general: '/free-calculators',
 };
+/** Step 3 pitches the holdback calculator instead, whatever the trade. */
+const HOLDBACK_PATH = '/free-calculators/holdback';
 
 /** The utm_campaign a step's CTA carries. supabase/queries/utm_campaign_scoreboard.sql rebuilds the same name in SQL. */
 export function campaignFor(step: OutreachStep, trade: OutreachTrade): string {
@@ -76,7 +78,7 @@ export function variantTag(variant: 'a' | 'b'): string {
 
 export function ctaUrl(siteUrl: string, step: OutreachStep, trade: OutreachTrade, variant: 'a' | 'b'): string {
   const base = siteUrl.replace(/\/$/, '');
-  return buildUtmUrl(`${base}${CTA_PATHS[trade]}`, {
+  return buildUtmUrl(`${base}${step === 3 ? HOLDBACK_PATH : CTA_PATHS[trade]}`, {
     utm_source: 'outreach',
     utm_medium: 'email',
     utm_campaign: campaignFor(step, trade),

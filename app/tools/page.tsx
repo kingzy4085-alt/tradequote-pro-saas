@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 import { SiteFooter, SiteShell } from '@/components/marketing/site-footer';
 import { SiteHeader } from '@/components/marketing/site-header';
@@ -7,6 +6,7 @@ import type { ToolCard } from '@/components/marketing/tool-labels';
 import { BTN_PRIMARY, H, WRAP } from '@/components/marketing/ui';
 import { CALCULATORS } from '@/lib/calc/registry';
 import ToolsIndex from './tools-index';
+import { TrialCta } from '@/components/marketing/trial-cta';
 
 export const metadata = pageMeta({
   title: 'Free trade calculators for Canadian contractors',
@@ -30,7 +30,7 @@ export default function ToolsPage() {
             <p className="text-xl font-bold text-white">Use them inside a real estimate</p>
             <p className="mt-1 text-slate-400">In Scope Iron Pro every calculator adds its takeoff to the estimate with your own prices and markup.</p>
           </div>
-          <Link href="/signup" className={`${BTN_PRIMARY} shrink-0`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+          <TrialCta placement="tools-index" className={`${BTN_PRIMARY} shrink-0`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></TrialCta>
         </div>
       </main>
       <SiteFooter />

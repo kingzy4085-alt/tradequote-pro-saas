@@ -1,7 +1,6 @@
 'use client';
 
 // The free quote check. The list someone pastes or opens stays on their own device: it is never sent.
-import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, CircleAlert, TriangleAlert, Upload } from 'lucide-react';
 import { noteAttribution } from '@/lib/attribution';
@@ -12,6 +11,7 @@ import { checkQuote, usualParts, type Finding } from '@/lib/quote-check';
 import EmailBreakdown from './email-breakdown';
 import { JOB_TEMPLATES, getTemplate } from './job-templates';
 import { BTN_PRIMARY, money } from './ui';
+import { TrialCta } from './trial-cta';
 
 const field = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-base text-white placeholder:text-slate-400 focus:outline-none focus:border-amber-500 min-h-[48px]';
 const CLASS: Record<string, LabourClass> = { electrical: 'electrician', plumbing: 'plumber', hvac: 'hvac_mechanic', carpentry: 'carpenter' };
@@ -132,7 +132,7 @@ export default function QuoteCheck() {
 
       <EmailBreakdown request={{ kind: 'quote-check', ...i, job, missing: missing.map((p) => p.id) }} />
       <div className="mt-4">
-        <Link href="/signup" className={`${BTN_PRIMARY} w-full`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+        <TrialCta placement="quote-check" className={`${BTN_PRIMARY} w-full`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></TrialCta>
         <p className="mt-2 text-center text-sm text-slate-400">Parts, labour, tax and holdback are worked out as you build the quote.</p>
       </div>
     </div>

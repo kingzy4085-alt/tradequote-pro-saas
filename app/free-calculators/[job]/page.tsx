@@ -13,6 +13,7 @@ import { BTN_PRIMARY, H, WRAP, money0 } from '@/components/marketing/ui';
 import { getCalculator } from '@/lib/calc/registry';
 import { COSTBOOK_AS_OF, REGIONS } from '@/lib/costbook';
 import { JOB_PAGES, MONEY_PAGES } from '../jobs';
+import { TrialCta } from '@/components/marketing/trial-cta';
 
 export const dynamicParams = false;
 
@@ -129,7 +130,7 @@ export default async function JobCalculatorPage({ params }: Props) {
             <p className="text-xl font-bold text-white">Send this price as a proposal your client signs</p>
             <p className="mt-1 text-slate-400">Scope Iron Pro keeps the estimate, signature, extras and progress billing on one record. 7 days free, no credit card, then {planPriceLabel()} CAD a month for the whole crew.</p>
           </div>
-          <Link href="/signup" className={`${BTN_PRIMARY} shrink-0`}>Start free trial</Link>
+          <TrialCta placement="calc-job" className={`${BTN_PRIMARY} shrink-0`}>Start free trial</TrialCta>
         </section>
         <Faq items={faqs} />
         <BreadcrumbJsonLd items={[{ name: 'Scope Iron Pro', path: '/' }, { name: 'Free calculators', path: '/free-calculators' }, { name: page.heading, path: `/free-calculators/${page.slug}` }]} />

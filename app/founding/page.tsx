@@ -7,6 +7,7 @@ import { SiteHeader } from '@/components/marketing/site-header';
 import { Testimonials } from '@/components/marketing/testimonials';
 import { H, WRAP } from '@/components/marketing/ui';
 import { FOUNDING_OFFER, foundingPriceLabel } from '@/lib/plan';
+import { TrialCta } from '@/components/marketing/trial-cta';
 
 export const metadata = pageMeta({
   title: 'Founding contractors',
@@ -46,7 +47,7 @@ export default function FoundingPage() {
               <li>Answer a few written questions by email. No calls.</li>
               <li>If it earns its keep, let us quote you. You see the words first, and you can say no and keep your founding terms.</li>
             </ul>
-            <p className="mt-8 text-slate-300">Not for you? <Link href="/signup" className="font-semibold text-amber-300 underline underline-offset-4 hover:text-amber-200">Start the normal free trial</Link>.</p>
+            <p className="mt-8 text-slate-300">Not for you? <TrialCta placement="founding" className="font-semibold text-amber-300 underline underline-offset-4 hover:text-amber-200">Start the normal free trial</TrialCta>.</p>
           </div>
           <FoundingForm />
         </div>

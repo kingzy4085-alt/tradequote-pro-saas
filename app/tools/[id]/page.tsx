@@ -9,6 +9,7 @@ import { TRADE_LABEL } from '@/components/marketing/tool-labels';
 import { BTN_PRIMARY, H, WRAP } from '@/components/marketing/ui';
 import { CALCULATORS, defaultInput, getCalculator, tradeGroupOf } from '@/lib/calc/registry';
 import ToolWorkbench from './tool-workbench';
+import { TrialCta } from '@/components/marketing/trial-cta';
 
 export const dynamicParams = false;
 
@@ -75,7 +76,7 @@ export default async function ToolPage({ params }: { params: Promise<{ id: strin
             <p className="text-xl font-bold text-white">Add this to a real estimate in Scope Iron Pro</p>
             <p className="mt-1 text-slate-400">The takeoff lands as estimate lines with your prices, markup and tax, then becomes a proposal the client signs.</p>
           </div>
-          <Link href="/signup" className={`${BTN_PRIMARY} shrink-0`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+          <TrialCta placement="tool-page" className={`${BTN_PRIMARY} shrink-0`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></TrialCta>
         </section>
 
         {related.length > 0 && (

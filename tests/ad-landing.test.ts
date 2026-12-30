@@ -83,7 +83,8 @@ describe('the /start landing page', () => {
     expect(metadata.robots).toMatchObject({ index: false });
     vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://site.test');
     expect(sitemap().some((s) => s.url.endsWith('/start'))).toBe(false);
-    expect((robots().rules as { allow: string[] }).allow).not.toContain('/start');
+    // Crawlable on purpose: a crawler that is shut out never sees the noindex above
+    expect((robots().rules as { allow: string[] }).allow).toContain('/start');
   });
 
   it('is public, and renders with no Supabase settings like the rest of the marketing site', async () => {

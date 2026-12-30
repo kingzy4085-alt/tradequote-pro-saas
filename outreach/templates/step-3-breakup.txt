@@ -3,11 +3,11 @@ Subject-B: The holdback math most quotes miss
 
 {{GREETING}}
 
-This is my last email. One more free tool before I go: the holdback calculator shows what a 10 percent holdback does to your cash on a progress-billed job, province by province, so a quote never looks richer than it pays.
+This is my last email. One more free tool before I go: the holdback calculator shows what a 10 percent holdback does to your cash on a progress-billed job, and when it is released in Saskatchewan, Alberta, BC and Ontario.
 
 {{CTA_URL}}
 
-Scope Iron Pro turns that same job into a signed proposal, progress draws and job costing in one place. If that ever matters to {{COMPANY_NAME}}, you know where to find it. Either way, thanks for your time.
+Scope Iron Pro turns that same job into a signed proposal, progress draws and job costing in one place. If that ever matters to {{COMPANY_NAME}}, it is free for 7 days with no credit card, from the button on that page. Either way, thanks for your time.
 
 Kyle
 Scope Iron Pro (Ingzys Automation)

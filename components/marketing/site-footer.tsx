@@ -6,6 +6,7 @@ import { Logo } from './site-header';
 import './marketing.css';
 import { WRAP } from './ui';
 import { env } from '@/lib/env';
+import { TrialCta } from './trial-cta';
 
 const link = 'inline-flex items-center min-h-[48px] lg:min-h-0 text-sm text-slate-300 hover:text-white';
 
@@ -41,7 +42,7 @@ export function SiteFooter() {
           <Link href="/about" className={link}>About</Link>
           <Link href="/support" className={link}>Support and updates</Link>
           <Link href="/login" className={link}>Sign in</Link>
-          <Link href="/signup" className={link}>Start free trial</Link>
+          <TrialCta placement="footer" className={link}>Start free trial</TrialCta>
         </nav>
         <nav aria-label="Legal" className="flex flex-col">
           <p className="text-sm font-semibold text-white mb-1">Legal</p>

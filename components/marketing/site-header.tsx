@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Menu } from 'lucide-react';
 import { BrandLogo } from '@/components/brand-logo';
 import { BTN, WRAP } from './ui';
+import { TrialCta } from './trial-cta';
 
 export const NAV = [
   { href: '/#how', label: 'Product' },
@@ -37,9 +38,9 @@ export function SiteHeader() {
           <Link href="/login" className={`${link} hidden sm:inline-flex`}>
             Sign in
           </Link>
-          <Link href="/signup" className={`${BTN} bg-amber-500 text-slate-950 hover:bg-amber-400 !px-3 sm:!px-4 !py-2.5 text-sm whitespace-nowrap`}>
+          <TrialCta placement="header" className={`${BTN} bg-amber-500 text-slate-950 hover:bg-amber-400 !px-3 sm:!px-4 !py-2.5 text-sm whitespace-nowrap`}>
             Start free trial
-          </Link>
+          </TrialCta>
           <details className="relative lg:hidden group">
             <summary className="list-none grid place-items-center h-12 w-12 rounded-lg border border-slate-700 text-slate-200 cursor-pointer [&::-webkit-details-marker]:hidden" aria-label="Menu">
               <Menu className="h-5 w-5" />

@@ -14,6 +14,7 @@ import { BTN_GHOST, BTN_PRIMARY, H, WRAP, money0 } from '@/components/marketing/
 import { calculatorsForGroup, type CalcTradeGroup } from '@/lib/calc/registry';
 import { COSTBOOK_AS_OF } from '@/lib/costbook';
 import { planPriceLabel } from '@/lib/plan';
+import { TrialCta } from './trial-cta';
 
 /**
  * The Canada-wide hero page for one trade. Electrical has its own
@@ -118,7 +119,7 @@ export function TradePage({ config }: { config: TradePageConfig }) {
               <h1 className={`${H} text-[3.1rem] text-white sm:text-7xl`}>{config.heading}</h1>
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-200">{config.intro}</p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <Link href="/signup" className={`${BTN_PRIMARY} text-base`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+                <TrialCta placement={`${config.slug}-hero`} className={`${BTN_PRIMARY} text-base`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></TrialCta>
                 <Link href={`/demo?job=${config.demoJob}&region=SK`} className={`${BTN_GHOST} text-base`}>Try the live demo</Link>
               </div>
               <p className="mt-4 text-sm text-slate-300">7 days free, no credit card. Then {planPriceLabel()} CAD a month for the whole crew.</p>
@@ -176,7 +177,7 @@ export function TradePage({ config }: { config: TradePageConfig }) {
           <div>
             <h2 className={`${H} max-w-2xl text-4xl text-white sm:text-5xl`}>Send it from the job site. Get it signed on a phone.</h2>
             <p className="mt-5 max-w-xl text-lg text-slate-300">The quote you build becomes a proposal. Once your client signs, the job, the extras and the invoices carry on from the same record.</p>
-            <Link href="/signup" className={`${BTN_PRIMARY} mt-6 text-base`}>Start my 7-day free trial <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+            <TrialCta placement={`${config.slug}-final`} className={`${BTN_PRIMARY} mt-6 text-base`}>Start my 7-day free trial <ArrowRight className="h-4 w-4" aria-hidden /></TrialCta>
             <p className="mt-3 text-sm text-slate-300">No credit card. {planPriceLabel()} CAD / month if you stay, for the whole crew.</p>
           </div>
           <Screen {...SCREENS.signed} phone />

@@ -1,7 +1,6 @@
 'use client';
 
 // The three public money calculators. The sums are lib/money-tools.ts; nothing is worked out here.
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ArrowRight, Printer } from 'lucide-react';
 import { noteAttribution } from '@/lib/attribution';
@@ -12,6 +11,7 @@ import { HOLDBACK_RULES, holdbackBreakdown, hourlyBreakdown, markupBreakdown, ma
 import { PROVINCES } from '@/lib/provinces';
 import EmailBreakdown from './email-breakdown';
 import { BTN_GHOST, BTN_PRIMARY, money } from './ui';
+import { TrialCta } from './trial-cta';
 
 const field = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-base text-white focus:outline-none focus:border-amber-500 min-h-[48px]';
 const card = 'rounded-2xl border border-slate-700 bg-slate-900 p-4 sm:p-6';
@@ -57,7 +57,7 @@ function Rows({ rows, total }: { rows: [string, string][]; total: [string, strin
 function Trial({ children }: { children: string }) {
   return (
     <div className="mt-4">
-      <Link href="/signup" className={`${BTN_PRIMARY} w-full`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+      <TrialCta placement="money-tool" className={`${BTN_PRIMARY} w-full`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></TrialCta>
       <p className="mt-2 text-center text-sm text-slate-400">{children}</p>
     </div>
   );

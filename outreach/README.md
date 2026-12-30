@@ -175,6 +175,8 @@ Three steps, all through the same sender, caps, opt-out checks and send log as s
 | 2 | `step-2-followup` | 4+ days after step 1 was sent |
 | 3 | `step-3-breakup` | 7+ days after step 2 was sent |
 
+Steps 1 and 2 link to the trade's quote calculator. Step 3 pitches the holdback calculator, so it links to `/free-calculators/holdback`. Steps 2 and 3 also say the full app is free for 7 days with no credit card, and step 2 gives the price after that.
+
 - **State comes from `outreach_send_log`**, not a status column: a follow-up needs log proof the earlier step was sent. A reply, bounce or unsubscribe moves the lead out of `sent`, which ends its sequence. Mark replies when they land in the support inbox — see Replies below.
 - **Stale follow-ups never send:** over 45 days since the previous step, the sequence is over.
 - **Every due follow-up is found:** a finished sequence stays `sent`, so each run reads sent leads touched 4 to 45 days ago, oldest touch first, 100 at a time with their send log, until it has 200 due (at most 2,000 read). New leads are ranked from the 200 oldest pending in open provinces.
