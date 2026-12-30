@@ -4,7 +4,7 @@ import { H, WRAP } from './ui';
 export const FOUNDER: { name: string; role: string; company: string; phone: string } = {
   name: 'Kyle Ingalls',
   role: 'Journeyman electrician and founder',
-  company: 'Ingzys Automation',
+  company: 'Scope Iron',
   /** Shown in the footer once the founder has given one. Leave empty to hide it. */
   phone: '',
 };

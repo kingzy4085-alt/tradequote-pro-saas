@@ -10,9 +10,9 @@ This is my last email. One more free tool before I go: the holdback calculator s
 Scope Iron Pro turns that same job into a signed proposal, progress draws and job costing in one place. If that ever matters to {{COMPANY_NAME}}, it is free for 7 days with no credit card, from the button on that page. Either way, thanks for your time.
 
 Kyle
-Scope Iron Pro (Ingzys Automation)
+Scope Iron
 https://scopeiron.ca
 
 --
-Sent by Scope Iron Pro (Ingzys Automation), {{BUSINESS_ADDRESS}}
+Sent by Scope Iron, {{BUSINESS_ADDRESS}}
 Unsubscribe: {{UNSUBSCRIBE_URL}}

@@ -10,9 +10,9 @@ I ask because I built Scope Iron Pro, quoting software for Canadian trades, and 
 The free calculator prices that job with your province, labour rate and markup, in Canadian dollars. No signup: {{CTA_URL}}
 
 Kyle
-Scope Iron Pro (Ingzys Automation)
+Scope Iron
 https://scopeiron.ca
 
 --
-Sent by Scope Iron Pro (Ingzys Automation), {{BUSINESS_ADDRESS}}
+Sent by Scope Iron, {{BUSINESS_ADDRESS}}
 Unsubscribe: {{UNSUBSCRIBE_URL}}

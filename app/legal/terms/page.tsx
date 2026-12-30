@@ -6,8 +6,8 @@ export default function TermsPage() {
   return (
     <>
       <h1>Terms of Service</h1>
-      <p>Last updated: December 20, 2026</p>
-      <p>These terms are an agreement between your company and Ingzys Automation for the use of Scope Iron Pro.</p>
+      <p>Last updated: December 30, 2026</p>
+      <p>These terms are an agreement between your company and Scope Iron for the use of Scope Iron Pro.</p>
       <h2>Subscription and trial</h2>
       <p>
         New companies get a 7-day free trial, with no credit card required to start. After that, the subscription is {planPriceLabel()} CAD a month for the whole
@@ -43,12 +43,12 @@ export default function TermsPage() {
       <h2>Availability</h2>
       <p>We work to keep the service available but don&apos;t guarantee it will be uninterrupted. Best-effort availability with no guaranteed uptime SLA.</p>
       <h2>Liability</h2>
-      <p>To the maximum extent permitted by applicable law, Ingzys Automation is not liable for indirect, incidental, special, or consequential damages, or lost profits or data, arising out of or relating to the service, and total liability is capped at the amounts paid by you for the service in the preceding twelve months.</p>
+      <p>To the maximum extent permitted by applicable law, Scope Iron is not liable for indirect, incidental, special, or consequential damages, or lost profits or data, arising out of or relating to the service, and total liability is capped at the amounts paid by you for the service in the preceding twelve months.</p>
       <h2>Governing law</h2>
       <p>These terms are governed by the laws of Saskatchewan and the federal laws of Canada that apply there.</p>
       <h2>Contact</h2>
       <p>
-        Ingzys Automation, Moose Jaw, Saskatchewan, Canada. Written support only, no sales calls:{' '}
+        Scope Iron, Moose Jaw, Saskatchewan, Canada. Written support only, no sales calls:{' '}
         <a className="underline text-amber-300" href="mailto:support@scopeiron.ca">support@scopeiron.ca</a>.
       </p>
     </>
