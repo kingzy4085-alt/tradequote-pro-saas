@@ -189,7 +189,7 @@ describe('validation messages and the dry run', () => {
 
   it('a preview without the tracker warns and then needs the database to finish', () => {
     const { code, out } = run(`${header}\r\n${good}\r\n`);
-    expect(out).toMatch(/Not found, so it was not checked: the hand tracker/);
+    expect(out).toMatch(/Not checked: the hand tracker .* was not found/);
     expect(code).toBe(1);
     expect(out).toMatch(/SUPABASE_SERVICE_ROLE_KEY are needed/);
   });
@@ -336,7 +336,7 @@ describe('recovering older prospects', () => {
       'Test: a test record, not a prospect',
       'Express: consent basis "express" needs its own proof',
       'DNC: marked do-not-contact',
-      'Known: already a lead or listed twice',
+      'Known: already a lead or emailed, or listed twice',
     ]);
     const parsed = parseCsv(toCsv(rows));
     expect(Object.keys(parsed[0])).toEqual(COLUMNS);
