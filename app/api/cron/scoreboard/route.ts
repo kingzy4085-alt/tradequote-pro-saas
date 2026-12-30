@@ -98,7 +98,7 @@ async function outreachFunnel(admin: Admin, sinceIso: string, untilIso: string) 
     pageAll<FunnelSiteEvent>((a, b) =>
       admin
         .from('growth_events')
-        .select('key, type, campaign, data')
+        .select('key, type, campaign, data, occurred_at')
         .in('type', SITE_EVENT_TYPES)
         .gte('occurred_at', sinceIso)
         .lt('occurred_at', untilIso)
@@ -113,7 +113,7 @@ async function outreachFunnel(admin: Admin, sinceIso: string, untilIso: string) 
     if (error) throw new Error(error.message);
     for (const l of (data ?? []) as { id: string; trade: string | null }[]) trades.set(l.id, l.trade);
   }
-  return buildOutreachFunnel({ sends, trades, emailEvents, siteEvents });
+  return buildOutreachFunnel({ sends, trades, emailEvents, siteEvents, window: { since: Date.parse(sinceIso), until: Date.parse(untilIso) } });
 }
 
 /** A real calendar day: 2026-02-30 and 2026-13-01 are not. */

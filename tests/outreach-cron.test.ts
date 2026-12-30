@@ -394,6 +394,8 @@ describe('seed test', () => {
     expect(admin.tables.outreach_send_log).toMatchObject([{ outcome: 'sent', consent_basis: 'seed_test' }, { outcome: 'sent', consent_basis: 'seed_test' }]);
     expect(admin.tables.outreach_leads[0].status).toBe('pending');
     expect(JSON.parse(brevo.mock.calls[0][1].body).headers['List-Unsubscribe']).toContain(unsubscribeUrl('https://site.test', SEED_INBOXES[0], SECRET));
+    // Opening our own test must not count as a campaign visit; a real lead's link never carries this
+    for (const c of brevo.mock.calls) expect(JSON.parse(c[1].body).textContent).toMatch(/utm_campaign=step1-general\S*&sip_self=1/);
   });
 
   it('is a dry run by default, and needs the cron secret', async () => {

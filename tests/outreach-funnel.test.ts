@@ -21,8 +21,11 @@ const CALC = { link_path: 'scopeiron.ca/free-calculators/200a-service-upgrade' }
 const UNSUB = { link_path: 'scopeiron.ca/api/email/unsubscribe' };
 const site = (type: string, visit: string, campaign: string | null, tool?: string, last?: string) =>
   ({ key: `${type}:${visit}${tool ? `:${tool}` : ''}`, type, campaign, data: last ? { last_utm_campaign: last } : {}, occurred_at: at(100_000) }) as FunnelSiteEvent & Row;
-const build = (sends: FunnelSend[], emailEvents: FunnelEmailEvent[], siteEvents: FunnelSiteEvent[] = [], trades: [string, string][] = []) =>
-  buildOutreachFunnel({ sends, trades: new Map(trades), emailEvents, siteEvents });
+// A window after everything was being recorded
+const JAN = { since: Date.parse('2027-01-01T06:00:00Z'), until: Date.parse('2027-02-01T06:00:00Z') };
+const DEC = { since: Date.parse('2026-12-01T06:00:00Z'), until: Date.parse('2027-01-01T06:00:00Z') };
+const build = (sends: FunnelSend[], emailEvents: FunnelEmailEvent[], siteEvents: FunnelSiteEvent[] = [], trades: [string, string][] = [], window = DEC) =>
+  buildOutreachFunnel({ sends, trades: new Map(trades), emailEvents, siteEvents, window });
 
 describe('email steps', () => {
   it('counts each email once per step, however many times it was opened or clicked', () => {
@@ -87,6 +90,25 @@ describe('the step where people drop', () => {
     expect(biggestDrop({ ...zero, clicked: 40, site_visits: 35, trial_button: 4, signup_started: 3 })).toEqual({ from: 'site_visits', to: 'trial_button', from_count: 35, to_count: 4, lost: 31, small_sample: false });
     expect(biggestDrop({ ...zero, clicked: 10, site_visits: 9, trial_button: 8, signup_started: 1 })).toMatchObject({ from: 'trial_button', to: 'signup_started', small_sample: true });
   });
+  it('does not blame a step that was not being recorded', () => {
+    // 40 visits before the signup form was counted, then real signups later: nothing was lost
+    const early = Array.from({ length: 40 }, (_, i) => ({ ...site('landing_viewed', `v${i}`, 'step1-electrical'), occurred_at: '2026-12-20T12:00:00Z' }));
+    const late = Array.from({ length: 20 }, (_, i) => ({ ...site('trial_started', `c${i}`, 'step1-electrical'), occurred_at: '2026-12-31T12:00:00Z' }));
+    const out = build([], [], [...early, ...late]);
+    expect(out.total).toMatchObject({ site_visits: 40, trial_started: 20 });
+    expect(out.biggest_drop_after_click).toBeNull();
+    expect(out.drop_basis).toMatchObject({ from: '2026-12-28T10:40:00.000Z', skipped_steps: ['trial_button'], site_visits: 0 });
+    expect(out.partly_measured.map((m) => m.name)).toEqual(['email_events', 'signup_steps', 'trial_button']);
+    // Once everything is recorded, the trial button is compared like the rest
+    const jan = build([], [], early.map((e) => ({ ...e, occurred_at: '2027-01-05T12:00:00Z' })), [], JAN);
+    expect(jan.biggest_drop_after_click).toMatchObject({ from: 'site_visits', to: 'trial_button', lost: 40 });
+    expect(jan.partly_measured).toEqual([]);
+  });
+  it('a click after the window is counted, but not compared with visits inside it', () => {
+    const out = build([send(1, 'step-1-electrical', { created_at: '2026-12-31T20:00:00Z' })], [mail(1, 'clicked', 0, { ...CALC, occurred_at: '2027-01-02T15:00:00Z' })]);
+    expect(out.total.clicked).toBe(1);
+    expect(out.biggest_drop_after_click).toBeNull();
+  });
   it('ignores the steps before the click and says nothing when nobody clicked', () => {
     expect(biggestDrop({ ...zero, sent: 500, delivered: 400 })).toBeNull();
   });
@@ -135,7 +157,7 @@ describe('GET /api/cron/scoreboard', () => {
     expect(body.funnel[0].total).toBe(1);
     expect(body.outreach.total).toMatchObject({ sent: 2, delivered: 1, opened: 0, clicked: 1, site_visits: 2, trial_button: 0, signup_started: 0 });
     expect(body.outreach.campaigns).toHaveLength(1);
-    expect(body.outreach.biggest_drop_after_click).toMatchObject({ from: 'site_visits', to: 'trial_button', small_sample: true });
+    expect(body.outreach.biggest_drop_after_click).toMatchObject({ from: 'site_visits', to: 'signup_started', from_count: 2, to_count: 0, small_sample: true });
     expect(text).not.toMatch(/@|"l1"|"s1"|relay/);
     expect(db.log.every((c) => c.op === 'select')).toBe(true);
   });

@@ -6,7 +6,17 @@ import { campaignOfSend } from './outreach-sequence';
 
 export interface FunnelSend { id: string; lead_id: string; template: string; provider_message_id: string | null; created_at: string }
 export interface FunnelEmailEvent { provider_message_id: string | null; event: string; proxy_open: boolean; link_path: string | null; occurred_at: string }
-export interface FunnelSiteEvent { key: string; type: string; campaign: string | null; data: Record<string, unknown> | null }
+export interface FunnelSiteEvent { key: string; type: string; campaign: string | null; data: Record<string, unknown> | null; occurred_at: string }
+
+/**
+ * When each number began to be recorded in production. Emails land on a calculator page, and the trial buttons
+ * there were first counted on the evening of December 29 (Regina); the signup form on December 28.
+ */
+export const RECORDED_FROM = {
+  email_events: Date.parse('2026-12-26T06:00:00Z'),
+  signup_steps: Date.parse('2026-12-28T10:40:00Z'),
+  trial_button: Date.parse('2026-12-30T03:35:00Z'),
+};
 
 /** A click this soon after delivery is a mail scanner opening every link, not a person reading. */
 export const AUTOMATIC_CLICK_MS = 60_000;
@@ -18,6 +28,7 @@ type Extra = 'opened_incl_proxy' | 'automatic_clicks' | 'unsubscribe_clicks' | '
 export type OutreachCounts = Record<Step | Extra, number>;
 export interface OutreachRow extends OutreachCounts { campaign: string; step: number; trade: string }
 export interface Drop { from: Step; to: Step; from_count: number; to_count: number; lost: number; small_sample: boolean }
+export interface FunnelWindow { since: number; until: number }
 
 const SITE_STEPS: Record<string, Step | 'calculator_used'> = {
   landing_viewed: 'site_visits',
@@ -46,17 +57,23 @@ function emailCampaign(e: FunnelSiteEvent): string | null {
 const unitOf = (e: FunnelSiteEvent) => (e.type === 'trial_started' ? e.key : e.key.split(':').slice(0, 2).join(':'));
 
 /** The step after the click that loses the most. Null when nobody clicked or visited, or nothing was lost. */
-export function biggestDrop(c: OutreachCounts): Drop | null {
+export function biggestDrop(c: OutreachCounts, skip: Step[] = []): Drop | null {
+  const steps = OUTREACH_STEPS.slice(OUTREACH_STEPS.indexOf('clicked')).filter((s) => !skip.includes(s));
   let worst: Drop | null = null;
-  for (let i = OUTREACH_STEPS.indexOf('clicked'); i < OUTREACH_STEPS.length - 1; i++) {
-    const [from, to] = [OUTREACH_STEPS[i], OUTREACH_STEPS[i + 1]];
+  for (let i = 0; i < steps.length - 1; i++) {
+    const [from, to] = [steps[i], steps[i + 1]];
     const lost = c[from] - c[to];
     if (lost > (worst?.lost ?? 0)) worst = { from, to, from_count: c[from], to_count: c[to], lost, small_sample: c[from] < SMALL };
   }
   return worst;
 }
 
-export function buildOutreachFunnel(input: { sends: FunnelSend[]; trades: Map<string, string | null>; emailEvents: FunnelEmailEvent[]; siteEvents: FunnelSiteEvent[] }) {
+export function buildOutreachFunnel(input: { sends: FunnelSend[]; trades: Map<string, string | null>; emailEvents: FunnelEmailEvent[]; siteEvents: FunnelSiteEvent[]; window: FunnelWindow }) {
+  // The drop compares only what was recorded over the same stretch of time: a click after the window, or a visit
+  // from before the signup form was counted, would show a loss that never happened.
+  const compareFrom = Math.max(input.window.since, RECORDED_FROM.signup_steps);
+  const comparable = (iso: string) => Date.parse(iso) >= compareFrom && Date.parse(iso) < input.window.until;
+  const compared = empty();
   const rows = new Map<string, OutreachCounts>();
   const at = (campaign: string) => {
     const row = rows.get(campaign) ?? empty();
@@ -91,6 +108,7 @@ export function buildOutreachFunnel(input: { sends: FunnelSend[]; trades: Map<st
     if (events.some((e) => e.event !== 'bounced')) row.delivered++;
     if (opens.some((e) => !e.proxy_open)) row.opened++;
     if (opens.length) row.opened_incl_proxy++;
+    if (pages.some((e) => !automatic(e) && comparable(e.occurred_at))) compared.clicked++;
     if (pages.some((e) => !automatic(e))) row.clicked++;
     else if (pages.length) row.automatic_clicks++;
     if (clicks.some((e) => !pages.includes(e) && !automatic(e))) row.unsubscribe_clicks++;
@@ -106,6 +124,7 @@ export function buildOutreachFunnel(input: { sends: FunnelSend[]; trades: Map<st
     seen.add(unit);
     const campaign = emailCampaign(e);
     (campaign ? at(campaign) : other)[step]++;
+    if (campaign && comparable(e.occurred_at)) compared[step]++;
   }
 
   const list: OutreachRow[] = [...rows].map(([campaign, counts]) => {
@@ -116,9 +135,14 @@ export function buildOutreachFunnel(input: { sends: FunnelSend[]; trades: Map<st
   const total = empty();
   for (const row of list) for (const k of Object.keys(total) as (keyof OutreachCounts)[]) total[k] += row[k];
   const { site_visits, calculator_used, trial_button, signup_started, signup_submitted, trial_started } = other;
+  const skipped: Step[] = compareFrom < RECORDED_FROM.trial_button ? ['trial_button'] : [];
   return {
     total,
-    biggest_drop_after_click: biggestDrop(total),
+    biggest_drop_after_click: biggestDrop(compared, skipped),
+    /** What the drop was worked out from. A step in `skipped_steps` was not recorded for all of that time. */
+    drop_basis: { from: new Date(compareFrom).toISOString(), skipped_steps: skipped, clicked: compared.clicked, site_visits: compared.site_visits, trial_button: compared.trial_button, signup_started: compared.signup_started, signup_submitted: compared.signup_submitted, trial_started: compared.trial_started },
+    /** Numbers that were not recorded for the whole window: a 0 there can mean not measured. */
+    partly_measured: Object.entries(RECORDED_FROM).filter(([, from]) => input.window.since < from).map(([name, from]) => ({ name, recorded_from: new Date(from).toISOString() })),
     campaigns: list,
     /** Visits and signups that no outreach email led to. */
     other_traffic: { site_visits, calculator_used, trial_button, signup_started, signup_submitted, trial_started },
