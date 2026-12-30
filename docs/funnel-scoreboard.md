@@ -15,6 +15,37 @@ medians, daily totals. No email address, name, phone, IP, or company id appears 
 including in split keys (keys are scrubbed again on the way out, in case a row was
 written before scrubbing existed).
 
+For fixed dates use `?from=2026-12-01&to=2026-12-31`. Both days are included, in Regina time. It replaces `days`.
+
+```
+curl -s -H "Authorization: Bearer $CRON_SECRET" "https://scopeiron.ca/api/cron/scoreboard?from=2026-12-01&to=2026-12-31"
+```
+
+## Cold email, from send to trial
+
+`outreach` in the answer has one row per campaign (`step1-electrical`, with its step and trade), a `total`,
+`other_traffic` for visitors no outreach email brought, and `biggest_drop_after_click`: the step after the click that
+loses the most, with both counts. `small_sample: true` means fewer than 30 reached the step before it. If a table
+can't be read, `outreach` is `null` and `outreach_error` says so. Code: `lib/outreach-funnel.ts`.
+
+| Field | One count is |
+|---|---|
+| `sent` | An email our sender sent in the window. Seed tests are left out. |
+| `delivered`, `opened`, `bounced` | An email, however often it happened. `opened` leaves out mail-privacy proxies; `opened_incl_proxy` has them. |
+| `clicked` | An email whose page link was clicked a minute or more after delivery. |
+| `automatic_clicks` | An email clicked only within a minute of delivery: a mail scanner opening every link. Never in `clicked`. |
+| `unsubscribe_clicks` | An email whose Unsubscribe link was clicked by a person. Never in `clicked`. |
+| `site_visits`, `trial_button`, `signup_started`, `signup_submitted` | A browser tab. |
+| `calculator_used` | A browser tab. Shown, but not a step: people can start a trial without it. |
+| `trial_started` | A company. |
+
+- A visit belongs to the last outreach email whose link was followed, else the first.
+- Opens and clicks count for emails sent in the window whenever they came. Site steps count when they happened in it.
+- Email events were first recorded on 2026-12-26 and the trial button and signup steps from 2026-12-28. Before those
+  days a 0 means not measured.
+- A scanner that runs a real browser also counts as a site visit, so `site_visits` can be higher than `clicked`.
+- Emails sent outside this sender, by hand or by an older workflow, are not in it. Brevo's own totals include them.
+
 ## The funnel, step by step
 
 | Step | Proved by | Unit | Notes |
