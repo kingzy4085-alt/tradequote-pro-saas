@@ -234,7 +234,8 @@ function compose(template: OutreachTemplate, email: string, to: Recipient, step:
     replyTo: { email: replyTo, name: 'Scope Iron Pro' },
     to: [{ email, name: to.contact_name || to.company_name || undefined }],
     headers: {
-      'List-Unsubscribe': `<mailto:${replyTo}?subject=unsubscribe>, <${link}>`,
+      // The link only. With a mailto here too, Gmail can email the opt-out to the reply inbox, where nothing records it.
+      'List-Unsubscribe': `<${link}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
       // Brevo hands this back on every webhook event, so lib/brevo-events.ts can name the campaign even
       // when the send log can't be matched. Campaign slugs only, never the address.

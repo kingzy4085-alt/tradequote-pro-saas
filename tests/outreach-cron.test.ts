@@ -42,7 +42,9 @@ describe('outreach batch', () => {
     const admin = db([lead(1), lead(2, { status: 'sent' })]);
     expect(await run(admin)).toMatchObject({ processed: 1, sent: 1 });
     const body = JSON.parse(brevo.mock.calls[0][1].body);
-    expect(body.headers['List-Unsubscribe']).toContain(unsubscribeUrl('https://site.test', 'shop1@co1.ca', SECRET));
+    // Exactly the one-click link: an opt-out emailed to an inbox is never recorded
+    expect(body.headers['List-Unsubscribe']).toBe(`<${unsubscribeUrl('https://site.test', 'shop1@co1.ca', SECRET)}>`);
+    expect(body.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
     expect(body.htmlContent).toContain('1 Test St');
     expect(admin.tables.outreach_leads[0]).toMatchObject({ status: 'sent', brevo_message_id: 'm1' });
     expect(body.textContent).toContain('1 Test St');
