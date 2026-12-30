@@ -22,10 +22,11 @@ const TRADE_WORD = { electrical: 'electrician', plumbing: 'plumber', hvac: 'HVAC
 const lab = 'block text-xs font-semibold text-slate-400 mb-1';
 
 /** `locked` keeps it on `initialTemplate`, for a page about that one job. It also offers the link and the email. */
-export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, compact = false, locked = false }: { initialTemplate?: string; compact?: boolean; locked?: boolean }) {
+/** `initialRegion` opens it on a costbook region code (a province, or a metro like AB-CALGARY) instead of the template default — the city calculator pages use it so the price starts in the visitor's city. A ?province= link still overrides it after mount. */
+export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, compact = false, locked = false, initialRegion }: { initialTemplate?: string; compact?: boolean; locked?: boolean; initialRegion?: string }) {
   const [templateId, setTemplateId] = useState(initialTemplate);
   const template = getTemplate(templateId);
-  const [region, setRegion] = useState(template.defaultRegion);
+  const [region, setRegion] = useState(initialRegion ?? template.defaultRegion);
   // Null means the typical number for this job and region; a number is the visitor's own, and nothing but them changes it
   const [markup, setMarkup] = useState<number | null>(null);
   const [size, setSize] = useState(template.scale.default);
