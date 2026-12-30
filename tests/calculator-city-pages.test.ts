@@ -2,7 +2,7 @@
 // each page reachable (public prefix, sitemap) and measurable (one trial-CTA placement per page).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
-import { CITIES, CITY_TRADES, CITY_TRADE_PAGES, FIRST_BATCH_PAGES, FIRST_BATCH_SLUGS, cityPlacement, getCityTradePage } from '@/app/free-calculators/cities';
+import { CITIES, CITY_TRADES, CITY_TRADE_PAGES, FIRST_BATCH_PAGES, FIRST_BATCH_SLUGS, cityPagesForJob, cityPlacement, cityPriceBasis, getCityTradePage } from '@/app/free-calculators/cities';
 import { JOB_PAGES } from '@/app/free-calculators/jobs';
 import { REGIONS } from '@/lib/costbook';
 import sitemap from '@/app/sitemap';
@@ -53,6 +53,25 @@ describe('the first batch', () => {
       expect(text).not.toMatch(/plus (applicable )?tax|plus GST|plus PST/i);
       expect(text).not.toMatch(/\d+\s?% of|\$\d[\d,]*\s+(average|typical) (cost|price)/i);
     }
+  });
+
+  it('never claims a local price the cost book does not have', () => {
+    const basis = (slug: string) => cityPriceBasis(CITIES.find((c) => c.slug === slug)!);
+    for (const slug of ['calgary', 'edmonton', 'regina', 'winnipeg']) expect(basis(slug)).toContain('the same as for the rest of');
+    expect(basis('toronto')).toContain('Toronto start about 1% above the Ontario figure');
+    expect(basis('hamilton')).toContain('Hamilton start about 1% below the Ontario figure');
+    for (const p of FIRST_BATCH_PAGES) expect(`${p.description} ${p.intro}`).not.toMatch(/pricing region|national average|own (pricing|prices)|\u2014/i);
+  });
+
+  it('names the one job the page prices, and is linked from the index and that job page', () => {
+    for (const p of FIRST_BATCH_PAGES) {
+      const { trade } = getCityTradePage(p.slug)!;
+      const job = JOB_PAGES.find((j) => j.slug === trade.jobSlug)!;
+      expect(p.heading.startsWith(job.heading)).toBe(true);
+      expect(cityPagesForJob(trade.jobSlug).map((c) => c.page.slug)).toContain(p.slug);
+    }
+    expect(readFileSync('app/free-calculators/page.tsx', 'utf8')).toContain('/free-calculators/city/${p.slug}');
+    expect(readFileSync('app/free-calculators/[job]/page.tsx', 'utf8')).toContain('/free-calculators/city/${c.page.slug}');
   });
 
   it('gives every page its own trial-CTA placement, in the calc-city- namespace', () => {

@@ -6,6 +6,7 @@ import { SiteHeader } from '@/components/marketing/site-header';
 import { pageMeta } from '@/components/marketing/seo';
 import { BTN_PRIMARY, H, WRAP } from '@/components/marketing/ui';
 import { CALCULATORS, getCalculator } from '@/lib/calc/registry';
+import { FIRST_BATCH_PAGES } from './cities';
 import { JOB_PAGES, MONEY_PAGES, SUPPORTING_TOOLS } from './jobs';
 import { TRADE_LINKS } from '@/components/marketing/trade-page';
 import { planPriceLabel } from '@/lib/plan';
@@ -78,6 +79,14 @@ export default function FreeCalculatorsPage() {
             </section>
           </div>
         </div>
+        <section className="mt-16">
+          <h2 className={h2}>Open one on your city</h2>
+          <ul className="mt-4 grid gap-x-16 sm:grid-cols-2">
+            {FIRST_BATCH_PAGES.map((p) => (
+              <li key={p.slug}><Link href={`/free-calculators/city/${p.slug}`} className="inline-flex min-h-[48px] items-center font-semibold text-amber-300 hover:text-amber-200">{p.heading}</Link></li>
+            ))}
+          </ul>
+        </section>
         <section className="mt-16 flex flex-col items-start gap-4 rounded-2xl border border-amber-500/40 bg-slate-900 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xl font-bold text-white">Turn the calculator price into a signed proposal</p>

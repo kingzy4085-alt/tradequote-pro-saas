@@ -21,8 +21,10 @@ const field = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.
 const TRADE_WORD = { electrical: 'electrician', plumbing: 'plumber', hvac: 'HVAC mechanic', carpentry: 'carpenter' } as const;
 const lab = 'block text-xs font-semibold text-slate-400 mb-1';
 
-/** `locked` keeps it on `initialTemplate`, for a page about that one job. It also offers the link and the email. */
-/** `initialRegion` opens it on a costbook region code (a province, or a metro like AB-CALGARY) instead of the template default — the city calculator pages use it so the price starts in the visitor's city. A ?province= link still overrides it after mount. */
+/**
+ * `locked` keeps it on `initialTemplate`, for a page about that one job. It also offers the link and the email.
+ * `initialRegion` opens it on that costbook region (AB, or a city like AB-CALGARY) instead of the job's default. A shared or ?province= link still wins.
+ */
 export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, compact = false, locked = false, initialRegion }: { initialTemplate?: string; compact?: boolean; locked?: boolean; initialRegion?: string }) {
   const [templateId, setTemplateId] = useState(initialTemplate);
   const template = getTemplate(templateId);
