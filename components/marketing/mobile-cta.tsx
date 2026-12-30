@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { BTN_GHOST, BTN_PRIMARY } from './ui';
+import { TrialCta } from './trial-cta';
 
 /**
  * The phone-only sticky conversion bar. The bottom padding never drops below
@@ -15,7 +16,7 @@ export function MobileCta() {
         data-testid="mobile-cta"
       >
         <div className="flex gap-3">
-          <Link href="/signup" className={`${BTN_PRIMARY} flex-1 text-base`}>Start free trial</Link>
+          <TrialCta placement="mobile-bar" className={`${BTN_PRIMARY} flex-1 text-base`}>Start free trial</TrialCta>
           <Link href="/free-calculators" className={`${BTN_GHOST} flex-1 text-base`}>Price a job free</Link>
         </div>
       </div>

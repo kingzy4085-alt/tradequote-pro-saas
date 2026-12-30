@@ -13,6 +13,7 @@ import { BTN_GHOST, BTN_PRIMARY, H, WRAP, money0 } from '@/components/marketing/
 import { SupportEmailLink } from '@/components/support-contact';
 import { COSTBOOK_AS_OF } from '@/lib/costbook';
 import { FOUNDING_OFFER, PLAN_FEATURES, PLAN_NAME, WHOLE_CREW, foundingPriceLabel, planPriceLabel } from '@/lib/plan';
+import { TrialCta } from '@/components/marketing/trial-cta';
 
 const ROLES = [
   {
@@ -95,9 +96,9 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
                 <p className="mt-3 text-6xl font-extrabold text-white">{planPriceLabel()}</p>
                 <p className="mt-1 text-sm text-slate-400">CAD / month</p>
                 <p className="mt-4 text-slate-200">One price for the company, not per person. Every module is included.</p>
-                <Link href="/signup" className={`${BTN_PRIMARY} mt-6 w-full`}>
+                <TrialCta placement="pricing-card" className={`${BTN_PRIMARY} mt-6 w-full`}>
                   Start my 7-day free trial <ArrowRight className="h-4 w-4" aria-hidden />
-                </Link>
+                </TrialCta>
                 <p className="mt-3 text-center text-sm font-semibold text-slate-300">7 days free. No credit card.</p>
                 {FOUNDING_OFFER.enabled && (
                   <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
@@ -212,9 +213,9 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
                 <SupportEmailLink email={supportEmail} subject="Scope Iron Pro question" />
               </p>
             )}
-            <Link href="/signup" className={`${BTN_PRIMARY} mt-8 w-full text-base sm:w-auto`}>
+            <TrialCta placement="pricing-final" className={`${BTN_PRIMARY} mt-8 w-full text-base sm:w-auto`}>
               Start my 7-day free trial <ArrowRight className="h-4 w-4" aria-hidden />
-            </Link>
+            </TrialCta>
             <p className="mt-3 text-sm text-slate-400">No credit card. {planPriceLabel()} CAD / month if you stay.</p>
           </div>
         </section>

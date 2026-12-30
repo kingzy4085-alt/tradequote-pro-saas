@@ -9,6 +9,7 @@ import { CALCULATORS, getCalculator } from '@/lib/calc/registry';
 import { JOB_PAGES, MONEY_PAGES, SUPPORTING_TOOLS } from './jobs';
 import { TRADE_LINKS } from '@/components/marketing/trade-page';
 import { planPriceLabel } from '@/lib/plan';
+import { TrialCta } from '@/components/marketing/trial-cta';
 
 export const metadata = pageMeta({
   title: 'Free quote and billing calculators for Canadian contractors',
@@ -88,7 +89,7 @@ export default function FreeCalculatorsPage() {
               ))}
             </p>
           </div>
-          <Link href="/signup" className={`${BTN_PRIMARY} shrink-0`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+          <TrialCta placement="calc-index" className={`${BTN_PRIMARY} shrink-0`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></TrialCta>
         </section>
       </main>
       <SiteFooter />

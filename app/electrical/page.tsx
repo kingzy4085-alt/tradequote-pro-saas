@@ -12,6 +12,7 @@ import { SiteHeader } from '@/components/marketing/site-header';
 import { BTN_GHOST, BTN_PRIMARY, H, WRAP, money0 } from '@/components/marketing/ui';
 import { COSTBOOK_AS_OF } from '@/lib/costbook';
 import { planPriceLabel } from '@/lib/plan';
+import { TrialCta } from '@/components/marketing/trial-cta';
 
 export const metadata = pageMeta({
   title: 'Electrical estimating software for contractors across Canada',
@@ -54,7 +55,7 @@ export default function ElectricalPage() {
               <h1 className={`${H} text-[3.1rem] text-white sm:text-7xl`}>Price electrical work across Canada.</h1>
               <p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-200">Set the run, the province and your markup. You get the parts, the labour and the price to your client. Then send it for a signature, bill the extras and collect.</p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <Link href="/signup?trade=electrical" className={`${BTN_PRIMARY} text-base`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></Link>
+                <TrialCta placement="electrical-hero" href="/signup?trade=electrical" className={`${BTN_PRIMARY} text-base`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></TrialCta>
                 <Link href="/demo?job=service-200a&region=SK" className={`${BTN_GHOST} text-base`}>Try the live demo</Link>
               </div>
               <p className="mt-4 text-sm text-slate-300">7 days free, no credit card. Then {planPriceLabel()} CAD a month for the whole crew.</p>

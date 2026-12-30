@@ -4,6 +4,7 @@ import { SiteHeader } from '@/components/marketing/site-header';
 import { pageMeta } from '@/components/marketing/seo';
 import { BuiltBy } from '@/components/marketing/built-by';
 import { BTN_GHOST, BTN_PRIMARY, H, WRAP } from '@/components/marketing/ui';
+import { TrialCta } from '@/components/marketing/trial-cta';
 
 const AREAS = [
   ['Quoting', 'Calculators that size the work, regional material prices, labour, markup and provincial tax, then a proposal your client signs on a phone'],
@@ -56,7 +57,7 @@ export default function AboutPage() {
         </div>
 
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-          <Link href="/signup" className={BTN_PRIMARY}>Start free trial</Link>
+          <TrialCta placement="about" className={BTN_PRIMARY}>Start free trial</TrialCta>
           <Link href="/demo" className={BTN_GHOST}>Try the live demo</Link>
           <Link href="/pricing" className={BTN_GHOST}>Pricing</Link>
         </div>

@@ -16,6 +16,7 @@ import { BTN_GHOST, BTN_PRIMARY, H, money } from '@/components/marketing/ui';
 import { quoteFromParams, quoteToParams } from '@/lib/quote-link';
 import { COSTBOOK_AS_OF, REGIONS, labourCost } from '@/lib/costbook';
 import { track } from '@/lib/track';
+import { TrialCta } from '@/components/marketing/trial-cta';
 
 declare global {
   interface Window {
@@ -216,7 +217,7 @@ export default function DemoClient() {
           ))}
         </ol>
         {!autoplay && (
-          <Link href={signupHref} className={`${BTN_PRIMARY} !px-4 !py-2.5 text-sm`}>Start free trial</Link>
+          <TrialCta placement="demo-header" href={signupHref} className={`${BTN_PRIMARY} !px-4 !py-2.5 text-sm`}>Start free trial</TrialCta>
         )}
       </header>
 
@@ -397,7 +398,7 @@ export default function DemoClient() {
                 <p className={`${H} text-4xl text-white sm:text-5xl`}>Start your 7-day free trial.</p>
                 <p className="mt-3 text-slate-300">Seven days free. No credit card. Prices in CAD.</p>
                 <div className="mt-6 flex flex-col gap-3">
-                  <Link href={signupHref} className={`${BTN_PRIMARY} text-lg`}>Start free trial <ArrowRight className="h-5 w-5" aria-hidden /></Link>
+                  <TrialCta placement="demo-end" href={signupHref} className={`${BTN_PRIMARY} text-lg`}>Start free trial <ArrowRight className="h-5 w-5" aria-hidden /></TrialCta>
                   {!autoplay && (
                     <>
                       <Link href="/free-calculators" className={BTN_GHOST}>Open the free calculators</Link>
