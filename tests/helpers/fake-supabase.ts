@@ -35,13 +35,14 @@ export function fakeSupabase(tables: Record<string, Row[]>, options: FakeOptions
       filters.every(([kind, col, want]) => {
         const v = row[col];
         if (kind === 'eq') return v === want;
+        if (kind === 'neq') return v != null && v !== want;
         if (kind === 'is') return v === want || (want === null && v === undefined);
         if (kind === 'gt') return String(v) > String(want);
         if (kind === 'lt') return String(v) < String(want);
         if (kind === 'gte') return v != null && String(v) >= String(want);
         if (kind === 'lte') return v != null && String(v) <= String(want);
         if (kind === 'in') return (want as unknown[]).includes(v);
-        if (kind === 'ilike') return String(v).toLowerCase().includes(String(want).replace(/%/g, '').toLowerCase());
+        if (kind === 'ilike') return String(v).toLowerCase().includes(String(want).replace(/\\([\\%_])|%/g, '$1').toLowerCase());
         return true;
       });
 
@@ -114,6 +115,10 @@ export function fakeSupabase(tables: Record<string, Row[]>, options: FakeOptions
       },
       eq(c: string, v: unknown) {
         filters.push(['eq', c, v]);
+        return builder;
+      },
+      neq(c: string, v: unknown) {
+        filters.push(['neq', c, v]);
         return builder;
       },
       is(c: string, v: unknown) {

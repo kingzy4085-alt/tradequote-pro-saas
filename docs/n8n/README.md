@@ -9,6 +9,7 @@ seed test has not been run for real, and every template defaults to dry run.
 | Thing | Where | State |
 |---|---|---|
 | Outreach engine workflow | `n8n/scopeiron-outreach-engine.json` | Weekdays hourly 8–4, `Settings.dryRun: true`, preview → gate (`sendingEnabled`, `brevoConfigured`, `wouldSend > 0`, `seedReady`) → send node. Do not edit from this lane. |
+| Support inbox replies workflow | `n8n/scopeiron-support-inbox-replies.json` | Ships off. Every 10 minutes, posts new support mail to `/api/email/inbound-reply`, which ends the lead's sequence. Sends nothing. Setup: `docs/reply-handling.md`. |
 | Vendor price sync workflow | `n8n/biweekly-regional-vendor-price-sync.json` | Mondays 06:00, every-14-days filter, `dryRun: true`, empty `vendorFeedUrl`. Do not edit from this lane. |
 | Growth events to n8n | `docs/n8n-events.md`, `lib/growth-events.ts` | App → n8n webhook, HMAC-signed, off until `EVENTS_WEBHOOK_URL` + `EVENTS_WEBHOOK_SECRET` are set. |
 | Vercel daily cron | `vercel.json` → `GET /api/cron/daily` 15:00 UTC | Already runs automation, trial emails, digest, status, job-costs, events, and the outreach preview. n8n must not silently double-own these. |

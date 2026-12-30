@@ -8,13 +8,17 @@
 // Brevo's refusals before each run; this just hears them sooner). A reply only moves a sent lead to 'replied',
 // which ends its sequence. It never sends anything and never classifies a reply: that stays with markReply.
 //
+// A reply is matched to its send three ways, best first: the send's own message id, then the reply's
+// In-Reply-To / References header (a relayed reply carries its own message id, not the send's), then the
+// sender's address alone — a reply comes from the lead's address, so that match needs no headers at all.
+//
 // Privacy: a clicked link is stored as its path only. The unsubscribe link carries the address and its signature
 // in the query string, and that never lands here.
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { Db } from '@/lib/automation';
 import { scrubTag } from '@/lib/attribution';
 import { campaignOfSend, stepOfTemplate, variantFor, variantTag } from '@/lib/outreach-sequence';
-import { suppress, type SuppressReason } from '@/lib/suppressions';
+import { anyCase, suppress, type SuppressReason } from '@/lib/suppressions';
 import { utmTagsOf } from '@/lib/utm';
 
 export const EMAIL_EVENTS = ['delivered', 'opened', 'clicked', 'bounced', 'unsubscribed', 'complained', 'replied'] as const;
@@ -82,6 +86,23 @@ export function normalizeMessageId(value: unknown): string | null {
   return id && id.length <= 300 && !/\s/.test(id) ? id : null;
 }
 
+/**
+ * The message a reply answers, from its In-Reply-To header, else the last id in References. A relayed reply
+ * (Brevo inbound parsing, an n8n mailbox trigger) names the reply's own message id in `message-id`; the send it
+ * answers is only in these headers. Without them a reply event could never be matched to its send.
+ */
+function replyTargetId(r: Record<string, unknown>): string | null {
+  const direct = normalizeMessageId(r['in-reply-to'] ?? r.inReplyTo ?? r.in_reply_to ?? r.inreplyto);
+  if (direct) return direct;
+  const refs = r.references ?? r.References;
+  const list = Array.isArray(refs) ? refs : typeof refs === 'string' ? refs.split(/\s+/) : [];
+  for (const item of [...list].reverse()) {
+    const id = normalizeMessageId(item);
+    if (id) return id;
+  }
+  return null;
+}
+
 /** `tags` is an array; older payloads send `tag` as a string, sometimes a JSON-encoded array. Slugs only. */
 function tagsOf(raw: Record<string, unknown>): string[] {
   let list: unknown[] = [];
@@ -145,7 +166,9 @@ export function parseBrevoEvent(raw: unknown, now = new Date()): Parsed {
 
   const emailText = str(r.email)?.toLowerCase();
   const email = emailText && ADDRESS.test(emailText) && emailText.length <= 320 ? emailText : null;
-  const messageId = normalizeMessageId(r['message-id'] ?? r.messageId ?? r.message_id);
+  // For a reply, the send it answers (In-Reply-To / References) is the id the send log can be matched on;
+  // the reply's own message id matches nothing we sent.
+  const messageId = (known.event === 'replied' ? replyTargetId(r) : null) ?? normalizeMessageId(r['message-id'] ?? r.messageId ?? r.message_id);
   if (!email && !messageId) return { ok: false, ignored: 'no address and no message id' };
 
   const tags = tagsOf(r);
@@ -256,6 +279,23 @@ export async function ingestBrevoEvents(admin: Db, payload: unknown[], now = new
     if (send.consent_basis === 'seed_test') row.is_test = true;
   }
 
+  // A reply with no send matched: fall back to the address itself. A reply arrives from the lead's own address, and a
+  // relay may carry no usable message id at all; without this, such a reply was stored with no lead and the
+  // sequence kept going. Stored addresses are not all lowercase, so the match is confirmed in code.
+  const unresolved = [...new Set(unique.filter((r) => r.event === 'replied' && !r.lead_id && r.email).map((r) => r.email!))];
+  const byEmail = new Map<string, string>();
+  for (const email of unresolved) {
+    const { data, error } = await admin.from('outreach_leads').select('id, email').ilike('email', anyCase(email)).limit(5);
+    check(error);
+    for (const l of (data ?? []) as { id: string; email: string }[]) {
+      if (String(l.email).trim().toLowerCase() === email) {
+        byEmail.set(email, l.id);
+        break;
+      }
+    }
+  }
+  if (byEmail.size) for (const row of unique) if (row.event === 'replied' && !row.lead_id && row.email) row.lead_id = byEmail.get(row.email) ?? row.lead_id;
+
   // Already stored? Then it is a repeated delivery: count it, don't write it.
   const known = new Set<string>();
   const keys = unique.map((r) => r.event_key);
@@ -285,8 +325,17 @@ export async function ingestBrevoEvents(admin: Db, payload: unknown[], now = new
   if (replied.length) {
     // 'sent' or 'uncertain' only: a lead already classified, suppressed or mid-send keeps its status.
     const { data, error } = await admin.from('outreach_leads').update({ status: 'replied', replied_at: now.toISOString() }).in('id', replied).in('status', ['sent', 'uncertain']).select('id');
-    check(error);
-    summary.repliesMarked = data?.length ?? 0;
+    if (error && (error.code === '42703' || error.code === 'PGRST204' || /replied_at/.test(error.message))) {
+      // replied_at arrives with the outreach canonical migration (20261220120000). Where it is not applied
+      // yet, the status alone still ends the sequence — markReply makes the same trade — instead of throwing,
+      // which would make the route answer 500 and Brevo discard the event for good.
+      const { data: plain, error: plainError } = await admin.from('outreach_leads').update({ status: 'replied' }).in('id', replied).in('status', ['sent', 'uncertain']).select('id');
+      check(plainError);
+      summary.repliesMarked = plain?.length ?? 0;
+    } else {
+      check(error);
+      summary.repliesMarked = data?.length ?? 0;
+    }
   }
   return summary;
 }
