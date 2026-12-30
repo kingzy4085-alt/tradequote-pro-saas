@@ -4,7 +4,6 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { PGlite } from '@electric-sql/pglite';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { generateMetadata as toolMetadata } from '@/app/tools/[id]/page';
@@ -137,7 +136,7 @@ describe('lead import', () => {
 
   it('drops marketing opt-outs, suppressed addresses and domains, and known leads', async () => {
     const result = await filterLeads(fakeSupabase(tables()), leads);
-    expect(result).toEqual({ fresh: [{ email: 'new@a.ca' }, { email: 'trial-only@c.ca' }], optedOut: 3, known: 1, sameBusiness: 0 });
+    expect(result).toEqual({ fresh: [{ email: 'new@a.ca' }, { email: 'trial-only@c.ca' }], optedOut: 3, known: 1, sameBusiness: 0, reasons: { 'unsubscribed from marketing email': 1, 'address is on the suppression list': 1, 'domain is on the suppression list': 1, 'already a lead (any status)': 1 } });
   });
 
   it('drops people emailed by hand, who may not be in the database', async () => {
@@ -149,37 +148,20 @@ describe('lead import', () => {
     const byHand = handledByHand(tracker, suppressed);
     rmSync(dir, { recursive: true });
     expect([...byHand]).toEqual(['new@a.ca', 'trial-only@c.ca']);
-    expect(await filterLeads(fakeSupabase(tables()), leads, byHand)).toEqual({ fresh: [], optedOut: 3, known: 3, sameBusiness: 0 });
+    expect(await filterLeads(fakeSupabase(tables()), leads, byHand)).toMatchObject({ fresh: [], optedOut: 3, known: 3, sameBusiness: 0 });
   });
 
   it('imports nothing if a list cannot be read', async () => {
-    for (const table of ['email_unsubscribes', 'outreach_suppressions', 'outreach_leads', 'outreach_send_log']) {
+    for (const table of ['email_unsubscribes', 'outreach_suppressions', 'outreach_prospects', 'outreach_leads', 'outreach_send_log']) {
       await expect(filterLeads(fakeSupabase(tables(), { failOn: (c) => (c.table === table ? { message: 'down' } : null) }), leads)).rejects.toThrow(table);
     }
   });
 
-  it('the SQL in the README applies the same filters', async () => {
-    const db = new PGlite();
-    await db.exec(`create table outreach_leads (email text unique not null, contact_name text, company_name text, trade text, province text, city text, status text, consent_basis text, consent_source text, consent_found_on date, relevance_note text, refusal_checked boolean);
-      create table email_unsubscribes (email text, scope text); create table outreach_suppressions (email text, domain text);
-      insert into outreach_leads values ('known@e.ca', null, null, null, 'SK', null, 'sent', 'published_business_address', 'dir', '2026-12-01', 'work', true);
-      insert into email_unsubscribes values ('Out@b.ca', 'marketing'), ('trial-only@c.ca', 'trial');
-      insert into outreach_suppressions values ('sup@d.ca', null), (null, 'blocked.ca');`);
-    const sql = read('outreach/README.md').match(/```sql\r?\n([\s\S]*?)```/)![1].replace(/public\./g, '');
-    const value = (email: string, { province = ' sk ', source = 'their site', basis = 'published_business_address', relevance = 'their work', checked = 'yes' } = {}) => `('${email}', ' ', '', '', '${province}', '', '${source}', '2026-12-01', '${basis}', '${relevance}', '${checked}')`;
-    const refused = [value('bad', {}), value('p@x.ca', { province: 'Ontario' }), value('s@x.ca', { source: ' ' }), value('b@x.ca', { basis: '' }), value('r@x.ca', { relevance: ' ' }), value('c@x.ca', { checked: 'no' })];
-    const values = [...leads.map((l) => value(l.email)), value('NEW@a.ca'), ...refused].join(',\n');
-    await db.exec(sql.replace(/\r\n/g, '\n').replace(/public\./g, '').replace(/\(values\n[\s\S]*?\n\) as v/, `(values\n${values}\n) as v`));
-    const { rows } = await db.query('select email, province, status from outreach_leads order by email');
-    expect([...rows].sort((a, b) => a.email.localeCompare(b.email, 'en'))).toEqual([
-    { email: 'known@e.ca', province: 'SK', status: 'sent' },
-    { email: 'new@a.ca', province: 'SK', status: 'pending' },
-    { email: 'trial-only@c.ca', province: 'SK', status: 'pending' },
-  ]);
-    await db.close();
-    // Boots a fresh PGlite inside the test; the default 5s timeout flakes
-    // when the full suite runs many database-booting files in parallel.
-  }, 120000);
+  it('the README offers no way in that skips the check against past sends', () => {
+    // The old SQL and n8n route could not see who was emailed by hand
+    expect(read('outreach/README.md')).not.toMatch(/insert into public\.outreach_leads/i);
+    expect(read('scripts/import-leads-to-supabase.cjs')).not.toMatch(/upsert|createClient/);
+  });
 
   it('git keeps real lead lists out of the public repository', () => {
     const ignored = (file: string) => { try { execFileSync('git', ['check-ignore', '-q', file]); return true; } catch { return false; } };

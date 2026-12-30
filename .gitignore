@@ -59,9 +59,16 @@ supabase/.temp/
 /fix-pw.js
 /vitest-fail.txt
 sales/*.csv
-outreach/*.csv
+# Lead lists, send history and discovery output never belong in this public repo, wherever they are saved.
+# The last line catches C:\ScopeIron-Local files when a script runs off Windows.
+*.csv
 !outreach/leads-template.csv
-data/suppressed_recipients.txt
+*known-snapshot*
+outreach_tracker*
+*discovered-leads*
+*recovered-leads*
+*ScopeIron-Local*
+/data/suppressed_recipients*
 data/seed_and_reply_status.csv
 sales/*.log
 *.bak_*

@@ -9,14 +9,16 @@ const path = require('node:path');
 const { trackerCandidates, findTracker, legacyTrackers } = require('./import-leads.cjs');
 const { brevoKey, brevoRecipients, resendRecipients, trackerCsv } = require('./provider-history.cjs');
 
-/** Reads every provider it has a key for. A provider that can't be read stops the rebuild: a partial tracker would hide people. */
+/** Reads both providers. A provider that can't be read stops the rebuild: a partial tracker would hide people. */
 async function collect(env = process.env, opts = {}) {
   const sources = [];
   const brevo = brevoKey(env.BREVO_API_KEY);
   const resend = String(env.RESEND_API_KEY || '').trim();
   if (!brevo && !resend) throw new Error('Neither BREVO_API_KEY nor RESEND_API_KEY is set, so there is no history to rebuild from.');
-  if (resend) sources.push(['Resend', await resendRecipients(resend, opts)]);
-  if (brevo) sources.push(['Brevo', await brevoRecipients(brevo, opts)]);
+  // The desktop sender used both, so one alone would leave people out without anyone noticing
+  if (!brevo || !resend) throw new Error(`${brevo ? 'RESEND_API_KEY' : 'BREVO_API_KEY'} is not set, so part of the history could not be read and nothing was rebuilt.`);
+  sources.push(['Resend', await resendRecipients(resend, opts)]);
+  sources.push(['Brevo', await brevoRecipients(brevo, opts)]);
   return sources;
 }
 

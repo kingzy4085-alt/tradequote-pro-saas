@@ -48,10 +48,13 @@ const site = (host: string, home: string, contact?: string, extra: Record<string
 });
 
 describe('OpenStreetMap', () => {
-  it('asks for electricians, plumbers and HVAC with a website, inside one province', () => {
+  it('asks for all four trades with a website, inside one province', () => {
     const q = d.overpassQuery('SK');
     expect(q).toContain('"ISO3166-2"="CA-SK"');
-    expect(q).toContain('^(electrician|plumber|hvac)$');
+    expect(q).toContain('^(electrician|plumber|hvac|carpenter|joiner|builder)$');
+    expect(q).toContain('["office"~"^(construction_company)$"]');
+    expect(d.overpassQuery('SK', ['plumbing'])).toContain('^(plumber)$');
+    expect(d.overpassQuery('SK', ['plumbing'])).not.toContain('office');
     expect(q).toContain('^(website|contact:website)$');
     expect(q).toMatch(/out tags center;/);
     expect(d.PROVINCES).toEqual(['BC', 'AB', 'SK', 'MB', 'ON', 'NB', 'NS', 'PE', 'NL']);
@@ -60,7 +63,7 @@ describe('OpenStreetMap', () => {
 
   it('turns a saved Overpass answer into candidates, dropping what cannot be used', () => {
     const got = d.parseOverpass(JSON.parse(fixture('overpass-sk.json')), 'SK');
-    expect(got.map((c: { company: string }) => c.company)).toEqual(['Granite Electric', 'Prairie Pipe Plumbing', 'North Wind Heating', 'Social Only Electric']);
+    expect(got.map((c: { company: string }) => c.company)).toEqual(['Granite Electric', 'Prairie Pipe Plumbing', 'North Wind Heating', 'Social Only Electric', 'Wood Works']);
     expect(got[0]).toMatchObject({ osmId: 'node/101', trade: 'electrical', province: 'SK', city: 'Regina', website: 'https://granite-electric.example/' });
     expect(got[1]).toMatchObject({ trade: 'plumbing', website: 'https://www.prairie-pipe.example/' });
     expect(got[2]).toMatchObject({ osmId: 'way/303', trade: 'hvac', website: 'https://northwind-hvac.example/' });
@@ -93,7 +96,7 @@ describe('OpenStreetMap', () => {
     };
     const out = await d.fetchOverpass(['SK', 'AB', 'MB', 'QC'], { fetchImpl, wait: async (ms: number) => void waits.push(ms), pauseMs: 5000, retryMs: 30000 });
     expect(out.failed).toEqual(['MB']);
-    expect(out.candidates).toHaveLength(4);
+    expect(out.candidates).toHaveLength(5);
     // pause before AB, retry wait for AB, pause before MB, two failed tries for MB; QC is never asked
     expect(waits).toEqual([5000, 30000, 5000, 30000]);
   });
@@ -175,7 +178,8 @@ describe('robots.txt and the rate limit', () => {
       'https://granite-electric.example/robots.txt': { body: 'User-agent: *\nDisallow: /contact-us' },
       'https://granite-electric.example/': { body: fixture('granite-home.html') },
     });
-    expect((await d.qualify(c, known, opts(partial.fetchImpl))).row).toBeTruthy();
+    // a page it may not read could hold a notice, so the site is turned down
+    expect((await d.qualify(c, known, opts(partial.fetchImpl))).reason).toMatch(/could not be ruled out/);
     expect(partial.log).not.toContain('https://granite-electric.example/contact-us');
     expect(partial.log.length).toBeLessThanOrEqual(4);
   });
@@ -350,9 +354,11 @@ describe('the command line refuses before any network call', () => {
     }
   };
   const tracker = (dir: string) => path.join(dir, 'local', 'outreach_tracker.csv');
+  const suppressedFile = (dir: string) => path.join(dir, 'local', 'suppressed.txt');
   const withTracker = (dir: string) => {
     mkdirSync(path.dirname(tracker(dir)), { recursive: true });
-    writeFileSync(tracker(dir), 'Timestamp,Name,Email,Status\r\n');
+    writeFileSync(tracker(dir), 'Timestamp,Name,Email,Status\r\n2026-12-01,,past@by-hand.example,Sent\r\n');
+    writeFileSync(suppressedFile(dir), '');
   };
 
   it('refuses an output file inside OneDrive', () => {
@@ -373,22 +379,29 @@ describe('the command line refuses before any network call', () => {
   });
 
   it('refuses Quebec and unknown provinces', () => {
-    const { code, out } = cli(['--out', 'out.csv', '--provinces', 'SK,QC'], (dir) => ({ OUTREACH_TRACKER_PATH: tracker(dir) }), withTracker);
+    const { code, out } = cli(['--out', 'out.csv', '--provinces', 'SK,QC'], (dir) => ({ OUTREACH_TRACKER_PATH: tracker(dir), SUPPRESSION_PATH: suppressedFile(dir) }), withTracker);
     expect(code).toBe(1);
     expect(out).toMatch(/Not searched: QC/);
   });
 
   it('refuses without the hand tracker, and without a snapshot or database', () => {
-    const noTracker = cli(['--out', 'out.csv'], (dir) => ({ OUTREACH_TRACKER_PATH: tracker(dir) }));
-    expect(noTracker.out).toMatch(/hand tracker was not found/);
-    const noData = cli(['--out', 'out.csv'], (dir) => ({ OUTREACH_TRACKER_PATH: tracker(dir) }), withTracker);
+    const noTracker = cli(['--out', 'out.csv'], (dir) => ({ OUTREACH_TRACKER_PATH: tracker(dir), SUPPRESSION_PATH: suppressedFile(dir) }));
+    expect(noTracker.out).toMatch(/Nothing was searched: the hand tracker \(looked in .*\) was not found/);
+    const empty = cli(['--out', 'out.csv'], (dir) => ({ OUTREACH_TRACKER_PATH: tracker(dir), SUPPRESSION_PATH: suppressedFile(dir) }), (dir) => {
+      withTracker(dir);
+      writeFileSync(tracker(dir), 'Timestamp,Name,Email,Status\r\n');
+    });
+    expect(empty.out).toMatch(/hand tracker .* is empty/);
+    const wrongTrade = cli(['--out', 'out.csv', '--trades', 'carpenter,roofing'], () => ({}));
+    expect(wrongTrade.out).toMatch(/Not a trade ScopeIron writes to: roofing/);
+    const noData = cli(['--out', 'out.csv'], (dir) => ({ OUTREACH_TRACKER_PATH: tracker(dir), SUPPRESSION_PATH: suppressedFile(dir) }), withTracker);
     expect(noData.code).toBe(1);
     expect(noData.out).toMatch(/Give --snapshot <file>/);
     expect(existsSync(path.join(process.cwd(), 'out.csv'))).toBe(false);
   });
 
   it('refuses a snapshot that is missing a table', () => {
-    const { code, out } = cli(['--out', 'out.csv', '--snapshot', 'SNAP'], (dir) => ({ OUTREACH_TRACKER_PATH: tracker(dir) }), withTracker);
+    const { code, out } = cli(['--out', 'out.csv', '--snapshot', 'SNAP'], (dir) => ({ OUTREACH_TRACKER_PATH: tracker(dir), SUPPRESSION_PATH: suppressedFile(dir) }), withTracker);
     expect(code).toBe(1);
     expect(out).toMatch(/ENOENT|no such file/);
     const dir = mkdtempSync(path.join(tmpdir(), 'discover-snap-'));
