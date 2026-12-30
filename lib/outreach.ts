@@ -216,7 +216,7 @@ export const outreachEnabled = () => (process.env.OUTREACH_ENABLED || '').trim()
 type Recipient = { company_name?: string | null; contact_name?: string | null; personalized_line?: string | null; trade?: string | null; province?: string | null };
 
 /** The email as Brevo takes it. The seed test and the real batch both use this, so the seed shows what a lead would get. */
-function compose(template: OutreachTemplate, email: string, to: Recipient, step: OutreachStep = 1) {
+function compose(template: OutreachTemplate, email: string, to: Recipient, step: OutreachStep = 1, seed = false) {
   const siteUrl = (process.env.OUTREACH_SITE_URL || 'https://scopeiron.ca').replace(/\/$/, '');
   const replyTo = env.emailReplyTo() || 'support@scopeiron.ca';
   const link = unsubscribeUrl(siteUrl, email, env.unsubscribeSecret());
@@ -227,7 +227,8 @@ function compose(template: OutreachTemplate, email: string, to: Recipient, step:
     COMPANY_NAME: to.company_name?.trim() || 'your crew',
     BUSINESS_ADDRESS: env.businessAddress(),
     UNSUBSCRIBE_URL: link,
-    CTA_URL: ctaUrl(siteUrl, step, tradeOf(to.trade), variant, to.province),
+    // sip_self keeps our own test clicks out of the visitor counts (lib/track.ts)
+    CTA_URL: `${ctaUrl(siteUrl, step, tradeOf(to.trade), variant, to.province)}${seed ? '&sip_self=1' : ''}`,
   }, variant);
   const body = JSON.stringify({
     sender: { name: 'Kyle Ingalls · Scope Iron Pro', email: OUTREACH_SENDER },
@@ -320,7 +321,7 @@ export async function runSeedTest(admin: Db, options: { dryRun?: boolean } = {})
       summary.results.push({ email, outcome: 'opted out' });
       continue;
     }
-    const { subject, body } = compose(loadTemplate(TEMPLATE), email, { company_name: 'Scope Iron Pro (seed test)' });
+    const { subject, body } = compose(loadTemplate(TEMPLATE), email, { company_name: 'Scope Iron Pro (seed test)' }, 1, true);
     if (dryRun) {
       summary.results.push({ email, outcome: 'would send' });
       continue;
