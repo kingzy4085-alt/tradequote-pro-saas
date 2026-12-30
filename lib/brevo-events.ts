@@ -17,7 +17,8 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
 import type { Db } from '@/lib/automation';
 import { scrubTag } from '@/lib/attribution';
-import { campaignOfSend, stepOfTemplate, variantFor, variantTag } from '@/lib/outreach-sequence';
+import { loadTemplate, subjectMatcher } from '@/lib/outreach-email';
+import { campaignOfSend, variantTag } from '@/lib/outreach-sequence';
 import { anyCase, suppress, type SuppressReason } from '@/lib/suppressions';
 import { utmTagsOf } from '@/lib/utm';
 
@@ -204,6 +205,15 @@ export function parseBrevoEvent(raw: unknown, now = new Date()): Parsed {
   };
 }
 
+/** The subject variant a logged send carried, read back from its subject line. Null if that can't be told. */
+function variantOfSend(send: { template: string; subject?: string | null }): 'a' | 'b' | null {
+  try {
+    return subjectMatcher(loadTemplate(send.template))(send.subject ?? '');
+  } catch {
+    return null;
+  }
+}
+
 const TABLE_MISSING = new Set(['42P01', 'PGRST205']);
 export class EmailEventsNotReady extends Error {}
 
@@ -251,11 +261,11 @@ export async function ingestBrevoEvents(admin: Db, payload: unknown[], now = new
 
   // The engine's own sends: the send log names the lead and template, which name the campaign exactly.
   const ids = [...new Set(unique.flatMap((r) => (r.provider_message_id ? [r.provider_message_id, `<${r.provider_message_id}>`] : [])))];
-  const sends = new Map<string, { lead_id: string; template: string; consent_basis: string; email: string }>();
+  const sends = new Map<string, { lead_id: string; template: string; subject?: string | null; consent_basis: string; email: string }>();
   for (let i = 0; i < ids.length; i += 200) {
-    const { data, error } = await admin.from('outreach_send_log').select('lead_id, template, consent_basis, email, provider_message_id').in('provider_message_id', ids.slice(i, i + 200));
+    const { data, error } = await admin.from('outreach_send_log').select('lead_id, template, subject, consent_basis, email, provider_message_id').in('provider_message_id', ids.slice(i, i + 200));
     check(error);
-    for (const s of (data ?? []) as { lead_id: string; template: string; consent_basis: string; email: string; provider_message_id: string }[]) {
+    for (const s of (data ?? []) as { lead_id: string; template: string; subject?: string | null; consent_basis: string; email: string; provider_message_id: string }[]) {
       const id = normalizeMessageId(s.provider_message_id);
       if (id) sends.set(id, s);
     }
@@ -275,7 +285,10 @@ export async function ingestBrevoEvents(admin: Db, payload: unknown[], now = new
     row.lead_id = send.lead_id;
     row.email = row.email ?? (address || null);
     row.utm_campaign = campaignOfSend(send.template, trades.get(send.lead_id));
-    row.utm_content = address ? variantTag(variantFor(address, stepOfTemplate(send.template))) : row.utm_content;
+    // The subject that went out. If the log can't tell, the tag the email itself carried stays. Never a guess from
+    // the 50/50 split: a promoted winner (lib/outreach-ab.ts) or a retry can differ from it.
+    const variant = variantOfSend(send);
+    if (variant) row.utm_content = variantTag(variant);
     if (send.consent_basis === 'seed_test') row.is_test = true;
   }
 

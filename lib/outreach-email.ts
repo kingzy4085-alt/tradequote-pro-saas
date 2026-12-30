@@ -35,6 +35,20 @@ export function loadTemplate(name: string): OutreachTemplate {
   return template;
 }
 
+/**
+ * Tells which of the template's subjects a sent subject line was, whatever company name it carried. Null for a
+ * subject the template no longer has, or one that fits both.
+ */
+export function subjectMatcher(template: Pick<OutreachTemplate, 'subject' | 'subjectB'>): (subject: string) => 'a' | 'b' | null {
+  const pattern = (subject: string) => new RegExp(`^${subject.split(/\{\{\w+\}\}/).map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.+')}$`);
+  const a = pattern(template.subject);
+  const b = template.subjectB ? pattern(template.subjectB) : null;
+  return (subject) => {
+    const [isA, isB] = [a.test(subject), b?.test(subject) ?? false];
+    return isA === isB ? null : isA ? 'a' : 'b';
+  };
+}
+
 /** Fills the placeholders once, so lead details are never read as placeholders. An empty or unknown one throws. */
 export function renderTemplate(template: OutreachTemplate, values: OutreachValues, variant: 'a' | 'b' = 'a'): OutreachTemplate {
   const fill = (body: string, format: (s: string) => string) =>

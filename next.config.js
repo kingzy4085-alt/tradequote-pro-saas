@@ -25,7 +25,7 @@ const nextConfig = {
   // Load @anthropic-ai/sdk from node_modules instead of bundling/minifying it
   serverExternalPackages: ['@anthropic-ai/sdk'],
   // lib/outreach-email.ts reads these at run time
-  outputFileTracingIncludes: { '/api/cron/*': ['./outreach/templates/*'] },
+  outputFileTracingIncludes: { '/api/cron/*': ['./outreach/templates/*'], '/api/email/brevo-webhook': ['./outreach/templates/*'] },
   // Runs before middleware, so this address never reaches the sign-in check
   async redirects() {
     return [
