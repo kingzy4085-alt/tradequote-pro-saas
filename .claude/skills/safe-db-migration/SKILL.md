@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 1. Identify target project/environment and current migration alignment.
 2. Inspect local and Production schemas read-only.
-3. Preserve Production legacy bigint `estimates.id` and `estimate_items.estimate_id` unless a separately approved data migration exists.
+3. Preserve Production identifier columns (`estimates.id` and `estimate_items.estimate_id` are `uuid` there, checked 2026-12-31) unless a separately approved data migration exists.
 4. Never edit an applied migration. Create a new forward migration.
 5. Avoid DROP, retype, rename, generated schema diff application, or bulk privilege changes unless explicitly approved.
 6. Add precondition checks and make the migration idempotent when practical.
