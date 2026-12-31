@@ -2,6 +2,15 @@
 
 One short entry per pull request: what changed, what is live, what is still blocked. Newest first.
 
+## 2026-12-31: the live database matches the repository again where it mattered
+
+- **Broken:** the live database had drifted from this repository. Only 6 of the 45 alert rules were on, signed tailgate meetings and safety inspections could still be changed, a project could be deleted from under its daily logs and safety records, a project could not be saved without a price, and some access rules were looser than they should be.
+- **Changed:** two database files, both already live, put those back: `20261231200000_production_access_and_links.sql` and `20261231200302_production_alerts_and_locks.sql`. They change no existing row and no Job Costing code. `CLAUDE.md` and the migration skill no longer say live estimate ids are bigint; they have been uuid since `20261217100200`.
+- **Checked:** on a private copy of the live structure first. On live afterwards, read only: the text on the server matches these files, every table has the same number of rows as before except the 39 added alert rules, all 30 alert triggers are on, and there are no errors in the logs.
+- **Tests:** a new test takes these things away from a fresh database, runs both files and checks they return (7 tests). Full suite 4,614 passed, 2 skipped, 0 failed; type check clean.
+- **Live:** the database part since 2026-12-31, 2:03 p.m. Saskatchewan time, approved by Kyle. Merging adds the files, the test and the notes only.
+- **Blocked:** nothing.
+
 ## 2026-12-31: small fixes from the module check
 
 - **Changed:** (A) Sentry gets error reports only, no page timings. The clean-up step for timings was a setting that the installed Sentry version ignores. (B) An invitation on the first screen names the company it is from; it was blank. (C) On a client or project page, a refused edit now marks the field that needs fixing. (D) The $0 rental message no longer suggests leaving the rate blank, which was refused too. (E) "Skip to main content" works on the demo page. (F) The n8n campaign file uses the picture's real address.

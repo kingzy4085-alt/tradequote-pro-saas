@@ -43,26 +43,16 @@ As of the handoff preceding the 3 p.m. Claude Code session:
 
 Production and canonical local are not identical.
 
-Production currently has legacy estimate identity types:
+Estimate identities, checked read-only on Production on 2026-12-31:
 
-- `public.estimates.id` = bigint identity
-- `public.estimate_items.estimate_id` = bigint
+- `public.estimates.id`, `public.estimate_items.id`, `public.estimate_items.estimate_id`, `public.proposals.estimate_id` and `public.projects.estimate_id` are all `uuid`, the same as canonical local.
+- They were `bigint` until `20261217100200_estimate_uuid_ids.sql` was deployed on Production. Older documents, comments and reports that call them bigint describe the time before it.
 
-Canonical local uses UUID identities for this path.
+**Do not convert, retype, drop or recreate these identifiers or tables, or force Production to match canonical local, merely because a diff exists.** Any further identity migration requires an explicit, separately reviewed data-migration plan, backup/rollback plan, compatibility plan, and Production-shaped test.
 
-Production was inspected before the successful repair:
+Production also contains a separate, older UUID estimate system using `estimate_headers` / `estimate_lines` (and `proposal_headers` / `proposal_lines`). The app does not use it. On 2026-12-31 it held only the owner's own test drafts. Do not conflate it with `public.estimates` / `public.estimate_items`, and do not delete it without explicit approval.
 
-- 66 legacy estimates existed with IDs between 1 and 69.
-- 9 estimate_items existed and referenced 5 estimate IDs.
-- All 9 estimate_items matched an estimate.
-- 0 orphaned estimate items were found.
-- 0 cross-company estimate item relationships were found.
-- 8 proposals existed but none had `estimate_id` populated.
-- 0 projects existed at the time of that inspection.
-
-**Do not convert bigint estimate IDs to UUID, drop/recreate these tables, or force Production to match canonical local merely because a diff exists.** Any eventual identity migration requires an explicit, separately reviewed data-migration plan, backup/rollback plan, compatibility plan, and Production-shaped test.
-
-Production also contains a separate UUID estimate system using `estimate_headers` / `estimate_lines`. Do not conflate it with legacy `public.estimates` / `public.estimate_items`.
+Production had drifted from canonical local in access rules, record links, alert rules and safety locks. `20261231200000_production_access_and_links.sql` and `20261231200302_production_alerts_and_locks.sql` brought those back on 2026-12-31. Other differences remain (column types and lengths, older tables and functions), so inspect Production read-only before relying on local structure.
 
 ## Known bad approach - NEVER REVIVE
 
@@ -328,7 +318,7 @@ Stop and ask for review before proceeding if any of the following occurs:
 - a proposed command drops/retypes/deletes Production data/schema;
 - dry-run contains an unexpected migration;
 - Local and Remote migration history diverge unexpectedly;
-- a change would modify legacy bigint estimate identity;
+- a change would alter, retype or drop a Production primary key or identifier column, estimate identities included;
 - a change would weaken RLS/grants/role checks;
 - tests show a broad cascade after one setup/database error;
 - a secret appears in output or a file intended for commit;
