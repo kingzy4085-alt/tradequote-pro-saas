@@ -2,6 +2,15 @@
 
 One short entry per pull request: what changed, what is live, what is still blocked. Newest first.
 
+## 2026-12-31: the button in signup, invite and password emails works
+
+- **Broken:** links with a `token_hash` open `/auth/confirm`, which asks for one more click ("Confirm email", "Continue"). That click was always refused with "link invalid". The page told browsers to hide where the click came from (`no-referrer`), and the server refuses a click with no origin. In the code since 2026-12-20. It started to matter on 2026-12-30, when the three Supabase email templates moved to `token_hash` links: from then on nobody could finish signing up, join a crew or reset a password from an email. No signups are known to be lost: no account has been created since 2026-12-23.
+- **Changed:** one setting on `/auth/confirm`, from `no-referrer` to `strict-origin`. The server's check against other sites is unchanged.
+- **Checked in a real browser:** on a production build with a pretend sign-in server, signup, reset, invite and magic links all sign in. With the old setting on the same build, the browser sends `Origin: null`, which is what the server refuses. The one-time code goes only to our own site, as before.
+- **Tests:** a new test fails on the old setting and passes on the new one; type check and production build clean. The full suite runs in the checks on the pull request, which has the count.
+- **Live:** nothing until this is merged and deployed.
+- **Blocked:** nothing.
+
 ## 2026-12-31: the electrical email says journeyman electrician
 
 - **Changed:** the first electrical email introduces Kyle as "a journeyman electrician in Saskatchewan", the same trade the website gives. Kyle confirmed it on 2026-12-30. Only the body changed, so no subject test starts over. A test keeps the email and the website the same.

@@ -18,7 +18,7 @@ vi.mock('next/headers', () => ({
 }));
 
 import { GET, POST } from '@/app/(auth)/auth/callback/route';
-import ConfirmPage from '@/app/(auth)/auth/confirm/page';
+import ConfirmPage, { metadata as confirmMetadata } from '@/app/(auth)/auth/confirm/page';
 
 const PROJECT = 'https://abcd.supabase.test';
 const APP = 'https://app.test';
@@ -201,6 +201,17 @@ describe('password recovery with the README token_hash template', () => {
     expect(where(await submit({ type: 'recovery' }, new Map()))).toMatch(/\/login\?error=/);
     expect(where(await submit({ token_hash: 'abc', type: 'admin' }, new Map()))).toMatch(/\/login\?error=/);
     expect(auth.state.verifyCalls).toBe(0);
+  });
+
+  it('the confirm page lets the browser say where its form post came from', async () => {
+    // Under `no-referrer`, and on a refused origin, browsers send `Origin: null` with a form post,
+    // and the callback turns that away: the button then failed for every signup, invite and reset.
+    const auth = fakeAuth();
+    const { hash } = auth.issue();
+    expect(where(await submit({ token_hash: hash, type: 'email' }, new Map(), 'null'))).toMatch(/\/login\?error=link_invalid/);
+    expect(auth.state.verifyCalls).toBe(0);
+    // `strict-origin` keeps the real origin on the post and still sends only the site name, never the token, as Referer.
+    expect(confirmMetadata.referrer).toBe('strict-origin');
   });
 
   it('the confirm page posts the link back without exposing it elsewhere', async () => {
