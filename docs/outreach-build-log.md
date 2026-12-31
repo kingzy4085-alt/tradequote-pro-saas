@@ -2,13 +2,27 @@
 
 One short entry per pull request: what changed, what is live, what is still blocked. Newest first.
 
+## 2026-12-31: small fixes from the module check
+
+- **Changed:** (A) Sentry gets error reports only, no page timings. The clean-up step for timings was a setting that the installed Sentry version ignores. (B) An invitation on the first screen names the company it is from; it was blank. (C) On a client or project page, a refused edit now marks the field that needs fixing. (D) The $0 rental message no longer suggests leaving the rate blank, which was refused too. (E) "Skip to main content" works on the demo page. (F) The n8n campaign file uses the picture's real address.
+- **Tests:** full suite 4,607 passed, 2 skipped, 0 failed.
+- **Live:** nothing until this is merged and deployed. No migration, setting or secret.
+- **Blocked:** nothing.
+
+## 2026-12-31: seed tests send and renew themselves
+
+- **Changed:** the hourly job now sends a seed test from any address whose line says `seedTest: true`, and renews the test of each address that is on every 23 days. It only writes to support@ and hello@scopeiron.ca, needs the same switches as a batch, and tries at most once a day. Without it, all sending would stop on 2027-01-20, because the last successful test was on 2026-12-21 and a batch refuses to run on one over 30 days old. See `docs/sending-domains.md`.
+- **Tests:** full suite 4,607 passed, 2 skipped, 0 failed.
+- **Live:** nothing until this is merged and deployed. Then one test email goes out from `outreach@send.scopeiron.ca`, to our own two inboxes. The daily cap (30) and who gets emailed don't change.
+- **Blocked:** `outreach@send.scopeiron.ca` stays off until that test is seen outside spam and Kyle says yes.
+
 ## 2026-12-31: the button in signup, invite and password emails works
 
 - **Broken:** links with a `token_hash` open `/auth/confirm`, which asks for one more click ("Confirm email", "Continue"). That click was always refused with "link invalid". The page told browsers to hide where the click came from (`no-referrer`), and the server refuses a click with no origin. In the code since 2026-12-20. It started to matter on 2026-12-30, when the three Supabase email templates moved to `token_hash` links: from then on nobody could finish signing up, join a crew or reset a password from an email. No signups are known to be lost: no account has been created since 2026-12-23.
 - **Changed:** one setting on `/auth/confirm`, from `no-referrer` to `strict-origin`. The server's check against other sites is unchanged.
 - **Checked in a real browser:** on a production build with a pretend sign-in server, signup, reset, invite and magic links all sign in. With the old setting on the same build, the browser sends `Origin: null`, which is what the server refuses. The one-time code goes only to our own site, as before.
-- **Tests:** a new test fails on the old setting and passes on the new one; type check and production build clean. The full suite runs in the checks on the pull request, which has the count.
-- **Live:** nothing until this is merged and deployed.
+- **Tests:** a new test fails on the old setting and passes on the new one; type check and production build clean. Full suite 4,599 passed, 2 skipped, 0 failed.
+- **Live:** since 2026-12-31, 1:27 p.m. Saskatchewan time (#207).
 - **Blocked:** nothing.
 
 ## 2026-12-31: the electrical email says journeyman electrician

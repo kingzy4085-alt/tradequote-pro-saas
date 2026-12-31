@@ -232,7 +232,7 @@ export function parseRecord(module: ModuleDef, input: unknown, mode: 'create' | 
   }
   // A rental on rent at $0 a day hides its running cost everywhere it should show.
   if (mode === 'create' && module.slug === 'equipment-rentals' && (data.status === undefined || data.status === 'On Rent') && data.daily_rate === 0) {
-    return { ok: false, errors: { daily_rate: 'Enter the daily rate, above $0, so the running cost shows. Leave it blank only if the supplier has not quoted yet.' } };
+    return { ok: false, errors: { daily_rate: 'Enter the daily rate, above $0, so the running cost shows.' } };
   }
   if (mode === 'update' && Object.keys(data).length === 0) {
     return { ok: false, errors: { _: 'Nothing to update' } };

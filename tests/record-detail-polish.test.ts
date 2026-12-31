@@ -41,6 +41,9 @@ describe('client and project detail pages', () => {
     expect(read('app/(app)/crm/[id]/page.tsx')).toContain('<RecordEditDelete');
     expect(read('app/(app)/projects/[id]/page.tsx')).toContain('<RecordEditDelete');
     const component = read('components/record-edit-delete.tsx');
+    // jsonError() in lib/api.ts sends the per-field messages as `details`
+    expect(component).toContain('json.details');
+    expect(component).not.toContain('json.errors');
     expect(component).toContain('/api/modules/${slug}/${record.id}');
     expect(component).toContain('Yes, delete this');
     expect(component).toContain('cannot be deleted while other records are linked');

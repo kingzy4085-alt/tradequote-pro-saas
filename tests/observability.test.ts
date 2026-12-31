@@ -16,12 +16,10 @@ import { buildErrorReport, reportPath } from '@/lib/error-report';
 import { HEALTH_CACHE_MS, checkHealth, resetHealthCache } from '@/lib/health';
 import {
   scrubSentryEvent,
-  scrubSentryTransaction,
   scrubText,
   scrubUrl,
   sentrySharedOptions,
   serverErrorLogLine,
-  tracesSampleRate,
 } from '@/lib/observability';
 
 const EMAIL = 'jane.customer@example.ca';
@@ -113,13 +111,8 @@ describe('Sentry event scrubbing', () => {
     expect(scrubSentryEvent({ message: 'Gemini returned 503' })).not.toBeNull();
   });
 
-  it('drops health transactions and samples tracing in production only', () => {
-    expect(scrubSentryTransaction({ transaction: 'GET /api/health' })).toBeNull();
-    expect(scrubSentryTransaction({ transaction: `/portal/${PORTAL_TOKEN}` })?.transaction).toBe('/portal/[token]');
-    expect(tracesSampleRate('production')).toBe(0.1);
-    expect(tracesSampleRate('preview')).toBe(0);
-    expect(tracesSampleRate('development')).toBe(0);
-    expect(tracesSampleRate(undefined)).toBe(0);
+  it('sends no page timings, because those carry the whole address, a client portal link included', () => {
+    for (const environment of ['production', 'preview', 'development', undefined]) expect(sentrySharedOptions(environment).tracesSampleRate).toBe(0);
     const options = sentrySharedOptions('production');
     expect(options.sendDefaultPii).toBe(false);
     expect(options.beforeSend).toBe(scrubSentryEvent);

@@ -308,6 +308,13 @@ describe('ways out', () => {
     expect(html).toMatch(/\/auth\/signout|Sign out/i);
   });
 
+  it('an invitation says which company it is from', () => {
+    // pending_invitations() returns the name as company_name
+    const html = renderToStaticMarkup(createElement(OnboardingForm, { email: 'sam@gmail.com', invitations: [{ token: 't1', company_name: 'Prairie Test Electric', role: 'electrician' }] }));
+    expect(html).toContain('Prairie Test Electric');
+    expect(html).toContain('>Join<');
+  });
+
   /** The shell has this right: canManageBilling picks "Ask your company owner". The board always links, and BillingPage is notFound below rank 4. */
   it('[BUG] a lapsed electrician is told to "Update billing" and the link is a 404', async () => {
     const html = renderToStaticMarkup(createElement(TimecardBoard, { ...BOARD, cards: [], canEnter: false, canWrite: false }));

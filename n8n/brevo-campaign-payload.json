@@ -33,7 +33,7 @@
             {
               "id": "b3",
               "name": "asset_url",
-              "value": "https://scopeiron.ca/opengraph-image",
+              "value": "https://scopeiron.ca/og-image.png",
               "type": "string"
             },
             {

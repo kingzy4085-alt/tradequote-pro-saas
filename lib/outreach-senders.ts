@@ -23,6 +23,8 @@ export interface Sender {
   startDate: string | null;
   /** Skips the ramp. Only OUTREACH_SENDER may: it was warm before the ramp existed. */
   alreadyWarm: boolean;
+  /** Asks the hourly job to send this address's first seed test, to our own inboxes. It never lets it send to a lead. */
+  seedTest: boolean;
 }
 
 export interface SenderConfig {
@@ -64,9 +66,10 @@ export function parseSenderConfig(raw: unknown): { config: SenderConfig } | { er
     if (s.enabled && !s.startDate) return bad('is enabled without a startDate');
     if (s.alreadyWarm !== undefined && typeof s.alreadyWarm !== 'boolean') return bad('needs alreadyWarm to be true or false');
     if (s.alreadyWarm && address !== OUTREACH_SENDER) return bad('cannot skip the warm-up');
+    if (s.seedTest !== undefined && typeof s.seedTest !== 'boolean') return bad('needs seedTest to be true or false');
     // The ramp is for the domain's reputation, so two addresses on one domain would double it
     if (senders.some((x) => x.domain === domain)) return bad('repeats a domain');
-    senders.push({ address, domain, enabled: s.enabled, startDate: s.startDate, alreadyWarm: s.alreadyWarm === true });
+    senders.push({ address, domain, enabled: s.enabled, startDate: s.startDate, alreadyWarm: s.alreadyWarm === true, seedTest: s.seedTest === true });
   }
   if (!senders.some((s) => s.address === OUTREACH_SENDER)) return { error: "scopeiron.ca's sender must stay listed with its address (it can be switched off): older emails belong to it" };
   return { config: { globalDailyCap: c.globalDailyCap, senders, ramp: c.ramp as number[], advance: a as SenderConfig['advance'], pause: p as SenderConfig['pause'] } };
