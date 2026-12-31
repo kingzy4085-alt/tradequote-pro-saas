@@ -152,30 +152,19 @@ export function scrubSentryEvent<T extends ScrubbableEvent>(event: T): T | null 
   return event;
 }
 
-/** Sentry beforeSendTransaction: health pings are not worth quota; the rest get the same scrub. */
-export function scrubSentryTransaction<T extends ScrubbableEvent>(event: T): T | null {
-  if (event.transaction && scrubUrl(event.transaction).includes('/api/health')) return null;
-  return scrubSentryEvent(event);
-}
-
 /**
- * Tracing is sampled in production only. Preview and development deploys would spend the same
- * quota on throwaway traffic and bury real customer errors.
+ * Options every Sentry config shares, so the three runtimes cannot drift apart.
+ * Tracing stays off: a page timing carries the whole address, and the installed SDK ignores the
+ * beforeSendTransaction hook that used to scrub it.
  */
-export function tracesSampleRate(environment: string | undefined): number {
-  return environment === 'production' ? 0.1 : 0;
-}
-
-/** Options every Sentry config shares, so the three runtimes cannot drift apart. */
 export function sentrySharedOptions(environment: string | undefined) {
   return {
     environment,
     sendDefaultPii: false,
-    tracesSampleRate: tracesSampleRate(environment),
+    tracesSampleRate: 0,
     maxBreadcrumbs: 30,
     ignoreErrors: NOISE_MESSAGES,
     beforeSend: scrubSentryEvent,
-    beforeSendTransaction: scrubSentryTransaction,
   };
 }
 

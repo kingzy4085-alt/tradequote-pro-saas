@@ -70,7 +70,7 @@ export default function RecordEditDelete({
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
-      setFieldErrors(json.errors ?? {});
+      setFieldErrors(json.details ?? {});
       throw new Error(json.error ?? 'That did not save. Try again.');
     }
     return json;

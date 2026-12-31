@@ -191,6 +191,7 @@ export default function DemoClient() {
   return (
     <div
       ref={root}
+      id="main-content"
       data-testid="demo"
       data-autoplay={autoplay ? '1' : '0'}
       data-step={step}
