@@ -345,7 +345,7 @@ export async function runSeedTest(admin: Db, options: { dryRun?: boolean; from?:
       continue;
     }
     const id = randomUUID();
-    const { error } = await admin.from('outreach_send_log').insert({ id, lead_id: SEED_LEAD_ID, email, template: TEMPLATE, subject, consent_basis: 'seed_test', consent_source: 'Our own inbox', created_at: new Date().toISOString() });
+    const { error } = await admin.from('outreach_send_log').insert({ id, lead_id: SEED_LEAD_ID, email, template: TEMPLATE, subject, consent_basis: 'seed_test', consent_source: 'Our own inbox', detail: markSender(undefined, from) ?? null, created_at: new Date().toISOString() });
     if (error) return stop('the send log could not be written');
     let outcome: 'sent' | 'refused' | 'uncertain' = 'uncertain';
     let detail: string | undefined;
@@ -372,6 +372,38 @@ export async function runSeedTest(admin: Db, options: { dryRun?: boolean; from?:
     summary.results.push({ email, outcome: outcome === 'sent' ? 'sent' : 'failed', detail });
   }
   return summary;
+}
+
+/** A batch refuses to run once the last successful seed is 30 days old, so it is renewed a week before. */
+const SEED_RENEW_DAYS = 23;
+/** At most one try a day, so a refused address isn't tried every hour. A little under a day, because the job drifts. */
+const SEED_RETRY_MS = 20 * 60 * 60_000;
+
+/**
+ * Seed tests for the hourly job, which has nobody to ask for them. An address gets one when it is switched on and its
+ * last success is SEED_RENEW_DAYS old, or when its line says `seedTest: true` and it has none yet. Like a batch it
+ * needs both switches. It can only write to SEED_INBOXES. It proves that Brevo accepted the email, not that it
+ * missed the spam folder: a person still checks that before a new address is switched on.
+ */
+export async function runDueSeedTests(admin: Db, now = new Date()): Promise<{ domain: string; sent: number; reason?: string }[]> {
+  const listed = senderConfig();
+  if ('error' in listed || !outreachEnabled()) return [];
+  const { data: settings, error } = await admin.from('outreach_settings').select('sending_enabled').limit(1).maybeSingle();
+  if (error || settings?.sending_enabled !== true) return [];
+  const { data: log, error: logError } = await admin.from('outreach_send_log').select('outcome, detail, created_at').eq('consent_basis', 'seed_test').order('created_at', { ascending: false }).limit(1000);
+  if (logError || !log) return [];
+
+  const done: { domain: string; sent: number; reason?: string }[] = [];
+  for (const sender of listed.config.senders) {
+    const mine = (log as { outcome: string | null; detail: string | null; created_at: string }[]).filter((r) => senderOf(r.detail) === sender.address);
+    const newest = (rows: typeof mine) => Math.max(0, ...rows.map((r) => Date.parse(r.created_at)));
+    const passed = newest(mine.filter((r) => r.outcome === 'sent'));
+    const due = sender.enabled ? now.getTime() - passed > SEED_RENEW_DAYS * DAY_MS : sender.seedTest && !passed;
+    if (!due || now.getTime() - newest(mine) < SEED_RETRY_MS) continue;
+    const seed = await runSeedTest(admin, { dryRun: false, from: sender.address });
+    done.push({ domain: sender.domain, sent: seed.results.filter((r) => r.outcome === 'sent').length, ...(seed.reason ? { reason: seed.reason } : {}) });
+  }
+  return done;
 }
 
 /** A successful seed to our own inboxes in the last 30 days, or null if the log can't be read. */

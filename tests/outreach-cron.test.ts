@@ -478,7 +478,9 @@ describe('hourly batch on Vercel schedules', () => {
 
   it('a repeated call never emails the same contractor twice, and the off switch still stops it', async () => {
     vi.stubEnv('OUTREACH_DRY_RUN', 'false');
-    mocks.admin = db([lead(1)]);
+    // Both addresses have had their seed test, so the only email is the contractor's
+    const outreach_send_log = [null, '[from outreach@send.scopeiron.ca]'].map((detail, i) => ({ id: `seed${i}`, consent_basis: 'seed_test', outcome: 'sent', detail, created_at: new Date(Date.now() - 86_400_000).toISOString() }));
+    mocks.admin = db([lead(1)], { outreach_send_log });
     await call();
     await call();
     expect(brevo).toHaveBeenCalledTimes(1);

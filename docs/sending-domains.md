@@ -2,7 +2,7 @@
 
 Cold outreach can go out from several addresses, one per subdomain of scopeiron.ca. This page says how that works and how to add one.
 
-**Today:** only `outreach@scopeiron.ca` is on. `outreach@send.scopeiron.ca` is listed but off. Everything is set in one file, `lib/sending-domains.json`. A change to that file goes live on the next deploy.
+**Today:** only `outreach@scopeiron.ca` is on. `outreach@send.scopeiron.ca` is listed but off, and asks for a seed test (`seedTest`). Everything is set in one file, `lib/sending-domains.json`. A change to that file goes live on the next deploy.
 
 ## Add a subdomain
 
@@ -15,10 +15,12 @@ This uses `go.scopeiron.ca` as the example. For `send.scopeiron.ca`, skip step 3
 5. **List it, switched off:**
 
    ```json
-   { "address": "outreach@go.scopeiron.ca", "domain": "go.scopeiron.ca", "enabled": false, "startDate": null }
+   { "address": "outreach@go.scopeiron.ca", "domain": "go.scopeiron.ca", "enabled": false, "startDate": null, "seedTest": true }
    ```
 
-6. **Test it.** After the deploy, send the seed test from the new address: `POST /api/cron/outreach` (cron secret) with `{ "seed": true, "dryRun": false, "from": "outreach@go.scopeiron.ca" }`. It only reaches support@ and hello@scopeiron.ca. Check that both arrive outside spam, that a reply goes to support@scopeiron.ca, and that the message's original shows SPF, DKIM and DMARC as PASS for the new subdomain. `{ "dryRun": true, "checkSender": true }` shows which listed senders Brevo has verified.
+   `seedTest` only asks for step 6's test email. It never lets the address write to a lead.
+
+6. **Test it.** After the deploy, the next hourly job sends the seed test from the new address by itself, to support@ and hello@scopeiron.ca only. If Brevo refuses it, the job tries again about a day later. To send one by hand: `POST /api/cron/outreach` (cron secret) with `{ "seed": true, "dryRun": false, "from": "outreach@go.scopeiron.ca" }`. Check that both arrive outside spam, that a reply goes to support@scopeiron.ca, and that the message's original shows SPF, DKIM and DMARC as PASS for the new subdomain. `{ "dryRun": true, "checkSender": true }` shows which listed senders Brevo has verified.
    A new sender sends nothing until one seed test from it has gone out. The code checks that, but only you can check that it landed outside spam.
 7. **Switch it on:** set `enabled` to true and `startDate` to the first sending day, such as `"2027-01-11"`.
 
@@ -39,7 +41,7 @@ Copy the names and values from Brevo's page for that subdomain. Brevo makes them
 - Brevo doesn't need SPF to authenticate a domain. We add it because some mail servers look for it.
 - Leave scopeiron.ca's own records alone.
 
-Still needed for `send.scopeiron.ca`: the Brevo code and the DKIM records, from Brevo. Its SPF and DMARC records exist.
+`send.scopeiron.ca` has all of its records, and Brevo shows it as authenticated (2026-12-30).
 
 Brevo's own guide: [Authenticate your domain with Brevo](https://help.brevo.com/hc/en-us/articles/12163873383186-Authenticate-your-domain-with-Brevo-Brevo-code-DKIM-DMARC).
 
@@ -96,5 +98,6 @@ Set `enabled` to false on the old one and true on the new one. **Don't delete th
 - A mistake in `lib/sending-domains.json`: nothing sends, and the run and the daily report say what is wrong.
 - The send log, the email events or the suppression list can't be read.
 - Any sender besides `outreach@scopeiron.ca` is on and Brevo can't say which senders are verified. If Brevo answers, a sender it hasn't verified is skipped and the others go on.
+- No seed test has succeeded in the last 30 days. The hourly job renews the test for each address that is on when it is 23 days old, so this only stops sending when a week of daily tries has failed. A renewed test proves that Brevo accepted the email. It does not prove that the email missed the spam folder, so look at the support inbox when one arrives.
 
 A new sender with no successful seed test is skipped in the same way.

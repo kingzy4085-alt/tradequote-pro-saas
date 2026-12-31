@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { readJson } from '@/lib/api';
 import { isDryRun, requireCron } from '@/lib/cron';
-import { outreachDryRun, outreachScoreboard, runOutreachBatch, runSeedTest } from '@/lib/outreach';
+import { outreachDryRun, outreachScoreboard, runDueSeedTests, runOutreachBatch, runSeedTest } from '@/lib/outreach';
 import { REPLY_CLASSES, markReply } from '@/lib/outreach-reply';
 import { outreachDailyReport, sendOutreachReport } from '@/lib/outreach-report';
 import { senderChecks } from '@/lib/outreach-senders';
@@ -14,7 +14,8 @@ export const maxDuration = 300;
  * One hourly outreach batch, for the Vercel schedules in vercel.json. Vercel calls with GET and the cron secret, and
  * the free plan runs each schedule once a day, so there is one per hour. It sends under the same switches as the daily
  * job (OUTREACH_DRY_RUN, OUTREACH_ENABLED, sending_enabled) and the same caps and lead claiming, so a repeated or
- * late call is safe. `?dryRun=1` (any value but 0 or false) always previews; no query value can force a send.
+ * late call is safe. A live hour also sends any seed test that is due, to our own inboxes only. `?dryRun=1` (any
+ * value but 0 or false) always previews; no query value can force a send.
  */
 export async function GET(request: Request) {
   const denied = requireCron(request);
@@ -22,10 +23,19 @@ export async function GET(request: Request) {
   const preview = new URL(request.url).searchParams.get('dryRun');
   const dryRun = outreachDryRun() || (preview !== null && !['0', 'false'].includes(preview.trim().toLowerCase()));
   try {
-    const outreach = await runOutreachBatch(createSupabaseAdminClient(), { dryRun });
+    const admin = createSupabaseAdminClient();
+    // First, because a batch refuses to run on an old seed test. A failure here must not cost the hour's emails.
+    const seedTests = dryRun
+      ? []
+      : await runDueSeedTests(admin).catch((err) => {
+          console.error('Seed test failed', err);
+          return [];
+        });
+    if (seedTests.length) console.info(`Outreach seed test: ${seedTests.map((t) => `${t.domain} sent ${t.sent}${t.reason ? `, ${t.reason}` : ''}`).join('; ')}`);
+    const outreach = await runOutreachBatch(admin, { dryRun });
     // Counts and a reason only, never an address, so a stopped hour can be read in the Vercel logs
     console.info(`Outreach hourly: ${dryRun ? 'preview' : 'live'}, sent ${outreach.sent}${outreach.reason ? `, ${outreach.reason}` : ''}`);
-    return NextResponse.json({ ok: true, outreach });
+    return NextResponse.json({ ok: true, outreach, ...(seedTests.length ? { seedTests } : {}) });
   } catch (err) {
     console.error('Outreach batch failed', err);
     return NextResponse.json({ ok: false }, { status: 500 });

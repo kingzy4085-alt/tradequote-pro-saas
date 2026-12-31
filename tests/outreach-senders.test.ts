@@ -8,8 +8,8 @@ const mocks = vi.hoisted(() => ({ config: null as unknown, admin: null as unknow
 vi.mock('@/lib/sending-domains.json', () => ({ get default() { return mocks.config; } }));
 vi.mock('@/lib/supabase/server', () => ({ createSupabaseAdminClient: () => mocks.admin }));
 
-import { POST as outreachRoute } from '@/app/api/cron/outreach/route';
-import { runOutreachBatch, runSeedTest } from '@/lib/outreach';
+import { GET as hourlyRoute, POST as outreachRoute } from '@/app/api/cron/outreach/route';
+import { runDueSeedTests, runOutreachBatch, runSeedTest } from '@/lib/outreach';
 import { alertsFor, outreachDailyReport, renderOutreachReport } from '@/lib/outreach-report';
 import { SenderPlan, firstSender, globalCap, markOutcomes, markSender, parseSenderConfig, rampStage, senderOf, senderStatuses, type SenderConfig, type SentEmail } from '@/lib/outreach-senders';
 
@@ -398,6 +398,91 @@ describe('the seed test and the sender check', () => {
     verified.mockImplementation(async () => Response.json({ senders: [{ email: LIVE, active: true }] }));
     const res = await outreachRoute(new Request('https://site.test/api/cron/outreach', { method: 'POST', headers: { authorization: `Bearer ${'c'.repeat(40)}` }, body: '{"checkSender":true}' }));
     expect(await res.json()).toMatchObject({ senderVerified: true, sendersVerified: { [LIVE]: true, [SEND]: false } });
+  });
+});
+
+describe('seed tests the hourly job sends by itself', () => {
+  const due = (admin: unknown) => runDueSeedTests(admin as Admin);
+  /** A live hour, unless the test says otherwise. */
+  const hourly = (dryRun = 'false') => {
+    vi.stubEnv('OUTREACH_DRY_RUN', dryRun);
+    return hourlyRoute(new Request('https://site.test/api/cron/outreach', { headers: { authorization: `Bearer ${'c'.repeat(40)}` } }));
+  };
+  const seedAt = (daysAgo: number, extra: Row = {}) => ({ ...seedRow, id: `seed-${daysAgo}-${Object.keys(extra).length}`, created_at: at(daysAgo), ...extra });
+  const testing = (change: (c: any) => void = () => {}) => {
+    const c = real();
+    c.senders[1].seedTest = true;
+    change(c);
+    return c;
+  };
+  beforeEach(() => void (mocks.config = Object.assign(real(), { senders: real().senders.map((s: Row) => ({ ...s, seedTest: undefined })) })));
+
+  it("renews the test a week before the 30-day stop, once, and only to our own inboxes", async () => {
+    expect(await due(db({ outreach_send_log: [seedAt(22)] }))).toEqual([]);
+    const admin = db({ outreach_send_log: [seedAt(24)], outreach_leads: [lead(1)] });
+    expect(await due(admin)).toMatchObject([{ domain: 'scopeiron.ca', sent: 2 }]);
+    expect(bodies().map((b) => [b.sender.email, b.to[0].email])).toEqual([[LIVE, 'support@scopeiron.ca'], [LIVE, 'hello@scopeiron.ca']]);
+    expect(await due(admin)).toEqual([]);
+    expect(admin.tables.outreach_leads[0].status).toBe('pending');
+  });
+
+  it('without it, sending stops on day 31; with it, the hourly job carries on', async () => {
+    const queue = () => ({ outreach_leads: [lead(1)], outreach_send_log: [seedAt(31)] });
+    expect((await run(db(queue()))).reason).toMatch(/no successful seed test/);
+    mocks.admin = db(queue());
+    const res = await hourly();
+    expect(await res.json()).toMatchObject({ ok: true, outreach: { sent: 1 }, seedTests: [{ domain: 'scopeiron.ca', sent: 2 }] });
+  });
+
+  it('tests a new address marked seedTest once, and never sends it to a lead while it is off', async () => {
+    mocks.config = testing();
+    const admin = db({ outreach_leads: [lead(1), lead(2)] });
+    expect(await due(admin)).toMatchObject([{ domain: 'send.scopeiron.ca', sent: 2 }]);
+    expect(new Set(bodies().map((b) => b.sender.email))).toEqual(new Set([SEND]));
+    expect(await due(admin)).toEqual([]);
+    brevo.mockClear();
+    await run(admin);
+    expect(new Set(bodies().map((b) => b.sender.email))).toEqual(new Set([LIVE]));
+  });
+
+  it('tries a refused address once a day, not every hour, and never sends from an unverified one', async () => {
+    mocks.config = testing();
+    brevo.mockImplementation(async () => new Response('no', { status: 400 }));
+    const admin = db({});
+    expect(await due(admin)).toMatchObject([{ domain: 'send.scopeiron.ca', sent: 0 }]);
+    expect(await due(admin)).toEqual([]);
+    vi.setSystemTime(new Date(NOW.getTime() + DAY));
+    expect(await due(admin)).toHaveLength(1);
+    brevo.mockClear();
+    verified.mockImplementation(async () => Response.json({ senders: [] }));
+    expect(await due(db({}))).toMatchObject([{ sent: 0, reason: expect.stringMatching(/not verified/) }]);
+    expect(brevo).not.toHaveBeenCalled();
+  });
+
+  it('sends no test while either switch is off, or on a dry run; the same hour with both on does', async () => {
+    const old = { outreach_send_log: [seedAt(24)] };
+    mocks.admin = db({ ...old, outreach_settings: [{ id: true, sending_enabled: false, daily_cap: 30 }] });
+    await hourly();
+    mocks.admin = db(old);
+    await hourly('true');
+    vi.stubEnv('OUTREACH_ENABLED', 'false');
+    await hourly();
+    expect(brevo).not.toHaveBeenCalled();
+    vi.stubEnv('OUTREACH_ENABLED', 'true');
+    await hourly();
+    expect(brevo).toHaveBeenCalledTimes(2);
+  });
+
+  it('a send log that cannot be read sends no test', async () => {
+    const admin = db({ outreach_send_log: [seedAt(24)] }, { failOn: ({ table, op }: { table: string; op: string }) => (table === 'outreach_send_log' && op === 'select' ? { message: 'down' } : null) });
+    expect(await due(admin)).toEqual([]);
+    expect(brevo).not.toHaveBeenCalled();
+  });
+
+  it('the live list asks for one test from send.scopeiron.ca, which stays off', () => {
+    const parsed = valid(real());
+    expect(parsed.senders.map((s) => [s.address, s.enabled, s.seedTest])).toEqual([[LIVE, true, false], [SEND, false, true]]);
+    expect(parseSenderConfig(testing((c) => (c.senders[1].seedTest = 'yes')))).toEqual({ error: 'sender 2 needs seedTest to be true or false' });
   });
 });
 
