@@ -63,6 +63,7 @@ describe('the first batch', () => {
   it('never claims a local price the cost book does not have', () => {
     const basis = (slug: string) => cityPriceBasis(CITIES.find((c) => c.slug === slug)!);
     for (const slug of ['calgary', 'edmonton', 'regina', 'winnipeg']) expect(basis(slug)).toContain('the same as for the rest of');
+    for (const c of CITIES) expect(cityPriceBasis(c)).toContain('based on the hard-cost index in the Altus 2026 Canadian Cost Guide');
     expect(basis('toronto')).toContain('Toronto start about 1% above the Ontario figure');
     expect(basis('hamilton')).toContain('Hamilton start about 1% below the Ontario figure');
     for (const p of FIRST_BATCH_PAGES) expect(`${p.description} ${p.intro}`).not.toMatch(/pricing region|national average|own (pricing|prices)|\u2014/i);

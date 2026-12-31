@@ -66,7 +66,7 @@ describe('subjects', () => {
       expect(s.replace('{{COMPANY_NAME}}', 'Shop').length).toBeLessThanOrEqual(60);
     }
     const which = subjectMatcher(template);
-    const values = { GREETING: 'Hi,', COMPANY_NAME: 'A+ (Sparky) $& Co. price?', BUSINESS_ADDRESS: 'x', UNSUBSCRIBE_URL: 'x', CTA_URL: 'x' };
+    const values = { GREETING: 'Hi,', COMPANY_NAME: 'A+ (Sparky) $& Co. price?', BUSINESS_ADDRESS: 'x', UNSUBSCRIBE_URL: 'x', CTA_URL: 'x', JOB: 'x' };
     for (const v of ['a', 'b'] as const) expect(which(renderTemplate(template, values, v).subject)).toBe(v);
     expect(which('The holdback math most quotes miss')).toBeNull();
   });
@@ -169,7 +169,7 @@ describe('subjectState', () => {
   });
 
   it('pools the trades on the shared follow-up templates and keeps the templates apart', () => {
-    const step2 = [send('x', 'a', { template: 'step-2-followup', subject: 'The free calculator for Pipes Ltd' }), send('y', 'b', { template: 'step-2-followup', subject: 'Check it against a job you already priced' })];
+    const step2 = [send('x', 'a', { template: 'step-2-followup', subject: 'The free calculator I sent Pipes Ltd' }), send('y', 'b', { template: 'step-2-followup', subject: 'Check it against a job you already priced' })];
     const state = subjectState(step2, [event('x', 'delivered'), event('y', 'delivered'), event('y', 'opened')], NOW);
     expect(testOf(state, 'step-2-followup')).toMatchObject({ a: { delivered: 1, opened: 0 }, b: { delivered: 1, opened: 1 } });
     expect(testOf(state)).toMatchObject({ a: { delivered: 0 }, b: { delivered: 0 } });

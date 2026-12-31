@@ -361,5 +361,5 @@ export function cityPriceBasis(city: City): string {
   const materials = diff === 0
     ? `Material prices are the same as for the rest of ${city.provinceName}`
     : `Material prices for ${city.name} start about ${Math.abs(diff)}% ${diff > 0 ? 'above' : 'below'} the ${city.provinceName} figure`;
-  return `${materials}. The labour rate and tax are the ${city.provinceName} ones.`;
+  return `${materials}. The city adjustment is based on the hard-cost index in the Altus 2026 Canadian Cost Guide. The labour rate and tax are the ${city.provinceName} ones.`;
 }

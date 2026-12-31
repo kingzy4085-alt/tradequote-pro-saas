@@ -66,6 +66,14 @@ const CTA_PATHS: Record<OutreachTrade, string> = {
   carpenter: '/free-calculators/basement-finishing',
   general: '/free-calculators',
 };
+/** What the follow-up calls the job its trade's page prices. */
+export const TRADE_JOBS: Record<OutreachTrade, string> = {
+  electrical: 'a 200 A service upgrade',
+  plumbing: 'a water heater swap',
+  hvac: 'a furnace replacement',
+  carpenter: 'a basement finishing job',
+  general: 'a common job',
+};
 /** Step 3 pitches the holdback calculator instead, whatever the trade. */
 const HOLDBACK_PATH = '/free-calculators/holdback';
 

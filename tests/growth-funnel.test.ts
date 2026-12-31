@@ -75,7 +75,7 @@ describe('outreach emails', () => {
 
   it('names only the provinces whose holdback rules we have read', () => {
     const { text } = loadTemplate('step-3-breakup');
-    expect(text).toContain('Saskatchewan, Alberta, BC and Ontario');
+    expect(text).toContain('Saskatchewan, Alberta, Manitoba, BC and Ontario');
     expect(text).not.toContain('province by province');
   });
 });

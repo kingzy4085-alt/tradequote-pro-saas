@@ -8,9 +8,9 @@ const GST_URL = 'https://laws-lois.justice.gc.ca/eng/acts/E-15/section-168.html'
 const a = 'font-semibold text-amber-300 underline hover:text-amber-200';
 
 const FAQS = [
-  { q: 'How much holdback can a client keep?', a: `Ten percent of the work, in ${HOLDBACK_RULES.map((r) => r.name).join(', ').replace(/, ([^,]+)$/, ' and $1')}. We have read those four Acts. In other provinces and the territories, use the percentage in your contract and check the local lien Act.` },
+  { q: 'How much holdback can a client keep?', a: `Ten percent of the work in ${HOLDBACK_RULES.filter((r) => r.pct === 10).map((r) => r.name).join(', ').replace(/, ([^,]+)$/, ' and $1')}, and 7.5% in Manitoba. We have read those five Acts. In other provinces and the territories, use the percentage in your contract and check the local lien Act.` },
   { q: 'Do I charge GST or HST on the holdback now?', a: 'When the holdback is kept under a lien Act or a written construction contract, GST or HST on it becomes payable on the day it is paid or the day it becomes payable, whichever is first. That is subsection 168(7) of the Excise Tax Act. Provincial sales tax can work differently, so ask your accountant.' },
-  { q: 'When do I get the holdback?', a: 'After the lien period in your province ends, as long as no lien has been claimed against it. The table on this page gives the period for the four provinces we have checked.' },
+  { q: 'When do I get the holdback?', a: 'After the lien period in your province ends, as long as no lien has been claimed against it. The table on this page gives the period for the five provinces we have checked.' },
   { q: 'Should each bill show its own holdback?', a: 'Yes. Keep a running total of what has been held back and bill it on its own once it is due.' },
 ];
 
@@ -32,7 +32,7 @@ export default function HoldbackPage() {
             ))}
           </ul>
           <p className="mt-4 text-sm text-slate-400">
-            Read from the Acts on December 17, 2026. GST timing is in the <a href={GST_URL} className={a} rel="noopener">Excise Tax Act, s. 168(7)</a>. This is general information, not legal or tax advice. The Act and your contract decide.
+            Read from the Acts on December 17, 2026 (Manitoba: December 30, 2026). GST timing is in the <a href={GST_URL} className={a} rel="noopener">Excise Tax Act, s. 168(7)</a>. This is general information, not legal or tax advice. The Act and your contract decide.
           </p>
         </section>
       }

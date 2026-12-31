@@ -3,16 +3,19 @@ Subject-B: Does {{COMPANY_NAME}} quote a flat price or by the hour?
 
 {{GREETING}}
 
-I'm Kyle, an electrician in Saskatchewan. One question: when {{COMPANY_NAME}} quotes a common job, do you use a flat price, or work out materials and hours each time?
+I'm Kyle, a Saskatchewan tradesman. When {{COMPANY_NAME}} quotes a common job, do you use a flat price, or work out materials and hours each time?
 
-I ask because I built Scope Iron Pro, quoting software for Canadian trades, and I want it to fit how shops really price. A one-line reply is plenty. I read every one.
+I built free calculators for common electrical, plumbing, HVAC and carpentry jobs. See how close one gets to your price, no signup:
 
-The free calculator prices common jobs with your province, labour rate and markup, in Canadian dollars. No signup: {{CTA_URL}}
+Price a job you know: {{CTA_URL}}
+
+Pick a job and it opens already filled in. Set your province, labour rate and markup and the total updates right away. If the number looks wrong to you, reply and tell me. I read every reply.
+
+I also make Scope Iron Pro, quoting software for Canadian trades.
 
 Kyle
 Scope Iron
-https://scopeiron.ca
 
 --
-Sent by Scope Iron, {{BUSINESS_ADDRESS}}
+Sent by Scope Iron, {{BUSINESS_ADDRESS}}, support@scopeiron.ca
 Unsubscribe: {{UNSUBSCRIBE_URL}}

@@ -18,13 +18,20 @@ export const RECORDED_FROM = {
   trial_button: Date.parse('2026-12-30T03:35:00Z'),
 };
 
-/** A click this soon after delivery is a mail scanner opening every link, not a person reading. */
-export const AUTOMATIC_CLICK_MS = 60_000;
+// What a mail scanner did, not a person. supabase/queries/utm_campaign_scoreboard.sql repeats these rules: change both together.
+/** Opened or clicked this soon after delivery. */
+export const AUTOMATIC_MS = 60_000;
+
+/** The page and the unsubscribe link opened this close together, however late it came: some scan twice. */
+export const SCAN_PAIR_MS = 3_000;
+
+/** Some run a real browser, which shows up as a site visit this soon after the scanner's own click. */
+export const SCAN_VISIT_MS = 30_000;
 
 export const OUTREACH_STEPS = ['sent', 'delivered', 'opened', 'clicked', 'site_visits', 'trial_button', 'signup_started', 'signup_submitted', 'trial_started'] as const;
 type Step = (typeof OUTREACH_STEPS)[number];
 /** Shown beside the steps, never used to work out the drop. */
-type Extra = 'opened_incl_proxy' | 'automatic_clicks' | 'unsubscribe_clicks' | 'bounced' | 'calculator_used';
+type Extra = 'opened_incl_proxy' | 'automatic_opens' | 'automatic_clicks' | 'automatic_visits' | 'unsubscribe_clicks' | 'bounced' | 'calculator_used';
 export type OutreachCounts = Record<Step | Extra, number>;
 export interface OutreachRow extends OutreachCounts { campaign: string; step: number; trade: string }
 export interface Drop { from: Step; to: Step; from_count: number; to_count: number; lost: number; small_sample: boolean }
@@ -44,7 +51,7 @@ const SMALL = 30;
 
 const empty = (): OutreachCounts => ({
   sent: 0, delivered: 0, opened: 0, clicked: 0, site_visits: 0, trial_button: 0, signup_started: 0, signup_submitted: 0, trial_started: 0,
-  opened_incl_proxy: 0, automatic_clicks: 0, unsubscribe_clicks: 0, bounced: 0, calculator_used: 0,
+  opened_incl_proxy: 0, automatic_opens: 0, automatic_clicks: 0, automatic_visits: 0, unsubscribe_clicks: 0, bounced: 0, calculator_used: 0,
 });
 
 /** The email a visitor came from: the last tagged link if it was one of ours, else the first. Null for other traffic. */
@@ -95,26 +102,46 @@ export function buildOutreachFunnel(input: { sends: FunnelSend[]; trades: Map<st
     if (!id || !sends.has(id)) continue;
     perMessage.set(id, [...(perMessage.get(id) ?? []), e]);
   }
+  /** Every click on each campaign's page link, and whether a scanner made it. */
+  const pageClicks = new Map<string, { at: number; scanner: boolean }[]>();
   for (const [id, events] of perMessage) {
     const { campaign, sentAt } = sends.get(id)!;
     const row = at(campaign);
     const deliveredAt = Math.min(...events.filter((e) => e.event === 'delivered').map((e) => Date.parse(e.occurred_at)));
     const from = Number.isFinite(deliveredAt) ? deliveredAt : sentAt;
-    const automatic = (e: FunnelEmailEvent) => Date.parse(e.occurred_at) - from < AUTOMATIC_CLICK_MS;
     const clicks = events.filter((e) => e.event === 'clicked');
-    const pages = clicks.filter((e) => !(e.link_path ?? '').includes('/unsubscribe'));
+    const isUnsubscribe = (e: FunnelEmailEvent) => (e.link_path ?? '').includes('/unsubscribe');
+    const tooSoon = (e: FunnelEmailEvent) => Date.parse(e.occurred_at) - from < AUTOMATIC_MS;
+    const together = (a: FunnelEmailEvent, b: FunnelEmailEvent) => Math.abs(Date.parse(a.occurred_at) - Date.parse(b.occurred_at)) <= SCAN_PAIR_MS;
+    const automatic = (e: FunnelEmailEvent) => tooSoon(e) || clicks.some((o) => isUnsubscribe(o) !== isUnsubscribe(e) && together(o, e));
+    const pages = clicks.filter((e) => !isUnsubscribe(e));
+    const scanned = clicks.filter(automatic);
+    const read = pages.some((e) => !automatic(e));
+    if (!pageClicks.has(campaign)) pageClicks.set(campaign, []);
+    for (const e of pages) pageClicks.get(campaign)!.push({ at: Date.parse(e.occurred_at), scanner: automatic(e) });
     const opens = events.filter((e) => e.event === 'opened');
+    const direct = opens.filter((e) => !e.proxy_open);
     // Whatever was opened or clicked did arrive, even if the delivery notice never reached us
     if (events.some((e) => e.event !== 'bounced')) row.delivered++;
-    if (opens.some((e) => !e.proxy_open)) row.opened++;
+    // Someone who clicked the page had opened the email, however fast
+    if (direct.length && (read || direct.some((e) => !tooSoon(e) && !scanned.some((c) => together(c, e))))) row.opened++;
+    else if (direct.length) row.automatic_opens++;
     if (opens.length) row.opened_incl_proxy++;
     if (pages.some((e) => !automatic(e) && comparable(e.occurred_at))) compared.clicked++;
-    if (pages.some((e) => !automatic(e))) row.clicked++;
+    if (read) row.clicked++;
     else if (pages.length) row.automatic_clicks++;
     if (clicks.some((e) => !pages.includes(e) && !automatic(e))) row.unsubscribe_clicks++;
     if (events.some((e) => e.event === 'bounced')) row.bounced++;
   }
 
+  // A scanner opens the page and leaves, so a visit that went on to use something was a person
+  const used = new Set(input.siteEvents.filter((e) => e.type !== 'landing_viewed').map((e) => e.key.split(':')[1]));
+  /** The last click on that campaign's link in the seconds before the visit is the one that led to it. */
+  const scannerVisit = (campaign: string, e: FunnelSiteEvent) => {
+    const visitedAt = Date.parse(e.occurred_at);
+    const before = (pageClicks.get(campaign) ?? []).filter((c) => c.at <= visitedAt && visitedAt - c.at <= SCAN_VISIT_MS);
+    return before.length > 0 && before.reduce((a, b) => (b.at > a.at ? b : a)).scanner && !used.has(e.key.split(':')[1]);
+  };
   const other = empty();
   const seen = new Set<string>();
   for (const e of input.siteEvents) {
@@ -123,6 +150,10 @@ export function buildOutreachFunnel(input: { sends: FunnelSend[]; trades: Map<st
     if (!step || seen.has(unit)) continue;
     seen.add(unit);
     const campaign = emailCampaign(e);
+    if (campaign && step === 'site_visits' && scannerVisit(campaign, e)) {
+      at(campaign).automatic_visits++;
+      continue;
+    }
     (campaign ? at(campaign) : other)[step]++;
     if (campaign && comparable(e.occurred_at)) compared[step]++;
   }

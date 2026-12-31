@@ -122,7 +122,7 @@ export function TradePage({ config }: { config: TradePageConfig }) {
                 <TrialCta placement={`${config.slug}-hero`} className={`${BTN_PRIMARY} text-base`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></TrialCta>
                 <Link href={`/demo?job=${config.demoJob}&region=SK`} className={`${BTN_GHOST} text-base`}>Try the live demo</Link>
               </div>
-              <p className="mt-4 text-sm text-slate-300">7 days free, no credit card. Then {planPriceLabel()} CAD a month for the whole crew.</p>
+              <p className="mt-4 text-sm text-slate-300">7 days free, no credit card. Then {planPriceLabel()} CAD a month for the whole crew if you subscribe.</p>
               <p className="mt-4 text-sm text-slate-300">
                 Built for {config.audience} across Canada. {calculators.length} free {config.label.toLowerCase()} calculators, no signup.
               </p>

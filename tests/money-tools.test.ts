@@ -209,6 +209,8 @@ describe('the pages', () => {
     }
     const holdback = html(createElement(HoldbackPage));
     for (const act of ['The Builders’ Lien Act', 'Prompt Payment and Construction Lien Act', 'Construction Act']) expect(holdback).toContain(act);
+    expect(holdback).toContain('Manitoba: 7.5%');
+    expect(holdback).toContain('and 7.5% in Manitoba');
     expect(holdback).toContain('not legal or tax advice');
   });
 

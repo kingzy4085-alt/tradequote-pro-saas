@@ -2,6 +2,13 @@
 
 One short entry per pull request: what changed, what is live, what is still blocked. Newest first.
 
+## 2026-12-31: emails that ask a question, scoreboards that count people, calculator fixes
+
+- **Changed:** (A) A follow-up can no longer go to the same person twice when two batches overlap: the claim now also checks the last send time. (B) The basement calculator read square feet as square metres and sized a whole house of wiring. It now lists basement wiring, so an 800 sq ft basement in Saskatchewan opens at about $28,500 with tax, not $39,200. (C) Both scoreboards leave out mail scanners, and their notes say when each count started: email events December 26, signup form December 28, trial buttons the evening of December 29. (D) The emails open with a question about the reader's own quoting and have one link. Step 2's first subject changed, so step 2's subject test starts over. Step 3 no longer says the holdback numbers carry into the app. (F) City pages name the Altus index behind the city difference. The holdback calculator knows Manitoba's 7.5%, and number fields are easier to use on a phone.
+- **Tests:** full suite 4,597 passed, 2 skipped, 0 failed.
+- **Live:** nothing until this is merged and deployed. No migration, setting, secret, schedule or sending limit changes.
+- **Blocked:** (E) the signup confirmation email only works in the browser that signed up. The fix is one Supabase setting, in the README's email template table.
+
 ## 2026-12-30: hourly sending without n8n
 
 - **Changed:** Vercel now starts the hourly outreach batch: 13 schedules in `vercel.json`, 5 a.m. to 5 p.m. Saskatchewan time, calling `GET /api/cron/outreach`. The n8n subscription lapsed and its last run was at 11 a.m. on 2026-12-30. The daily cap (30), the 3 emails a run, the local-time window and every stop rule are unchanged.

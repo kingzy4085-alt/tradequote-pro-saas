@@ -14,7 +14,7 @@ export interface ScaledLine {
 
 export interface TemplatePart {
   label: string;
-  /** Used instead of `lines` when the calculator exists and has the `scaleKey` field. */
+  /** Used instead of `lines` when the calculator exists and has the `scaleKey` field, which must be in the unit of `scale`. */
   calc?: { id: string; input: CalcInput; scaleKey: string };
   lines: ScaledLine[];
 }
@@ -111,14 +111,16 @@ export const JOB_TEMPLATES: readonly JobTemplate[] = [
       },
       {
         label: 'Electrical',
-        calc: { id: 'residential-wiring-takeoff', input: {}, scaleKey: 'area' },
+        // Not the residential wiring calculator: it is for a whole house in m², with a kitchen, bathrooms and bedrooms.
         lines: [
           { code: 'NMD90-14-2', per: 0.3 },
           { code: 'BOX-DEVICE', per: 0.03 },
           { code: 'REC-15A-TR', per: 0.02 },
           { code: 'SW-SP', per: 0.004 },
-          { code: 'POT-4IN', per: 0.012 },
+          { code: 'POT-4IN', per: 0.02 },
           { code: 'PLATE', per: 0.025 },
+          { code: 'BKR-AFCI-15A', per: 0.003 },
+          { code: 'SMOKE-CO-AC', fixed: 1 },
         ],
       },
       {

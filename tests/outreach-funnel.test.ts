@@ -43,9 +43,47 @@ describe('email steps', () => {
     expect(build([send(1)], [mail(1, 'clicked', 24, CALC)]).total).toMatchObject({ clicked: 0, automatic_clicks: 1, delivered: 1 });
   });
 
+  it('the page and the unsubscribe link opened together is a scanner, however late', () => {
+    const late = [mail(1, 'delivered', 5), mail(1, 'clicked', 139, UNSUB), mail(1, 'clicked', 139.1, CALC)];
+    expect(build([send(1)], late).total).toMatchObject({ clicked: 0, automatic_clicks: 1, unsubscribe_clicks: 0 });
+    // A reader who looks at the page and then unsubscribes did both
+    const reader = build([send(1)], [mail(1, 'delivered', 5), mail(1, 'clicked', 4000, CALC), mail(1, 'clicked', 4020, UNSUB)]);
+    expect(reader.total).toMatchObject({ clicked: 1, automatic_clicks: 0, unsubscribe_clicks: 1 });
+  });
+
+  it('an open within a minute of delivery, or along with a scanner, is not a reader', () => {
+    const quick = [mail(1, 'delivered', 5), mail(1, 'opened', 9)];
+    expect(build([send(1)], quick).total).toMatchObject({ delivered: 1, opened: 0, automatic_opens: 1, opened_incl_proxy: 1 });
+    const secondPass = [mail(1, 'opened', 139), mail(1, 'clicked', 139, UNSUB), mail(1, 'clicked', 139.1, CALC)];
+    expect(build([send(1)], [...quick, ...secondPass]).total).toMatchObject({ opened: 0, automatic_opens: 1, automatic_clicks: 1 });
+    // Someone reading it after the scanner did counts, and the scanner's open no longer shows
+    expect(build([send(1)], [...quick, ...secondPass, mail(1, 'opened', 4000)]).total).toMatchObject({ opened: 1, automatic_opens: 0 });
+  });
+
+  it('a person who clicked the page had opened the email, however fast', () => {
+    const fast = [mail(1, 'delivered', 5), mail(1, 'opened', 40), mail(1, 'clicked', 90, CALC)];
+    expect(build([send(1)], fast).total).toMatchObject({ opened: 1, automatic_opens: 0, clicked: 1 });
+    // Without an open to go with it, only the click is counted
+    expect(build([send(1)], [mail(1, 'delivered', 5), mail(1, 'clicked', 90, CALC)]).total).toMatchObject({ opened: 0, automatic_opens: 0, clicked: 1 });
+  });
+
+  it('quick people are still people', () => {
+    const got = (...clicks: Row[]) => build([send(1)], [mail(1, 'delivered', 5), mail(1, 'opened', 900), ...clicks.map((l, i) => mail(1, 'clicked', 901 + i, l))]).total;
+    expect(got(CALC, CALC).clicked).toBe(1);
+    expect(got(UNSUB).opened).toBe(1);
+  });
+
+  it('uses the exact limits: a minute from delivery, 3 seconds between links, 30 seconds to the visit', () => {
+    const count = (clicks: [number, Row][], v = 0) =>
+      build([send(1)], [mail(1, 'delivered', 300), ...clicks.map(([s, l]) => mail(1, 'clicked', s, l))], [{ ...site('landing_viewed', 'a', 'step1-electrical'), occurred_at: at(v) }]).total;
+    expect([359, 360].map((s) => count([[s, CALC]]).clicked)).toEqual([0, 1]);
+    expect([903, 904].map((s) => count([[900, CALC], [s, UNSUB]]).clicked)).toEqual([0, 1]);
+    expect([319, 320, 350, 351].map((s) => count([[320, CALC]], s).site_visits)).toEqual([1, 0, 0, 1]);
+  });
+
   it('an unsubscribe click is not interest, and a proxy open is not a person', () => {
-    const { total } = build([send(1)], [mail(1, 'delivered', 5), mail(1, 'opened', 60, { proxy_open: true }), mail(1, 'clicked', 5000, UNSUB)]);
-    expect(total).toMatchObject({ opened: 0, opened_incl_proxy: 1, clicked: 0, unsubscribe_clicks: 1 });
+    const { total } = build([send(1)], [mail(1, 'delivered', 5), mail(1, 'opened', 600, { proxy_open: true }), mail(1, 'clicked', 5000, UNSUB)]);
+    expect(total).toMatchObject({ opened: 0, automatic_opens: 0, opened_incl_proxy: 1, clicked: 0, unsubscribe_clicks: 1 });
   });
 
   it('a bounce is not a delivery, and events of emails outside the window are left out', () => {
@@ -69,6 +107,43 @@ describe('site steps', () => {
     ]);
     expect(out.campaigns.map((c) => [c.campaign, c.site_visits])).toEqual([['step1-electrical', 1], ['step1-hvac', 1]]);
     expect(out.other_traffic.site_visits).toBe(2);
+  });
+
+  it('a visit just after a scanner opened the page is the scanner in a real browser', () => {
+    const scan = [mail(1, 'delivered', 5), mail(1, 'clicked', 20, UNSUB), mail(1, 'clicked', 20.5, CALC)];
+    const visit = (id: string, seconds: number, campaign = 'step1-electrical') => ({ ...site('landing_viewed', id, campaign), occurred_at: at(seconds) });
+    const scanned = build([send(1)], scan, [visit('a', 33)]);
+    expect(scanned.total).toMatchObject({ clicked: 0, automatic_clicks: 1, site_visits: 0, automatic_visits: 1 });
+    expect(scanned.drop_basis.site_visits).toBe(0);
+    // Before it, well after it, or from another email: someone else
+    expect(build([send(1)], scan, [visit('a', 15), visit('b', 90), visit('c', 33, 'step1-hvac')]).total).toMatchObject({ site_visits: 3, automatic_visits: 0 });
+    // After a person's click it is that person
+    const read = [mail(1, 'delivered', 5), mail(1, 'clicked', 4000, CALC)];
+    expect(build([send(1)], read, [visit('a', 4004)]).total).toMatchObject({ clicked: 1, site_visits: 1, automatic_visits: 0 });
+  });
+
+  it('the last click before a visit decides whose visit it was', () => {
+    const visit = { ...site('landing_viewed', 'a', 'step1-electrical'), occurred_at: at(72) };
+    // A scanner in one email, then a person in another of the same campaign
+    const scanner = [mail(1, 'delivered', 5), mail(1, 'clicked', 55, UNSUB), mail(1, 'clicked', 55.2, CALC)];
+    const person = [mail(2, 'delivered', 5), mail(2, 'clicked', 70, CALC)];
+    const out = build([send(1), send(2)], [...person, ...scanner], [visit]);
+    expect(out.total).toMatchObject({ clicked: 1, automatic_clicks: 1, site_visits: 1, automatic_visits: 0 });
+    expect(out.biggest_drop_after_click).toMatchObject({ from: 'site_visits' });
+    // The other way round, the visit was the scanner's
+    const late = [mail(1, 'delivered', 5), mail(1, 'clicked', 71, UNSUB), mail(1, 'clicked', 71.2, CALC)];
+    expect(build([send(1), send(2)], [...person, ...late], [visit]).total).toMatchObject({ clicked: 1, site_visits: 0, automatic_visits: 1 });
+  });
+
+  it('a visit that used the calculator, a trial button or the signup form was a person, however soon', () => {
+    const scan = [mail(1, 'delivered', 5), mail(1, 'clicked', 20, CALC)];
+    const visit = { ...site('landing_viewed', 'a', 'step1-electrical'), occurred_at: at(23) };
+    expect(build([send(1)], scan, [visit]).total).toMatchObject({ site_visits: 0, automatic_visits: 1 });
+    for (const [type, tool] of [['calculator_started', 'service-200a'], ['trial_cta_click', 'calc-job'], ['signup_started'], ['signup_submitted']] as const) {
+      expect(build([send(1)], scan, [visit, site(type, 'a', 'step1-electrical', tool)]).total, type).toMatchObject({ site_visits: 1, automatic_visits: 0 });
+      // Someone else's visit proves nothing about this one
+      expect(build([send(1)], scan, [visit, site(type, 'b', 'step1-electrical', tool)]).total, type).toMatchObject({ site_visits: 0, automatic_visits: 1 });
+    }
   });
 
   it('one tab pressing two trial buttons is one, and each trial is its own', () => {

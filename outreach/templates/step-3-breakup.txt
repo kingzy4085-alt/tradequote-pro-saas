@@ -1,18 +1,17 @@
-Subject: Last note from me, {{COMPANY_NAME}}
-Subject-B: Does your quote allow for the 10 percent holdback?
+Subject: Last note from me to {{COMPANY_NAME}}
+Subject-B: Does your quote allow for the holdback?
 
 {{GREETING}}
 
-This is my last email. One more free tool before I go: the holdback calculator shows what a 10 percent holdback does to your cash on a progress-billed job, and when it is released in Saskatchewan, Alberta, BC and Ontario.
+This is my last email. One more free tool before I go: the holdback calculator shows how much cash a holdback ties up on a job, and when it is released in Saskatchewan, Alberta, Manitoba, BC and Ontario.
 
-{{CTA_URL}}
+Open the holdback calculator: {{CTA_URL}}
 
-Scope Iron Pro turns that same job into a signed proposal, progress draws and job costing in one place. If that ever matters to {{COMPANY_NAME}}, it is free for 7 days with no credit card, from the button on that page. Either way, thanks for your time.
+Scope Iron Pro turns an estimate into a signed proposal, progress draws and job costing in one place. If that ever matters to {{COMPANY_NAME}}, it is free for 7 days with no credit card, from the button on that page. Either way, thanks for your time.
 
 Kyle
 Scope Iron
-https://scopeiron.ca
 
 --
-Sent by Scope Iron, {{BUSINESS_ADDRESS}}
+Sent by Scope Iron, {{BUSINESS_ADDRESS}}, support@scopeiron.ca
 Unsubscribe: {{UNSUBSCRIBE_URL}}

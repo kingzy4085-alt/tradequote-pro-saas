@@ -3,16 +3,19 @@ Subject-B: Water heater swap: flat price or by the hour?
 
 {{GREETING}}
 
-I'm Kyle, a Saskatchewan tradesman. One question: when {{COMPANY_NAME}} quotes a water heater replacement, do you use a flat price, or work out materials and hours each time?
+I'm Kyle, a Saskatchewan tradesman. When {{COMPANY_NAME}} quotes a water heater swap, do you use a flat price, or work out materials and hours each time?
 
-I ask because I built Scope Iron Pro, quoting software for Canadian trades, and I want it to fit how shops really price. A one-line reply is plenty. I read every one.
+I built a free calculator for that job. See how close it gets to your price, no signup:
 
-The free calculator prices that job with your province, labour rate and markup, in Canadian dollars. No signup: {{CTA_URL}}
+Price a water heater swap: {{CTA_URL}}
+
+It opens already filled in for your province. Put in your own labour rate and markup and the total updates right away. If the number looks wrong to you, reply and tell me. I read every reply.
+
+I also make Scope Iron Pro, quoting software for Canadian trades.
 
 Kyle
 Scope Iron
-https://scopeiron.ca
 
 --
-Sent by Scope Iron, {{BUSINESS_ADDRESS}}
+Sent by Scope Iron, {{BUSINESS_ADDRESS}}, support@scopeiron.ca
 Unsubscribe: {{UNSUBSCRIBE_URL}}
