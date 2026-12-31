@@ -11,6 +11,7 @@ import JobCalculatorPage, { generateMetadata, generateStaticParams } from '@/app
 import { metadata as indexMetadata } from '@/app/free-calculators/page';
 import { JOB_PAGES } from '@/app/free-calculators/jobs';
 import { metadata as toolsMetadata } from '@/app/tools/page';
+import { FOUNDER } from '@/components/marketing/built-by';
 import { JOB_TEMPLATES } from '@/components/marketing/job-templates';
 import { buildQuote } from '@/components/marketing/quote-math';
 import { CALCULATORS } from '@/lib/calc/registry';
@@ -95,6 +96,12 @@ describe('email templates', () => {
     expect(out.html).toContain('href="https://site.test/u?e=a&amp;t=b"');
     expect(out.text).toContain('https://site.test/u?e=a&t=b');
     expect(`${out.subject}${out.text}${out.html}`).not.toContain('{{');
+  });
+
+  it('the electrical email gives the same trade as the website', () => {
+    expect(FOUNDER.role).toMatch(/^Journeyman electrician\b/);
+    const t = loadTemplate('step-1-electrical');
+    for (const body of [t.text, t.html]) expect(body).toContain("I'm Kyle, a journeyman electrician in Saskatchewan.");
   });
 
   it.each(['step-1-intro', 'step-1-electrical', 'step-1-plumbing', 'step-1-hvac', 'step-1-carpenter'] as const)('%s asks one question, before the link', (name) => {
