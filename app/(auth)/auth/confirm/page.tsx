@@ -4,8 +4,9 @@ import { Alert, AuthCard, Button } from '@/components/ui';
 import { confirmCopy } from '@/lib/auth-flow';
 import { safeNext } from '@/lib/safe-redirect';
 
-// The URL carries a one-time token: keep it out of indexes and Referers.
-export const metadata: Metadata = { title: 'Confirm', robots: { index: false, follow: false }, referrer: 'no-referrer' };
+// The URL carries a one-time token: keep it out of indexes and Referers. `strict-origin` sends only
+// the site name. Not `no-referrer`: with it, browsers post the form as `Origin: null` and the callback refuses it.
+export const metadata: Metadata = { title: 'Confirm', robots: { index: false, follow: false }, referrer: 'strict-origin' };
 
 type Params = Record<string, string | string[] | undefined>;
 const one = (value: string | string[] | undefined) => (typeof value === 'string' ? value : '');
