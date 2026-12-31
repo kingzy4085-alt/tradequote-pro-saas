@@ -13,8 +13,13 @@
 --   opens, clicks, for an engine send is counted with that send's cohort, but only when the send is inside the
 --   bounces,       window. Events for sends the engine didn't make (smoke tests are excluded) count by their own
 --   unsubscribes   utm_campaign when they happened inside the window.
---   opens          people only: Apple Mail Privacy Protection proxy opens are in opens_incl_proxy.
---   clicks         clicks on anything but the unsubscribe link.
+--   opens          people only. opens_incl_proxy adds mail scanners and Apple Mail Privacy Protection proxies.
+--   clicks         people only, on anything but the unsubscribe link.
+--   scanner_opens, emails that only a mail scanner opened or clicked. An open or click is a scanner's when it came
+--   scanner_clicks less than 60 seconds after delivery (after the send, if there is no delivery notice), when a page
+--                  and the unsubscribe link were clicked within 3 seconds of each other, or when it is an open
+--                  within 3 seconds of a scanner's click. An email whose page link a person clicked was opened by
+--                  that person. Same rules as lib/outreach-funnel.ts: change both together.
 --   replies        leads with a window send that replied: outreach_leads reply fields (markReply), or a webhook
 --                  'replied' event, credited to the lead's latest send in the window.
 --   signups        accounts created in the window, by the first tagged campaign their browser carried
@@ -59,20 +64,53 @@ window_sends as (
   select s.* from all_sends s, params p where s.sent_at >= p.since and s.sent_at < p.until
 ),
 
+-- When each email was delivered: its opens and clicks are timed from here.
+deliveries as (
+  select provider_message_id, min(occurred_at) as delivered_at
+  from public.outreach_email_events
+  where event = 'delivered' and not is_test
+  group by provider_message_id
+),
+
 events as (
   select
     coalesce(ws.utm_campaign, e.utm_campaign, '(untagged)') as utm_campaign,
     coalesce(e.provider_message_id, e.id::text)               as message_key,
-    e.event, e.proxy_open, e.link_path, e.lead_id
+    e.event, e.proxy_open, e.lead_id, e.occurred_at,
+    e.event = 'clicked' and coalesce(e.link_path, '') not like '%/unsubscribe%' as page_click,
+    e.event = 'clicked' and coalesce(e.link_path, '') like '%/unsubscribe%'     as unsubscribe_click,
+    -- False when there is neither a delivery notice nor a logged send to time it from
+    coalesce(e.occurred_at < coalesce(d.delivered_at, ws.sent_at) + interval '60 seconds', false) as too_soon
   from public.outreach_email_events e
   cross join params p
   left join all_sends s  on s.message_id = e.provider_message_id
   left join window_sends ws on ws.message_id = e.provider_message_id
+  left join deliveries d on d.provider_message_id = e.provider_message_id
   where not e.is_test
     and (
       ws.send_id is not null                                                -- an engine send in the window
       or (s.send_id is null and e.occurred_at >= p.since and e.occurred_at < p.until)  -- not an engine send
     )
+),
+
+-- Which clicks, then which opens, were a scanner's. Clicks come first because an open is judged by the clicks near it.
+judged_clicks as (
+  select *,
+    event = 'clicked'
+      and (too_soon or (bool_or(page_click) over near and bool_or(unsubscribe_click) over near)) as scanner_click
+  from events
+  window near as (partition by message_key order by occurred_at
+                  range between interval '3 seconds' preceding and interval '3 seconds' following)
+),
+
+judged as (
+  select *,
+    event = 'opened' and (too_soon or bool_or(scanner_click) over near)
+      -- Someone who clicked the page had opened the email, however fast
+      and not bool_or(page_click and not scanner_click) over (partition by message_key) as scanner_open
+  from judged_clicks
+  window near as (partition by message_key order by occurred_at
+                  range between interval '3 seconds' preceding and interval '3 seconds' following)
 ),
 
 -- Each lead's latest send in the window: the one a reply is credited to.
@@ -115,8 +153,10 @@ facts as (
   select utm_campaign,
          case
            when event = 'opened' and proxy_open then 'open_proxy'
+           when scanner_open then 'scanner_open'
            when event = 'opened' then 'open'
-           when event = 'clicked' and coalesce(link_path, '') like '%/unsubscribe%' then 'unsubscribe_click'
+           when unsubscribe_click then 'unsubscribe_click'
+           when scanner_click then 'scanner_click'
            when event = 'clicked' then 'click'
            when event = 'bounced' then 'bounce'
            when event = 'unsubscribed' then 'unsubscribe'
@@ -124,7 +164,7 @@ facts as (
            else event
          end,
          message_key
-  from events
+  from judged
   where event <> 'replied'
   union all
   select utm_campaign, 'reply', lead_key from replies
@@ -143,8 +183,13 @@ counts as (
     count(distinct unit) filter (where kind = 'send')                          as sends,
     count(distinct unit) filter (where kind = 'delivered')                     as delivered,
     count(distinct unit) filter (where kind = 'open')                          as opens,
-    count(distinct unit) filter (where kind in ('open', 'open_proxy'))         as opens_incl_proxy,
+    count(distinct unit) filter (where kind in ('open', 'scanner_open', 'open_proxy')) as opens_incl_proxy,
+    -- Opened by either, less those a person opened: what is left had only the scanner. Same for clicks.
+    count(distinct unit) filter (where kind in ('open', 'scanner_open'))
+      - count(distinct unit) filter (where kind = 'open')                      as scanner_opens,
     count(distinct unit) filter (where kind = 'click')                         as clicks,
+    count(distinct unit) filter (where kind in ('click', 'scanner_click'))
+      - count(distinct unit) filter (where kind = 'click')                     as scanner_clicks,
     count(distinct unit) filter (where kind = 'reply')                         as replies,
     count(distinct unit) filter (where kind = 'bounce')                        as bounces,
     count(distinct unit) filter (where kind in ('unsubscribe', 'complaint'))   as unsubscribes,
@@ -157,7 +202,8 @@ counts as (
 
 select
   c.utm_campaign,
-  c.sends, c.delivered, c.opens, c.opens_incl_proxy, c.clicks, c.replies, c.bounces, c.unsubscribes,
+  c.sends, c.delivered, c.opens, c.opens_incl_proxy, c.scanner_opens, c.clicks, c.scanner_clicks,
+  c.replies, c.bounces, c.unsubscribes,
   c.signups, c.signups_last_touch, c.trials,
   round(100.0 * c.clicks  / nullif(c.delivered, 0), 1) as ctr_pct,
   round(100.0 * c.opens   / nullif(c.delivered, 0), 1) as open_rate_pct,

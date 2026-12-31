@@ -184,6 +184,38 @@ describe('simultaneous n8n and daily-cron runs', { timeout: 240_000 }, () => {
     }
   });
 
+  it('never sends a follow-up twice when another run sent it after this one read the queue', async () => {
+    // The daily cron and an hourly batch can start in the same minute, each holding the same list of due follow-ups.
+    // Here the other run starts and finishes between this run reading that list and claiming its first lead.
+    const sentAt = '2026-12-12T17:00:00.123456+00:00';
+    const due = [1, 2, 3].map((n): Row => ({ ...lead(n), status: 'sent', sent_at: sentAt }));
+    const firstTouch = due.map((l, i): Row => ({ id: `f${i}`, lead_id: l.id, email: l.email, template: 'step-1-electrical', consent_basis: 'published_business_address', outcome: 'sent', created_at: sentAt }));
+    const base = fakeSupabase({ outreach_settings: [{ id: true, sending_enabled: true, daily_cap: 50 }], outreach_suppressions: [], email_unsubscribes: [], outreach_leads: due, outreach_send_log: [seedRow, ...firstTouch] });
+    const run = (admin: unknown) => runOutreachBatch(admin as Parameters<typeof runOutreachBatch>[0], { dryRun: false });
+    let other: Promise<unknown> | null = null;
+    const late = {
+      ...base,
+      from: (table: string) => {
+        const builder = base.from(table);
+        const { update, then } = builder;
+        builder.update = (values) => {
+          if (table === 'outreach_leads' && values.status === 'processing' && !other) {
+            other = run(base);
+            builder.then = ((resolve: never, reject: never) => other!.then(() => then.call(builder, resolve, reject))) as typeof then;
+          }
+          return update(values);
+        };
+        return builder;
+      },
+    };
+    await run(late);
+    expect(other).not.toBeNull();
+    const recipients = brevo.mock.calls.map((c) => JSON.parse((c[1] as { body: string }).body).to[0].email as string);
+    expect([...recipients].sort()).toEqual(due.map((l) => l.email));
+    expect(base.tables.outreach_send_log.filter((r) => r.template === 'step-2-followup')).toHaveLength(3);
+    expect(base.tables.outreach_leads.map((l) => l.status)).toEqual(['sent', 'sent', 'sent']);
+  });
+
   it(`never email one address twice, in ${TRIALS} random interleavings`, async () => {
     for (let seed = 1; seed <= TRIALS; seed++) {
       brevo.mockClear();

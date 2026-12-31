@@ -17,7 +17,7 @@ import { TEMPLATE_ICONS } from './template-icons';
 import { BTN_PRIMARY, money, money0 } from './ui';
 import { TrialCta } from './trial-cta';
 
-const field = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500 min-h-[48px] lg:min-h-0';
+const field = 'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2.5 text-base lg:text-sm text-white focus:outline-none focus:border-amber-500 min-h-[48px] lg:min-h-0';
 const TRADE_WORD = { electrical: 'electrician', plumbing: 'plumber', hvac: 'HVAC mechanic', carpentry: 'carpenter' } as const;
 const lab = 'block text-xs font-semibold text-slate-400 mb-1';
 
@@ -144,11 +144,11 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
             </div>
             <div>
               <label className={lab} htmlFor="qb-rate">Labour $/h</label>
-              <input id="qb-rate" className={field} inputMode="decimal" type="number" min={0} step={1} value={rate ?? quote.suggestedRate} onChange={(e) => setRate(e.target.value === '' ? 0 : Number(e.target.value))} />
+              <input id="qb-rate" className={field} inputMode="decimal" type="number" min={0} step={1} value={(rate ?? quote.suggestedRate) || ''} placeholder="0" onChange={(e) => setRate(e.target.value === '' ? 0 : Number(e.target.value))} />
             </div>
             <div>
               <label className={lab} htmlFor="qb-markup">Markup %</label>
-              <input id="qb-markup" className={field} inputMode="decimal" type="number" min={0} max={100} step={1} value={markup ?? template.defaultMarkup} onChange={(e) => setMarkup(e.target.value === '' ? 0 : Number(e.target.value))} />
+              <input id="qb-markup" className={field} inputMode="decimal" type="number" min={0} max={100} step={1} value={(markup ?? template.defaultMarkup) || ''} placeholder="0" onChange={(e) => setMarkup(e.target.value === '' ? 0 : Number(e.target.value))} />
             </div>
           </div>
           <p className="mt-2 text-xs text-slate-400">
@@ -176,9 +176,11 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
                       aria-label={`Quantity: ${l.description}`}
                       type="number"
                       min={0}
-                      value={l.quantity}
+                      inputMode="decimal"
+                      value={l.quantity || ''}
+                      placeholder="0"
                       onChange={(e) => setQty({ ...qty, [i]: e.target.value === '' ? 0 : Number(e.target.value) })}
-                      className="w-16 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-right text-xs text-white min-h-[48px] lg:min-h-0"
+                      className="w-20 rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-right text-base lg:text-xs text-white min-h-[48px] lg:min-h-0"
                     />
                     <span className="w-8 text-xs text-slate-400">{l.unit}</span>
                     <span className="w-20 text-right font-medium tabular-nums text-slate-100">{money(material)}</span>

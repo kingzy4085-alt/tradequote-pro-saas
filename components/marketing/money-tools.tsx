@@ -8,6 +8,7 @@ import { changeOrderTotals } from '@/lib/billing-math';
 import { BILLING_DEFAULTS, labourCost, salesTax } from '@/lib/costbook';
 import type { LabourClass } from '@/lib/costbook/types';
 import { HOLDBACK_RULES, holdbackBreakdown, hourlyBreakdown, markupBreakdown, markupForMargin, progressClaim } from '@/lib/money-tools';
+import { planPriceLabel } from '@/lib/plan';
 import { PROVINCES, provinceFromParams } from '@/lib/provinces';
 import EmailBreakdown from './email-breakdown';
 import { BTN_GHOST, BTN_PRIMARY, money } from './ui';
@@ -58,7 +59,7 @@ function Trial({ children }: { children: string }) {
   return (
     <div className="mt-4">
       <TrialCta placement="money-tool" className={`${BTN_PRIMARY} w-full`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></TrialCta>
-      <p className="mt-2 text-center text-sm text-slate-400">{children}</p>
+      <p className="mt-2 text-center text-sm text-slate-400">{children} 7 days free, no credit card, then {planPriceLabel()} CAD a month for the whole crew if you subscribe.</p>
     </div>
   );
 }
@@ -111,6 +112,10 @@ export function HoldbackTool() {
   useNote('holdback', province);
   return (
     <div className={card} data-testid="holdback-tool">
+      <div className="tq-pin -mx-4 -mt-4 mb-4 flex items-end justify-between gap-3 rounded-t-2xl border-b border-slate-700 bg-slate-900 px-4 py-3 sm:-mx-6 sm:-mt-6 sm:px-6">
+        <span className="text-sm font-semibold text-slate-300">Due now</span>
+        <span className="text-3xl font-extrabold leading-none tabular-nums text-amber-400">{money(r.dueNow)}</span>
+      </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <Province id="hb-prov" value={province} set={chooseProvince} />
         <Num id="hb-billed" label="Work on this bill, before tax ($)" value={billed} set={setBilled} />
@@ -130,7 +135,7 @@ export function HoldbackTool() {
       />
       {known && <p className="mt-4 text-sm text-slate-300"><span className="font-semibold text-white">Release in {known.name}:</span> {known.release}.</p>}
       <EmailBreakdown request={{ kind: 'holdback', ...i }} />
-      <Trial>Every progress bill keeps its own holdback, so the last 10% doesn’t get forgotten.</Trial>
+      <Trial>Every progress bill keeps its own holdback, so the money held back doesn’t get forgotten.</Trial>
     </div>
   );
 }

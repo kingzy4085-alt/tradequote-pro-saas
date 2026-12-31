@@ -65,7 +65,7 @@ describe('warm-up ramp', () => {
 });
 
 describe('email templates', () => {
-  const values = { GREETING: 'Hi Sam,', COMPANY_NAME: 'A & B Electric', BUSINESS_ADDRESS: 'PO Box 1', UNSUBSCRIBE_URL: 'https://site.test/u?e=a&t=b', CTA_URL: 'https://scopeiron.ca/free-calculators?utm_source=outreach' };
+  const values = { GREETING: 'Hi Sam,', COMPANY_NAME: 'A & B Electric', BUSINESS_ADDRESS: 'PO Box 1', UNSUBSCRIBE_URL: 'https://site.test/u?e=a&t=b', CTA_URL: 'https://scopeiron.ca/free-calculators?utm_source=outreach', JOB: 'a furnace replacement' };
 
   it.each(['step-1-intro', 'step-1-electrical', 'step-1-plumbing', 'step-1-hvac', 'step-1-carpenter', 'step-2-followup', 'step-3-breakup'] as const)('%s meets the anti-spam rules in text and HTML', (name) => {
     const t = loadTemplate(name);
@@ -73,14 +73,23 @@ describe('email templates', () => {
       expect(body).toContain('{{UNSUBSCRIBE_URL}}');
       expect(body).toContain('{{BUSINESS_ADDRESS}}');
       // One business name in the signature and the sender line; the app keeps its own name, Scope Iron Pro
-      expect(body).toMatch(/Kyle(<br>|\n)Scope Iron(<br>|\n)/);
+      expect(body).toMatch(/Kyle(<br>|\n)Scope Iron(<\/p>|\n)/);
       expect(body).toContain('Sent by Scope Iron, {{BUSINESS_ADDRESS}}');
       expect(body).not.toContain('Ingzys');
-      expect(body).toContain('https://scopeiron.ca');
+      // One link to click, and its words say what opens. A bare address in the signature is a second link nobody can track
+      expect(body.match(/\{\{CTA_URL\}\}/g)).toHaveLength(1);
+      expect(body).not.toMatch(/https?:\/\/(www\.)?scopeiron\.ca|>scopeiron\.ca</);
+      expect(body.replaceAll('{{JOB}}', values.JOB)).toMatch(/(Price|Open) [a-z0-9 ]+(: \{\{CTA_URL\}\}|<\/a>)/i);
+      // Contact details beside the mailing address: the public inbox, never a personal one
+      expect(body).toContain('{{BUSINESS_ADDRESS}}, support@scopeiron.ca');
       expect(body).not.toMatch(/\b(book|schedule|hop on|jump on|quick) (a |an )?(call|demo|meeting)\b|act now|limited time|\b\d{3}[-. ]\d{3}[-. ]\d{4}\b|\b[A-Z]\d[A-Z] ?\d[A-Z]\d\b/i);
     }
     // The same words in both versions
-    const words = (s: string) => s.replace(/<style[\s\S]*?<\/style>|<[^>]+>/g, ' ').replace(/\{\{CTA_URL\}\}/g, 'scopeiron.ca').replace(/https:\/\/scopeiron\.ca/g, 'scopeiron.ca').split(/\s+/).filter((w) => /^[A-Za-z]{4,}/.test(w));
+    const words = (s: string) => s.replace(/<style[\s\S]*?<\/style>|<[^>]+>/g, ' ').replace(/:? ?\{\{CTA_URL\}\}/g, ' ').split(/\s+/).filter((w) => /^[A-Za-z]{4,}/.test(w));
+    const said = (s: string) => s.replace(/<[^>]+>/g, ' ').replace(/: \{\{(CTA|UNSUBSCRIBE)_URL\}\}/g, '').match(/[\w$'{}@]+/g);
+    expect(said(t.html)).toEqual(said(t.text));
+    expect(t.html.match(/href="[^"]*"/g)).toEqual(['href="{{CTA_URL}}"', 'href="{{UNSUBSCRIBE_URL}}"']);
+    expect(t.html.match(/\{\{BUSINESS_ADDRESS\}\}/g)).toHaveLength(1);
     expect(new Set(words(t.html))).toEqual(new Set(words(t.text).filter((w) => w !== 'Unsubscribe:').concat('Unsubscribe')));
     const out = renderTemplate(t, values);
     expect(out.html).toContain('href="https://site.test/u?e=a&amp;t=b"');
@@ -194,6 +203,26 @@ describe('job calculator pages', () => {
     for (const j of JOB_PAGES.slice(0, 4)) expect(tax(j.templateId), j.slug).toMatchObject({ taxPct: 12, taxNote: undefined });
     expect(tax('basement-finish').taxPct).toBe(5);
     expect(buildQuote({ templateId: 'panel-change', region: 'BC', markupPct: 15 }).taxNote).toMatch(/already include/);
+  });
+
+  it('sizes an 800 sq ft basement as a basement, not as an 800 m2 house', async () => {
+    const quote = buildQuote({ templateId: 'basement-finish', region: 'SK', markupPct: 20, size: 800 });
+    const electrical = quote.parts.find((p) => p.label === 'Electrical')!;
+    expect(Object.fromEntries(electrical.lines.map((l) => [l.code, l.quantity]))).toEqual({
+      'NMD90-14-2': 240, 'BOX-DEVICE': 24, 'REC-15A-TR': 16, 'SW-SP': 4, 'POT-4IN': 16, PLATE: 20, 'BKR-AFCI-15A': 3, 'SMOKE-CO-AC': 1,
+    });
+    // It was $39,234 with tax when the wiring calculator read square feet as square metres
+    expect(quote.totals.total).toBeGreaterThan(27000);
+    expect(quote.totals.total).toBeLessThan(30000);
+    expect(renderToStaticMarkup(await JobCalculatorPage({ params: Promise.resolve({ job: 'basement-finishing' }) }))).not.toContain('Sized by the');
+  });
+
+  it('never feeds square feet to a calculator that wants metres', () => {
+    for (const t of JOB_TEMPLATES) for (const p of t.parts) {
+      if (!p.calc) continue;
+      const f = CALCULATORS.find((c) => c.id === p.calc!.id)!.fields.find((x) => x.key === p.calc!.scaleKey)!;
+      expect(`${f.label} ${f.unit ?? ''}`, `${t.id} ${p.label}`).toContain(t.scale.unit);
+    }
   });
 
   it('show real engine prices for all 13 provinces and territories', async () => {

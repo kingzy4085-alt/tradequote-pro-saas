@@ -20,9 +20,9 @@ How a cold-email campaign is traced from the send to the signup, and how to chec
 | Brevo event | Stored as | Also |
 |---|---|---|
 | `delivered` | delivered | |
-| `opened`, `unique_opened` | opened | |
+| `opened`, `unique_opened` | opened | a mail scanner's are counted in `scanner_opens`, not `opens` |
 | `proxy_open`, `unique_proxy_open` | opened, `proxy_open = true` | counted in `opens_incl_proxy` only |
-| `click` | clicked (link host + path, never the query) | unsubscribe-link clicks are not counted as clicks |
+| `click` | clicked (link host + path, never the query) | unsubscribe-link clicks are not counted as clicks; a mail scanner's are in `scanner_clicks` |
 | `hard_bounce`, `invalid_email` | bounced (hard / invalid) | suppressed (`hard_bounce`) |
 | `soft_bounce`, `blocked` | bounced (soft / blocked) | nothing else |
 | `spam` | complained | suppressed (`complaint`) |
@@ -36,7 +36,7 @@ Idempotency: `event_key` is the SHA-256 of the Brevo event name, message id, add
 
 Every outreach template has two subjects: the `Subject:` and `Subject-B:` lines at the top of its `.txt` file. The body is the same for both. `lib/outreach-ab.ts` decides which one each new email gets.
 
-**Open tracking is imprecise.** An open is counted when a hidden image loads. Many people block images, so real opens are missed, and some mail scanners load images nobody looked at. Apple Mail loads them by itself; those opens are marked `proxy_open` and left out, but the emails still count as delivered. Read the rate as "which subject did better", never as the share of people who read the email. Replies and signups matter more.
+**Open tracking is imprecise.** An open is counted when a hidden image loads. Many people block images, so real opens are missed, and some mail scanners load images nobody looked at (they land on both subjects alike, so they add noise, not a favourite; `docs/funnel-scoreboard.md` counts them apart). Apple Mail loads them by itself; those opens are marked `proxy_open` and left out, but the emails still count as delivered. Read the rate as "which subject did better", never as the share of people who read the email. Replies and signups matter more.
 
 - **One test per template.** Step 1 has a template per trade, so there it is the same as per campaign. Steps 2 and 3 share one template across the trades; at 30 emails a day in total, testing those per trade would take four months or more for each trade, instead of about one month.
 - **While testing:** half and half, fixed by the lead's address and step. Each step is split on its own, so the subject a lead got at step 1 says nothing about step 2's.

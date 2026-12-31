@@ -137,6 +137,13 @@ describe('sequence sending', () => {
     expect(admin.tables.outreach_leads[0]).toMatchObject({ status: 'sent' });
   });
 
+  it.each([['Electrician', 'service upgrade'], ['Plumber', 'water heater'], ['Heating', 'furnace'], ['Carpentry', 'basement finishing'], ['Roofing', '']])('%s emails name the right job', async (trade, job) => {
+    const seed = { id: 'seed1', lead_id: 'seed', email: 'support@scopeiron.ca', template: 'step-1-intro', consent_basis: 'seed_test', outcome: 'sent', created_at: '2026-12-17T17:00:00Z' };
+    await run(db([lead(1, { trade }), sentLead(2, 5, { trade })], { outreach_send_log: [seed, logRow(2, 'step-1-intro', 5)] }));
+    expect(brevo).toHaveBeenCalledTimes(2);
+    for (const [, init] of brevo.mock.calls) expect(JSON.parse(init.body).textContent).toMatch(new RegExp(`Price .*${job}.*: https`));
+  });
+
   it('never follows up without log proof, before the gap, or after a reply moved the lead out of sent', async () => {
     const noLog = db([sentLead(1, 5)]);
     expect(await run(noLog)).toMatchObject({ sent: 0 });

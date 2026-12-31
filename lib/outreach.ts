@@ -6,7 +6,7 @@ import type { Db } from '@/lib/automation';
 import { env } from '@/lib/env';
 import { pullFromBrevo, type SuppressReason } from '@/lib/suppressions';
 import { loadTemplate, renderTemplate, type OutreachTemplate } from '@/lib/outreach-email';
-import { ALL_TEMPLATES, campaignFor, ctaUrl, leadScore, maxStep, nextStep, stepOfTemplate, templateFor, tradeOf, variantFor, variantTag, type OutreachStep } from '@/lib/outreach-sequence';
+import { ALL_TEMPLATES, campaignFor, ctaUrl, leadScore, maxStep, nextStep, stepOfTemplate, templateFor, TRADE_JOBS, tradeOf, variantFor, variantTag, type OutreachStep } from '@/lib/outreach-sequence';
 import { COUNT_SENDS_FROM, capDay, openProvinces, perRun, warmup } from '@/lib/outreach-schedule';
 import { loadSubjectState, subjectVariant, type Variant } from '@/lib/outreach-ab';
 import { SenderPlan, firstSender, globalCap, loadSenders, markSender, senderConfig, senderOf, senderView, type SenderView } from '@/lib/outreach-senders';
@@ -240,6 +240,7 @@ function compose(template: OutreachTemplate, email: string, to: Recipient, step:
     UNSUBSCRIBE_URL: link,
     // sip_self keeps our own test clicks out of the visitor counts (lib/track.ts)
     CTA_URL: `${ctaUrl(siteUrl, step, tradeOf(to.trade), variant, to.province)}${seed ? '&sip_self=1' : ''}`,
+    JOB: TRADE_JOBS[tradeOf(to.trade)],
   }, variant);
   const body = JSON.stringify({
     sender: { name: 'Kyle Ingalls · Scope Iron Pro', email: from },
@@ -630,9 +631,11 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
     if (sentNow === null) return stop('past sends could not be counted');
     if (sentNow >= dailyCap) return stop('daily cap reached');
 
-    // Claim the row only while it is still pending, so overlapping runs can't email the same person twice.
+    // Claim the row only while it is still as this run read it, so overlapping runs can't email the same person twice.
+    // A lead stays 'sent' after a follow-up, so a follow-up also needs the time of the last send to be unchanged.
     // sent_at is set now, so a send that times out or is never recorded still counts toward the cap.
-    const { data: claimed, error: claimError } = await admin.from('outreach_leads').update({ status: 'processing', sent_at: new Date().toISOString() }).eq('id', lead.id).eq('status', step === 1 ? 'pending' : 'sent').select('id');
+    const claim = admin.from('outreach_leads').update({ status: 'processing', sent_at: new Date().toISOString() }).eq('id', lead.id);
+    const { data: claimed, error: claimError } = await (step === 1 ? claim.eq('status', 'pending') : claim.eq('status', 'sent').eq('sent_at', lead.sent_at)).select('id');
     if (claimError) return stop('a lead could not be claimed');
     if (!claimed?.length) continue;
 

@@ -3,13 +3,14 @@
 import { cents } from './billing-math';
 
 /**
- * Holdback rules read from each Act on 2026-12-17. Only provinces whose Act was read are listed; everywhere
+ * Holdback rules read from each Act on 2026-12-17, and Manitoba's on 2026-12-30. Only provinces whose Act was read are listed; everywhere
  * else the visitor types the percentage from their own contract or Act. Do not add one from memory.
  */
 export const HOLDBACK_RULES: readonly { province: string; name: string; pct: number; release: string; act: string; section: string; url: string }[] = [
   { province: 'SK', name: 'Saskatchewan', pct: 10, release: '40 clear days after the certificate of substantial performance is given, or after the contract is completed or abandoned when there is no certificate', act: 'The Builders’ Lien Act', section: 's. 34, 43 and 44', url: 'https://publications.saskatchewan.ca/api/v1/products/402/formats/445/download' },
   { province: 'AB', name: 'Alberta', pct: 10, release: '60 days after the certificate of substantial performance is issued, or after completion when there is no certificate. Concrete and oil and gas well work is 90 days', act: 'Prompt Payment and Construction Lien Act', section: 's. 18', url: 'https://kings-printer.alberta.ca/documents/Acts/P26P4.pdf' },
   { province: 'BC', name: 'British Columbia', pct: 10, release: '55 days after the certificate of completion is issued, or after the head contract is completed, abandoned or terminated when there is no certificate', act: 'Builders Lien Act', section: 's. 4 and 8', url: 'https://www.bclaws.gov.bc.ca/civix/document/id/complete/statreg/97045_01' },
+  { province: 'MB', name: 'Manitoba', pct: 7.5, release: 'at least 60 days after a certificate of substantial performance is given, or after the contract is completed or abandoned, whichever is first', act: 'The Builders’ Liens Act', section: 's. 24', url: 'https://web2.gov.mb.ca/laws/statutes/ccsm/b091.php?lang=en' },
   { province: 'ON', name: 'Ontario', pct: 10, release: 'once the liens that could be claimed against it have expired or been dealt with. Since January 1, 2026 the Act also requires holdback to be released every year', act: 'Construction Act', section: 's. 22 and 26', url: 'https://www.ontario.ca/laws/statute/90c30' },
 ];
 

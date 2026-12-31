@@ -32,11 +32,15 @@ can't be read, `outreach` is `null` and `outreach_error` says so. Code: `lib/out
 | Field | One count is |
 |---|---|
 | `sent` | An email our sender sent in the window. Seed tests are left out. |
-| `delivered`, `opened`, `bounced` | An email, however often it happened. `opened` leaves out mail-privacy proxies; `opened_incl_proxy` has them. |
+| `delivered`, `bounced` | An email, however often it happened. |
+| `opened` | An email opened by a person, a minute or more after delivery. Someone quicker, or with images off, is missed: read it as "at least". |
+| `automatic_opens` | An email opened only by a mail scanner: within a minute of delivery, or within 3 seconds of a scanner's click. Never in `opened`. If a person clicked the page link, the open is theirs however fast it came. |
+| `opened_incl_proxy` | An email opened by anything: people, scanners and mail-privacy proxies. |
 | `clicked` | An email whose page link was clicked a minute or more after delivery. |
-| `automatic_clicks` | An email clicked only within a minute of delivery: a mail scanner opening every link. Never in `clicked`. |
+| `automatic_clicks` | An email clicked only within a minute of delivery, or with the page and the unsubscribe link opened within 3 seconds of each other: a mail scanner opening every link. Never in `clicked`. |
 | `unsubscribe_clicks` | An email whose Unsubscribe link was clicked by a person. Never in `clicked`. |
 | `site_visits`, `trial_button`, `signup_started`, `signup_submitted` | A browser tab. |
+| `automatic_visits` | A browser tab opened up to 30 seconds after a scanner clicked the same campaign's page link, with no person's click in between, that then used nothing: a scanner that runs a real browser. Never in `site_visits`. |
 | `calculator_used` | A browser tab. Shown, but not a step: people can start a trial without it. |
 | `trial_started` | A company. |
 
@@ -47,7 +51,8 @@ can't be read, `outreach` is `null` and `outreach_error` says so. Code: `lib/out
   pages, where the emails lead, were first counted on the evening of 2026-12-29. Before that a 0 means not measured, and
   `partly_measured` lists what this applies to.
 - Links in our own seed tests carry `sip_self=1`, so opening one is not counted, and neither is that browser afterwards.
-- A scanner that runs a real browser also counts as a site visit, so `site_visits` can be higher than `clicked`.
+- Scanners can only be told apart from 2026-12-26, when email events began. A visit before that may be one.
+- Brevo's own open and click totals, the daily report and the subject line test still count scanners as people.
 - Emails sent outside this sender, by hand or by an older workflow, are not in it. Brevo's own totals include them.
 
 ## The funnel, step by step
