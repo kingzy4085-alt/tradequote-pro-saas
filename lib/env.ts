@@ -46,6 +46,11 @@ export const env = {
   /** Who hears when the daily automation fails or goes quiet. Optional: without one it is only logged. */
   operatorEmail: () => process.env.OPERATOR_EMAIL || process.env.EMAIL_REPLY_TO || undefined,
   /**
+   * Sign-in addresses that may open the operator pages: OPERATOR_EMAIL, plus any in the optional, comma-separated
+   * OPERATOR_LOGIN_EMAIL. Never EMAIL_REPLY_TO: a shared reply address is not a person. Neither set means nobody.
+   */
+  operatorLogins: () => [process.env.OPERATOR_EMAIL, ...(process.env.OPERATOR_LOGIN_EMAIL ?? '').split(',')].flatMap((value) => emailAddress(value)?.toLowerCase() ?? []),
+  /**
    * Where customers write for help: SUPPORT_EMAIL, else EMAIL_REPLY_TO. Optional: without one, error
    * screens tell people to contact the company that set up their account.
    */

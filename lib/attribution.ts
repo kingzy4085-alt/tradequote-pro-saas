@@ -169,13 +169,25 @@ export function firstTouch(saved: Attribution, page: Page): Attribution {
 /**
  * The most recent tagged arrival, as a patch to merge over what is saved. Returns {} for an
  * untagged page, so ordinary browsing never erases the last campaign that brought someone back.
+ * A tag this link lacks is set to undefined, or the merge would keep the one from the link before it
+ * and describe a link that never existed.
  */
 export function lastTouch(page: { search: string; pathname: string; now: string }): Attribution {
   const tags = tagsFrom(page.search);
   if (!Object.keys(tags).length) return {};
   const patch: Attribution = { last_landing: scrubLanding(page.pathname), last_tagged_at: page.now };
-  for (const key of UTM) if (tags[key]) patch[LAST[key]] = tags[key];
+  for (const key of UTM) patch[LAST[key]] = tags[key];
   return patch;
+}
+
+/** Only what they were pricing: all that leaves a browser that asks not to be tracked, so their quote still comes along. */
+export function withoutSource(a: Attribution): Attribution {
+  return { trade: a.trade, province: a.province, tool: a.tool, quote: a.quote };
+}
+
+/** Only where they came from: the link tags, the other site, the first page and when. */
+export function sourceOnly(a: Attribution): Attribution {
+  return { ...a, trade: undefined, province: undefined, tool: undefined, quote: undefined };
 }
 
 /** How to describe this record's attribution without overstating it. */

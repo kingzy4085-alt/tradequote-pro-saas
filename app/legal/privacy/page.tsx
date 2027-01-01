@@ -26,7 +26,7 @@ export default function PrivacyPage() {
   return (
     <>
       <h1>Privacy information</h1>
-      <p>Last updated: December 30, 2026. Scope Iron Pro is operated by Scope Iron, Moose Jaw, Saskatchewan, Canada.</p>
+      <p>Last updated: January 1, 2027. Scope Iron Pro is operated by Scope Iron, Moose Jaw, Saskatchewan, Canada.</p>
       <p>
         The application handles account details and information entered by a company, including estimates, proposals, project and employee records, timecards, safety records, uploaded files and company logos. Company records are protected by company-scoped access controls and role permissions, and are used only to provide the service.
       </p>
@@ -55,6 +55,9 @@ export default function PrivacyPage() {
       </p>
       <p>
         We count visits to the public pages and use of the calculators and the demo: which page or calculator, the trade and province chosen, the campaign tags and the site that linked to us. The count uses a random number that lasts until you close the tab. It has no cookie, name, email address or IP address in it, and it is skipped when your browser sends a Do Not Track or Global Privacy Control signal.
+      </p>
+      <p>
+        When you create a company we keep with it how you reached us: the campaign tags in the first and last links you followed, the site that linked to us, the first page you saw and when, and your answer to &quot;How did you hear about us?&quot; if you give one. If your browser sends a Do Not Track or Global Privacy Control signal, we keep only your answer.
       </p>
       <p>
         If you apply to the founding group we keep your name, company, email address, trade, province and what you wrote, and use them to answer the application.

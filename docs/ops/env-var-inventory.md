@@ -45,7 +45,8 @@ Enforced by `scripts/check-env.ts` during the Vercel production build.
 | Name | Purpose | Notes |
 | --- | --- | --- |
 | `EMAIL_REPLY_TO` | Reply-To for app email | Public support identity; never Kyle's personal email |
-| `OPERATOR_EMAIL` | Where daily-automation failure alerts go | If unset and `EMAIL_REPLY_TO` unset, nobody is alerted (check-env warns) |
+| `OPERATOR_EMAIL` | Where daily-automation failure alerts go | If unset and `EMAIL_REPLY_TO` unset, nobody is alerted (check-env warns). Also a sign-in address that may open `/operator/signups` |
+| `OPERATOR_LOGIN_EMAIL` | More sign-in addresses that may open `/operator/signups`, comma-separated | Only needed when the owner signs in with another address than `OPERATOR_EMAIL`; `EMAIL_REPLY_TO` never counts |
 | `SUPPORT_EMAIL` | Support address shown/used by the app | support@scopeiron.ca |
 | `UNSUBSCRIBE_SECRET` | Signs unsubscribe links | If unset, `CRON_SECRET` is reused (check-env warns); set a distinct value before outreach |
 | `UNSUBSCRIBE_MAILTO` | Mailto unsubscribe target | Only with outreach enabled + CASL review |

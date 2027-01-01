@@ -2,6 +2,13 @@
 
 One short entry per pull request: what changed, what is live, what is still blocked. Newest first.
 
+## 2027-01-01: every trial shows where it came from
+
+- **Changed:** a new company is kept with the link, site and first page that brought it, and the answer to a new optional question, "How did you hear about us?". A private page, `/operator/signups`, counts trials, estimates, proposals and subscriptions for each channel. See `docs/signup-sources.md`, which also has the links to paste in posts and listings.
+- **Tests:** full suite 4,723 passed, 2 skipped, 0 failed; type check clean.
+- **Live:** nothing until this is merged and deployed. Only the address in `OPERATOR_EMAIL` can open the page; to open it with another sign-in, add that address as `OPERATOR_LOGIN_EMAIL`.
+- **Blocked:** the database file `20270101020000_company_signup_sources.sql` needs Kyle's named approval. Until it is applied signup works as before and the page shows only what the older event log has.
+
 ## 2026-12-31: outreach@send.scopeiron.ca starts on January 4
 
 - **Changed:** `outreach@send.scopeiron.ca` is switched on in `lib/sending-domains.json`, with its first day on 2027-01-04. It warms up from 20 a day. New companies hear from it first while it has room; `outreach@scopeiron.ca` finishes its own follow-ups and takes the rest.

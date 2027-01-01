@@ -50,10 +50,10 @@ const OTHER_SOURCES: ExportSource[] = [
 ];
 
 /**
- * Company tables only the server reads (automation history, digest and trial email sends, funnel counts, number
- * counters). No signed-in user can select them, so they can't be in an export made as the owner.
+ * Company tables only the server reads (automation history, digest and trial email sends, funnel counts, where
+ * the company heard of us, number counters). No signed-in user can select them, so they can't be in an export made as the owner.
  */
-export const SERVER_ONLY_TABLES = ['ai_usage_refunds', 'automation_events', 'company_counters', 'digest_sends', 'growth_events', 'trial_emails'];
+export const SERVER_ONLY_TABLES = ['ai_usage_refunds', 'automation_events', 'company_counters', 'company_signup_sources', 'digest_sends', 'growth_events', 'trial_emails'];
 
 export const EXPORT_SOURCES: ExportSource[] = [...MODULES.map((m) => ({ table: m.table, columns: recordColumns(m), order: ['id'] })), ...OTHER_SOURCES];
 

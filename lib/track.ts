@@ -5,7 +5,7 @@
 // own traffic: an automated browser (webdriver) never counts, and visiting any page once with ?sip_self=1
 // marks that browser as self-traffic for good (?sip_self=0 clears it). See docs/funnel-scoreboard.md.
 import { useCallback, useEffect, useRef } from 'react';
-import { lastTouch, noteAttribution, readAttribution } from './attribution';
+import { lastTouch, noteAttribution, readAttribution, withoutSource, type Attribution } from './attribution';
 
 type BrowserEvent = 'landing_viewed' | 'calculator_started' | 'calculator_completed' | 'demo_completed' | 'trial_cta_click' | 'signup_started' | 'signup_submitted';
 const KEY = 'sip-visit';
@@ -23,11 +23,26 @@ function isSelf(): boolean {
   }
 }
 
+/** True when this browser sends Do Not Track or Global Privacy Control. */
+function asksNotToBeTracked(): boolean {
+  return Boolean((navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl) || navigator.doNotTrack === '1';
+}
+
+/**
+ * What signup and onboarding send about how this visitor arrived. A browser that asks not to be tracked sends
+ * only what it was pricing. Our own browsers and automated ones are marked, so a test is not counted as a trial.
+ */
+export function arrival(): { attribution: Attribution; sip_self?: true } {
+  const saved = readAttribution();
+  const ours = isSelf() || navigator.webdriver;
+  return { attribution: asksNotToBeTracked() ? withoutSource(saved) : saved, ...(ours ? { sip_self: true as const } : {}) };
+}
+
 export function track(type: BrowserEvent, about: { tool?: string; trade?: string; province?: string } = {}): void {
   try {
-    const nav = navigator as Navigator & { globalPrivacyControl?: boolean };
-    if (nav.globalPrivacyControl || nav.doNotTrack === '1' || nav.webdriver) return;
+    // Asked first, so ?sip_self=1 marks the browser whatever else it is
     if (isSelf()) return;
+    if (asksNotToBeTracked() || navigator.webdriver) return;
     // Record the last tagged arrival before sending, so this event carries both touches.
     // An untagged page returns {} and leaves the last campaign standing.
     const last = lastTouch({ search: window.location.search, pathname: window.location.pathname, now: new Date().toISOString() });

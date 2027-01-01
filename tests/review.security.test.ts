@@ -413,8 +413,12 @@ describe('seams that hold: routes and the service role', () => {
       'app/api/team/route.ts',
       'lib/automation.ts',
       'lib/env.ts',
+      // The operator's own pages read across companies. Handed out only after the sign-in check (tests/signup-source.test.ts)
+      'lib/operator.ts',
       // The client portal: a visitor has no session, so its two database calls go through here and nowhere else
       'lib/portal-server.ts',
+      // Where a new company came from: a table no signed-in user can reach
+      'lib/signup-record.ts',
       'lib/supabase/server.ts',
       // Supplier prices for the public calculators: one table, read only
       'lib/vendor-price-store.ts',
@@ -428,6 +432,12 @@ describe('seams that hold: routes and the service role', () => {
     const prices = readFileSync('lib/vendor-price-store.ts', 'utf8');
     expect([...prices.matchAll(/\.from\('([a-z_]+)'/g)].map((m) => m[1])).toEqual(['regional_vendor_prices']);
     expect(prices).not.toMatch(/\.(insert|update|upsert|delete|rpc)\(/);
+    // The operator check is the only way to that client, and what setup saves touches one table (and reads the signup event)
+    expect([...readFileSync('lib/operator.ts', 'utf8').matchAll(/.*createSupabaseAdminClient\(\).*/g)].map((m) => m[0].trim())).toEqual(['return isOperator(user) ? createSupabaseAdminClient() : null;']);
+    const record = readFileSync('lib/signup-record.ts', 'utf8');
+    expect([...new Set([...record.matchAll(/\.from\(([^)]+)\)/g)].map((m) => m[1]))]).toEqual(['TABLE', "'growth_events'"]);
+    expect(record).toContain("const TABLE = 'company_signup_sources';");
+    expect(record).not.toMatch(/\.(delete|upsert|rpc)\(/);
     // What that file may do with the service role: rate limits and the three portal functions. No table access.
     const portal = readFileSync('lib/portal-server.ts', 'utf8');
     expect(portal).not.toMatch(/\.from\(/);

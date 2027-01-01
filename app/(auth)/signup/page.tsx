@@ -10,7 +10,7 @@ import { PASSWORD_MIN_LENGTH, PASSWORD_RULE, authFailure, passwordProblem } from
 import { planPriceLabel } from '@/lib/plan';
 import { quoteFromParams, quoteName } from '@/lib/quote-link';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
-import { track } from '@/lib/track';
+import { arrival, track } from '@/lib/track';
 
 const linkClass = 'text-amber-400 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-amber-500';
 
@@ -74,7 +74,7 @@ export default function SignupPage() {
       const { data, error } = await getSupabaseBrowserClient().auth.signUp({
         email: email.trim(),
         password,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`, data: { attribution: readAttribution() } },
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/onboarding`, data: arrival() },
       });
       if (error) {
         // An already-registered email gets the same check-your-email screen

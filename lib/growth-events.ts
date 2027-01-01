@@ -43,7 +43,7 @@ const LOOK_BACK_DAYS = 7;
 const MAX_ATTEMPTS = 8;
 const BATCH = 50;
 
-const TABLE_MISSING = new Set(['42P01', 'PGRST205']);
+export const TABLE_MISSING = new Set(['42P01', 'PGRST205']);
 export class EventsNotReady extends Error {}
 
 function check(error: DbError) {

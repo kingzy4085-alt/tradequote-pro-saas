@@ -1515,6 +1515,10 @@ describe('the service role stays where it belongs', () => {
       'app/api/stripe/webhook/route.ts',
       'app/api/team/route.ts',
       'lib/automation.ts',
+      // Hands the admin client only to the confirmed sign-in in OPERATOR_EMAIL or OPERATOR_LOGIN_EMAIL (tests/signup-source.test.ts)
+      'lib/operator.ts',
+      // Writes where a new company came from: one table nobody signed in can reach (tests/signup-source.test.ts)
+      'lib/signup-record.ts',
       // The client portal's two server-only database calls (see tests/review.security.test.ts for what it may do)
       'lib/portal-server.ts',
       // Reads supplier prices for the public calculators (tests/review.security.test.ts pins it to that one read)
