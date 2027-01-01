@@ -63,6 +63,7 @@ describe('sendEmail over a fake transport', () => {
     [401, 'config', true],
     [403, 'config', true],
     [429, 'transient', true],
+    [402, 'transient', true],
     [400, 'recipient', false],
     [422, 'recipient', false],
     [500, 'uncertain', false],

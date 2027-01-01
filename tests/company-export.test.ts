@@ -214,7 +214,7 @@ describe('what the export reads, checked against the database', () => {
     for (const row of exported.tables.invitations) expect(row).not.toHaveProperty('token');
     for (const row of exported.tables.proposal_shares) expect(row).not.toHaveProperty('token_hash');
     expect(exported.tables.invitations.length).toBeGreaterThan(0);
-    expect(exported.omitted_columns).toEqual({ companies: ['stripe_customer_id', 'stripe_subscription_id'], invitations: ['token'], proposal_shares: ['token_hash'] });
+    expect(exported.omitted_columns).toEqual({ companies: ['stripe_customer_id', 'stripe_subscription_id'], invitations: ['token'], proposal_follow_ups: ['link_seed'], proposal_shares: ['token_hash'] });
   });
 
   it('as another company, the same calls read only that company', async () => {
@@ -228,6 +228,20 @@ describe('what the export reads, checked against the database', () => {
     expect(sneaky.data.tables.companies).toEqual([]);
     expect(JSON.stringify(sneaky.data.tables.projects)).not.toContain(alpha);
   });
+});
+
+describe('before the proposal follow-ups database file is applied', () => {
+  const PENDING = '20270101061128_proposal_follow_ups.sql';
+
+  it('the export still works, without the setting and the table that do not exist yet', async () => {
+    const t = await bootDb(users, { include: (file) => file !== PENDING });
+    const alpha = await t.createCompany('ownerA', 'Alpha Electric');
+    const result = await buildCompanyExport(clientAs(t, 'ownerA'), { id: alpha, name: 'Alpha Electric' });
+    if ('error' in result) throw new Error(`${result.table}: ${result.error.message}`);
+    expect(result.data.tables.companies[0]).toMatchObject({ id: alpha, name: 'Alpha Electric' });
+    expect(result.data.tables).not.toHaveProperty('proposal_follow_ups');
+    expect(Object.keys(result.data.tables)).toHaveLength(EXPORT_SOURCES.length);
+  }, 120_000);
 });
 
 describe('reading a table page by page', () => {

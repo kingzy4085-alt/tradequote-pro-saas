@@ -8,10 +8,11 @@ comment, trust the code and fix this file.
 
 Vercel (`vercel.json`) runs `GET /api/cron/daily` at **15:00 UTC** daily (09:00 in
 Saskatchewan, year-round), `GET /api/cron/outreach` once in each hour from 11:00 to
-23:00 UTC (05:00 to 17:00 in Saskatchewan), and `GET /api/cron/trial-emails` once in each
-hour from 14:00 to 02:00 UTC (08:00 to 20:00 in Saskatchewan). The free plan allows one
-run a day per schedule, at any minute of its hour, so outreach is 13 schedules and trial
-emails are 12: the daily job makes their 15:00 call.
+23:00 UTC (05:00 to 17:00 in Saskatchewan), `GET /api/cron/trial-emails` once in each
+hour from 14:00 to 02:00 UTC (08:00 to 20:00 in Saskatchewan), and
+`GET /api/cron/proposal-follow-ups` once in each hour from 12:00 to 23:00 UTC. The free
+plan allows one run a day per schedule, at any minute of its hour, so outreach is 13
+schedules, proposal follow-ups 12 and trial emails 12: the daily job makes their 15:00 call.
 Everything else is either called by that job, called by n8n, or called by hand.
 Vercel does not retry a failed cron, and a 500 from the daily job is the signal —
 there is no second chance until tomorrow unless someone reruns it (safe, see below).
@@ -28,6 +29,7 @@ there is no second chance until tomorrow unless someone reruns it (safe, see bel
 | `/api/cron/scoreboard` | GET | Manual/n8n | Read-only funnel counts, `?days=1..366` (default 30) or `?from=&to=`. Includes the cold-email funnel by campaign. No writes, no email. |
 | `/api/cron/outreach` | GET | Vercel, hourly 11:00 to 23:00 UTC | One outreach batch, under the same switches and caps as the daily job's. `?dryRun=1` previews. |
 | `/api/cron/outreach` | POST | n8n (its hourly workflow stays off) or by hand | Outreach batch / seed / scoreboard. Owned by the outreach lane; dry-run unless `dryRun` is exactly `false`, plus its own switches. |
+| `/api/cron/proposal-follow-ups` | GET | Vercel, hourly 12:00 to 23:00 UTC | Day 2 and day 5 reminders on emailed proposals, 9:00 to 16:59 in each company's time zone ([proposal-follow-ups.md](proposal-follow-ups.md)). `ready:false` (200) means its table is not applied yet or `UNSUBSCRIBE_SECRET` is not set. |
 | `/api/cron/suppressions` | POST | n8n | One suppression, or `{sync:true}` from Brevo. Owned by the outreach lane. Sends no email. |
 | `/api/cron/vendor-prices` | POST | n8n, biweekly | Supplier price sync. Owned by the pricebook lane; dry-run unless `dryRun` is exactly `false`. |
 
@@ -35,8 +37,8 @@ Known doc drift (not fixed here, outside this lane's partition): the README
 "Scheduled jobs" table still lists five separate Vercel schedules
 (job-costs 09:00, automation 10:00/11:00, trial-emails hourly, digest 15:00,
 status 16:00 UTC). That is not true today: only the daily job, the hourly outreach
-batch and the hourly trial emails are scheduled, and the daily job calls the rest at
-15:00 UTC. Alert "today" boundaries still use each company's
+batch, the hourly trial emails and the hourly proposal reminders are scheduled, and the
+daily job calls the rest at 15:00 UTC. Alert "today" boundaries still use each company's
 local date, so the single UTC time does not shift anyone's due dates.
 
 ## Auth
@@ -95,6 +97,8 @@ Inside that, each job stops itself in time to answer and report:
   the next run skip finished companies and pick up the tail.
 - Trial-emails: 50s budget inside its 60s function, batches of 200, at most
   one step per company per run, so a missed run never becomes a backlog.
+- Proposal follow-ups: 45s budget inside its 60s function. What is left waits
+  for the next hour, and each reminder has two days of tries.
 - Safety sweep: 100-alert cap + 60s budget. `truncated:true` means more may
   still be waiting; the next sweep (digest, daily, or the next save in that
   company) takes the next 100, oldest first, 7-day lookback.
@@ -137,6 +141,11 @@ Rerunning any job the same day is safe; that is the recovery procedure.
   company is anything but `trialing` (re-read just before each send), or to an
   address in `email_unsubscribes` (marketing) or `outreach_suppressions` (address
   or domain). If either list can't be read the run answers 500 and sends nothing.
+- **Proposal follow-ups:** each reminder is claimed in `proposal_follow_ups`
+  before sending, and everything that can stop it is read again after the
+  claim. The claim is given back only when nothing can have gone out (our
+  settings or the provider's limit); after a timeout it is kept, so the client
+  may miss a reminder but never gets it twice.
 - **Trial expiry itself:** no cron flips `subscription_status`. Write access
   is computed from `trial_ends_at` at request time, so expiry takes effect
   exactly on time even if every cron is down; the crons only send the emails

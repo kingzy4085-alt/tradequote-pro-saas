@@ -1,6 +1,7 @@
 // The email that takes a proposal's private link to the client. Sent only when the contractor
 // presses the button, from the proposal as it is saved: nothing in it comes from the browser
-// except the address it goes to.
+// except the address it goes to. Also the two reminders about it, sent by the scheduled job
+// (app/api/cron/proposal-follow-ups).
 import { formatValue } from './format';
 import { provinceTimeZone } from './provinces';
 
@@ -64,6 +65,47 @@ export function renderProposalEmail({ company, proposal, url, expiresAt, provinc
       `<p style="margin:24px 0"><a href="${escapeHtml(url)}" style="background:#f59e0b;color:#020617;border-radius:8px;padding:14px 22px;font-weight:bold;text-decoration:none;display:inline-block">Read the proposal</a></p>`,
       ...after.map((l) => `<p>${escapeHtml(l)}</p>`),
       `<p style="color:#64748b;font-size:12px">${escapeHtml(contact)}<br>${escapeHtml(footer)}</p>`,
+      '</div>',
+    ].join(''),
+  };
+}
+
+export interface ProposalReminderInput {
+  day: 2 | 5;
+  company: { name: string; phone?: string | null; email?: string | null; address?: string | null };
+  proposal: { title: string | null; client_name: string | null; valid_until: string | null };
+  /** The same link the client was first sent. */
+  url: string;
+  /** Turns off reminders from this company only. */
+  stopUrl: string;
+  /** Our business name and mailing address. Anti-spam law wants a mailing address, so ours stands in when the company has none saved. */
+  sender: { business: string; address: string };
+}
+
+export function renderProposalReminder({ day, company, proposal, url, stopUrl, sender }: ProposalReminderInput): { subject: string; text: string; html: string } {
+  const from = oneLine(company.name) || 'Your contractor';
+  const title = oneLine(proposal.title);
+  const client = oneLine(proposal.client_name);
+  const ours = title ? `our proposal, "${title}"` : 'our proposal';
+  const message =
+    day === 2
+      ? `Just checking that you got ${ours}. You can read and sign it here. No account needed.`
+      : [`${ours[0].toUpperCase()}${ours.slice(1)}${title ? ',' : ''} is still open.`, ...(proposal.valid_until ? [`Prices are valid until ${formatValue('date', proposal.valid_until)}.`] : [])].join(' ');
+  const after = day === 2 ? 'Questions or changes? Reply to this email.' : 'Not going ahead? You can decline on the same page. This is our last reminder.';
+  const greeting = client ? `Hello ${client},` : 'Hello,';
+  const address = oneLine(company.address);
+  const contact = [from, address, oneLine(company.phone), oneLine(company.email)].filter(Boolean).join(' · ');
+  const sentBy = [`Sent by ${sender.business} for ${from}`, ...(address ? [] : [oneLine(sender.address)])].join(' · ');
+  const stop = `Stop reminders from ${from}`;
+  return {
+    subject: (day === 2 ? `Your proposal from ${from}${title ? `: ${title}` : ''}` : `Following up: ${title || `proposal from ${from}`}`).slice(0, 200),
+    text: [greeting, '', message, '', `Read and sign: ${url}`, '', after, '', from, '', contact, sentBy, `${stop}: ${stopUrl}`].join('\n'),
+    html: [
+      '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#0f172a;max-width:560px">',
+      ...[greeting, message].map((l) => `<p>${escapeHtml(l)}</p>`),
+      `<p style="margin:24px 0"><a href="${escapeHtml(url)}" style="background:#f59e0b;color:#020617;border-radius:8px;padding:14px 22px;font-weight:bold;text-decoration:none;display:inline-block">Read and sign</a></p>`,
+      ...[after, from].map((l) => `<p>${escapeHtml(l)}</p>`),
+      `<p style="color:#64748b;font-size:12px">${escapeHtml(contact)}<br>${escapeHtml(sentBy)}<br><a href="${escapeHtml(stopUrl)}" style="color:#64748b">${escapeHtml(stop)}</a></p>`,
       '</div>',
     ].join(''),
   };

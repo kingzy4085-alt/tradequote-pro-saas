@@ -30,6 +30,18 @@
     { "path": "/api/cron/outreach", "schedule": "0 20 * * *" },
     { "path": "/api/cron/outreach", "schedule": "0 21 * * *" },
     { "path": "/api/cron/outreach", "schedule": "0 22 * * *" },
-    { "path": "/api/cron/outreach", "schedule": "0 23 * * *" }
+    { "path": "/api/cron/outreach", "schedule": "0 23 * * *" },
+    { "path": "/api/cron/proposal-follow-ups", "schedule": "0 12 * * *" },
+    { "path": "/api/cron/proposal-follow-ups", "schedule": "0 13 * * *" },
+    { "path": "/api/cron/proposal-follow-ups", "schedule": "0 14 * * *" },
+    { "path": "/api/cron/proposal-follow-ups", "schedule": "0 15 * * *" },
+    { "path": "/api/cron/proposal-follow-ups", "schedule": "0 16 * * *" },
+    { "path": "/api/cron/proposal-follow-ups", "schedule": "0 17 * * *" },
+    { "path": "/api/cron/proposal-follow-ups", "schedule": "0 18 * * *" },
+    { "path": "/api/cron/proposal-follow-ups", "schedule": "0 19 * * *" },
+    { "path": "/api/cron/proposal-follow-ups", "schedule": "0 20 * * *" },
+    { "path": "/api/cron/proposal-follow-ups", "schedule": "0 21 * * *" },
+    { "path": "/api/cron/proposal-follow-ups", "schedule": "0 22 * * *" },
+    { "path": "/api/cron/proposal-follow-ups", "schedule": "0 23 * * *" }
   ]
 }

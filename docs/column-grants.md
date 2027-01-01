@@ -1,6 +1,6 @@
 # Column-level grants: the inventory and the trap
 
-Four tables in this schema do **not** give signed-in users (`authenticated`)
+Five tables in this schema do **not** give signed-in users (`authenticated`)
 table-wide `SELECT`. Their table-wide select was revoked and re-granted
 column by column, so money/pay/billing columns stay hidden from lower ranks
 (row security cannot hide a column, and every signed-in user is the same
@@ -36,10 +36,11 @@ re-granted). No migration grants anything on these tables to `public`.
 
 | Table | Column-level privileges (role: `authenticated`) | Columns deliberately NOT select-granted | Served instead by | Source migration(s) |
 |---|---|---|---|---|
-| `public.companies` | `select` on every column that existed when the dynamic grant ran, except the four at right; later `select (tax_number)`, `select (logo_path)`. `update` on named columns only: `name, province, contact, phone, email, address, default_markup, default_tax, default_labour_rate, default_terms, overtime_multiplier, default_holdback_pct`, plus later `update (tax_number)`, `update (logo_path)`. No `insert`/`delete` privilege at all. | `default_labour_rate`, `default_markup`, `stripe_customer_id`, `stripe_subscription_id` (note: the first two are update-granted but not select-granted — settable, not directly readable) | `company_rates()` (rank ≥ 3) for the rate/markup; `company_billing_ids()` (rank ≥ 4) for the Stripe ids | `20261101000000_saas_core.sql` (revoke all, table select, named update list); `20261104000000_registry_sync.sql` (named update list repeated); `20261104000320_review_fixes.sql` (revoke table select, dynamic column re-grant); `20261112000030_company_tax_number.sql`; `20261113000140_company_logo_and_closure.sql` |
+| `public.companies` | `select` on every column that existed when the dynamic grant ran, except the four at right; later `select (tax_number)`, `select (logo_path)`, `select (proposal_reminders)`. `update` on named columns only: `name, province, contact, phone, email, address, default_markup, default_tax, default_labour_rate, default_terms, overtime_multiplier, default_holdback_pct`, plus later `update (tax_number)`, `update (logo_path)`, `update (proposal_reminders)`. No `insert`/`delete` privilege at all. | `default_labour_rate`, `default_markup`, `stripe_customer_id`, `stripe_subscription_id` (note: the first two are update-granted but not select-granted — settable, not directly readable) | `company_rates()` (rank ≥ 3) for the rate/markup; `company_billing_ids()` (rank ≥ 4) for the Stripe ids | `20261101000000_saas_core.sql` (revoke all, table select, named update list); `20261104000000_registry_sync.sql` (named update list repeated); `20261104000320_review_fixes.sql` (revoke table select, dynamic column re-grant); `20261112000030_company_tax_number.sql`; `20261113000140_company_logo_and_closure.sql`; `20270101061128_proposal_follow_ups.sql` |
 | `public.timecards` | `select` on every column that existed when the dynamic grant ran, except the two at right. `insert`, `update`, `delete` remain **table-wide** (granted in `20261101000000_saas_core.sql`, repeated in `20261104000000_registry_sync.sql`, never narrowed). | `hourly_cost`, `labour_cost` | `timecard_pay()` and `export_timecards()` | `20261104000100_timecards.sql` (revoke table select, dynamic column re-grant) |
 | `public.projects` | `select` on every column that existed when the dynamic grant ran, except the three at right. `insert`, `update`, `delete` remain **table-wide** (same sources as `timecards`). | `contract_value`, `approved_changes`, `revised_contract` | `project_money()` (rank ≥ 3) | `20261104000310_contract_rules.sql` (revoke table select, dynamic column re-grant) |
 | `public.change_orders` | `select` on every column that existed when the dynamic grant ran, except the eight at right. `insert`, `update`, `delete` remain **table-wide** (same sources as `timecards`). | `material_cost`, `labour_rate`, `markup_pct`, `budget_cost`, `cost_impact`, `price`, `tax`, `total` | `change_order_money()` (rank ≥ 3) | `20261104000320_review_fixes.sql` (revoke table select, dynamic column re-grant) |
+| `public.proposal_follow_ups` | `select` on every column except the one at right; `update (paused_at)` only. No `insert`/`delete` privilege. Plain named lists, from the start: a column added later needs its own grant. | `link_seed` | Nothing: only the scheduled job reads it, as `service_role` | `20270101061128_proposal_follow_ups.sql` (creates the table, revoke all, named lists) |
 
 Reading the "every column that existed when the dynamic grant ran" wording:
 the re-grants are `do $$ … select string_agg(quote_ident(column_name)) from
@@ -57,6 +58,7 @@ automatically; columns added after it were not. The two post-grant
 (`20261113000140_company_logo_and_closure.sql`) — each grants `select` and
 `update` in the same migration that adds the column, with a comment citing
 `20261104000320_review_fixes.sql`. Copy that pattern.
+`proposal_reminders` (`20270101061128_proposal_follow_ups.sql`) follows it.
 
 ### Conditional adds after the grant era — verify, don't assume
 
@@ -134,7 +136,7 @@ before applying, per the checklist below.
    `.insert(...).select()` / `.update(...).select()` returning clause, or
    an `order by` on the new column all name columns and all fail the same
    way if the grant is missing — including for columns the page never
-   displays. Prefer explicit column lists in app queries on these four
+   displays. Prefer explicit column lists in app queries on these
    tables.
 7. **Comment the grant** citing this doc or
    `20261104000320_review_fixes.sql`, the way the `tax_number` /
@@ -165,7 +167,7 @@ Diagnosis steps:
 
 1. Read the error: if it is `42501` / `permission denied for column X`,
    stop debugging RLS. Note the table and column.
-2. Check this inventory: is the table one of the four? Was the column
+2. Check this inventory: is the table in it? Was the column
    added after that table's dynamic re-grant (see source migrations)?
 3. Run the read-only SQL below against production and confirm whether
    `authenticated` holds `SELECT` on that column.
@@ -184,14 +186,14 @@ Run in the Supabase SQL editor before applying any queued migration that
 touches these tables (and after `20261220170000` in particular). These
 queries only read catalogs; they change nothing.
 
-Every column privilege held by `authenticated` / `anon` on the four
+Every column privilege held by `authenticated` / `anon` on the
 inventoried tables:
 
 ```sql
 select table_name, column_name, grantee, privilege_type
 from information_schema.column_privileges
 where table_schema = 'public'
-  and table_name in ('companies', 'timecards', 'projects', 'change_orders')
+  and table_name in ('companies', 'timecards', 'projects', 'change_orders', 'proposal_follow_ups')
   and grantee in ('authenticated', 'anon')
 order by table_name, column_name, grantee, privilege_type;
 ```
@@ -205,7 +207,7 @@ else should. Anything extra is either a deliberate server-only column
 select c.table_name, c.column_name
 from information_schema.columns c
 where c.table_schema = 'public'
-  and c.table_name in ('companies', 'timecards', 'projects', 'change_orders')
+  and c.table_name in ('companies', 'timecards', 'projects', 'change_orders', 'proposal_follow_ups')
   and not exists (
     select 1
     from information_schema.column_privileges p
@@ -219,14 +221,14 @@ order by c.table_name, c.column_name;
 ```
 
 Table-wide privileges alongside, to confirm `select` is still column-level
-(no table-wide `SELECT` row for `authenticated` on the four tables) while
+(no table-wide `SELECT` row for `authenticated` on any of them) while
 `insert`/`update`/`delete` remain table-wide on the three module tables:
 
 ```sql
 select table_name, grantee, privilege_type
 from information_schema.table_privileges
 where table_schema = 'public'
-  and table_name in ('companies', 'timecards', 'projects', 'change_orders')
+  and table_name in ('companies', 'timecards', 'projects', 'change_orders', 'proposal_follow_ups')
   and grantee in ('authenticated', 'anon')
 order by table_name, grantee, privilege_type;
 ```
@@ -241,7 +243,7 @@ from pg_attribute a
 join pg_class c on c.oid = a.attrelid
 join pg_namespace n on n.oid = c.relnamespace
 where n.nspname = 'public'
-  and c.relname in ('companies', 'timecards', 'projects', 'change_orders')
+  and c.relname in ('companies', 'timecards', 'projects', 'change_orders', 'proposal_follow_ups')
   and a.attnum > 0
   and not a.attisdropped
 order by c.relname, a.attnum;
