@@ -247,7 +247,7 @@ describe('onboarding keeps one copy', () => {
     const admin = fakeSupabase({}, options);
     mocks.admin = admin;
     const rpc = vi.fn(async (name: string) => ({ data: name === 'create_company' ? NEW_COMPANY : name === 'consume_user_rate_limit', error: null }));
-    mocks.server = { rpc, auth: { getUser: async () => ({ data: { user: { ...user, user_metadata: metadata } } }) } };
+    mocks.server = { rpc, from: () => ({ update: () => ({ eq: async () => ({ error: null }) }) }), auth: { getUser: async () => ({ data: { user: { ...user, user_metadata: metadata } } }) } };
     return admin;
   }
   const create = (source?: unknown, headers: Record<string, string> = {}) =>
