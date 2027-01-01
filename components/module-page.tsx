@@ -13,6 +13,7 @@ import { actionsFor, getModuleTools, type Answers, type ModuleAction } from '@/l
 import { VoiceSearchButton } from '@/components/voice-search-button';
 import ToolCribStocker from '@/components/tool-crib-stocker';
 import CalculatorHub from '@/components/estimates/calculator-hub';
+import TemplatePicker from '@/components/estimates/template-picker';
 import { applyTemplate, templatesFor, type ModuleTemplate } from '@/lib/module-templates';
 import { blanksLeft } from '@/lib/record-wording';
 import { getModule, pickableStatuses, sentenceLabel, type FieldDef, type ModuleDef } from '@/lib/modules';
@@ -515,6 +516,7 @@ export default function ModulePage({ slug, canWrite, canDelete, initialProject, 
         </div>
       )}
 
+      {slug === 'estimates' && canWrite && !(formOpen && editingId) && <TemplatePicker />}
       {slug === 'estimates' && !formOpen && <CalculatorHub province={province ?? null} canWrite={canWrite} />}
 
       {formOpen && canWrite && (

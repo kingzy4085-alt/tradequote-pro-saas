@@ -2,6 +2,13 @@
 
 One short entry per pull request: what changed, what is live, what is still blocked. Newest first.
 
+## 2027-01-01: start an estimate from a template
+
+- **Changed:** "Start from template" on the Estimates page opens a draft estimate with its lines filled in. Six electrical jobs are built in and read only: 200 A service upgrade, panel swap, basement rough-in, hot tub circuit, EV charger, shop or garage wiring. Prices come from the company's own saved prices first, then the cost book for its province. "Save as template" in an estimate keeps a company's own, edited and deleted on the Assemblies page. New companies now start on their province's sales tax instead of 5%. See `docs/estimate-templates.md`.
+- **Tests:** full suite 4,657 passed, 2 skipped, 0 failed; type check clean.
+- **Live:** nothing until this is merged and deployed. No migration, setting or secret.
+- **Blocked:** nothing. Still to do by a person: an electrician looks over the basement, hot tub and shop lists, and someone times signup to sent proposal (goal: under 10 minutes).
+
 ## 2026-12-31: outreach@send.scopeiron.ca starts on January 4
 
 - **Changed:** `outreach@send.scopeiron.ca` is switched on in `lib/sending-domains.json`, with its first day on 2027-01-04. It warms up from 20 a day. New companies hear from it first while it has room; `outreach@scopeiron.ca` finishes its own follow-ups and takes the rest.

@@ -123,12 +123,13 @@ describe('who can reach an estimate', () => {
   const args = () => ({ params: Promise.resolve({ id: estimate, module: 'estimates' }) });
   const request = (method: string) => new Request('http://localhost/api', { method, ...(method === 'GET' ? {} : { body: '{}' }) });
   async function routes(): Promise<[string, string, Handler][]> {
-    const [items, convert, record, list, assemblies, assembly, starters, book, reference, starter, draft, voice, scope] = await Promise.all([
+    const [items, convert, record, list, assemblies, assembly, starters, book, reference, starter, draft, voice, scope, fromTemplate] = await Promise.all([
       import('@/app/api/estimates/[id]/items/route'), import('@/app/api/estimates/[id]/convert/route'), import('@/app/api/modules/[module]/[id]/route'), import('@/app/api/modules/[module]/route'),
       import('@/app/api/assemblies/route'), import('@/app/api/assemblies/[id]/route'), import('@/app/api/assemblies/starters/route'), import('@/app/api/price-book/route'), import('@/app/api/price-book/reference/route'),
       import('@/app/api/starter-estimate/route'), import('@/app/api/ai/estimate/route'), import('@/app/api/ai/parse-voice/route'), import('@/app/api/ai/extract-scope/route'),
+      import('@/app/api/estimates/from-template/route'),
     ]);
-    return Object.entries({ items, convert, record, list, assemblies, assembly, starters, book, reference, starter, draft, voice, scope }).flatMap(([name, mod]) =>
+    return Object.entries({ items, convert, record, list, assemblies, assembly, starters, book, reference, starter, draft, voice, scope, fromTemplate }).flatMap(([name, mod]) =>
       ['GET', 'POST', 'PUT', 'DELETE'].flatMap((m): [string, string, Handler][] => (m in mod ? [[`${m} ${name}`, m, (mod as unknown as Record<string, Handler>)[m]]] : []))
     );
   }

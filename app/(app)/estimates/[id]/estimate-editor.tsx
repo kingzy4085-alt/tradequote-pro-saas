@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Button, Input, Label, PageHeader, Panel, Select, Textarea } from '@/components/ui';
-import { assemblySummary, expandAssembly, filterAssemblies, insertLines, isFilledLine, parseMultiplier, type Assembly } from '@/lib/assemblies';
+import { JOB_TEMPLATE_CATEGORY, assemblySummary, expandAssembly, filterAssemblies, insertLines, isFilledLine, isJobTemplate, parseMultiplier, type Assembly } from '@/lib/assemblies';
 import { estimateTotals, roundedLine, type EstimateLine } from '@/lib/estimate-math';
 import { DEFAULT_NPT_PERCENT, isPermitLine, nptLine, parseNptPercent, permitDescription, productiveHours, withNptAllowance, withPermitLine } from '@/lib/industrial';
 import { formatMoney } from '@/lib/format';
@@ -99,8 +99,9 @@ export default function EstimateEditor({
   // Industrial extras: the non-productive time allowance and the permit line
   const [nptPct, setNptPct] = useState(String(DEFAULT_NPT_PERCENT));
   const [extraNote, setExtraNote] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
-  // Saved assemblies: 'add' picks one from the library, 'save' turns ticked lines into a new one
-  const [panel, setPanel] = useState<'add' | 'save' | null>(null);
+  // Saved assemblies: 'add' picks one from the library, 'save' turns ticked lines into a new one, and
+  // 'template' keeps every line as a job template that can start the next estimate
+  const [panel, setPanel] = useState<'add' | 'save' | 'template' | null>(null);
   const [library, setLibrary] = useState<Assembly[] | null>(null);
   const [asmQuery, setAsmQuery] = useState('');
   const [asmTimes, setAsmTimes] = useState('1');
@@ -222,7 +223,8 @@ export default function EstimateEditor({
       const res = await fetch('/api/assemblies', { cache: 'no-store' });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error ?? 'Could not load your assemblies');
-      setLibrary(json.data ?? []);
+      // A whole-job template starts its own estimate; it isn't a part to add to one
+      setLibrary(((json.data ?? []) as Assembly[]).filter((a) => !isJobTemplate(a)));
     } catch (err) {
       setAsmError(err instanceof TypeError ? 'Network error. Check your connection and try again.' : err instanceof Error ? err.message : 'Could not load your assemblies');
     } finally {
@@ -245,10 +247,19 @@ export default function EstimateEditor({
     setPicked(new Set(items.flatMap((it, i) => (isFilledLine(it) ? [i] : []))));
   }
 
+  function openTemplate() {
+    setPanel('template');
+    setAsmError('');
+    setAsmNote('');
+    setAsmName(String(header.title ?? '').slice(0, 120));
+  }
+
   async function saveAssembly() {
-    const lines = items.filter((it, i) => picked.has(i) && isFilledLine(it));
-    if (!asmName.trim()) return setAsmError('Give the assembly a name.');
-    if (!lines.length) return setAsmError('Tick at least one line that has a description, a cost or hours.');
+    const template = panel === 'template';
+    const noun = template ? 'template' : 'assembly';
+    const lines = items.filter((it, i) => (template || picked.has(i)) && isFilledLine(it));
+    if (!asmName.trim()) return setAsmError(`Give the ${noun} a name.`);
+    if (!lines.length) return setAsmError(template ? 'Add at least one line first.' : 'Tick at least one line that has a description, a cost or hours.');
     setAsmBusy(true);
     setAsmError('');
     try {
@@ -256,17 +267,18 @@ export default function EstimateEditor({
         method: 'POST',
         cache: 'no-store',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: asmName, category: asmCategory, lines }),
+        body: JSON.stringify({ name: asmName, category: template ? JOB_TEMPLATE_CATEGORY : asmCategory, lines }),
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(json.error ?? 'Could not save the assembly');
-      setAsmNote(`Saved ${lines.length} ${lines.length === 1 ? 'line' : 'lines'} as the assembly ${asmName.trim()}.`);
+      if (template && res.status === 409) throw new Error('You already have a template or assembly with that name. Change the name and save again.');
+      if (!res.ok) throw new Error(json.error ?? `Could not save the ${noun}`);
+      setAsmNote(`Saved ${lines.length} ${lines.length === 1 ? 'line' : 'lines'} as the ${noun} ${asmName.trim()}.${template ? ' Find it under Start from template on the Estimates page.' : ''}`);
       setLibrary(null);
       setAsmName('');
       setAsmCategory('');
       setPanel(null);
     } catch (err) {
-      setAsmError(err instanceof TypeError ? 'Network error. Check your connection and try again.' : err instanceof Error ? err.message : 'Could not save the assembly');
+      setAsmError(err instanceof TypeError ? 'Network error. Check your connection and try again.' : err instanceof Error ? err.message : `Could not save the ${noun}`);
     } finally {
       setAsmBusy(false);
     }
@@ -514,16 +526,24 @@ export default function EstimateEditor({
               </tbody>
             </table>
           </div>
-          {canEditLines && (
+          {/* A template is a copy, so an estimate whose lines are locked with its proposal can still become one */}
+          {canWrite && (
             <div className="p-3 border-t border-slate-800 flex flex-wrap gap-x-6 gap-y-1">
-              <button type="button" onClick={() => editItems([...items, { ...BLANK }])} className={lineAction}>
-                + Add line
-              </button>
-              <button type="button" onClick={() => (panel === 'add' ? setPanel(null) : openAdd())} aria-expanded={panel === 'add'} className={lineAction}>
-                Add assembly
-              </button>
-              <button type="button" onClick={() => (panel === 'save' ? setPanel(null) : openSave())} aria-expanded={panel === 'save'} className={lineAction}>
-                Save lines as assembly
+              {canEditLines && (
+                <>
+                  <button type="button" onClick={() => editItems([...items, { ...BLANK }])} className={lineAction}>
+                    + Add line
+                  </button>
+                  <button type="button" onClick={() => (panel === 'add' ? setPanel(null) : openAdd())} aria-expanded={panel === 'add'} className={lineAction}>
+                    Add assembly
+                  </button>
+                  <button type="button" onClick={() => (panel === 'save' ? setPanel(null) : openSave())} aria-expanded={panel === 'save'} className={lineAction}>
+                    Save lines as assembly
+                  </button>
+                </>
+              )}
+              <button type="button" onClick={() => (panel === 'template' ? setPanel(null) : openTemplate())} aria-expanded={panel === 'template'} className={lineAction}>
+                Save as template
               </button>
             </div>
           )}
@@ -591,7 +611,7 @@ export default function EstimateEditor({
               )}
             </div>
           )}
-          {canEditLines && (asmNote || panel) && (
+          {canWrite && (asmNote || panel) && (
             <div className="p-4 border-t border-slate-800 space-y-4">
               {asmError && <Alert>{asmError}</Alert>}
               {asmNote && <Alert tone="success">{asmNote}</Alert>}
@@ -661,6 +681,19 @@ export default function EstimateEditor({
                     {asmBusy ? 'Saving…' : `Save ${picked.size} ${picked.size === 1 ? 'line' : 'lines'}`}
                   </Button>
                   <p className="text-sm text-slate-400 sm:col-span-3">Tick the lines to keep in the Use column. The quantities here become the quantities for one of the assembly.</p>
+                </div>
+              )}
+
+              {panel === 'template' && (
+                <div className="grid sm:grid-cols-[minmax(0,1fr)_auto] gap-4 items-end">
+                  <div>
+                    <Label htmlFor="template-name">Template name</Label>
+                    <Input id="template-name" value={asmName} maxLength={120} placeholder="e.g. Standard hot tub circuit" onChange={(e) => setAsmName(e.target.value)} />
+                  </div>
+                  <Button className="min-h-[48px] lg:min-h-0" disabled={asmBusy} onClick={saveAssembly}>
+                    {asmBusy ? 'Saving…' : 'Save template'}
+                  </Button>
+                  <p className="text-sm text-slate-400 sm:col-span-2">Keeps every line with its quantity, cost and hours. It does not keep the client or the scope. Rates, markup and tax come from your company&apos;s defaults each time.</p>
                 </div>
               )}
             </div>
