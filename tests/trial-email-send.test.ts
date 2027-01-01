@@ -250,7 +250,7 @@ describe('the day 0 email at signup', () => {
   // No operator address either, so the only email counted here is the customer's
   beforeEach(() => void vi.stubEnv('EMAIL_REPLY_TO', ''));
   const signUp = (body: Row = { action: 'create', fullName: 'Jordan Smith', companyName: 'Prairie Electric', province: 'SK' }) => {
-    mocks.server = { auth: { getUser: async () => ({ data: { user: { id: USER_ID, email: OWNER } }, error: null }) }, rpc: async () => ({ data: true, error: null }) };
+    mocks.server = { auth: { getUser: async () => ({ data: { user: { id: USER_ID, email: OWNER } }, error: null }) }, rpc: async () => ({ data: true, error: null }), from: () => ({ update: () => ({ eq: async () => ({ error: null }) }) }) };
     return onboarding(new Request('https://app.test/api/onboarding', { method: 'POST', body: JSON.stringify(body) }));
   };
   const queued = () => (mocks.after as ReturnType<typeof vi.fn>).mock.calls.map(([task]) => task as () => Promise<void>);
