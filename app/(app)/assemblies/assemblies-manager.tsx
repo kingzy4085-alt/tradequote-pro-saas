@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Alert, Badge, Button, Input, Label, PageHeader, Panel } from '@/components/ui';
-import { assemblySummary, filterAssemblies, isFilledLine, MAX_ASSEMBLY_LINES, STARTER_ASSEMBLIES, type Assembly } from '@/lib/assemblies';
+import { assemblySummary, filterAssemblies, isFilledLine, isJobTemplate, MAX_ASSEMBLY_LINES, STARTER_ASSEMBLIES, type Assembly } from '@/lib/assemblies';
 import type { EstimateLine } from '@/lib/estimate-math';
 import { formatMoney } from '@/lib/format';
 
@@ -62,7 +62,7 @@ export default function AssembliesManager({ initial, canWrite }: { initial: Asse
     <>
       <PageHeader
         title="Assemblies"
-        subtitle="Groups of lines you price over and over. Add one to an estimate in a single click."
+        subtitle="Groups of lines you price over and over. Add one to an estimate in a single click. Your job templates are here too."
         back={{ href: '/estimates', label: 'Back to Estimates' }}
         actions={
           canWrite && !draft ? (
@@ -137,7 +137,7 @@ export default function AssembliesManager({ initial, canWrite }: { initial: Asse
           </Panel>
         )}
 
-        {list.length === 0 && !draft && (
+        {list.every(isJobTemplate) && !draft && (
           <Panel title="No assemblies yet" description="Start from a set of common electrical assemblies and change the prices to yours, or build your own.">
             {canWrite && (
               <Button className="min-h-[48px] lg:min-h-0" disabled={busy} onClick={() => send('/api/assemblies/starters', { method: 'POST' }, 'Starter assemblies loaded. Check the prices against your own costs.')}>

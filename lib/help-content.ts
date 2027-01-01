@@ -73,10 +73,10 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     question: 'How does a calculator result become an estimate?',
     answer: [
       'The free calculators and quote tools need no login. Build a quote on the site, and when you start a trial that quote opens as your first estimate, ready to edit.',
-      'Inside the app, open Estimates, press "+ New Estimate", then click its name to open it. Add lines with quantity, material cost and labour hours — totals, markup and tax update as you type. Press Save.',
+      'Inside the app, open Estimates and press Start from template to open a common job with starting prices, or press "+ New Estimate" for a blank one, then click its name to open it. Add lines with quantity, material cost and labour hours — totals, markup and tax update as you type. Press Save.',
       'Calculator prices are dated reference baselines, not a quote. Confirm them with your supplier before you send a price, and replace them with your own saved prices in the Price Book.',
     ],
-    keywords: 'calculator estimate quote takeoff priced lines first estimate convert',
+    keywords: 'calculator estimate quote takeoff priced lines first estimate convert template start from template save as template',
     links: [
       { label: 'Free calculators', href: '/free-calculators', audience: 'both' },
       { label: 'Quote tools', href: '/tools', audience: 'both' },

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { dbError, jsonError, requireApi } from '@/lib/api';
-import { STARTER_ASSEMBLIES } from '@/lib/assemblies';
+import { JOB_TEMPLATE_CATEGORY, STARTER_ASSEMBLIES } from '@/lib/assemblies';
 import { getModule } from '@/lib/modules';
 
 export const dynamic = 'force-dynamic';
@@ -8,11 +8,12 @@ export const dynamic = 'force-dynamic';
 const estimates = getModule('estimates')!;
 
 // Fills an empty library with the starter assemblies. Refused once the company has any of its own.
+// Job templates don't count: saving one from an estimate shouldn't cost a company the starters.
 export async function POST() {
   const ctx = await requireApi({ minRank: estimates.write, write: true });
   if (ctx instanceof Response) return ctx;
 
-  const { count, error: countError } = await ctx.supabase.from('assemblies').select('id', { count: 'exact', head: true });
+  const { count, error: countError } = await ctx.supabase.from('assemblies').select('id', { count: 'exact', head: true }).neq('category', JOB_TEMPLATE_CATEGORY);
   if (countError) return dbError(countError, 'loading assemblies');
   if (count) return jsonError(409, 'You already have assemblies, so the starters were not loaded.');
 

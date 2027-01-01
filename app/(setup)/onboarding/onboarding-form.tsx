@@ -116,7 +116,7 @@ export default function OnboardingForm({ email, invitations, signupAttribution =
           onSubmit={(e) => {
             e.preventDefault();
             if (!PROVINCES.some((p) => p.code === province)) return setError('Choose your province or territory.');
-            submit({ action: 'create', companyName, province });
+            submit({ action: 'create', companyName, province, trade });
           }}
         >
           <div>
@@ -130,7 +130,7 @@ export default function OnboardingForm({ email, invitations, signupAttribution =
           <div>
             <Label htmlFor="province">Province / Territory</Label>
             <Select id="province" required value={province} onChange={(e) => setProvince(e.target.value)} placeholder="Choose your province" options={PROVINCES.map((p) => ({ value: p.code, label: `${p.code} — ${p.name}` }))} />
-            <p className="text-xs text-slate-500 mt-1">Sets your local time for dates and reminders. You set your sales tax, labour rate and holdback in Company Profile after this.</p>
+            <p className="text-xs text-slate-500 mt-1">Sets your local time and your starting sales tax. Check the tax, and set your labour rate and holdback, in Company Profile after this.</p>
           </div>
           <p className="text-sm text-slate-300">{quote ? `Your ${quoteName(quote)} quote opens next as an estimate.` : 'A sample job for your trade opens next, already priced. Change anything or delete it.'}</p>
           <Button type="submit" size="lg" className="w-full" disabled={loading}>
