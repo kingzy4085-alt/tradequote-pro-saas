@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 import type Stripe from 'stripe';
 import { jsonError, requireApi } from '@/lib/api';
-import { companyHasLiveSubscription, customerMissing, findLiveSubscription, getStripe, withBillingIds } from '@/lib/billing';
+import { companyHasLiveSubscription, customerMissing, findLiveSubscription, getStripe, ownTaxIds, withBillingIds } from '@/lib/billing';
 import type { AppContext } from '@/lib/context';
 import { env } from '@/lib/env';
+import { salesTaxAdded } from '@/lib/plan';
 import { createSupabaseAdminClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -57,6 +58,8 @@ export async function POST() {
     const stripe = getStripe();
     const price = env.stripePriceId();
     const site = env.siteUrl();
+    // Null until the business has its tax numbers. Changes in the same deploy as the "+ tax" wording.
+    const taxIds = salesTaxAdded() ? await ownTaxIds(stripe) : null;
     const start = async (customerId: string) => {
       // Our copy can lag behind Stripe if a webhook is delayed; Stripe decides
       if (await findLiveSubscription(stripe, customerId)) return sendToPortal('You already have a subscription. Manage it in the billing portal.');
@@ -68,15 +71,20 @@ export async function POST() {
           customer: customerId,
           client_reference_id: ctx.company.id,
           line_items: [{ price, quantity: 1 }],
-          subscription_data: { metadata: { company_id: ctx.company.id } },
-          // No tax: the business is not registered for GST or PST. Registering means changing this and the price wording.
-          automatic_tax: { enabled: false },
+          subscription_data: {
+            metadata: { company_id: ctx.company.id },
+            // account_tax_ids is newer than this version of the Stripe library's types
+            ...(taxIds && { invoice_settings: { account_tax_ids: taxIds } as Stripe.Checkout.SessionCreateParams.SubscriptionData.InvoiceSettings }),
+          },
+          automatic_tax: { enabled: !!taxIds },
+          // The province on this address decides the tax, so ask for it instead of trusting the saved one
+          ...(taxIds && { billing_address_collection: 'required' as const }),
           customer_update: { address: 'auto', name: 'auto' },
           allow_promotion_codes: true,
           success_url: `${site}/settings/billing?checkout=success`,
           cancel_url: `${site}/settings/billing?checkout=cancelled`,
         },
-        { idempotencyKey: `checkout:${ctx.company.id}:${customerId}:${price}:${bucket}` }
+        { idempotencyKey: `checkout:${ctx.company.id}:${customerId}:${price}:${bucket}${taxIds ? `:${taxIds.join(',')}` : ''}` }
       );
       return NextResponse.json({ url: session.url });
     };

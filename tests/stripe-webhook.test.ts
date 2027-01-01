@@ -1,5 +1,5 @@
 // Route-level tests for the Stripe webhook and checkout, with Stripe and Supabase mocked.
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fakeSupabase } from './helpers/fake-supabase';
 
 type Sub = { id: string; customer: string; status: string; current_period_end: number; created: number; metadata?: Record<string, string> };
@@ -46,6 +46,15 @@ function fakeStripe(subs: Sub[]) {
     },
     customers: { create: vi.fn(async () => ({ id: 'cus_new' })) },
     checkout: { sessions: { create: vi.fn(async () => ({ url: 'https://checkout.example/s' })) } },
+    taxIds: {
+      list: vi.fn(async () => ({
+        data: [
+          { id: 'txi_old', type: 'ca_gst_hst', value: '999999999RT0001' },
+          { id: 'txi_gst', type: 'ca_gst_hst', value: '123456789 RT0001' },
+          { id: 'txi_pst', type: 'ca_pst_sk', value: '1234567' },
+        ],
+      })),
+    },
   };
 }
 
@@ -402,6 +411,58 @@ describe('checkout', () => {
     stripe.subscriptions.list.mockRejectedValueOnce(new Error('Stripe is down'));
     expect((await checkout()).status).toBe(502);
     expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+  });
+
+  describe('sales tax', () => {
+    const GST = '123456789RT0001';
+    const PST = '1234567';
+    const start = async (env: Record<string, string>) => {
+      for (const [name, value] of Object.entries({ SALES_TAX_LIVE: '', GST_HST_NUMBER: '', SK_PST_NUMBER: '', ...env })) vi.stubEnv(name, value);
+      const { stripe } = setup({}, []);
+      asOwner();
+      return { stripe, res: await checkout(), sent: () => stripe.checkout.sessions.create.mock.calls[0] as unknown as [Record<string, unknown>, { idempotencyKey: string }] };
+    };
+    afterEach(() => vi.unstubAllEnvs());
+
+    it('no numbers: no tax, no address step, and Stripe is not asked about tax numbers', async () => {
+      const { stripe, res, sent } = await start({});
+      expect(res.status).toBe(200);
+      const [params] = sent();
+      expect(params.automatic_tax).toEqual({ enabled: false });
+      expect(params).not.toHaveProperty('billing_address_collection');
+      expect(params.subscription_data).toEqual({ metadata: { company_id: COMPANY } });
+      expect(stripe.taxIds.list).not.toHaveBeenCalled();
+    });
+
+    it('a number set after the site was built changes nothing until the next deploy', async () => {
+      const { sent } = await start({ GST_HST_NUMBER: GST });
+      expect(sent()[0].automatic_tax).toEqual({ enabled: false });
+    });
+
+    it('both numbers: tax from the address typed at checkout, and both numbers on every invoice', async () => {
+      const { res, sent } = await start({ SALES_TAX_LIVE: 'true', GST_HST_NUMBER: GST, SK_PST_NUMBER: PST });
+      expect(res.status).toBe(200);
+      const [params, opts] = sent();
+      expect(params).toMatchObject({
+        automatic_tax: { enabled: true },
+        billing_address_collection: 'required',
+        customer_update: { address: 'auto', name: 'auto' },
+        subscription_data: { metadata: { company_id: COMPANY }, invoice_settings: { account_tax_ids: ['txi_gst', 'txi_pst'] } },
+      });
+      // A session started without tax minutes before the switch must not be handed back with tax on
+      expect(opts.idempotencyKey).toMatch(/:\d+:txi_gst,txi_pst$/);
+    });
+
+    it('only the GST/HST number so far: only that one is printed', async () => {
+      const { sent } = await start({ SALES_TAX_LIVE: 'true', GST_HST_NUMBER: GST });
+      expect(sent()[0].subscription_data).toMatchObject({ invoice_settings: { account_tax_ids: ['txi_gst'] } });
+    });
+
+    it('a number Stripe does not have stops checkout instead of charging tax without it', async () => {
+      const { stripe, res } = await start({ SALES_TAX_LIVE: 'true', GST_HST_NUMBER: GST, SK_PST_NUMBER: '7654321' });
+      expect(res.status).toBe(502);
+      expect(stripe.checkout.sessions.create).not.toHaveBeenCalled();
+    });
   });
 });
 

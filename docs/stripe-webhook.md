@@ -2,9 +2,9 @@
 
 `POST /api/stripe/webhook` (`app/api/stripe/webhook/route.ts`) is the only writer that moves a
 company's subscription state from Stripe. The mapping helpers live in `lib/billing.ts`.
-Pricing is $299 CAD/month after a 7-day free trial with no card; the business is not GST/PST
-registered, checkout sets `automatic_tax: { enabled: false }`, and nothing in billing copy may
-say "plus tax" until registration is confirmed.
+Pricing is $299 CAD/month after a 7-day free trial with no card. Checkout adds no sales tax until
+Scope Iron's own tax numbers are set; then the charge and the "+ tax" wording change in the same
+deploy. See `docs/sales-tax.md`.
 
 ## Events to enable in Stripe
 
