@@ -2,6 +2,17 @@
 
 One short entry per pull request: what changed, what is live, what is still blocked. Newest first.
 
+## 2026-12-31: outreach@send.scopeiron.ca starts on January 4
+
+- **Changed:** `outreach@send.scopeiron.ca` is switched on in `lib/sending-domains.json`, with its first day on 2027-01-04. It warms up from 20 a day. New companies hear from it first while it has room; `outreach@scopeiron.ca` finishes its own follow-ups and takes the rest.
+- **The ramp:** all senders together stay at 30 a day until January 11 at the earliest, then 60, then 90 from January 18 at the earliest. Each step needs 7 full days with under 2% bounced and no spam complaint (`totalRamp` in `lib/sending-domains.json`). `daily_cap` in the live settings is 30, so nothing more goes out until it is raised to 90 once, with Kyle's yes. Raised late, the week at 60 still comes first.
+- **Fixed first, or this would have stopped the outreach:** with a second address on, the code only lets an address send if Brevo lists it as a verified sender. Brevo does not list `outreach@scopeiron.ca`: it accepts it because the whole domain is authenticated. The check now accepts an address on an authenticated domain, and is not made at all before the second address's first day. If Brevo's answer can't be read, nothing is sent, as before.
+- **Also:** the hourly log now names an address that is held back while the other goes on, says which question Brevo didn't answer, and says when a test email was skipped because every test inbox is on the do-not-email list.
+- **The test email:** sent 2026-12-31, 3:51 p.m. Saskatchewan time, delivered to the inbox (Promotions tab), not spam. Gmail's own record shows SPF, DKIM and DMARC as pass. The first try that day sent nothing, because both test inboxes were on our do-not-email list: support@ since the unsubscribe test of 2026-12-21, hello@ since it bounced that day. Kyle approved clearing support@, which is enough. hello@ is still blocked.
+- **Tests:** 18 new tests. Full suite 4,632 passed, 2 skipped, 0 failed; type check clean.
+- **Live:** nothing until this is merged and deployed, and no change in what goes out until January 4. No migration or secret.
+- **Blocked:** the merge, and raising `daily_cap` to 90, both need Kyle's yes. The approved contacts on hand run out before 90 a day is reached, so more are needed first.
+
 ## 2026-12-31: the live database matches the repository again where it mattered
 
 - **Broken:** the live database had drifted from this repository. Only 6 of the 45 alert rules were on, signed tailgate meetings and safety inspections could still be changed, a project could be deleted from under its daily logs and safety records, a project could not be saved without a price, and some access rules were looser than they should be.

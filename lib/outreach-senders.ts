@@ -29,6 +29,8 @@ export interface Sender {
 
 export interface SenderConfig {
   globalDailyCap: number;
+  /** All senders together: the first cap until startDate, then one cap up after each minFullDays clean full days. */
+  totalRamp: { startDate: string; caps: number[]; minFullDays: number };
   senders: Sender[];
   ramp: number[];
   advance: { minFullDays: number; minSends: number; maxBounceRate: number; maxComplaintRate: number };
@@ -40,13 +42,17 @@ const isDate = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{
 const whole = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v) && v > 0;
 /** A share, such as 0.02 for 2%. Over 10% is taken for a typo (2 instead of 0.02). */
 const rate = (v: unknown): v is number => typeof v === 'number' && v > 0 && v <= 0.1;
+/** Whole numbers, each bigger than the last. */
+const steps = (v: unknown): v is number[] => Array.isArray(v) && v.length > 0 && v.every((n, i, all) => whole(n) && (i === 0 || n > all[i - 1]));
 const object = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 
 /** The config, or the first thing wrong with it. Any problem at all stops every sender. */
 export function parseSenderConfig(raw: unknown): { config: SenderConfig } | { error: string } {
   const c = object(raw);
   if (!whole(c.globalDailyCap)) return { error: 'globalDailyCap must be a whole number above 0' };
-  if (!Array.isArray(c.ramp) || !c.ramp.length || !c.ramp.every((n, i, all) => whole(n) && (i === 0 || n > all[i - 1]))) return { error: 'ramp must be whole numbers, each bigger than the last' };
+  if (!steps(c.ramp)) return { error: 'ramp must be whole numbers, each bigger than the last' };
+  const t = object(c.totalRamp);
+  if (!isDate(t.startDate) || !steps(t.caps) || !whole(t.minFullDays)) return { error: 'totalRamp needs startDate, caps (each bigger than the last) and minFullDays' };
   const a = object(c.advance);
   if (!whole(a.minFullDays) || !whole(a.minSends) || !rate(a.maxBounceRate) || !rate(a.maxComplaintRate)) return { error: 'advance needs minFullDays, minSends, maxBounceRate and maxComplaintRate' };
   const p = object(c.pause);
@@ -72,7 +78,7 @@ export function parseSenderConfig(raw: unknown): { config: SenderConfig } | { er
     senders.push({ address, domain, enabled: s.enabled, startDate: s.startDate, alreadyWarm: s.alreadyWarm === true, seedTest: s.seedTest === true });
   }
   if (!senders.some((s) => s.address === OUTREACH_SENDER)) return { error: "scopeiron.ca's sender must stay listed with its address (it can be switched off): older emails belong to it" };
-  return { config: { globalDailyCap: c.globalDailyCap, senders, ramp: c.ramp as number[], advance: a as SenderConfig['advance'], pause: p as SenderConfig['pause'] } };
+  return { config: { globalDailyCap: c.globalDailyCap, totalRamp: t as SenderConfig['totalRamp'], senders, ramp: c.ramp, advance: a as SenderConfig['advance'], pause: p as SenderConfig['pause'] } };
 }
 
 export const senderConfig = () => parseSenderConfig(rawConfig);
@@ -144,8 +150,9 @@ const tally = (sends: SentEmail[]) => ({ sends: sends.length, bounces: sends.fil
  * The ramp stage a sender is at (0 is the first). Whole days before today are replayed in order. It moves up one stage
  * once, since it reached this one, it has had minFullDays days of at least half the stage's cap and minSends sends,
  * with bounces and complaints under the advance rates. Today never counts: its bounces are still coming in.
+ * With `pastLastCap`, a full day must also send more than the stage before allowed.
  */
-export function rampStage(sends: SentEmail[], config: SenderConfig, startDate: string, now: Date): number {
+export function rampStage(sends: SentEmail[], config: SenderConfig, startDate: string, now: Date, pastLastCap = false): number {
   const days = new Map<string, SentEmail[]>();
   for (const s of sends) {
     const day = capDay(new Date(s.at));
@@ -159,7 +166,7 @@ export function rampStage(sends: SentEmail[], config: SenderConfig, startDate: s
     if (stage === config.ramp.length - 1) break;
     const d = tally(days.get(day)!);
     total = { sends: total.sends + d.sends, bounces: total.bounces + d.bounces, complaints: total.complaints + d.complaints };
-    if (d.sends * 2 >= config.ramp[stage]) fullDays++;
+    if (d.sends * 2 >= config.ramp[stage] && (!pastLastCap || stage === 0 || d.sends > config.ramp[stage - 1])) fullDays++;
     if (fullDays >= minFullDays && total.sends >= minSends && total.bounces / total.sends < maxBounceRate && total.complaints / total.sends < maxComplaintRate) {
       stage++;
       fullDays = 0;
@@ -167,6 +174,16 @@ export function rampStage(sends: SentEmail[], config: SenderConfig, startDate: s
     }
   }
   return stage;
+}
+
+/**
+ * The cap on all senders together from totalRamp. It climbs by the same rules as one sender's ramp, over every
+ * sender's emails, so a bounce rate at or over the advance limit holds it, or takes it back down. While daily_cap
+ * still holds the total at 30, days of 30 don't count towards 90: raising it later must not skip the 60 step.
+ */
+export function totalRampCap(sends: SentEmail[], config: SenderConfig, now: Date): number {
+  const { startDate, caps, minFullDays } = config.totalRamp;
+  return caps[rampStage(sends, { ...config, ramp: caps, advance: { ...config.advance, minFullDays } }, startDate, now, true)];
 }
 
 /** What the run summary and the daily report show. It names the domain, not the address: both promise no addresses. */
@@ -224,10 +241,11 @@ async function readAll<T>(page: (from: number, to: number) => PromiseLike<{ data
 
 /**
  * Every sender's state from the database, or why it can't be told (the caller then sends nothing). With `verify`,
- * once any sender but OUTREACH_SENDER is enabled, Brevo must also list each enabled one as verified. With
- * OUTREACH_SENDER alone this asks Brevo nothing, as before: Brevo itself refuses an unverified address.
+ * once any sender but OUTREACH_SENDER is enabled and past its start date, Brevo must also say each enabled one is
+ * verified. Until then this asks Brevo nothing: Brevo itself refuses an unverified address.
+ * totalCapAt(at, known) is the total ramp's cap at a moment, from the bounces and complaints known by `known`.
  */
-export async function loadSenders(admin: Db, now: Date, options: { verify?: boolean } = {}): Promise<{ senders: SenderStatus[] } | { problem: 'config' | 'read'; reason: string }> {
+export async function loadSenders(admin: Db, now: Date, options: { verify?: boolean } = {}): Promise<{ senders: SenderStatus[]; totalCapAt: (at: Date, known?: Date) => number } | { problem: 'config' | 'read'; reason: string }> {
   const parsed = senderConfig();
   if ('error' in parsed) return { problem: 'config', reason: `lib/sending-domains.json is not valid: ${parsed.error}` };
   const { config } = parsed;
@@ -245,16 +263,18 @@ export async function loadSenders(admin: Db, now: Date, options: { verify?: bool
     ...events.filter((e) => !e.is_test && (e.event === 'complained' || (e.event === 'bounced' && ['hard', 'invalid'].includes(e.bounce_type ?? '')))).map((e) => ({ kind: e.event === 'complained' ? ('complaint' as const) : ('bounce' as const), email: e.email, messageId: e.provider_message_id, at: e.occurred_at })),
     ...suppressions.map((s) => ({ kind: s.reason === 'complaint' ? ('complaint' as const) : ('bounce' as const), email: s.email, at: s.created_at })),
   ];
-  const others = config.senders.some((s) => s.enabled && s.address !== OUTREACH_SENDER);
-  const verified = options.verify && others ? await verifiedSenders() : undefined;
+  const others = config.senders.some((s) => s.enabled && s.address !== OUTREACH_SENDER && s.startDate! <= capDay(now));
+  const verified = options.verify && others ? await verifiedSenders(config.senders.filter((s) => s.enabled).map((s) => s.address)) : undefined;
   const tested = new Set(log.filter((r) => r.consent_basis === 'seed_test' && r.outcome === 'sent').map((r) => senderOf(r.detail)));
-  return { senders: senderStatuses(config, markOutcomes(rows, signals), now, verified, tested) };
+  return { senders: senderStatuses(config, markOutcomes(rows, signals), now, verified, tested), totalCapAt: (at, known = at) => totalRampCap(markOutcomes(rows, signals.filter((s) => Date.parse(s.at) <= known.getTime())), config, at) };
 }
 
 /** One run's choice of senders: what each may still send this run, and who sends to whom. */
 export class SenderPlan {
   private readonly room: Map<string, number>;
+  private readonly warming: Set<string>;
   constructor(statuses: SenderStatus[]) {
+    this.warming = new Set(statuses.filter((s) => s.stage !== null).map((s) => s.address));
     this.room = new Map(statuses.filter((s) => s.state === 'active').map((s) => [s.address, s.cap === null ? Infinity : Math.min(perRun(s.cap), s.cap - s.sentToday)]));
   }
   /** False when no active sender can send another email this run. */
@@ -266,11 +286,12 @@ export class SenderPlan {
   }
   /**
    * The sender for this email, or null to leave the lead for later. A follow-up only ever comes from the address that
-   * sent the first email. A new lead goes to the sender its address hashes to, or the next one if that has no room;
-   * adding or removing a sender moves only that sender's share.
+   * sent the first email. A new lead goes to a sender still on its ramp while that has room, so outreach moves over as
+   * fast as the ramp allows and no faster. OUTREACH_SENDER keeps its own follow-ups and takes what is left. Between
+   * senders alike, it goes to the one its address hashes to.
    */
   pick(email: string, followUpFrom?: string | null): string | null {
-    const ranked = followUpFrom !== undefined ? [followUpFrom] : [...this.room.keys()].map((a) => [createHash('sha256').update(`sender|${a}|${email}`).digest('hex'), a]).sort().map(([, a]) => a);
+    const ranked = followUpFrom !== undefined ? [followUpFrom] : [...this.room.keys()].map((a) => [`${this.warming.has(a) ? 0 : 1}${createHash('sha256').update(`sender|${a}|${email}`).digest('hex')}`, a]).sort().map(([, a]) => a);
     return ranked.find((a) => a !== null && (this.room.get(a) ?? 0) > 0) ?? null;
   }
   take(address: string) {
@@ -280,8 +301,8 @@ export class SenderPlan {
 
 /** Whether Brevo has each listed sender verified, switched on or not: null when it can't be asked. Reads only. */
 export async function senderChecks(): Promise<{ senderVerified: boolean | null; sendersVerified: Record<string, boolean | null> }> {
-  const verified = await verifiedSenders();
   const parsed = senderConfig();
   const listed = 'error' in parsed ? [] : parsed.config.senders;
+  const verified = await verifiedSenders([OUTREACH_SENDER, ...listed.map((s) => s.address).filter((a) => a !== OUTREACH_SENDER)]);
   return { senderVerified: verified && verified.has(OUTREACH_SENDER), sendersVerified: Object.fromEntries(listed.map((s) => [s.address, verified && verified.has(s.address)])) };
 }

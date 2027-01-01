@@ -11,7 +11,7 @@ vi.mock('@/lib/supabase/server', () => ({ createSupabaseAdminClient: () => mocks
 import { GET as hourlyRoute, POST as outreachRoute } from '@/app/api/cron/outreach/route';
 import { runDueSeedTests, runOutreachBatch, runSeedTest } from '@/lib/outreach';
 import { alertsFor, outreachDailyReport, renderOutreachReport } from '@/lib/outreach-report';
-import { SenderPlan, firstSender, globalCap, markOutcomes, markSender, parseSenderConfig, rampStage, senderOf, senderStatuses, type SenderConfig, type SentEmail } from '@/lib/outreach-senders';
+import { SenderPlan, firstSender, globalCap, markOutcomes, markSender, parseSenderConfig, rampStage, senderOf, senderStatuses, type SenderConfig, totalRampCap, type SentEmail } from '@/lib/outreach-senders';
 
 type Row = Record<string, unknown>;
 type Admin = Parameters<typeof runOutreachBatch>[0];
@@ -20,9 +20,15 @@ const LIVE = 'outreach@scopeiron.ca';
 const SEND = 'outreach@send.scopeiron.ca';
 const GO = 'outreach@go.scopeiron.ca';
 const real = () => JSON.parse(readFileSync('lib/sending-domains.json', 'utf8'));
-/** Today's config with send.scopeiron.ca switched on, and any change on top. */
-const twoSenders = (change: (c: any) => void = () => {}) => {
+/** The live file with send.scopeiron.ca switched off, so these tests don't move with its start date. */
+const oneSender = () => {
   const c = real();
+  c.senders[1] = { address: SEND, domain: 'send.scopeiron.ca', enabled: false, startDate: null };
+  return c;
+};
+/** The same with send.scopeiron.ca switched on since 2026-12-17, and any change on top. */
+const twoSenders = (change: (c: any) => void = () => {}) => {
+  const c = oneSender();
   Object.assign(c.senders[1], { enabled: true, startDate: '2026-12-17' });
   change(c);
   return c;
@@ -51,15 +57,17 @@ const run = (admin: unknown, dryRun = false) => runOutreachBatch(admin as Admin,
 
 let brevo: ReturnType<typeof vi.fn>;
 let verified: ReturnType<typeof vi.fn>;
+let domains: ReturnType<typeof vi.fn>;
 const bodies = () => brevo.mock.calls.map(([, init]) => JSON.parse(init.body));
 beforeEach(() => {
-  mocks.config = real();
+  mocks.config = oneSender();
   mocks.seeded = false;
   vi.useFakeTimers({ toFake: ['Date'], now: NOW });
   let n = 0;
   brevo = vi.fn(async () => Response.json({ messageId: `<new${n++}@relay>` }, { status: 201 }));
   verified = vi.fn(async () => Response.json({ senders: [LIVE, SEND, GO].map((email) => ({ email, active: true })) }));
-  vi.stubGlobal('fetch', (url: string, init: unknown) => (/statistics\/events|blockedContacts/.test(url) ? Promise.resolve(Response.json({})) : url.endsWith('/v3/senders') ? verified(url, init) : brevo(url, init)));
+  domains = vi.fn(async () => Response.json({ domains: [] }));
+  vi.stubGlobal('fetch', (url: string, init: unknown) => (/statistics\/events|blockedContacts/.test(url) ? Promise.resolve(Response.json({})) : url.endsWith('/v3/senders') ? verified(url, init) : url.endsWith('/v3/senders/domains') ? domains(url, init) : brevo(url, init)));
   vi.stubEnv('BREVO_API_KEY', 'test-key');
   vi.stubEnv('BUSINESS_MAILING_ADDRESS', '1 Test St, Moose Jaw, SK');
   vi.stubEnv('OUTREACH_ENABLED', 'true');
@@ -74,10 +82,9 @@ afterEach(() => {
 });
 
 describe('the config file', () => {
-  it('is valid, with only the live sender on', () => {
+  it('is valid, with send.scopeiron.ca on from 2027-01-04 and warming up from 20 a day', () => {
     const c = valid(real());
-    expect(c.senders.filter((s) => s.enabled).map((s) => s.address)).toEqual([LIVE]);
-    expect(c.senders.find((s) => s.address === SEND)).toMatchObject({ enabled: false });
+    expect(c.senders.map((s) => [s.address, s.enabled, s.startDate, s.alreadyWarm, s.seedTest])).toEqual([[LIVE, true, '2026-12-17', true, false], [SEND, true, '2027-01-04', false, false]]);
     expect(c.ramp).toEqual([20, 40, 75, 110, 150, 225, 300]);
   });
 
@@ -98,6 +105,8 @@ describe('the config file', () => {
     ['a rate of 2 for 2%', (c) => (c.pause.maxBounceRate = 2)],
     ['no pause rules', (c) => delete c.pause],
     ['no global cap', (c) => delete c.globalDailyCap],
+    ['no total ramp', (c) => delete c.totalRamp],
+    ['a total ramp that falls', (c) => (c.totalRamp.caps = [30, 90, 60])],
   ])('refuses %s, and then nothing sends', async (_, change) => {
     const c = twoSenders(change);
     expect(parseSenderConfig(c)).toHaveProperty('error');
@@ -142,6 +151,49 @@ const history = (perDay: (number | { n: number; bounced?: number; complained?: n
     const { n, bounced = 0, complained = 0 } = typeof d === 'number' ? { n: d } : d;
     return Array.from({ length: n }, (_, k) => ({ sender, at: NOW.getTime() - (perDay.length - i) * DAY, bounced: k < bounced, complainedAt: k < complained ? NOW.getTime() - (perDay.length - i) * DAY : null }));
   });
+
+describe('the total ramp, 30 to 60 to 90', () => {
+  const config = valid(real());
+  const START = Date.parse('2027-01-04T18:00:00Z');
+  const cap = (perDay: (number | { n: number; bounced?: number; complained?: number })[]) => {
+    const now = new Date(START + perDay.length * DAY);
+    const shift = now.getTime() - NOW.getTime();
+    return totalRampCap(history(perDay).map((s, i) => ({ ...s, sender: i % 2 ? SEND : LIVE, at: s.at + shift, complainedAt: s.complainedAt && s.complainedAt + shift })), config, now);
+  };
+  const days = (n: number, count: number) => Array(count).fill(n);
+
+  it('stays at 30 before its first day, whatever went out earlier', () => {
+    expect(totalRampCap(history(days(30, 20)), config, NOW)).toBe(30);
+  });
+
+  it('rises to 60 after 7 clean days and to 90 after 7 more, and never past 90', () => {
+    expect([cap([]), cap(days(30, 6)), cap(days(30, 7))]).toEqual([30, 30, 60]);
+    expect([cap([...days(30, 7), ...days(60, 6)]), cap([...days(30, 7), ...days(60, 7)])]).toEqual([60, 90]);
+    expect(cap([...days(30, 7), ...days(60, 7), ...days(90, 30)])).toBe(90);
+  });
+
+  it('days under half the cap do not count', () => {
+    expect(cap(days(14, 20))).toBe(30);
+    expect(cap([...days(30, 7), ...days(29, 20)])).toBe(60);
+    expect(cap([...days(30, 30)])).toBe(60); // held at 30 by daily_cap: the week at 60 is never skipped
+    expect(cap([...days(30, 30), ...days(31, 7)])).toBe(90);
+  });
+
+  it('bounces at 2% or a spam complaint hold it, and a late bounce takes it back', () => {
+    expect(cap([...days(30, 6), { n: 30, bounced: 5 }])).toBe(30); // 5 of 210
+    expect(cap([...days(30, 6), { n: 30, complained: 1 }])).toBe(30);
+    expect(cap([{ n: 30, bounced: 4 }, ...days(30, 6)])).toBe(60); // 4 of 210 is 1.9%
+    expect(cap([{ n: 30, bounced: 5 }, ...days(30, 6)])).toBe(30);
+  });
+
+  it('holds a real run at 30 even when the setting and the warm-up week allow more', async () => {
+    const admin = db({ outreach_settings: [{ id: true, sending_enabled: true, daily_cap: 90 }], outreach_leads: Array.from({ length: 80 }, (_, i) => lead(i + 1)), outreach_send_log: [seedRow, ...days(30, 7).flatMap((n, d) => many(n, 10 - d, `w${d}-`))] });
+    let last;
+    for (let i = 0; i < 14; i++) last = await run(admin);
+    expect(brevo).toHaveBeenCalledTimes(30);
+    expect(last).toMatchObject({ reason: 'daily cap reached', dailyCap: 30 });
+  });
+});
 
 describe('the warm-up ramp', () => {
   const config = valid(twoSenders());
@@ -309,17 +361,26 @@ describe('two senders', () => {
     expect(last!.reason).toMatch(/send\.scopeiron\.ca reached its own cap/);
   });
 
-  it('new leads spread the same way every time, and a new sender moves only its own share', () => {
+  it('new leads go to the address on its ramp while it has room, then to the live one', () => {
+    const plan = new SenderPlan(senderStatuses(valid(mocks.config), [], NOW));
+    const from = ['a@a.ca', 'b@b.ca', 'c@c.ca', 'd@d.ca'].map((e) => {
+      const a = plan.pick(e)!;
+      plan.take(a);
+      return a;
+    });
+    expect(from).toEqual([SEND, SEND, LIVE, LIVE]); // 20 a day is 2 a run
+  });
+
+  it('new leads spread the same way every time between addresses on their ramp, and a new one moves only its own share', () => {
     const plan = (c: unknown) => new SenderPlan(senderStatuses(valid(c), [], NOW));
     const third = twoSenders((c) => c.senders.push({ address: GO, domain: 'go.scopeiron.ca', enabled: true, startDate: '2026-12-17' }));
     const emails = Array.from({ length: 300 }, (_, i) => `a${i}@b${i}.ca`);
     const two = emails.map((e) => plan(mocks.config).pick(e));
-    expect(emails.map((e) => plan(mocks.config).pick(e))).toEqual(two);
-    expect(two.filter((a) => a === SEND).length).toBeGreaterThan(110);
-    expect(two.filter((a) => a === LIVE).length).toBeGreaterThan(110);
+    expect(new Set(two)).toEqual(new Set([SEND]));
     const three = emails.map((e) => plan(third).pick(e));
-    expect(three.every((a, i) => a === GO || a === two[i])).toBe(true);
-    expect(three.filter((a) => a === GO).length).toBeGreaterThan(60);
+    expect(emails.map((e) => plan(third).pick(e))).toEqual(three);
+    expect(three.filter((a) => a === SEND).length).toBeGreaterThan(110);
+    expect(three.filter((a) => a === GO).length).toBeGreaterThan(110);
   });
 
   const followUp = (from: string | null) => ({ outreach_leads: [lead(1, { status: 'sent', sent_at: at(5) })], outreach_send_log: [seedRow, logged('s1', 5, { lead_id: 'l1', email: 'shop1@co1.ca', detail: from })] });
@@ -353,6 +414,77 @@ describe('two senders', () => {
     await run(admin);
     expect(bodies().map((b) => b.sender.email)).toEqual([LIVE, LIVE, LIVE]);
     expect((await outreachDailyReport(admin as unknown as Admin)).alerts.map((a) => a.code)).toContain('sender_untested');
+  });
+
+  // The real account: outreach@scopeiron.ca is not among Brevo's senders, but its whole domain is authenticated
+  const onlySendListed = () => verified.mockImplementation(async () => Response.json({ senders: [{ email: SEND, active: true }] }));
+  const froms = () => new Set(bodies().map((b) => b.sender.email));
+
+  it('an address Brevo does not list still sends when its domain is authenticated there', async () => {
+    onlySendListed();
+    domains.mockImplementation(async () => Response.json({ domains: [{ domain_name: 'ScopeIron.ca', authenticated: true, verified: true }] }));
+    const admin = db({ outreach_leads: queue() });
+    for (let i = 0; i < 14; i++) await run(admin);
+    expect(brevo).toHaveBeenCalledTimes(30);
+    expect(froms()).toEqual(new Set([LIVE, SEND]));
+  });
+
+  it.each([
+    ['its domain is not authenticated', { domains: [{ domain_name: 'scopeiron.ca', authenticated: false, verified: true }, { domain_name: 'send.scopeiron.ca', authenticated: true }] }],
+    ['Brevo has its sender switched off', { domains: [{ domain_name: 'scopeiron.ca', authenticated: true }] }],
+  ])('an address does not send when %s', async (why, body) => {
+    if (why.includes('switched off')) verified.mockImplementation(async () => Response.json({ senders: [{ email: SEND, active: true }, { email: LIVE, active: false }] }));
+    else onlySendListed();
+    domains.mockImplementation(async () => Response.json(body));
+    await run(db({ outreach_leads: queue() }));
+    expect(froms()).toEqual(new Set([SEND]));
+  });
+
+  it.each([
+    ["Brevo's domains can't be read", () => domains.mockImplementation(async () => new Response('no', { status: 500 })), 'senders/domains: HTTP 500'],
+    ['the reply has no list of domains', () => domains.mockImplementation(async () => Response.json({})), 'senders/domains: HTTP 200 without domains'],
+    ['the reply has no list of senders', () => verified.mockImplementation(async () => Response.json({ message: 'odd' })), 'senders: HTTP 200 without senders'],
+  ])('sends nothing when an address is not listed and %s, and the log says which question failed', async (_, broken, said) => {
+    onlySendListed();
+    domains.mockImplementation(async () => Response.json({ domains: [{ domain_name: 'scopeiron.ca', authenticated: true }] }));
+    broken();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    expect((await run(db({ outreach_leads: queue() }))).reason).toMatch(/^no sender may send now: scopeiron\.ca unverified/);
+    expect(brevo).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledWith(expect.any(String), said);
+    warn.mockRestore();
+  });
+
+  it('the hourly log names a sender that is held back while the other goes on', async () => {
+    onlySendListed();
+    vi.stubEnv('OUTREACH_DRY_RUN', 'false');
+    mocks.admin = db({ outreach_leads: queue() });
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {});
+    await hourlyRoute(new Request('https://site.test/api/cron/outreach', { headers: { authorization: `Bearer ${'c'.repeat(40)}` } }));
+    const line = info.mock.calls.map(([l]) => String(l)).find((l) => l.startsWith('Outreach hourly'));
+    expect(line).toBe('Outreach hourly: live, sent 2, scopeiron.ca unverified (not a verified sender in Brevo)');
+    info.mockRestore();
+  });
+
+  it('the live file: send.scopeiron.ca waits until January 4 in Saskatchewan, then shares the same 30 a day', async () => {
+    mocks.config = real();
+    onlySendListed();
+    domains.mockImplementation(async () => Response.json({ domains: [{ domain_name: 'scopeiron.ca', authenticated: true }] }));
+    const day = async (start: string) => {
+      brevo.mockClear();
+      const admin = db({ outreach_leads: queue() });
+      for (let i = 0; i < 14; i++) {
+        vi.setSystemTime(new Date(Date.parse(start) + i * 60_000));
+        await run(admin);
+      }
+      return bodies().map((b) => b.sender.email);
+    };
+    const before = await day('2027-01-03T21:00:00Z');
+    expect([before.length, new Set(before)]).toEqual([30, new Set([LIVE])]);
+    expect(verified).not.toHaveBeenCalled(); // until its first day it changes nothing for the live address
+    const after = await day('2027-01-04T17:00:00Z');
+    expect([after.length, new Set(after)]).toEqual([30, new Set([LIVE, SEND])]);
+    expect(after.filter((a) => a === SEND).length).toBeLessThanOrEqual(20);
   });
 
   it("sends nothing when Brevo's verified list can't be read", async () => {
@@ -410,12 +542,11 @@ describe('seed tests the hourly job sends by itself', () => {
   };
   const seedAt = (daysAgo: number, extra: Row = {}) => ({ ...seedRow, id: `seed-${daysAgo}-${Object.keys(extra).length}`, created_at: at(daysAgo), ...extra });
   const testing = (change: (c: any) => void = () => {}) => {
-    const c = real();
+    const c = oneSender();
     c.senders[1].seedTest = true;
     change(c);
     return c;
   };
-  beforeEach(() => void (mocks.config = Object.assign(real(), { senders: real().senders.map((s: Row) => ({ ...s, seedTest: undefined })) })));
 
   it("renews the test a week before the 30-day stop, once, and only to our own inboxes", async () => {
     expect(await due(db({ outreach_send_log: [seedAt(22)] }))).toEqual([]);
@@ -473,15 +604,20 @@ describe('seed tests the hourly job sends by itself', () => {
     expect(brevo).toHaveBeenCalledTimes(2);
   });
 
+  it('says so when every test inbox has opted out, and still tests with the one that has not', async () => {
+    const blocked = (...emails: string[]) => ({ outreach_send_log: [seedAt(24)], outreach_suppressions: emails.map((email, i) => ({ id: `s${i}`, email, reason: 'unsubscribe', created_at: at(3) })) });
+    expect(await due(db(blocked('support@scopeiron.ca', 'hello@scopeiron.ca')))).toEqual([{ domain: 'scopeiron.ca', sent: 0, reason: 'every test inbox is on the do-not-email list' }]);
+    expect(brevo).not.toHaveBeenCalled();
+    expect(await due(db(blocked('hello@scopeiron.ca')))).toEqual([{ domain: 'scopeiron.ca', sent: 1 }]);
+  });
+
   it('a send log that cannot be read sends no test', async () => {
     const admin = db({ outreach_send_log: [seedAt(24)] }, { failOn: ({ table, op }: { table: string; op: string }) => (table === 'outreach_send_log' && op === 'select' ? { message: 'down' } : null) });
     expect(await due(admin)).toEqual([]);
     expect(brevo).not.toHaveBeenCalled();
   });
 
-  it('the live list asks for one test from send.scopeiron.ca, which stays off', () => {
-    const parsed = valid(real());
-    expect(parsed.senders.map((s) => [s.address, s.enabled, s.seedTest])).toEqual([[LIVE, true, false], [SEND, false, true]]);
+  it('seedTest must be true or false', () => {
     expect(parseSenderConfig(testing((c) => (c.senders[1].seedTest = 'yes')))).toEqual({ error: 'sender 2 needs seedTest to be true or false' });
   });
 });
@@ -496,6 +632,20 @@ describe('the daily report', () => {
     expect(text).toContain('send.scopeiron.ca: paused: 3 of 40');
     expect(text).toContain('scopeiron.ca: active. No cap of its own');
     expect(text + html).not.toContain('@');
+  });
+
+  it('a complaint that evening does not make the 60 already sent look like too many', async () => {
+    mocks.config = real();
+    vi.setSystemTime('2027-01-12T04:00:00Z'); // 10 p.m. on January 11 in Saskatchewan
+    const on = (day: string, n: number) => many(n, 0, `d${day}-`, { created_at: `2027-01-${day}T18:00:00Z` });
+    const log = [seedRow, ...['04', '05', '06', '07', '08', '09', '10'].flatMap((d) => on(d, 30)), ...on('11', 60)];
+    const complaint = { ...bounce('d08-3', 0), event: 'complained', bounce_type: null, occurred_at: '2027-01-12T01:00:00Z', received_at: '2027-01-12T01:00:00Z' };
+    const admin = db({ outreach_settings: [{ id: true, sending_enabled: true, daily_cap: 90 }], outreach_send_log: log, outreach_email_events: [complaint] });
+    const report = await outreachDailyReport(admin as unknown as Admin);
+    expect(report.sending).toMatchObject({ counted: 60, dailyCap: 60 });
+    expect(report.alerts.map((a) => a.code)).not.toContain('cap_exceeded');
+    // From here on the total is back at 30, and a run that stops early says so
+    expect(await run(admin)).toMatchObject({ sent: 0, dailyCap: 30 });
   });
 
   it('says nothing can send when the config is refused', async () => {

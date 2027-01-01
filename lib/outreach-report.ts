@@ -222,9 +222,10 @@ export async function outreachDailyReport(admin: Db, options: ReportOptions = {}
   const loaded = await loadSenders(admin, now, { verify: !!options.apiKey });
   if ('problem' in loaded && loaded.problem === 'read') throw new Error(loaded.reason);
 
-  // The cap that applied on the reported day, from sends before it
-  const ramp = warmup(times, new Date(Math.min(end.getTime() - 1, now.getTime())));
-  const dailyCap = globalCap(ramp.cap, Number(settings.daily_cap));
+  // The cap the reported day started with. A bounce or complaint that came in later lowered it only from then on.
+  const capAt = new Date(Math.min(end.getTime() - 1, now.getTime()));
+  const ramp = warmup(times, capAt);
+  const dailyCap = Math.min(globalCap(ramp.cap, Number(settings.daily_cap)), 'problem' in loaded ? 0 : loaded.totalCapAt(capAt, start));
 
   const attempts: OutreachDailyReport['attempts'] = { attempted: dayLog.length, accepted: 0, refused: 0, heldBack: 0, uncertain: 0, inFlight: 0, byStep: { 1: 0, 2: 0, 3: 0 } };
   const accepted = new Map<string, LogRow>();

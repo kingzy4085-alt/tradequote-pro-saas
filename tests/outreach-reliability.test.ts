@@ -114,7 +114,8 @@ describe('cap and warm-up count the send log, not leads.sent_at', () => {
   });
 
   it('warm-up weeks advance on log rows even when no lead row carries those sent_at times', async () => {
-    // Seven earlier days (sending runs every day) at half the week-1 cap or better, only in the log: week 2, cap 75.
+    // Seven earlier days (sending runs every day) at half the week-1 cap or better, only in the log: week 2. Its cap is
+    // 75, but totalRamp in lib/sending-domains.json holds every sender together at 30 until its own clean days are in.
     vi.setSystemTime('2026-12-24T18:00:00Z'); // a week on, so seven counted days fit after countSendsFrom
     const days = ['2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23'];
     const rows = days.flatMap((day, d) => Array.from({ length: 15 }, (_, i) => logRow(`w${d}-${i}`, { created_at: `${day}T18:00:00Z` })));
@@ -122,7 +123,7 @@ describe('cap and warm-up count the send log, not leads.sent_at', () => {
       outreach_settings: [{ sending_enabled: true, daily_cap: 250 }],
       outreach_send_log: [seedRow, ...rows],
     });
-    expect(await run(admin, { dryRun: true })).toMatchObject({ week: 2, dailyCap: 75 });
+    expect(await run(admin, { dryRun: true })).toMatchObject({ week: 2, dailyCap: 30 });
   });
 
   it('the domain cap counts attempted and uncertain sends too, never seed rows', async () => {
