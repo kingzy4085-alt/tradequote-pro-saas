@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation';
 import { getPageContext } from '@/lib/context';
+import { env } from '@/lib/env';
 import { getModule } from '@/lib/modules';
+import { remindersEnabled, replyAddress } from '@/lib/proposal-follow-ups';
 import { hasRank } from '@/lib/roles';
 import { recordIdSchema } from '@/lib/validation';
 import ProposalEditor, { type Proposal } from './proposal-editor';
@@ -29,5 +31,8 @@ export default async function ProposalPage({ params }: { params: Promise<{ id: s
   const clientId = (data as Proposal).client_id;
   const { data: client } = clientId ? await ctx.supabase.from('crm').select('email').eq('id', clientId).maybeSingle() : { data: null };
 
-  return <ProposalEditor initial={data as Proposal} clientEmail={client?.email?.trim() ?? ''} madeProject={!!made} statuses={mod.statuses} canWrite={ctx.canWrite && hasRank(ctx.role, mod.write)} canCreateProject={ctx.canWrite && hasRank(ctx.role, getModule('projects')!.write)} />;
+  // Shown beside the Email button. Null reminders: this database or server does not send any yet, so nothing is said about them.
+  const [{ data: company }, reminders] = await Promise.all([ctx.supabase.from('companies').select('email').eq('id', ctx.company.id).maybeSingle(), env.proposalLinkSecret() ? remindersEnabled(ctx.supabase, ctx.company.id) : null]);
+
+  return <ProposalEditor initial={data as Proposal} clientEmail={client?.email?.trim() ?? ''} replyTo={company ? replyAddress(company.email, ctx.user.email) : null} reminders={reminders} madeProject={!!made} statuses={mod.statuses} canWrite={ctx.canWrite && hasRank(ctx.role, mod.write)} canCreateProject={ctx.canWrite && hasRank(ctx.role, getModule('projects')!.write)} />;
 }

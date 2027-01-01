@@ -1,5 +1,5 @@
 // The client portal link: a random token in the URL, and only its hash in the database.
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { isPortalSignature } from './portal-signature';
 import { SignerName } from './signature';
@@ -8,6 +8,17 @@ const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
 /** 32 random bytes, URL-safe. Shown to the contractor once and never stored. */
 export const newPortalToken = () => randomBytes(32).toString('base64url');
+
+/** An HMAC under a key made for one purpose only, so a value signed for one thing is never valid for another. */
+export const purposeHmac = (secret: string, purpose: string, value: string) =>
+  createHmac('sha256', createHmac('sha256', secret).update(`scope-iron:${purpose}`).digest()).update(value).digest('base64url');
+
+/**
+ * The token of an emailed link, made from a random seed and the server's secret. The same seed always
+ * gives the same token, so a reminder can carry the link the client already has while the database
+ * holds only the seed, which opens nothing by itself.
+ */
+export const portalTokenFromSeed = (seed: string, secret: string) => purposeHmac(secret, 'proposal-link', seed);
 
 export const isPortalToken = (value: unknown): value is string => typeof value === 'string' && TOKEN.test(value);
 

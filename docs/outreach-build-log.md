@@ -9,6 +9,14 @@ One short entry per pull request: what changed, what is live, what is still bloc
 - **Live:** nothing until this is merged and deployed. No migration, setting or secret.
 - **Blocked:** nothing. Still to do by a person: an electrician looks over the basement, hot tub and shop lists, and someone times signup to sent proposal (goal: under 10 minutes).
 
+## 2027-01-01: reminders on proposals nobody answered
+
+- **Changed:** a client who was emailed a proposal and has not answered gets one reminder on day 2 and one on day 5, from the company, with replies to the company and the same link. They stop when the client signs or declines, the proposal expires or the client asks. On by default, with a company switch and a pause on each proposal, and the proposal shows what was sent. See `docs/proposal-follow-ups.md`.
+- **Tests:** full suite 4,715 passed, 2 skipped, 0 failed; type check clean.
+- **Live:** nothing until this is merged and deployed. It adds 12 scheduled jobs, 12:00 to 23:00 UTC.
+- **Database:** `20270101061128_proposal_follow_ups.sql` was applied live on 2027-01-01 with Kyle's approval, and is named after the version the live database recorded.
+- **Blocked:** nothing.
+
 ## 2026-12-31: outreach@send.scopeiron.ca starts on January 4
 
 - **Changed:** `outreach@send.scopeiron.ca` is switched on in `lib/sending-domains.json`, with its first day on 2027-01-04. It warms up from 20 a day. New companies hear from it first while it has room; `outreach@scopeiron.ca` finishes its own follow-ups and takes the rest.

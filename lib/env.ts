@@ -43,6 +43,11 @@ export const env = {
   businessAddress: () => required('BUSINESS_MAILING_ADDRESS'),
   /** Signs unsubscribe links; falls back to CRON_SECRET so one secret is enough to start. */
   unsubscribeSecret: () => process.env.UNSUBSCRIBE_SECRET || required('CRON_SECRET'),
+  /**
+   * The same secret with no fallback, for links only this server may make: n8n holds CRON_SECRET too.
+   * Without one, emailed proposals get an ordinary random link and no reminders.
+   */
+  proposalLinkSecret: () => process.env.UNSUBSCRIBE_SECRET?.trim() || undefined,
   /** Who hears when the daily automation fails or goes quiet. Optional: without one it is only logged. */
   operatorEmail: () => process.env.OPERATOR_EMAIL || process.env.EMAIL_REPLY_TO || undefined,
   /**

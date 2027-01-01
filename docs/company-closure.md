@@ -88,7 +88,8 @@ that no longer exist) would finish what closure cannot.
 enumerates **every** public table with a `company_id` column (50+) against a seeded company and
 asserts zero rows remain, signed/approved records included, and that another company is
 untouched row for row. That includes team membership (`company_users`), pending invitations,
-client proposal share links (`proposal_shares` — shared links stop working), alerts, AI usage,
+client proposal share links (`proposal_shares` — shared links stop working) with their reminders
+(`proposal_follow_ups`) and the clients who stopped them (`proposal_reminder_opt_outs`), alerts, AI usage,
 automation state, trial-email claims and counters.
 
 Deliberately **kept**, and why:

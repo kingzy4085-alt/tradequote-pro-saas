@@ -27,7 +27,7 @@ const KEYS = ['title', 'status', 'client_name', 'total_amount', 'valid_until', '
 type Fields = Record<(typeof KEYS)[number], string>;
 const toFields = (p: Proposal): Fields => Object.fromEntries(KEYS.map((k) => [k, p[k] === null || p[k] === undefined ? '' : String(p[k])])) as Fields;
 
-export default function ProposalEditor({ initial, clientEmail, madeProject, statuses, canWrite, canCreateProject }: { initial: Proposal; clientEmail: string; madeProject: boolean; statuses: string[]; canWrite: boolean; canCreateProject: boolean }) {
+export default function ProposalEditor({ initial, clientEmail, replyTo, reminders, madeProject, statuses, canWrite, canCreateProject }: { initial: Proposal; clientEmail: string; replyTo: string | null; reminders: boolean | null; madeProject: boolean; statuses: string[]; canWrite: boolean; canCreateProject: boolean }) {
   const router = useRouter();
   const [saved, setSaved] = useState(initial);
   const [fields, setFields] = useState(() => toFields(initial));
@@ -157,6 +157,8 @@ export default function ProposalEditor({ initial, clientEmail, madeProject, stat
           proposalId={saved.id}
           status={saved.status}
           clientEmail={clientEmail}
+          replyTo={replyTo}
+          reminders={reminders}
           canWrite={canWrite}
           markSent={async () => {
             if (dirty || saved.status === 'Draft') await persistProposal({ status: 'Sent' });

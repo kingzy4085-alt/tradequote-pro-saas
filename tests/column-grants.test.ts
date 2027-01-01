@@ -1,8 +1,8 @@
-// Guard for docs/column-grants.md: four tables (companies, timecards, projects,
-// change_orders) have column-level SELECT grants for `authenticated` instead of
+// Guard for docs/column-grants.md: five tables (companies, timecards, projects,
+// change_orders, proposal_follow_ups) have column-level SELECT grants for `authenticated` instead of
 // table-wide SELECT, so a column added later gets no privilege until a migration
 // grants it — the trap Lane BC hit in PR #141. This suite re-parses the
-// migrations so a fifth column-grant table (or a new grant on a known one)
+// migrations so a sixth column-grant table (or a new grant on a known one)
 // cannot land without the inventory doc being updated.
 //
 // Limits, honestly: parsing is textual. It recognises plain
@@ -50,7 +50,7 @@ const columnGrants: ColumnGrant[] = migrations.flatMap(({ name, sql }) =>
 // Pinned from the 2026-12-20 audit of all 54 migrations on release/v1 (acb856d).
 // If this set legitimately grows, add the table to docs/column-grants.md first,
 // then extend this pin in the same PR.
-const KNOWN_TABLES = ['change_orders', 'companies', 'projects', 'timecards'];
+const KNOWN_TABLES = ['change_orders', 'companies', 'projects', 'proposal_follow_ups', 'timecards'];
 
 // Columns each dynamic re-grant deliberately withholds from `authenticated`,
 // with the migration that withholds them. The doc must name every one, so a

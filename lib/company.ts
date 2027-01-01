@@ -71,6 +71,8 @@ export const CompanyProfileSchema = z
     default_terms: text(10000, true),
     overtime_multiplier: decimal(10, 1),
     default_holdback_pct: percent(100),
+    // Day 2 and day 5 reminders on emailed proposals. Read with remindersEnabled, not with the columns below.
+    proposal_reminders: z.boolean().optional(),
   })
   .strip();
 
