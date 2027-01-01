@@ -684,7 +684,8 @@ describe('trial email job', () => {
     const json = await (await run()).json();
     expect(json.checked).toBe(450);
     expect(json.sent).toBe(450);
-    const reads = admin.log.filter((c) => c.table === 'companies');
+    // The list, a page at a time. Each company is also read once more, by id, just before its email goes.
+    const reads = admin.log.filter((c) => c.table === 'companies' && !c.filters.some(([kind, col]) => kind === 'eq' && col === 'id'));
     expect(reads.length).toBe(3);
     expect(reads.every((r) => r.limit === 200 && r.order[0] === 'id')).toBe(true);
     expect(reads[1].filters.at(-1)).toEqual(['gt', 'id', 'c0199']);
@@ -699,20 +700,21 @@ describe('trial email job', () => {
     expect(mocks.send).not.toHaveBeenCalled();
   });
 
-  it('asks for the next step a company has not done, and waits if that cannot be read', async () => {
-    const day1 = { ...COMPANY_ROW(1), created_at: new Date(Date.now() - 1.5 * 86_400_000).toISOString() };
-    const tables = () => ({ companies: [day1], trial_emails: [] as Record<string, unknown>[], email_unsubscribes: [], estimates: [], proposals: [] as Record<string, unknown>[], change_orders: [], invoices: [], timecards: [], company_users: [] });
+  it('checks in only on a company with no estimate of its own, and waits if that cannot be read', async () => {
+    const day2 = { ...COMPANY_ROW(1), created_at: new Date(Date.now() - 2.5 * 86_400_000).toISOString(), trial_emails: [{ step: 'welcome' }] };
+    // The sample it started with is not its own
+    const tables = () => ({ companies: [day2], trial_emails: [] as Record<string, unknown>[], email_unsubscribes: [], estimates: [{ id: 1, company_id: day2.id, title: 'Sample: Panel change' }] as Record<string, unknown>[] });
     mocks.admin = fakeSupabase(tables());
     expect(await (await run()).json()).toMatchObject({ sent: 1 });
-    expect((mocks.send as ReturnType<typeof vi.fn>).mock.calls[0][1].subject).toContain('signature');
+    expect((mocks.send as ReturnType<typeof vi.fn>).mock.calls[0][1].subject).toBe('Want us to build your first estimate?');
 
-    // Already sent a proposal: nothing to ask today
+    // Already priced a job: nothing to ask today
     const moved = tables();
-    moved.proposals.push({ id: 'p1', company_id: day1.id, status: 'Sent' });
+    moved.estimates.push({ id: 2, company_id: day2.id, title: 'Shop rewire' });
     mocks.admin = fakeSupabase(moved);
     expect(await (await run()).json()).toMatchObject({ sent: 0, failed: 0 });
 
-    const broken = fakeSupabase(tables(), { failOn: ({ table }) => (table === 'proposals' ? { message: 'down' } : null) });
+    const broken = fakeSupabase(tables(), { failOn: ({ table }) => (table === 'estimates' ? { message: 'down' } : null) });
     mocks.admin = broken;
     expect(await (await run()).json()).toMatchObject({ sent: 0, failed: 1 });
     expect(broken.tables.trial_emails).toEqual([]);

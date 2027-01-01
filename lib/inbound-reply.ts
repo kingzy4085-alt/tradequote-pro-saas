@@ -235,7 +235,7 @@ const CLOSED = ['unsubscribed', 'bounced', 'replied'];
 export async function recordInboundReply(admin: Db, reply: InboundReply): Promise<InboundResult> {
   const optOut = isOptOutMessage(reply.subject, reply.text);
   if (optOut) {
-    // Trial emails read this list, not outreach_suppressions, and they name this inbox as the contact. Same row as
+    // Trial emails read this list, and they name this inbox as the contact. Same row as
     // the unsubscribe link writes. Production has no unique index on it, so look first, then insert.
     const list = () => admin.from('email_unsubscribes');
     const { data: existing, error: readError } = await list().select('email').eq('email', reply.email).eq('scope', 'marketing').limit(1);

@@ -570,7 +570,8 @@ describe('one plan, sold honestly', () => {
 
   it('every trial email points at one page, and makes no promise about results', () => {
     for (const step of TRIAL_STEPS) {
-      expect(step.cta.path, step.id).toMatch(/^\/[a-z-]+(\/[a-z-]+)?$/);
+      expect(step.path, step.id).toMatch(/^\/[a-z-]+(\/[a-z-]+)?(\?continue=1)?$/);
+      expect(step.body.join(' ').split('{link}'), step.id).toHaveLength(2);
       expect(`${step.subject} ${step.body.join(' ')}`, step.id).not.toMatch(/guarantee|30 days|% more|call us|book a/i);
     }
   });

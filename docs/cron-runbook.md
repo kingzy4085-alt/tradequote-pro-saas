@@ -7,10 +7,12 @@ comment, trust the code and fix this file.
 ## Inventory
 
 Vercel (`vercel.json`) runs `GET /api/cron/daily` at **15:00 UTC** daily (09:00 in
-Saskatchewan, year-round) and `GET /api/cron/outreach` once in each hour from 11:00 to
-23:00 UTC (05:00 to 17:00 in Saskatchewan), and `GET /api/cron/proposal-follow-ups` once in
-each hour from 12:00 to 23:00 UTC. The free plan allows one run a day per schedule, at any
-minute of its hour, so those two jobs are 13 and 12 schedules.
+Saskatchewan, year-round), `GET /api/cron/outreach` once in each hour from 11:00 to
+23:00 UTC (05:00 to 17:00 in Saskatchewan), `GET /api/cron/trial-emails` once in each
+hour from 14:00 to 02:00 UTC (08:00 to 20:00 in Saskatchewan), and
+`GET /api/cron/proposal-follow-ups` once in each hour from 12:00 to 23:00 UTC. The free
+plan allows one run a day per schedule, at any minute of its hour, so outreach is 13
+schedules, proposal follow-ups 12 and trial emails 12: the daily job makes their 15:00 call.
 Everything else is either called by that job, called by n8n, or called by hand.
 Vercel does not retry a failed cron, and a 500 from the daily job is the signal —
 there is no second chance until tomorrow unless someone reruns it (safe, see below).
@@ -19,7 +21,7 @@ there is no second chance until tomorrow unless someone reruns it (safe, see bel
 | --- | --- | --- | --- |
 | `/api/cron/daily` | GET | Vercel, 15:00 UTC | Orchestrator: automation inline, safety sweep, then trial-emails → digest → job-costs → events → status over HTTPS, then the outreach batch. `?dryRun=1` previews outreach only. |
 | `/api/cron/automation` | GET | Daily (inline); manual/n8n | Status flips + alert evaluation per company (company-local date), Sunday housekeeping/retention, safety-email sweep. |
-| `/api/cron/trial-emails` | GET | Daily; manual | One due onboarding step per trialing company owner. |
+| `/api/cron/trial-emails` | GET | Vercel, hourly 14:00 to 02:00 UTC (15:00 through the daily job); manual | The one trial email due, if any, per trialing company owner: day 0 welcome, day 2 check-in, day 5 reminder, last day. Signup sends the day 0 one itself; this catches it if that failed. |
 | `/api/cron/digest` | GET | Daily; manual | Safety sweep, per-person alert digest (foreman and up), automation health check. |
 | `/api/cron/job-costs` | GET | Daily; manual | Recomputes every job's costs from scratch (safety net behind triggers). |
 | `/api/cron/events` | GET | Daily; n8n may call every ~15 min | Sweeps growth events and delivers them to n8n. `ready:false` (200) means its table is not applied yet. |
@@ -33,10 +35,10 @@ there is no second chance until tomorrow unless someone reruns it (safe, see bel
 
 Known doc drift (not fixed here, outside this lane's partition): the README
 "Scheduled jobs" table still lists five separate Vercel schedules
-(job-costs 09:00, automation 10:00/11:00, trial-emails 15:00, digest 15:00,
-status 16:00 UTC) and `.env.example` says trial-emails is "scheduled in
-vercel.json". Neither is true today: only the daily job, the hourly outreach
-batch and the hourly proposal reminders are scheduled, and the daily job calls the rest at 15:00 UTC. Alert "today" boundaries still use each company's
+(job-costs 09:00, automation 10:00/11:00, trial-emails hourly, digest 15:00,
+status 16:00 UTC). That is not true today: only the daily job, the hourly outreach
+batch, the hourly trial emails and the hourly proposal reminders are scheduled, and the
+daily job calls the rest at 15:00 UTC. Alert "today" boundaries still use each company's
 local date, so the single UTC time does not shift anyone's due dates.
 
 ## Auth
@@ -94,7 +96,7 @@ Inside that, each job stops itself in time to answer and report:
   tail waits for the next run; automation's per-company `last_run_date` makes
   the next run skip finished companies and pick up the tail.
 - Trial-emails: 50s budget inside its 60s function, batches of 200, at most
-  one step per company per run, so a missed day never becomes a backlog.
+  one step per company per run, so a missed run never becomes a backlog.
 - Proposal follow-ups: 45s budget inside its 60s function. What is left waits
   for the next hour, and each reminder has two days of tries.
 - Safety sweep: 100-alert cap + 60s budget. `truncated:true` means more may
@@ -127,11 +129,18 @@ Rerunning any job the same day is safe; that is the recovery procedure.
   someone later opts in.
 - **Digest:** claimed per person per company-local day (`claim_digest_send`),
   released on send failure. `alreadySent` on a rerun is expected.
-- **Trial-emails:** step claimed in `trial_emails` before sending, released on
-  failure (including a thrown send). A claim error counts as `failed`, losing
-  the claim race counts as `alreadySent`. One step per run; the ending notice
-  is keyed to the real `trial_ends_at` (final 24 hours), so shortened or
-  extended trials are told the truth. Nothing sends after the trial ends.
+- **Trial-emails:** step claimed in `trial_emails` before sending, released only
+  when it definitely did not go (not configured, rate limited); a thrown or
+  unanswered send keeps its claim. A claim error counts as `failed`, losing
+  the claim race counts as `alreadySent`. One step per run. The steps are
+  `welcome` (first 24 hours), `check-in` (48 to 96 hours after signup, no
+  estimate of their own), `ending` (48 to 30 hours left) and `last-day` (24 hours
+  left or less). The last two follow the real `trial_ends_at`. Each goes out once: a
+  trial extended after them gets no second reminder unless its two rows are removed
+  from `trial_emails`. Nothing sends after the trial ends, once the
+  company is anything but `trialing` (re-read just before each send), or to an
+  address in `email_unsubscribes` (marketing) or `outreach_suppressions` (address
+  or domain). If either list can't be read the run answers 500 and sends nothing.
 - **Proposal follow-ups:** each reminder is claimed in `proposal_follow_ups`
   before sending, and everything that can stop it is read again after the
   claim. The claim is given back only when nothing can have gone out (our

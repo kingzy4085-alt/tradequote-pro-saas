@@ -7,6 +7,7 @@ import { PROVINCES } from '@/lib/provinces';
 import { consumeUserRateLimit } from '@/lib/rate-limit';
 import { isTrade } from '@/lib/starter-estimate';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { welcomeAfterSignup } from '@/lib/trial-email-send';
 
 export const dynamic = 'force-dynamic';
 
@@ -69,6 +70,7 @@ export async function POST(request: Request) {
       { name: body.fullName, company: body.companyName, email: user.email ?? '(no email on the account)' },
       `A new company account was just created (${body.province}).`
     );
+    welcomeAfterSignup(user.id);
   }
   return NextResponse.json({ ok: true });
 }

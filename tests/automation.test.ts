@@ -1425,8 +1425,8 @@ describe('unsubscribe scopes', () => {
   });
 
   it('the trial job ignores an alerts-only unsubscribe', () => {
-    const route = readFileSync('app/api/cron/trial-emails/route.ts', 'utf8');
-    expect(route).toContain("r.scope !== 'alerts'");
+    const sender = readFileSync('lib/trial-email-send.ts', 'utf8');
+    expect(sender).toContain("r.scope !== 'alerts'");
   });
 });
 
@@ -1519,6 +1519,8 @@ describe('the service role stays where it belongs', () => {
       'lib/automation.ts',
       // The client portal's two server-only database calls (see tests/review.security.test.ts for what it may do)
       'lib/portal-server.ts',
+      // The day 0 email: signup has no right to read or write the trial email tables (tests/trial-email-send.test.ts)
+      'lib/trial-email-send.ts',
       // Reads supplier prices for the public calculators (tests/review.security.test.ts pins it to that one read)
       'lib/vendor-price-store.ts',
     ]);
