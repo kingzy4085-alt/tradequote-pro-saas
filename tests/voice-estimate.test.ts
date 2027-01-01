@@ -217,6 +217,15 @@ describe('POST /api/ai/parse-voice', () => {
     expect(fake.log.some((c) => c.table === 'assemblies' && c.op === 'select')).toBe(true);
   });
 
+  it('leaves whole-job templates out of the price reference', async () => {
+    const line = (description: string) => ({ sort: 0, description, quantity: 1, unit: 'ea', material_unit_cost: 5, labour_hours_per_unit: 0 });
+    signedIn({ assemblies: [{ id: 'a1', name: 'A job', category: 'Job template', lines: [line('Template part')] }, { id: 'a2', name: 'Breakers', category: '', lines: [line('Assembly part')] }] });
+    expect((await parseVoice(upload(audio()))).status).toBe(200);
+    const prompt = (mocks.generate.mock.calls[0][0] as [unknown, string])[1];
+    expect(prompt).toContain('Assembly part');
+    expect(prompt).not.toContain('Template part');
+  });
+
   it('carries on without the price reference if assemblies cannot be read', async () => {
     const rpc = () => ({ data: true, error: null });
     const fake = fakeSupabase({ company_users: [{ user_id: USER.id, role: 'owner', company: COMPANY }] }, { rpc, failOn: ({ table }) => (table === 'assemblies' ? { message: 'boom' } : null) });

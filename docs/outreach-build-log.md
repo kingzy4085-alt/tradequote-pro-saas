@@ -2,6 +2,13 @@
 
 One short entry per pull request: what changed, what is live, what is still blocked. Newest first.
 
+## 2027-01-01: start an estimate from a template
+
+- **Changed:** "Start from template" on the Estimates page opens a draft estimate with its lines filled in. Six electrical jobs are built in and read only: 200 A service upgrade, panel swap, basement rough-in, hot tub circuit, EV charger, shop or garage wiring. Prices come from the company's own saved prices first, then the cost book for its province. "Save as template" in an estimate keeps a company's own, edited and deleted on the Assemblies page. New companies now start on their province's sales tax instead of 5%. See `docs/estimate-templates.md`.
+- **Tests:** full suite 4,657 passed, 2 skipped, 0 failed; type check clean.
+- **Live:** nothing until this is merged and deployed. No migration, setting or secret.
+- **Blocked:** nothing. Still to do by a person: an electrician looks over the basement, hot tub and shop lists, and someone times signup to sent proposal (goal: under 10 minutes).
+
 ## 2027-01-01: reminders on proposals nobody answered
 
 - **Changed:** a client who was emailed a proposal and has not answered gets one reminder on day 2 and one on day 5, from the company, with replies to the company and the same link. They stop when the client signs or declines, the proposal expires or the client asks. On by default, with a company switch and a pause on each proposal, and the proposal shows what was sent. See `docs/proposal-follow-ups.md`.

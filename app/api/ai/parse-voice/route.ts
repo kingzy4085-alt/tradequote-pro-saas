@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { GoogleGenerativeAI, SchemaType, type ResponseSchema } from '@google/generative-ai';
 import { jsonError, requireApi } from '@/lib/api';
-import { ASSEMBLY_COLUMNS, ASSEMBLY_LIST_LIMIT } from '@/lib/assemblies';
+import { ASSEMBLY_COLUMNS, ASSEMBLY_LIST_LIMIT, isJobTemplate } from '@/lib/assemblies';
 import { env } from '@/lib/env';
 import { getModule } from '@/lib/modules';
 import { consumeUserRateLimit } from '@/lib/rate-limit';
@@ -71,10 +71,11 @@ export async function POST(request: Request) {
 
   // The company's own assembly prices, so the model can fill in costs that weren't said out loud.
   // Read through the user's session, so RLS keeps it to their company. Optional: carry on without it.
+  // Whole-job templates stay out: their many lines would crowd out the company's real assemblies.
   let catalog = '';
   const { data: assemblies, error: asmError } = await ctx.supabase.from('assemblies').select(ASSEMBLY_COLUMNS).order('name').limit(ASSEMBLY_LIST_LIMIT);
   if (asmError) console.error('Voice estimate: could not load assemblies for reference', asmError);
-  else catalog = referenceCatalog((assemblies ?? []) as Parameters<typeof referenceCatalog>[0]);
+  else catalog = referenceCatalog((assemblies ?? []).filter((a) => !isJobTemplate(a)) as Parameters<typeof referenceCatalog>[0]);
 
   let raw: string;
   try {
