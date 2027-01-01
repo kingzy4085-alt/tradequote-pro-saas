@@ -3,11 +3,13 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Alert, AuthCard, Button, Input, Label, Select } from '@/components/ui';
-import { noteAttribution, readAttribution, type Attribution } from '@/lib/attribution';
+import { noteAttribution, readAttribution, sourceOnly, type Attribution } from '@/lib/attribution';
 import { PROVINCES } from '@/lib/provinces';
 import { quoteFromParams, quoteName, type QuoteChoice } from '@/lib/quote-link';
 import { ROLE_LABEL, isRole } from '@/lib/roles';
+import { HEARD_FROM } from '@/lib/signup-source';
 import { TRADES, isTrade, type TradeId } from '@/lib/starter-estimate';
+import { arrival } from '@/lib/track';
 
 interface Invitation {
   token: string;
@@ -23,6 +25,7 @@ export default function OnboardingForm({ email, invitations, signupAttribution =
   // No default: a guessed province sets the wrong time zone and sales tax for the whole company
   const [province, setProvince] = useState('');
   const [trade, setTrade] = useState<TradeId>('electrical');
+  const [heardFrom, setHeardFrom] = useState('');
   const [quote, setQuote] = useState<QuoteChoice | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -52,7 +55,7 @@ export default function OnboardingForm({ email, invitations, signupAttribution =
     }
   }
 
-  async function submit(body: Record<string, string>) {
+  async function submit(body: Record<string, unknown>) {
     if (!fullName.trim()) return setError('Enter your name.');
     setLoading(true);
     setError('');
@@ -116,7 +119,8 @@ export default function OnboardingForm({ email, invitations, signupAttribution =
           onSubmit={(e) => {
             e.preventDefault();
             if (!PROVINCES.some((p) => p.code === province)) return setError('Choose your province or territory.');
-            submit({ action: 'create', companyName, province, trade });
+            const { attribution, sip_self } = arrival();
+            submit({ action: 'create', companyName, province, trade, source: { attribution: sourceOnly(attribution), sip_self, heard_from: heardFrom || undefined } });
           }}
         >
           <div>
@@ -131,6 +135,10 @@ export default function OnboardingForm({ email, invitations, signupAttribution =
             <Label htmlFor="province">Province / Territory</Label>
             <Select id="province" required value={province} onChange={(e) => setProvince(e.target.value)} placeholder="Choose your province" options={PROVINCES.map((p) => ({ value: p.code, label: `${p.code} — ${p.name}` }))} />
             <p className="text-xs text-slate-500 mt-1">Sets your local time and your starting sales tax. Check the tax, and set your labour rate and holdback, in Company Profile after this.</p>
+          </div>
+          <div>
+            <Label htmlFor="heardFrom">How did you hear about us? (optional)</Label>
+            <Select id="heardFrom" value={heardFrom} onChange={(e) => setHeardFrom(e.target.value)} placeholder="Choose one" options={HEARD_FROM.map(({ value, label }) => ({ value, label }))} />
           </div>
           <p className="text-sm text-slate-300">{quote ? `Your ${quoteName(quote)} quote opens next as an estimate.` : 'A sample job for your trade opens next, already priced. Change anything or delete it.'}</p>
           <Button type="submit" size="lg" className="w-full" disabled={loading}>

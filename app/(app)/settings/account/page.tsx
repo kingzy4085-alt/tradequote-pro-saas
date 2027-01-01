@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { PageHeader, Panel } from '@/components/ui';
 import { getPageContext } from '@/lib/context';
+import { isOperator } from '@/lib/operator';
 import { provinceName } from '@/lib/provinces';
 import { ROLE_LABEL, hasRank } from '@/lib/roles';
 import { ClosePanel, ExportPanel } from './owner-tools';
@@ -50,6 +51,11 @@ export default async function AccountPage() {
             <Link href="/legal/terms" className="min-h-[48px] lg:min-h-0 inline-flex items-center text-amber-400 hover:underline">
               Terms of Service
             </Link>
+            {isOperator(ctx.user) && (
+              <Link href="/operator/signups" className="min-h-[48px] lg:min-h-0 inline-flex items-center text-amber-400 hover:underline">
+                Signups by channel
+              </Link>
+            )}
           </div>
           {!isOwner && <p className="mt-4 text-sm text-slate-400">The company owner can download all of the company&apos;s data or close the company account from this page.</p>}
         </Panel>

@@ -125,7 +125,10 @@ by side; neither overwrites the other:
   scoreboard's campaign split is therefore labelled `first_tagged_touch`, not pure
   first-touch, because that is what it is.
 - **Last-tagged** (`last_utm_*`, `last_tagged_at`, `last_landing`): the most recent
-  tagged arrival. Untagged browsing never erases it.
+  tagged arrival, whole: a link with fewer tags clears the ones it lacks. Untagged browsing never erases it.
+
+Which channel each trial came from, with the trials behind each number, is on the operator page `/operator/signups`:
+see `docs/signup-sources.md`.
 
 The scoreboard splits by first-tagged campaign. Last-touch rides in each event's
 `data`, so first-vs-last can be compared from `growth_events` when there is enough
@@ -156,7 +159,7 @@ Decided in the browser (`lib/track.ts`) **and again on the server**
 code is not the only caller:
 
 - **Do Not Track** (`navigator.doNotTrack`, `DNT: 1` header) and **Global Privacy
-  Control** (`navigator.globalPrivacyControl`, `Sec-GPC: 1` header): not counted.
+  Control** (`navigator.globalPrivacyControl`, `Sec-GPC: 1` header): not counted, and signup sends no tags from them.
 - **Bots and automation:** known crawler/preview/monitor/headless user agents, an empty
   user agent, and `navigator.webdriver` (automated browsers, including proof runs).
 - **Kyle's own traffic:** visit any page once with `?sip_self=1` and that browser is

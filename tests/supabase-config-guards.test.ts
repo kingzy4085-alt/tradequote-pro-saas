@@ -65,6 +65,7 @@ const SERVICE_ROLE_ONLY = [
   'automation_rules',
   'automation_runs',
   'company_counters',
+  'company_signup_sources',
   'digest_sends',
   'email_unsubscribes',
   'growth_events',
