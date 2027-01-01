@@ -42,7 +42,7 @@ Where things stand: [STATUS.md](STATUS.md). What is next and what is parked: [RO
 - Print pages with your letterhead for estimates, proposals, change orders, invoices and safety records.
 - AI Assistant with cited sources.
 - 7-day free trial with no credit card, then one Stripe subscription at the flat whole-crew monthly price in `lib/plan.ts`. A lapsed company can sign in and read everything but can't change anything except the signed-in person's own profile.
-- Public pricing and about pages, a lead form, trial onboarding emails with unsubscribe links.
+- Public pricing and about pages, a lead form, four trial emails with unsubscribe links.
 
 **Don't sell beyond what is proven live.** Plan tiers and seat limits are not sold: there is one whole-crew price. Anything in an open lane PR (#97–#120) is built in git only until it merges, deploys to production on scopeiron.ca, and passes signed-in proof there. See [STATUS.md](STATUS.md) and [ROADMAP.md](ROADMAP.md).
 
@@ -117,15 +117,15 @@ Set `GEMINI_API_KEY` (assistant, voice-to-estimate and scope extraction) and `GR
 
 ### 4. Email
 
-Create a [Brevo](https://www.brevo.com) account, verify your sending domain and add an API key. Owners get onboarding emails during the 7-day trial (steps in [`lib/trial-emails.ts`](lib/trial-emails.ts)). Foremen and up get the daily alert digest. Each email has an unsubscribe link. Unsubscribing from trial emails doesn't stop safety alerts, which have their own scope.
+Create a [Brevo](https://www.brevo.com) account, verify your sending domain and add an API key. Owners get four plain emails during the 7-day trial: a welcome at signup, a check-in on day 2 if they have made no estimate, a reminder on day 5 and one on the last day (wording and timing in [`lib/trial-emails.ts`](lib/trial-emails.ts)). They go out as "Kyle at Scope Iron" on the `EMAIL_FROM` address, replies go to support@scopeiron.ca, and they stop when the company subscribes, cancels or is on the do-not-email list. Foremen and up get the daily alert digest. Each email has an unsubscribe link. Unsubscribing from trial emails doesn't stop safety alerts, which have their own scope. Clients who were emailed a proposal and have not answered get a reminder on day 2 and day 5 ([docs/proposal-follow-ups.md](docs/proposal-follow-ups.md)).
 
 | Setting | What it's for |
 | --- | --- |
 | `BREVO_API_KEY` | Sends email. Without it, alerts still show in the app, and emails are skipped and logged |
 | `EMAIL_FROM` | Sender, on your verified domain |
-| `EMAIL_REPLY_TO` | Optional reply address |
+| `EMAIL_REPLY_TO` | Optional reply address. Trial emails always use support@scopeiron.ca |
 | `BUSINESS_NAME`, `BUSINESS_MAILING_ADDRESS` | Required in commercial email under Canada's anti-spam law. A PO box is fine |
-| `UNSUBSCRIBE_SECRET` | Signs unsubscribe links. Keep it separate from `CRON_SECRET`, and don't change it later: old links would stop working |
+| `UNSUBSCRIBE_SECRET` | Signs unsubscribe links and makes the links in emailed proposals, which get no reminders without it. Keep it separate from `CRON_SECRET`, and don't change it later: old unsubscribe links would stop working and waiting proposal reminders would stop |
 | `OPERATOR_EMAIL` | Who hears when the automation fails or stops running, and about new leads. Defaults to `EMAIL_REPLY_TO` |
 | `SUPPORT_EMAIL` | The public support address shown to customers: support@scopeiron.ca. Never publish a personal email or phone number anywhere. Pages built ahead, like pricing, take it at build time, so redeploy after changing it |
 
@@ -139,8 +139,9 @@ On Vercel, [`vercel.json`](vercel.json) schedules these and Vercel sends `CRON_S
 | --- | --- | --- |
 | `/api/cron/job-costs` | 09:00 | Recomputes every job as a safety net behind the triggers |
 | `/api/cron/automation` | 10:00 and 11:00 | Status flips and alerts for every active company, then waiting safety emails. A second run the same date changes nothing |
-| `/api/cron/trial-emails` | 15:00 | Trial onboarding emails |
+| `/api/cron/trial-emails` | Hourly, 14:00 to 02:00 | The trial email that is due, if any. The daily job makes the 15:00 call |
 | `/api/cron/digest` | 15:00 | Daily alert digest per person, and a check that the automation is healthy |
+| `/api/cron/proposal-follow-ups` | Every hour, 12:00 to 23:00 | Day 2 and day 5 reminders on emailed proposals, in each company's working hours |
 | `/api/cron/status` | 16:00 | Says whether the automation is running. Returns 503 if not, so an uptime monitor can watch it too |
 
 On another host, call each route on the same schedule with `Authorization: Bearer $CRON_SECRET`.

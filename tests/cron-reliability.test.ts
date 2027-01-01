@@ -20,7 +20,6 @@ import { GET as trialRoute } from '@/app/api/cron/trial-emails/route';
 import { checkAutomationHealth, runAutomationJob, runDigestJob, sendImmediateAlerts, type Db, type EmailSettings } from '@/lib/automation';
 import { authorizedCron, cronSummaryFailed, internalCronFailed, isDryRun, requireCron } from '@/lib/cron';
 import { dueStep } from '@/lib/trial-emails';
-import type { Milestone } from '@/lib/first-win';
 
 const SECRET = 'cron-secret-for-tests';
 const req = (path: string, secret: string | null = SECRET) =>
@@ -236,18 +235,17 @@ describe('job-costs route', () => {
 describe('trial lifecycle', () => {
   const DAY = 86_400_000;
   const created = new Date('2026-11-01T18:00:00Z');
-  const none = new Set<Milestone>();
 
   it('keys the ending notice to the real trial end, not the age', () => {
     // Extended trial: day 6, but it does not end tomorrow, so no ending notice.
     const extended = new Date(created.getTime() + 14 * DAY);
-    expect(dueStep(created, extended, new Set(['welcome']), none, new Date(created.getTime() + 6 * DAY))?.id).not.toBe('ending');
-    expect(dueStep(created, extended, new Set(['welcome']), none, new Date(created.getTime() + 13.5 * DAY))?.id).toBe('ending');
-    // Shortened trial: ends tomorrow on day 2, so the warning still goes.
+    expect(dueStep(created, extended, new Set(['welcome']), new Date(created.getTime() + 6 * DAY))?.id).not.toBe('ending');
+    expect(dueStep(created, extended, new Set(['welcome']), new Date(created.getTime() + 12.5 * DAY))?.id).toBe('ending');
+    // Shortened trial: ends the day after tomorrow on day 1, so the warning still goes.
     const short = new Date(created.getTime() + 3 * DAY);
-    expect(dueStep(created, short, new Set(['welcome']), none, new Date(created.getTime() + 2.5 * DAY))?.id).toBe('ending');
+    expect(dueStep(created, short, new Set(['welcome']), new Date(created.getTime() + 1.5 * DAY))?.id).toBe('ending');
     // And nothing at all after the end, however the dates were moved.
-    expect(dueStep(created, short, new Set(), none, new Date(created.getTime() + 3 * DAY))).toBeNull();
+    expect(dueStep(created, short, new Set(), new Date(created.getTime() + 3 * DAY))).toBeNull();
   });
 
   const companyRow = () => ({

@@ -128,17 +128,21 @@ type Form = Record<(typeof KEYS)[number], string>;
 
 export default function CompanyForm({
   initial,
+  reminders: initialReminders = null,
   canEdit,
   canSeeRates = canEdit,
   logo,
 }: {
   initial: Profile;
+  /** Day 2 and day 5 reminders on emailed proposals, or null when this database does not have the setting yet. */
+  reminders?: boolean | null;
   canEdit: boolean;
   /** The markup and labour rate are for project managers and up. */
   canSeeRates?: boolean;
   logo?: LogoState;
 }) {
   const [form, setForm] = useState<Form>(() => Object.fromEntries(KEYS.map((k) => [k, initial[k] == null ? '' : String(initial[k])])) as Form);
+  const [reminders, setReminders] = useState(initialReminders);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [status, setStatus] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
@@ -149,7 +153,7 @@ export default function CompanyForm({
     setStatus(null);
     setErrors({});
     try {
-      const res = await fetch('/api/company', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
+      const res = await fetch('/api/company', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(reminders === null ? form : { ...form, proposal_reminders: reminders }) });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (json.details) setErrors(json.details);
@@ -192,6 +196,17 @@ export default function CompanyForm({
         </div>
       </Panel>
       {logo && <LogoPanel initial={logo} />}
+      {reminders !== null && (
+        <Panel title="Proposal reminders">
+          <label htmlFor="proposal_reminders" className="flex min-h-11 cursor-pointer items-start gap-3">
+            <input id="proposal_reminders" type="checkbox" checked={reminders} disabled={!canEdit} onChange={(e) => setReminders(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-amber-500" />
+            <span>
+              <span className="block font-medium">Remind clients about unsigned proposals</span>
+              <span className="mt-1 block text-sm text-slate-400">One email on day 2 and one on day 5 after you email a proposal. They stop when the client signs or declines, or the proposal expires. You can also pause them on any proposal.</span>
+            </span>
+          </label>
+        </Panel>
+      )}
       <Panel title="Estimating defaults">
         <div className="grid sm:grid-cols-3 gap-4">
           {canSeeRates && field('default_markup', 'Default markup %', 'number')}

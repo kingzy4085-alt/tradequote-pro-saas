@@ -11,7 +11,7 @@ export interface OutgoingEmail {
   /** Plain-text alternative. Required: HTML-only mail is a spam signal and unreadable in text clients. */
   text: string;
   html: string;
-  /** Marketing/alert-preference mail only. Purely transactional mail (a proposal link the client was sent) carries none. */
+  /** Mail the recipient can turn off: marketing, alerts, proposal reminders. Purely transactional mail (a proposal link the client was sent) carries none. */
   unsubscribeUrl?: string;
 }
 
@@ -106,7 +106,8 @@ export async function sendEmail(config: EmailConfig, email: OutgoingEmail): Prom
   }
   const detail = (await res.text().catch(() => '')).slice(0, 300);
   if (res.status === 401 || res.status === 403) return fail('config', `Brevo ${res.status}: ${detail}`);
-  if (res.status === 429) return fail('transient', `Brevo ${res.status}: ${detail}`);
+  // 402 is our account out of credits, never this recipient
+  if (res.status === 429 || res.status === 402) return fail('transient', `Brevo ${res.status}: ${detail}`);
   if (res.status >= 500) return fail('uncertain', `Brevo ${res.status}: ${detail}`);
   return fail('recipient', `Brevo ${res.status}: ${detail}`);
 }

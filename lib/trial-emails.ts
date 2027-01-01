@@ -1,115 +1,103 @@
-// The onboarding emails a company owner gets during the 7-day free trial, and
-// the pure logic for which one is due. Sent once a day by /api/cron/trial-emails.
+// The four emails a company owner gets during the 7-day free trial, and the pure logic for which one is due.
+// lib/trial-email-send.ts sends them: the first one at signup, the rest from /api/cron/trial-emails.
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import type { Milestone } from './first-win';
+import { SUPPORT_EMAIL } from './auth-flow';
 import { planPriceLabel } from './plan';
+import { provinceTimeZone } from './provinces';
 
 export interface TrialStep {
-  id: string;
-  /** The earliest day after signup it can go out. */
-  day: number;
-  /** What it asks the company to do. Once that is done, the email is never sent. */
-  asks?: Milestone;
+  id: 'welcome' | 'check-in' | 'ending' | 'last-day';
+  /** `{weekday}` is the day the trial ends. */
   subject: string;
-  /** Paragraphs; `{name}` and `{company}` are filled in. */
+  /**
+   * Paragraphs. `{name}`, `{company}` and `{ends}` are filled in, and `{link}` is the step's page.
+   * `{made}` is a paragraph of its own: what they have made so far, or nothing if that is not known.
+   */
   body: string[];
-  cta: { label: string; path: string };
+  path: string;
 }
 
-/** In the order one job moves. Each sells the next step, not a list of features. */
+/** In the order they go out. */
 export const TRIAL_STEPS: TrialStep[] = [
   {
     id: 'welcome',
-    day: 0,
-    subject: 'Your first estimate is already started',
+    subject: 'Send me your price list',
     body: [
       'Hi {name},',
-      `{company} has 7 days of full access, with no card on file and nothing charged automatically. After the trial it is ${planPriceLabel()} CAD/month if you choose to subscribe. There is a priced estimate waiting in your account. Open it, set your own labour rate and markup, and compare the total with the last one you sent.`,
-      'That is the only thing to do today.',
+      `Kyle here, from Scope Iron. {company} has 7 days free, with no card on file. After that it's ${planPriceLabel()} CAD/month if you subscribe.`,
+      "Want a head start? Reply with your price list. A photo, PDF or spreadsheet is fine. We'll build your first estimate and cost book for you.",
+      'Rather do it yourself? Start here: {link}',
+      'Kyle',
     ],
-    cta: { label: 'Open my estimate', path: '/estimates' },
+    path: '/estimates',
   },
   {
-    id: 'send-proposal',
-    day: 1,
-    asks: 'sent',
-    subject: 'Send one quote for a signature today',
+    id: 'check-in',
+    subject: 'Want us to build your first estimate?',
     body: [
       'Hi {name},',
-      'Pick a job you are quoting this week. Open its estimate, press Create proposal, then share the link. Your client reads the scope and signs on their phone, and the signed copy stays on the job.',
-      'Want to see it first? Share it with yourself and sign it on your own phone.',
+      "You haven't made an estimate of your own yet. Reply with your price list and a few lines about a job you're quoting. We'll build your first estimate and cost book for you.",
+      'To do it yourself: {link}',
+      'If something got in your way, tell me what.',
+      'Kyle',
     ],
-    cta: { label: 'Send a proposal', path: '/estimates' },
-  },
-  {
-    id: 'change-order',
-    day: 3,
-    asks: 'change',
-    subject: 'The next "while you are here" goes on paper',
-    body: [
-      'Hi {name},',
-      'Your proposal is out. The next time the client asks for one more thing, write it as a change order, price it and get it approved before the work is done. The contract total updates with it.',
-    ],
-    cta: { label: 'Write a change order', path: '/change-orders' },
-  },
-  {
-    id: 'progress-bill',
-    day: 4,
-    asks: 'billed',
-    subject: 'Bill for the work that is already done',
-    body: [
-      'Hi {name},',
-      'If any of the job is finished, bill for it now. Create an invoice and the holdback and sales tax are worked out for you. The holdback stays on the books until it is due, so it is not forgotten.',
-    ],
-    cta: { label: 'Create an invoice', path: '/invoices' },
-  },
-  {
-    id: 'margin',
-    day: 5,
-    asks: 'costed',
-    subject: 'Is that job making money?',
-    body: [
-      'Hi {name},',
-      'Add the hours worked, with a pay rate for each person, and approve them. Job Costing then shows what the job has cost against what you are charging, while there is still time to act.',
-      'This is a good time to invite whoever runs the work. They log hours on their phone, cannot see your estimates or invoices, and there is no charge per person.',
-    ],
-    cta: { label: 'Check a job', path: '/job-costing' },
+    path: '/estimates',
   },
   {
     id: 'ending',
-    day: 6,
-    subject: 'Your trial ends tomorrow',
+    subject: 'Your free trial ends {weekday}',
     body: [
       'Hi {name},',
-      "{company}'s free trial ends tomorrow. Nothing is deleted: after that you can still sign in and read everything, but editing stops until you subscribe.",
-      `Subscribing is ${planPriceLabel()} CAD/month on the Billing page, and you can cancel any time from the same page. No card is on file, so nothing is charged unless you subscribe.`,
-      'Questions? Email support@scopeiron.ca and we will answer by email.',
+      "{company}'s free trial ends {ends}.",
+      '{made}',
+      'Nothing gets deleted. After the trial you can read everything, but not change it until you subscribe.',
+      `It's ${planPriceLabel()} CAD/month, charged the day you subscribe. Unused free days aren't added on. No card is on file, so nothing is charged unless you subscribe.`,
+      'Keep going: {link}',
+      'Kyle',
     ],
-    cta: { label: 'Subscribe', path: '/settings/billing' },
+    // The page states the charge and waits for a button press. Opening it never starts a checkout.
+    path: '/settings/billing?continue=1',
+  },
+  {
+    id: 'last-day',
+    subject: 'Last day of your free trial',
+    body: [
+      'Hi {name},',
+      'Your free trial ends {ends}.',
+      'To keep working, continue here: {link}',
+      `You pay ${planPriceLabel()} CAD today, then monthly. Unused trial time isn't added on. Cancel any time from the same page.`,
+      'If not, do nothing. No card is on file, and you can still read your records.',
+      'Kyle',
+    ],
+    path: '/settings/billing?continue=1',
   },
 ];
 
-const DAY_MS = 86_400_000;
+const HOUR_MS = 3_600_000;
+
+/** Sent by the sequence this one replaced, between days 1 and 5. Anyone who got one has had their check-in. */
+const OLD_NUDGES = ['estimating', 'field', 'send-proposal', 'change-order', 'progress-bill', 'margin'];
 
 /**
- * The step to send now, or null. `done` is what the company has already done.
+ * The step to send now, or null. A 'check-in' is only for a company with no estimate of its own, which the
+ * caller looks up.
  *
- * The first step they have not done is the only one that counts: they are never asked to bill a job they
- * have not quoted, never asked twice, and hear nothing more until they move. The last-day notice always goes, in the final 24 hours before the trial actually ends.
+ * The job runs hourly from 14:00 to 02:00 UTC, so no window here may be shorter than the 13 hours it can be
+ * quiet overnight. The last two follow the day the trial really ends, so a shortened or extended trial is told
+ * the truth, and they come before the others.
  */
-export function dueStep(companyCreatedAt: Date, trialEndsAt: Date, sent: ReadonlySet<string>, done: ReadonlySet<Milestone>, now = new Date()): TrialStep | null {
-  if (trialEndsAt <= now) return null;
-  const age = Math.floor((now.getTime() - companyCreatedAt.getTime()) / DAY_MS);
-  const ending = TRIAL_STEPS.at(-1)!;
-  // The ending notice is keyed to when the trial actually ends, not to its age: a
-  // shortened trial still gets its warning, and an extended trial is not told
-  // "ends tomorrow" on day 6 when it does not. It outranks the step emails. The
-  // 36-hour window means a once-a-day run cannot step over it.
-  if (trialEndsAt.getTime() - now.getTime() <= 36 * 3_600_000) {
-    return sent.has(ending.id) ? null : ending;
-  }
-  const step = age < 1 ? TRIAL_STEPS[0] : TRIAL_STEPS.find((s) => s.asks && !done.has(s.asks));
-  return step && step.day <= age && !sent.has(step.id) ? step : null;
+export function dueStep(companyCreatedAt: Date, trialEndsAt: Date, sent: ReadonlySet<string>, now = new Date()): TrialStep | null {
+  const left = (trialEndsAt.getTime() - now.getTime()) / HOUR_MS;
+  const age = (now.getTime() - companyCreatedAt.getTime()) / HOUR_MS;
+  const unsent = (id: TrialStep['id']) => (sent.has(id) ? null : TRIAL_STEPS.find((s) => s.id === id)!);
+  if (!(left > 0)) return null;
+  if (left <= 24) return unsent('last-day');
+  // Nothing in the last hours before that, so the two reminders never arrive back to back
+  if (left < 30) return null;
+  if (left <= 48) return unsent('ending');
+  if (age < 24) return unsent('welcome');
+  if (age >= 48 && age < 96 && !OLD_NUDGES.some((id) => sent.has(id))) return unsent('check-in');
+  return null;
 }
 
 // Unsubscribe links carry the address and an HMAC of it, so nobody can unsubscribe someone else.
@@ -130,48 +118,62 @@ export function unsubscribeUrl(siteUrl: string, email: string, secret: string): 
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
+/** What the company has made itself. The sample job it starts with doesn't count. */
+export interface Made {
+  estimates: number;
+  proposals: number;
+  clients: number;
+  projects: number;
+}
+
+function madeLine(made: Made | null | undefined): string | null {
+  if (!made) return null;
+  const count = (n: number, one: string) => (n > 0 ? [`${n.toLocaleString('en-CA')} ${one}${n === 1 ? '' : 's'}`] : []);
+  // Only these four are counted, so none of them doesn't mean they made nothing
+  const parts = [...count(made.estimates, 'estimate'), ...count(made.proposals, 'proposal'), ...count(made.clients, 'client'), ...count(made.projects, 'project')];
+  return parts.length ? `So far you've made: ${parts.join(', ')}.` : "If you haven't had time to set it up, reply with your price list and we'll build your first estimate and cost book for you.";
+}
+
 export interface RenderInput {
   step: TrialStep;
   name: string;
   company: string;
+  /** Sets the time zone the trial's end is written in. */
+  province?: string | null;
+  trialEndsAt: Date;
+  made?: Made | null;
   siteUrl: string;
   unsubscribeUrl: string;
   /** Business name and mailing address, required in every commercial email under CASL. */
   sender: { business: string; address: string };
 }
 
-export function renderTrialEmail({ step, name: rawName, company: rawCompany, siteUrl, unsubscribeUrl, sender }: RenderInput) {
+/** Reads like an email somebody typed: no banner, no button, the link written out. */
+export function renderTrialEmail({ step, name, company, province, trialEndsAt, made, siteUrl, unsubscribeUrl, sender }: RenderInput) {
   const oneLine = (s: string) => (s ?? '').replace(/\s+/g, ' ').trim();
-  const name = oneLine(rawName) || 'there';
-  const company = oneLine(rawCompany) || 'your company';
-  // Replacer functions, not strings: a name holding "$&" or "{company}" must stay literal text.
-  const fill = (s: string) => s.replace(/\{(name|company)\}/g, (_m, key: string) => (key === 'name' ? name : company));
-  const paragraphs = step.body.map(fill);
-  const ctaUrl = `${siteUrl}${step.cta.path}`;
+  const timeZone = provinceTimeZone(province);
+  const values: Record<string, string> = {
+    name: oneLine(name) || 'there',
+    company: oneLine(company) || 'your company',
+    weekday: trialEndsAt.toLocaleDateString('en-CA', { timeZone, weekday: 'long' }),
+    ends: oneLine(trialEndsAt.toLocaleString('en-CA', { timeZone, weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })),
+  };
+  // A replacer function, not a string: a name holding "$&" or "{company}" must stay literal text.
+  const fill = (s: string) => s.replace(/\{(name|company|weekday|ends)\}/g, (_m, key: string) => values[key]);
+  const link = `${siteUrl}${step.path}`;
+  // Split on the link before filling in names, so one holding "{link}" stays literal too
+  const paragraphs = step.body.map((p) => (p === '{made}' ? madeLine(made) : p)).filter((p): p is string => !!p).map((p) => p.split('{link}').map(fill));
   const footer = `${sender.business} · ${sender.address}`;
+  const why = `You're getting this because ${values.company} started a Scope Iron Pro trial.`;
 
-  const text = [
-    ...paragraphs,
-    `${step.cta.label}: ${ctaUrl}`,
-    '— The Scope Iron Pro team',
-    '',
-    footer,
-    `You're getting this because ${company} started a Scope Iron Pro trial. Questions: support@scopeiron.ca. Unsubscribe: ${unsubscribeUrl}`,
-  ].join('\n\n');
+  const text = [...paragraphs.map((p) => p.join(link)), `\n${footer}\n${why} Questions: ${SUPPORT_EMAIL}. Unsubscribe: ${unsubscribeUrl}`].join('\n\n');
 
-  const html = `<!doctype html><html><body style="margin:0;background:#f1f5f9;font-family:Arial,Helvetica,sans-serif;color:#0f172a">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px">
-<tr><td style="padding:20px 28px;background:#020617;border-radius:12px 12px 0 0;color:#f59e0b;font-weight:bold;font-size:18px">Scope Iron Pro</td></tr>
-<tr><td style="padding:24px 28px;font-size:15px;line-height:1.55">
-${paragraphs.map((p) => `<p style="margin:0 0 14px">${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('\n')}
-<p style="margin:22px 0"><a href="${escapeHtml(ctaUrl)}" style="background:#f59e0b;color:#020617;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px;display:inline-block">${escapeHtml(step.cta.label)}</a></p>
-<p style="margin:0">— The Scope Iron Pro team</p>
-</td></tr>
-<tr><td style="padding:16px 28px;border-top:1px solid #e2e8f0;font-size:12px;color:#64748b;line-height:1.5">
-${escapeHtml(footer)}<br>
-You're getting this because ${escapeHtml(company)} started a Scope Iron Pro trial. Questions: <a href="mailto:support@scopeiron.ca" style="color:#64748b">support@scopeiron.ca</a>. <a href="${escapeHtml(unsubscribeUrl)}" style="color:#64748b">Unsubscribe</a>
-</td></tr></table></td></tr></table></body></html>`;
+  const anchor = `<a href="${escapeHtml(link)}">${escapeHtml(link)}</a>`;
+  const html = `<!doctype html><html lang="en"><body style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#222222">
+${paragraphs.map((p) => `<p>${p.map(escapeHtml).join(anchor)}</p>`).join('\n')}
+<p style="margin-top:32px;font-size:12px;color:#666666">${escapeHtml(footer)}<br>
+${escapeHtml(why)} Questions: <a href="mailto:${SUPPORT_EMAIL}" style="color:#666666">${SUPPORT_EMAIL}</a>. <a href="${escapeHtml(unsubscribeUrl)}" style="color:#666666">Unsubscribe</a></p>
+</body></html>`;
 
-  return { subject: step.subject, text, html };
+  return { subject: fill(step.subject), text, html };
 }

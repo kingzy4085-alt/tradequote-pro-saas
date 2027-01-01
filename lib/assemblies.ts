@@ -12,6 +12,9 @@ export interface Assembly {
 
 export const MAX_ASSEMBLY_LINES = 200;
 export const ASSEMBLY_LIST_LIMIT = 500;
+/** Reserved category: an assembly filed under this is a company's own job template, which starts a whole estimate. */
+export const JOB_TEMPLATE_CATEGORY = 'Job template';
+export const isJobTemplate = (a: { category?: string | null }) => a.category === JOB_TEMPLATE_CATEGORY;
 /** What a list of assemblies selects: the assembly and its lines in the estimate line shape. */
 export const ASSEMBLY_COLUMNS = 'id, name, category, lines:assembly_lines(sort, description, quantity, unit, material_unit_cost, labour_hours_per_unit)';
 

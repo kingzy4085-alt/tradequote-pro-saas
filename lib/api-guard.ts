@@ -259,7 +259,7 @@ export function publicBurstRule(pathname: string, method: string): BurstRule | n
   if (pathname === '/api/leads') return { bucket: 'leads', limit: 20, windowMs: MINUTE };
   if (pathname === '/api/leads/breakdown') return { bucket: 'breakdown', limit: 20, windowMs: MINUTE };
   if (pathname === '/api/events') return { bucket: 'events', limit: 300, windowMs: MINUTE };
-  if (pathname === '/api/email/unsubscribe') return { bucket: 'unsubscribe', limit: 30, windowMs: MINUTE };
+  if (pathname === '/api/email/unsubscribe' || pathname === '/api/email/stop-reminders') return { bucket: 'unsubscribe', limit: 30, windowMs: MINUTE };
   if (pathname.startsWith('/api/portal/')) return { bucket: 'portal', limit: 60, windowMs: MINUTE };
   return null;
 }

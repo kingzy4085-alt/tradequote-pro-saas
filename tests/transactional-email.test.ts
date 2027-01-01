@@ -63,6 +63,7 @@ describe('sendEmail over a fake transport', () => {
     [401, 'config', true],
     [403, 'config', true],
     [429, 'transient', true],
+    [402, 'transient', true],
     [400, 'recipient', false],
     [422, 'recipient', false],
     [500, 'uncertain', false],
@@ -104,13 +105,13 @@ describe('proposal email honesty', () => {
 
 describe('trial lifecycle copy', () => {
   const render = (id: string, name = 'Alex', company = 'Alpha Electric') =>
-    renderTrialEmail({ step: TRIAL_STEPS.find((s) => s.id === id)!, name, company, siteUrl: 'https://scopeiron.ca', unsubscribeUrl: 'https://scopeiron.ca/api/email/unsubscribe?e=x&t=y', sender: { business: 'Scope Iron Pro', address: 'Moose Jaw SK' } });
+    renderTrialEmail({ step: TRIAL_STEPS.find((s) => s.id === id)!, name, company, province: 'SK', trialEndsAt: new Date('2026-11-08T18:00:00Z'), siteUrl: 'https://scopeiron.ca', unsubscribeUrl: 'https://scopeiron.ca/api/email/unsubscribe?e=x&t=y', sender: { business: 'Scope Iron Pro', address: 'Moose Jaw SK' } });
 
   it('states the real price and terms, with async support and no phone or demo push', () => {
-    for (const id of ['welcome', 'ending']) {
+    for (const id of ['welcome', 'ending', 'last-day']) {
       const email = render(id);
       for (const part of [email.text, email.html]) {
-        expect(part).toContain('$299 CAD/month');
+        expect(part).toContain(id === 'last-day' ? 'You pay $299 CAD today, then monthly' : '$299 CAD/month');
         expect(part).toContain('support@scopeiron.ca');
         expect(part).not.toMatch(/plus tax|book a (call|demo)|call us|phone/i);
       }
@@ -126,12 +127,13 @@ describe('trial lifecycle copy', () => {
     expect(email.text).not.toMatch(/\r/);
   });
 
-  it('does not say "ends tomorrow" for an extended trial, and does not burn the notice', () => {
+  it('does not say an extended trial is ending, and does not burn the notice', () => {
     const created = new Date('2026-11-01T18:00:00Z');
     const at = (d: number) => new Date(created.getTime() + d * 86_400_000);
     const extendedEnd = new Date(created.getTime() + 30 * 86_400_000);
-    expect(dueStep(created, extendedEnd, new Set(['welcome']), new Set(), at(6))?.id).toBe('send-proposal');
-    expect(dueStep(created, new Date(created.getTime() + 7 * 86_400_000), new Set(), new Set(), at(6))?.id).toBe('ending');
+    expect(dueStep(created, extendedEnd, new Set(['welcome']), at(5.5))).toBeNull();
+    expect(dueStep(created, new Date(created.getTime() + 7 * 86_400_000), new Set(), at(5.5))?.id).toBe('ending');
+    expect(dueStep(created, extendedEnd, new Set(['welcome']), at(28.5))?.id).toBe('ending');
   });
 });
 

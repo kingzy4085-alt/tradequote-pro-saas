@@ -4,6 +4,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { recordColumns } from '@/lib/crud';
 import { MODULES } from '@/lib/modules';
+import { followUpsNotReady } from '@/lib/proposal-follow-ups';
 import { provinceTimeZone } from '@/lib/provinces';
 
 export const EXPORT_FORMAT = 'ScopeIron-company-export';
@@ -23,7 +24,9 @@ export interface ExportSource {
 // signed-in user can select them directly); the Stripe ids stay out: they are billing plumbing
 // a contractor leaving does not need, and whoever held the file should not have them.
 export const COMPANY_EXPORT_COLUMNS =
-  'id, name, province, subscription_status, trial_ends_at, current_period_end, contact, phone, email, address, default_tax, default_terms, overtime_multiplier, default_holdback_pct, created_at, tax_number, logo_path, cancel_at_period_end, canceled_at';
+  'id, name, province, subscription_status, trial_ends_at, current_period_end, contact, phone, email, address, default_tax, default_terms, overtime_multiplier, default_holdback_pct, created_at, tax_number, logo_path, cancel_at_period_end, canceled_at, proposal_reminders';
+
+const FOLLOW_UPS = 'proposal_follow_ups';
 
 /** Company tables outside the module registry that an owner can read. */
 const OTHER_SOURCES: ExportSource[] = [
@@ -33,6 +36,8 @@ const OTHER_SOURCES: ExportSource[] = [
   { table: 'estimate_items', columns: '*', order: ['id'] },
   // Not token_hash either: a share link's fingerprint has no use in a records file
   { table: 'proposal_shares', columns: 'id, company_id, proposal_id, created_by, created_at, expires_at, revoked_at, first_viewed_at, decided_at, decision, signer_name, signature, decline_reason, decided_ip, decided_agent', order: ['id'] },
+  // Not link_seed: no signed-in user can read it
+  { table: FOLLOW_UPS, columns: 'share_id, company_id, proposal_id, recipient, reply_to, started_at, paused_at, stopped_reason, day2_claimed_at, day2_outcome, day5_claimed_at, day5_outcome', order: ['share_id'] },
   { table: 'assemblies', columns: '*', order: ['id'] },
   { table: 'assembly_lines', columns: '*', order: ['id'] },
   { table: 'invoice_payments', columns: '*', order: ['id'] },
@@ -50,10 +55,11 @@ const OTHER_SOURCES: ExportSource[] = [
 ];
 
 /**
- * Company tables only the server reads (automation history, digest and trial email sends, funnel counts, where
- * the company heard of us, number counters). No signed-in user can select them, so they can't be in an export made as the owner.
+ * Company tables only the server reads (automation history, digest and trial email sends, clients who stopped
+ * proposal reminders, funnel counts, where the company heard of us, number counters). No signed-in user can select
+ * them, so they can't be in an export made as the owner.
  */
-export const SERVER_ONLY_TABLES = ['ai_usage_refunds', 'automation_events', 'company_counters', 'company_signup_sources', 'digest_sends', 'growth_events', 'trial_emails'];
+export const SERVER_ONLY_TABLES = ['ai_usage_refunds', 'automation_events', 'company_counters', 'company_signup_sources', 'digest_sends', 'growth_events', 'proposal_reminder_opt_outs', 'trial_emails'];
 
 export const EXPORT_SOURCES: ExportSource[] = [...MODULES.map((m) => ({ table: m.table, columns: recordColumns(m), order: ['id'] })), ...OTHER_SOURCES];
 
@@ -61,6 +67,7 @@ export const EXPORT_SOURCES: ExportSource[] = [...MODULES.map((m) => ({ table: m
 export const EXPORT_OMITTED_COLUMNS: Record<string, string[]> = {
   companies: ['stripe_customer_id', 'stripe_subscription_id'],
   invitations: ['token'],
+  proposal_follow_ups: ['link_seed'],
   proposal_shares: ['token_hash'],
 };
 
@@ -82,7 +89,7 @@ const NOTES = [
   'Every record your company has in Scope Iron Pro, one list per table, as the owner could read it on the day of the export, including contract values, change-order money and frozen labour costs.',
   'All money amounts are in CAD. Dates and timestamps are as stored; exported_at is UTC.',
   'Photos, attachments and the company logo are not inside this file. Records list the names of their files (record_attachments, logo_path); download the files themselves before closing the account.',
-  'Left out on purpose, and listed under omitted_columns: Stripe billing ids, pending invitation tokens and proposal share-link token hashes. Whoever held this file must not be able to act on them.',
+  'Left out on purpose, and listed under omitted_columns: Stripe billing ids, pending invitation tokens and the keys behind proposal links. Whoever held this file must not be able to act on them.',
   'Server-only tables with no company records to hand back are listed under omitted_tables.',
 ];
 
@@ -170,12 +177,16 @@ export async function buildCompanyExport(
   company: { id: string; name: string },
   options: { now?: Date; pageSize?: number } = {}
 ): Promise<{ data: CompanyExport } | { error: DbError; table: string }> {
-  const { data: companyRow, error: companyError } = await supabase.from('companies').select(COMPANY_EXPORT_COLUMNS).eq('id', company.id).maybeSingle();
+  const readCompany = (columns: string) => supabase.from('companies').select(columns).eq('id', company.id).maybeSingle();
+  let { data: companyRow, error: companyError } = await readCompany(COMPANY_EXPORT_COLUMNS);
+  // Before the proposal follow-ups database file is applied there is no such column and no such table: nothing is missing from the file
+  if (followUpsNotReady(companyError)) ({ data: companyRow, error: companyError } = await readCompany(COMPANY_EXPORT_COLUMNS.replace(', proposal_reminders', '')));
   if (companyError) return { error: companyError, table: 'companies' };
 
   const results = await inBatches(EXPORT_SOURCES, 6, async (source) => ({ source, result: await readAllRows(supabase, source, options.pageSize) }));
   const tables: Record<string, Row[]> = { companies: companyRow ? [companyRow as unknown as Row] : [] };
   for (const { source, result } of results) {
+    if ('error' in result && source.table === FOLLOW_UPS && followUpsNotReady(result.error)) continue;
     if ('error' in result) return { error: result.error, table: source.table };
     tables[source.table] = result.rows;
   }

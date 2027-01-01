@@ -120,7 +120,7 @@ export default function OnboardingForm({ email, invitations, signupAttribution =
             e.preventDefault();
             if (!PROVINCES.some((p) => p.code === province)) return setError('Choose your province or territory.');
             const { attribution, sip_self } = arrival();
-            submit({ action: 'create', companyName, province, source: { attribution: sourceOnly(attribution), sip_self, heard_from: heardFrom || undefined } });
+            submit({ action: 'create', companyName, province, trade, source: { attribution: sourceOnly(attribution), sip_self, heard_from: heardFrom || undefined } });
           }}
         >
           <div>
@@ -134,7 +134,7 @@ export default function OnboardingForm({ email, invitations, signupAttribution =
           <div>
             <Label htmlFor="province">Province / Territory</Label>
             <Select id="province" required value={province} onChange={(e) => setProvince(e.target.value)} placeholder="Choose your province" options={PROVINCES.map((p) => ({ value: p.code, label: `${p.code} — ${p.name}` }))} />
-            <p className="text-xs text-slate-500 mt-1">Sets your local time for dates and reminders. You set your sales tax, labour rate and holdback in Company Profile after this.</p>
+            <p className="text-xs text-slate-500 mt-1">Sets your local time and your starting sales tax. Check the tax, and set your labour rate and holdback, in Company Profile after this.</p>
           </div>
           <div>
             <Label htmlFor="heardFrom">How did you hear about us? (optional)</Label>

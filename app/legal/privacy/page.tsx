@@ -13,7 +13,7 @@ const PROVIDERS: readonly [name: string, use: string][] = [
   ['Vercel', 'Hosts the application and serves scopeiron.ca.'],
   ['Supabase', 'Authentication, the company database and uploaded file storage.'],
   ['Stripe', 'Subscription billing. Card details go to Stripe, not to us.'],
-  ['Brevo', 'Transactional and account email, including proposal, trial and support-related messages.'],
+  ['Brevo', 'Transactional and account email, including proposals, proposal reminders, trial and support-related messages.'],
   ['Google Gemini', 'Primary AI provider: AI Assistant questions, and voice notes and scope documents you submit for estimate drafting.'],
   ['Groq', 'Backup AI provider for the AI Assistant when Gemini is unavailable.'],
   ['Sentry', 'Error reporting, when enabled, so faults can be found and fixed.'],
@@ -29,6 +29,10 @@ export default function PrivacyPage() {
       <p>Last updated: January 1, 2027. Scope Iron Pro is operated by Scope Iron, Moose Jaw, Saskatchewan, Canada.</p>
       <p>
         The application handles account details and information entered by a company, including estimates, proposals, project and employee records, timecards, safety records, uploaded files and company logos. Company records are protected by company-scoped access controls and role permissions, and are used only to provide the service.
+      </p>
+      <h2>Proposals sent by email</h2>
+      <p>
+        When a company emails you a proposal through the application, we keep your email address with it and may send up to two reminders on that company&apos;s behalf, on day 2 and day 5, until you answer or the proposal expires. Each reminder has a link that stops reminders from that company. We keep that choice while the company has an account.
       </p>
       <h2>Service providers (subprocessors)</h2>
       <p>These providers process data on our behalf, under their own terms. Some may process or store data outside Canada.</p>

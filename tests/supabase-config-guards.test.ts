@@ -76,6 +76,7 @@ const SERVICE_ROLE_ONLY = [
   'outreach_send_log',
   'outreach_settings',
   'outreach_suppressions',
+  'proposal_reminder_opt_outs',
   'rate_limits',
   'regional_vendor_price_runs',
   'regional_vendor_prices',
