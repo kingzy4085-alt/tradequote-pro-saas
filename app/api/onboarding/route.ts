@@ -10,6 +10,8 @@ import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
 
+const TAX_SAVE_WAIT_MS = 3_000;
+
 const fullName = z.string().trim().min(1, 'Enter your name').max(120);
 const Body = z.discriminatedUnion('action', [
   z.object({
@@ -52,10 +54,13 @@ export async function POST(request: Request) {
     return jsonError(500, 'Could not finish setup. Try again.');
   }
   // Start the company on its province's sales tax instead of the database's 5%. Manitoba's depends on the trade.
-  // Never stops setup: the rate can be changed in Company Profile.
+  // Never stops setup, whether it fails or hangs: the rate can be changed in Company Profile.
   if (body.action === 'create' && companyId) {
     const { total } = salesTax(body.province, { trade: isTrade(body.trade) ? body.trade : 'electrical' });
-    const { error: taxError } = await supabase.from('companies').update({ default_tax: total }).eq('id', companyId);
+    const save = supabase.from('companies').update({ default_tax: total }).eq('id', companyId).then(({ error: e }) => e, (e: unknown) => e);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const taxError = await Promise.race([save, new Promise((resolve) => (timer = setTimeout(resolve, TAX_SAVE_WAIT_MS, 'timed out')))]);
+    clearTimeout(timer);
     if (taxError) console.error('Could not set the starting sales tax', taxError);
   }
   // A brand-new company is the signup the founder wants to hear about. Joining by invite is not. Never throws.

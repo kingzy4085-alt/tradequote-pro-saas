@@ -385,6 +385,28 @@ describe('a new company’s starting sales tax', () => {
     expect(await taxOf('MB Electric')).toBe(12);
   });
 
+  it('that fails or hangs never stops setup', async () => {
+    const before = mocks.server;
+    const newcomer = (save: () => unknown) => ({
+      auth: { getUser: async () => ({ data: { user: { id: 'u1', email: 'new@app.test' } } }) },
+      rpc: async (name: string) => ({ data: name === 'create_company' ? '00000000-0000-4000-8000-000000000001' : true, error: null }),
+      from: () => ({ update: () => ({ eq: save }) }),
+    });
+    const setUp = () => onboarding(send('POST', { action: 'create', fullName: 'A', companyName: 'Slow Electric', province: 'ON', trade: 'electrical' }));
+    vi.useFakeTimers();
+    try {
+      mocks.server = newcomer(() => Promise.reject(new Error('connection lost')));
+      expect((await setUp()).status).toBe(200);
+      mocks.server = newcomer(() => new Promise(() => {}));
+      const waiting = Promise.race([setUp().then((res) => res.status), new Promise((resolve) => setTimeout(resolve, 10_000, 'still waiting'))]);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(await waiting).toBe(200);
+    } finally {
+      vi.useRealTimers();
+      mocks.server = before;
+    }
+  });
+
   it('leaves companies that already exist alone', async () => {
     expect(await taxOf('One Electric')).toBe(5);
   });
