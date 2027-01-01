@@ -117,7 +117,7 @@ Set `GEMINI_API_KEY` (assistant, voice-to-estimate and scope extraction) and `GR
 
 ### 4. Email
 
-Create a [Brevo](https://www.brevo.com) account, verify your sending domain and add an API key. Owners get onboarding emails during the 7-day trial (steps in [`lib/trial-emails.ts`](lib/trial-emails.ts)). Foremen and up get the daily alert digest. Each email has an unsubscribe link. Unsubscribing from trial emails doesn't stop safety alerts, which have their own scope.
+Create a [Brevo](https://www.brevo.com) account, verify your sending domain and add an API key. Owners get onboarding emails during the 7-day trial (steps in [`lib/trial-emails.ts`](lib/trial-emails.ts)). Foremen and up get the daily alert digest. Each email has an unsubscribe link. Unsubscribing from trial emails doesn't stop safety alerts, which have their own scope. Clients who were emailed a proposal and have not answered get a reminder on day 2 and day 5 ([docs/proposal-follow-ups.md](docs/proposal-follow-ups.md)).
 
 | Setting | What it's for |
 | --- | --- |
@@ -125,7 +125,7 @@ Create a [Brevo](https://www.brevo.com) account, verify your sending domain and 
 | `EMAIL_FROM` | Sender, on your verified domain |
 | `EMAIL_REPLY_TO` | Optional reply address |
 | `BUSINESS_NAME`, `BUSINESS_MAILING_ADDRESS` | Required in commercial email under Canada's anti-spam law. A PO box is fine |
-| `UNSUBSCRIBE_SECRET` | Signs unsubscribe links. Keep it separate from `CRON_SECRET`, and don't change it later: old links would stop working |
+| `UNSUBSCRIBE_SECRET` | Signs unsubscribe links and makes the links in emailed proposals, which get no reminders without it. Keep it separate from `CRON_SECRET`, and don't change it later: old unsubscribe links would stop working and waiting proposal reminders would stop |
 | `OPERATOR_EMAIL` | Who hears when the automation fails or stops running, and about new leads. Defaults to `EMAIL_REPLY_TO` |
 | `SUPPORT_EMAIL` | The public support address shown to customers: support@scopeiron.ca. Never publish a personal email or phone number anywhere. Pages built ahead, like pricing, take it at build time, so redeploy after changing it |
 
@@ -141,6 +141,7 @@ On Vercel, [`vercel.json`](vercel.json) schedules these and Vercel sends `CRON_S
 | `/api/cron/automation` | 10:00 and 11:00 | Status flips and alerts for every active company, then waiting safety emails. A second run the same date changes nothing |
 | `/api/cron/trial-emails` | 15:00 | Trial onboarding emails |
 | `/api/cron/digest` | 15:00 | Daily alert digest per person, and a check that the automation is healthy |
+| `/api/cron/proposal-follow-ups` | Every hour, 12:00 to 23:00 | Day 2 and day 5 reminders on emailed proposals, in each company's working hours |
 | `/api/cron/status` | 16:00 | Says whether the automation is running. Returns 503 if not, so an uptime monitor can watch it too |
 
 On another host, call each route on the same schedule with `Authorization: Bearer $CRON_SECRET`.

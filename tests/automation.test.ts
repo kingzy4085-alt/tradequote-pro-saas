@@ -1506,6 +1506,8 @@ describe('the service role stays where it belongs', () => {
       'app/api/email/brevo-webhook/route.ts',
       // Records replies and opt-outs a relay reports: the cron or webhook secret, fail closed (tests/reply-handling.test.ts)
       'app/api/email/inbound-reply/route.ts',
+      // A client stops one company's proposal reminders: only with a link this server signed (tests/proposal-follow-ups.test.ts)
+      'app/api/email/stop-reminders/route.ts',
       'app/api/email/unsubscribe/route.ts',
       // Counts visits to the public pages: one table, no names or addresses (tests/growth-events.test.ts)
       'app/api/events/route.ts',

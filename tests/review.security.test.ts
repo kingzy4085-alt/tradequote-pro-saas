@@ -24,6 +24,7 @@ import { GET as cronDaily } from '@/app/api/cron/daily/route';
 import { GET as cronDigest } from '@/app/api/cron/digest/route';
 import { GET as cronJobCosts } from '@/app/api/cron/job-costs/route';
 import { POST as cronOutreach } from '@/app/api/cron/outreach/route';
+import { GET as cronProposalFollowUps } from '@/app/api/cron/proposal-follow-ups/route';
 import { GET as cronStatus } from '@/app/api/cron/status/route';
 import { GET as cronTrial } from '@/app/api/cron/trial-emails/route';
 import { POST as cronVendorPrices } from '@/app/api/cron/vendor-prices/route';
@@ -318,7 +319,7 @@ describe('seams that hold: grants and row security', () => {
   });
 
   it('server-only tables are closed to signed-in users', async () => {
-    for (const table of ['automation_rules', 'automation_events', 'automation_runs', 'digest_sends', 'company_counters', 'email_unsubscribes', 'trial_emails', 'rate_limits', 'stripe_events', 'leads']) {
+    for (const table of ['automation_rules', 'automation_events', 'automation_runs', 'digest_sends', 'company_counters', 'email_unsubscribes', 'proposal_reminder_opt_outs', 'trial_emails', 'rate_limits', 'stripe_events', 'leads']) {
       expect(await refused(t.as('ownerA', `select 1 from public.${table}`)), table).toMatch(/permission denied/);
     }
     for (const op of ['update public.alerts set title = $1', 'delete from public.automation_company_state where $1::text is not null']) {
@@ -348,7 +349,7 @@ describe('seams that hold: grants and row security', () => {
     }
     expect(callable.map((f) => f.proname).sort()).toEqual([
       'accept_invitation', 'change_order_money', 'close_company', 'company_billing_ids', 'company_can_write', 'company_rates', 'consume_ai_message', 'consume_user_rate_limit', 'create_company', 'create_proposal_share', 'export_timecards', 'job_cost_rollup', 'job_photo_log_open',
-      'pending_invitations', 'project_money', 'remove_member', 'revoke_proposal_share', 'safety_photo_open', 'seed_job_budget_from_estimate', 'set_job_budget', 'set_job_closed', 'set_member_role', 'timecard_pay', 'timecard_workers', 'user_company_id', 'user_rank',
+      'pending_invitations', 'project_money', 'remove_member', 'revoke_proposal_share', 'safety_photo_open', 'seed_job_budget_from_estimate', 'set_job_budget', 'set_job_closed', 'set_member_role', 'start_proposal_follow_up', 'timecard_pay', 'timecard_workers', 'user_company_id', 'user_rank',
     ]);
   });
 
@@ -395,6 +396,7 @@ describe('seams that hold: routes and the service role', () => {
       'app/api/cron/events/route.ts',
       'app/api/cron/job-costs/route.ts',
       'app/api/cron/outreach/route.ts',
+      'app/api/cron/proposal-follow-ups/route.ts',
       'app/api/cron/scoreboard/route.ts',
       'app/api/cron/status/route.ts',
       'app/api/cron/suppressions/route.ts',
@@ -404,6 +406,8 @@ describe('seams that hold: routes and the service role', () => {
       'app/api/email/brevo-webhook/route.ts',
       // Records replies and opt-outs a relay reports: the cron or webhook secret, fail closed (tests/reply-handling.test.ts)
       'app/api/email/inbound-reply/route.ts',
+      // A client has no session: the link is signed for one company and one address (tests/proposal-follow-ups.test.ts)
+      'app/api/email/stop-reminders/route.ts',
       'app/api/email/unsubscribe/route.ts',
       // Public, so each does one thing: count a visit, and email a visitor their own calculator result
       'app/api/events/route.ts',
@@ -443,7 +447,7 @@ describe('seams that hold: routes and the service role', () => {
   });
 
   it('every route says who may call it', () => {
-    const open = new Set(['app/api/events/route.ts', 'app/api/health/route.ts', 'app/api/leads/breakdown/route.ts', 'app/api/leads/route.ts', 'app/api/email/unsubscribe/route.ts', 'app/api/stripe/webhook/route.ts', 'app/api/email/brevo-webhook/route.ts', 'app/api/email/inbound-reply/route.ts', 'app/api/portal/[token]/route.ts', 'app/api/tools/vendor-prices/route.ts']);
+    const open = new Set(['app/api/events/route.ts', 'app/api/health/route.ts', 'app/api/leads/breakdown/route.ts', 'app/api/leads/route.ts', 'app/api/email/stop-reminders/route.ts', 'app/api/email/unsubscribe/route.ts', 'app/api/stripe/webhook/route.ts', 'app/api/email/brevo-webhook/route.ts', 'app/api/email/inbound-reply/route.ts', 'app/api/portal/[token]/route.ts', 'app/api/tools/vendor-prices/route.ts']);
     for (const { path, src } of routes) {
       if (open.has(path)) continue;
       expect(/requireApi\(|requireCron\(|auth\.getUser\(|from '@\/lib\/crud'/.test(src), path).toBe(true);
@@ -458,6 +462,7 @@ describe('seams that hold: routes and the service role', () => {
     }
     expect(routes.find((r) => r.path.endsWith('stripe/webhook/route.ts'))!.src).toContain('constructEvent');
     expect(routes.find((r) => r.path.endsWith('email/unsubscribe/route.ts'))!.src).toContain('verifyUnsubscribeToken');
+    expect(routes.find((r) => r.path.endsWith('email/stop-reminders/route.ts'))!.src).toContain('verifyStopToken');
     // The reply relay checks its secret before it reads the body or opens the database
     const replyRoute = routes.find((r) => r.path.endsWith('email/inbound-reply/route.ts'))!.src;
     expect(replyRoute.indexOf('allowed(request);')).toBeGreaterThan(-1);
@@ -498,7 +503,7 @@ describe('seams that hold: routes and the service role', () => {
   });
 
   it('every cron route refuses a missing or wrong secret, and refuses when none is set', async () => {
-    const crons = { cronAutomation, cronDaily, cronDigest, cronEvents, cronJobCosts, cronOutreach, cronScoreboard, cronStatus, cronSuppressions, cronTrial, cronVendorPrices };
+    const crons = { cronAutomation, cronDaily, cronDigest, cronEvents, cronJobCosts, cronOutreach, cronProposalFollowUps, cronScoreboard, cronStatus, cronSuppressions, cronTrial, cronVendorPrices };
     const call = (fn: (r: Request) => Promise<Response>, auth?: string) => fn(new Request('http://x/api/cron', { headers: auth ? { authorization: auth } : {} }));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     for (const [name, fn] of Object.entries(crons)) {

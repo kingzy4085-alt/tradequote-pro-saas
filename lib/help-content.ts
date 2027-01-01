@@ -90,9 +90,10 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     answer: [
       'In the saved estimate, press Create proposal. It shows one price per line with your markup built in, your terms and signature lines.',
       'Enter the client email address and press Email the client. They get a private link where they read it and sign or decline with no account of their own, and you are told when they answer. You can also print it or save it as a PDF.',
+      'If they have not answered, we remind them by email on day 2 and day 5. Pause that on the proposal, or turn it off for every proposal under Settings > Company. If they sign on paper, set the proposal to Accepted so the reminders stop.',
       'The signature records the typed name, the drawn signature, the date and time, the network address and the device, and the proposal price is locked. For a contract that needs more than that, ask your lawyer.',
     ],
-    keywords: 'proposal send sign signature client link accept decline pdf print',
+    keywords: 'proposal send sign signature client link accept decline pdf print reminder follow up',
     links: [
       { label: 'Estimates', href: '/estimates', audience: 'app' },
       { label: 'Proposals', href: '/proposals', audience: 'app' },

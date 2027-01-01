@@ -3,9 +3,11 @@ import { z } from 'zod';
 import { dbError, jsonError, readJson, requireApi } from '@/lib/api';
 import { emailSettings } from '@/lib/automation';
 import { sendEmail } from '@/lib/email';
+import { env } from '@/lib/env';
 import { getModule } from '@/lib/modules';
-import { hashPortalToken, newPortalToken, portalUrl } from '@/lib/portal';
+import { hashPortalToken, newPortalToken, portalTokenFromSeed, portalUrl } from '@/lib/portal';
 import { proposalSender, renderProposalEmail } from '@/lib/proposal-email';
+import { followUpsNotReady, replyAddress } from '@/lib/proposal-follow-ups';
 import { consumeUserRateLimit } from '@/lib/rate-limit';
 import { recordIdSchema } from '@/lib/validation';
 
@@ -19,6 +21,7 @@ const Body = z.object({ email: z.string().trim().toLowerCase().email('Enter a va
 /**
  * Makes a new client link and emails it to the client. Only the address comes from the caller; the
  * words come from the saved proposal. The link is returned too, so a mail problem never strands it.
+ * Once the email is out, the proposal gets its day 2 and day 5 reminders (docs/proposal-follow-ups.md).
  */
 export async function POST(request: Request, { params }: Params) {
   const resolvedParams = await params;
@@ -50,16 +53,30 @@ export async function POST(request: Request, { params }: Params) {
   // Shares the hourly allowance for team invitations: both send our email to an address someone typed in
   if (!(await consumeUserRateLimit(ctx.supabase, 'invite'))) return jsonError(429, 'Too many emails for now. Make a link and send it yourself, or try again in an hour.');
 
-  const token = newPortalToken();
-  const { data: expires, error } = await ctx.supabase.rpc('create_proposal_share', { p_proposal: resolvedParams.id, p_token_hash: hashPortalToken(token) });
+  // Made from a seed the reminders can rebuild it from. Without the secret it is an ordinary random link, with no reminders.
+  const secret = env.proposalLinkSecret();
+  const seed = newPortalToken();
+  const token = secret ? portalTokenFromSeed(seed, secret) : newPortalToken();
+  const tokenHash = hashPortalToken(token);
+  const { data: expires, error } = await ctx.supabase.rpc('create_proposal_share', { p_proposal: resolvedParams.id, p_token_hash: tokenHash });
   if (error) return dbError(error, 'creating the client link');
 
   const url = portalUrl(settings.siteUrl, token);
   const from = company.data ?? { name: ctx.company.name, phone: null, email: null, address: null, province: null };
+  const replyTo = replyAddress(from.email, ctx.user.email);
   const result = await sendEmail(
-    { ...settings.config, from: proposalSender(from.name, settings.config.from, settings.sender.business), replyTo: from.email?.trim() || settings.config.replyTo },
+    { ...settings.config, from: proposalSender(from.name, settings.config.from, settings.sender.business), replyTo: replyTo ?? settings.config.replyTo },
     { to: email, ...renderProposalEmail({ company: from, proposal: proposal.data, url, expiresAt: typeof expires === 'string' ? expires : null, province: from.province, business: settings.sender.business }) },
   );
   if (!result.ok) console.error(`Proposal email failed: ${result.error}`);
+  else if (secret) {
+    // The email is out. Not being able to plan its reminders is logged, never shown as a failed send.
+    try {
+      const { error: planError } = await ctx.supabase.rpc('start_proposal_follow_up', { p_token_hash: tokenHash, p_recipient: email, p_link_seed: seed, p_reply_to: replyTo });
+      if (planError && !followUpsNotReady(planError)) console.error(`Proposal reminders could not be planned (${planError.code ?? 'no code'})`);
+    } catch {
+      console.error('Proposal reminders could not be planned');
+    }
+  }
   return NextResponse.json({ data: { url, expires_at: expires, sent: result.ok, uncertain: !result.ok && result.uncertain === true } }, { status: 201 });
 }

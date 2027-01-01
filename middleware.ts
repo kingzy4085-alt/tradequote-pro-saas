@@ -39,6 +39,8 @@ const PUBLIC_PATHS = [
   '/api/health',
   '/api/cron/',
   '/api/email/unsubscribe',
+  // A client turning off one contractor's proposal reminders: the link is signed (see lib/proposal-follow-ups.ts)
+  '/api/email/stop-reminders',
   // Brevo's delivery/engagement webhook: carries its own secret (see lib/brevo-events.ts)
   '/api/email/brevo-webhook',
   // Inbound reply relay (Brevo Inbound Parsing / n8n mailbox trigger): same secret, see lib/inbound-reply.ts
