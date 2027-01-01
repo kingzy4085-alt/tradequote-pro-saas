@@ -5,7 +5,7 @@ import { AttributionSchema, sourceOnly } from '@/lib/attribution';
 import { HEARD_FROM } from '@/lib/signup-source';
 import { bootDb, type TestDb } from './helpers/db';
 
-const MIGRATION = 'supabase/migrations/20270101020000_company_signup_sources.sql';
+const MIGRATION = 'supabase/migrations/20270101061143_company_signup_sources.sql';
 const users = {
   owner: { id: '00000000-0000-4000-8000-000000000001', email: 'owner@alpha.example' },
   other: { id: '00000000-0000-4000-8000-000000000002', email: 'owner@bravo.example' },
