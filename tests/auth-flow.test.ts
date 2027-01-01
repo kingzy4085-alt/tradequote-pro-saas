@@ -34,6 +34,7 @@ import {
   signupLooksLikeExistingAccount,
 } from '@/lib/auth-flow';
 import { safeNext } from '@/lib/safe-redirect';
+import { planPriceMonthly } from '@/lib/plan';
 
 const read = (path: string) => readFileSync(path, 'utf8');
 const AUTH_PAGES = [
@@ -224,8 +225,8 @@ describe('auth pages: copy truth and no raw provider errors', () => {
   it('signup states the trial truth: 7 days, no card, $299 CAD after, four trades, never plus tax', () => {
     const signup = read('app/(auth)/signup/page.tsx');
     expect(signup).toContain('7 days, full access, no credit card');
-    expect(signup).toContain('planPriceLabel()');
-    expect(signup).toContain('CAD a month');
+    expect(signup).toContain('Then ${planPriceMonthly()} for the whole crew if you subscribe.');
+    expect(planPriceMonthly()).toBe('$299 CAD a month');
     expect(signup).toMatch(/electrical, plumbing, HVAC, and general carpenter/);
     for (const page of AUTH_PAGES) expect(read(page), page).not.toMatch(/plus tax/i);
   });

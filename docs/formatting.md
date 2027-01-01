@@ -25,8 +25,9 @@ Tests: `tests/format-enc.test.ts`.
 - Numeric strings are accepted (`'1234.50'`, as PostgREST returns `numeric`
   columns). `parseMoneyInput` parses typed/pasted amounts (`$1,234.50`,
   `(250.00)` for a credit, `299 CAD`) to cents, or returns `null`.
-- Plan pricing is stated as a plain CAD amount. Kyle is not GST/PST
-  registered: never write "plus tax" next to Scope Iron's own price.
+- Plan pricing comes from `planPriceMonthly()` in `lib/plan.ts`: a plain CAD
+  amount, with "+ tax" only once Scope Iron has its own tax numbers. Never
+  type either one by hand.
 
 ### Numbers, percents, counts
 

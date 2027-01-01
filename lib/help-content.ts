@@ -1,4 +1,4 @@
-import { planPriceLabel } from '@/lib/plan';
+import { planPriceMonthly } from '@/lib/plan';
 
 /**
  * The one source for help-centre copy, shared by the public /support page and the in-app
@@ -49,7 +49,7 @@ export interface HelpArticle {
   links?: readonly HelpLink[];
 }
 
-const price = planPriceLabel();
+const price = planPriceMonthly();
 
 export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
@@ -57,7 +57,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     category: 'Getting started',
     question: 'How do I start, and what does it cost?',
     answer: [
-      `Every account starts with a 7-day free trial and no credit card. After that it is ${price} CAD a month for your whole crew — office, foremen and field crew included, with no per-person fee.`,
+      `Every account starts with a 7-day free trial and no credit card. After that it is ${price} for your whole crew — office, foremen and field crew included, with no per-person fee.`,
       'If you do not subscribe when the trial ends, nothing is charged and nothing is deleted: you can still sign in, read everything and download your records. Editing stops until you subscribe.',
     ],
     keywords: 'trial free price cost 299 signup sign up credit card subscribe whole crew seats',
@@ -250,7 +250,7 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
     category: 'Account and data',
     question: 'How do I cancel, and can I take my data with me?',
     answer: [
-      `Cancel from the Billing page, any time, in writing — no call. You keep access to the end of the month you paid for. The price is ${price} CAD a month, with no setup fee or contract term.`,
+      `Cancel from the Billing page, any time, in writing — no call. You keep access to the end of the month you paid for. The price is ${price}, with no setup fee or contract term.`,
       'The owner can download every company record in one file at any time, including after a trial or subscription ends. Invoices, payments and payroll hours also download as spreadsheets.',
       'After cancelling, your records can still be read and downloaded. Nothing is held hostage.',
     ],

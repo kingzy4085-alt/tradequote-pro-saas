@@ -9,7 +9,7 @@ import { CALCULATORS, getCalculator } from '@/lib/calc/registry';
 import { FIRST_BATCH_PAGES } from './cities';
 import { JOB_PAGES, MONEY_PAGES, SUPPORTING_TOOLS } from './jobs';
 import { TRADE_LINKS } from '@/components/marketing/trade-page';
-import { planPriceLabel } from '@/lib/plan';
+import { planPriceMonthly } from '@/lib/plan';
 import { TrialCta } from '@/components/marketing/trial-cta';
 
 export const metadata = pageMeta({
@@ -90,7 +90,7 @@ export default function FreeCalculatorsPage() {
         <section className="mt-16 flex flex-col items-start gap-4 rounded-2xl border border-amber-500/40 bg-slate-900 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xl font-bold text-white">Turn the calculator price into a signed proposal</p>
-            <p className="mt-1 text-slate-400">In Scope Iron Pro the takeoff becomes the estimate, the proposal and the invoice. 7 days free, no credit card, then {planPriceLabel()} CAD a month for the whole crew if you subscribe.</p>
+            <p className="mt-1 text-slate-400">In Scope Iron Pro the takeoff becomes the estimate, the proposal and the invoice. 7 days free, no credit card, then {planPriceMonthly()} for the whole crew if you subscribe.</p>
             <p className="mt-2 text-sm text-slate-400">
               For contractors across Canada:{' '}
               {TRADE_LINKS.map((t, i) => (

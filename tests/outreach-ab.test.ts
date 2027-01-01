@@ -66,7 +66,7 @@ describe('subjects', () => {
       expect(s.replace('{{COMPANY_NAME}}', 'Shop').length).toBeLessThanOrEqual(60);
     }
     const which = subjectMatcher(template);
-    const values = { GREETING: 'Hi,', COMPANY_NAME: 'A+ (Sparky) $& Co. price?', BUSINESS_ADDRESS: 'x', UNSUBSCRIBE_URL: 'x', CTA_URL: 'x', JOB: 'x' };
+    const values = { GREETING: 'Hi,', COMPANY_NAME: 'A+ (Sparky) $& Co. price?', BUSINESS_ADDRESS: 'x', UNSUBSCRIBE_URL: 'x', CTA_URL: 'x', JOB: 'x', PRICE: 'x' };
     for (const v of ['a', 'b'] as const) expect(which(renderTemplate(template, values, v).subject)).toBe(v);
     expect(which('The holdback math most quotes miss')).toBeNull();
   });

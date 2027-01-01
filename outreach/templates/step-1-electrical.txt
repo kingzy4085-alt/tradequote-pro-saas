@@ -3,7 +3,7 @@ Subject-B: 200 A service upgrade: flat price or by the hour?
 
 {{GREETING}}
 
-I'm Kyle, a journeyman electrician in Saskatchewan. When {{COMPANY_NAME}} quotes a 200 A service upgrade, do you use a flat price, or work out materials and hours each time?
+I'm Kyle, an electrician in Saskatchewan. When {{COMPANY_NAME}} quotes a 200 A service upgrade, do you use a flat price, or work out materials and hours each time?
 
 I built a free calculator for that job. See how close it gets to your price, no signup:
 

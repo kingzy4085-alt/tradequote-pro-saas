@@ -5,7 +5,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { noteAttribution } from '@/lib/attribution';
-import { planPriceLabel } from '@/lib/plan';
+import { planPriceMonthly } from '@/lib/plan';
 import { provinceFromParams } from '@/lib/provinces';
 import { useTrackUse } from '@/lib/track';
 import { COSTBOOK_AS_OF, REGIONS } from '@/lib/costbook';
@@ -218,7 +218,7 @@ export default function QuoteBuilder({ initialTemplate = JOB_TEMPLATES[0].id, co
         <div className="mt-5" data-testid="qb-trial">
           <TrialCta placement="quote-builder" href={`/signup?${params}`} className={`${BTN_PRIMARY} w-full`}>Start free trial with this quote</TrialCta>
           <p className="mt-3 text-sm text-slate-300">
-            It opens in your account as an estimate you can turn into a proposal your client signs. 7 days free, no credit card, then {planPriceLabel()} CAD a month for the whole crew if you subscribe.
+            It opens in your account as an estimate you can turn into a proposal your client signs. 7 days free, no credit card, then {planPriceMonthly()} for the whole crew if you subscribe.
           </p>
         </div>
         <div className="mt-1 flex flex-wrap items-center justify-center gap-x-6">

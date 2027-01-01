@@ -17,7 +17,7 @@ import { TrialCta } from '@/components/marketing/trial-cta';
 import { Trust } from '@/components/marketing/trust';
 import { BTN_GHOST, BTN_PRIMARY, H, WRAP } from '@/components/marketing/ui';
 import { COSTBOOK_AS_OF } from '@/lib/costbook';
-import { FOUNDING_OFFER, PLAN_NAME, PLAN_PRICE_MONTHLY_CAD, WHOLE_CREW, planPriceLabel } from '@/lib/plan';
+import { FOUNDING_OFFER, PLAN_NAME, PLAN_PRICE_MONTHLY_CAD, WHOLE_CREW, planPriceLabel, planPriceMonthly, plusTax } from '@/lib/plan';
 
 export const metadata = pageMeta({
   title: 'Scope Iron Pro: quotes, signed extras and progress billing for trades',
@@ -126,7 +126,7 @@ export default function WelcomePage() {
                     <Link href="/founding" className="underline underline-offset-4 hover:text-white">apply</Link>
                   </li>
                 )}
-                {[`${planPriceLabel()} CAD a month, flat, for the whole crew`, 'No per-user fees', '7 days free, no credit card'].map((t) => (
+                {[`${planPriceMonthly()}, flat, for the whole crew`, 'No per-user fees', '7 days free, no credit card'].map((t) => (
                   <li key={t} className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 text-amber-400" aria-hidden /> {t}</li>
                 ))}
               </ul>
@@ -271,7 +271,7 @@ export default function WelcomePage() {
           <div className="self-start rounded-2xl border border-amber-500 bg-slate-900 p-6 shadow-2xl shadow-black/40 sm:p-8">
             <p className="text-lg font-bold text-white">{PLAN_NAME}</p>
             <p className="mt-3 text-5xl font-extrabold text-white">{planPriceLabel()}</p>
-            <p className="mt-1 text-sm text-slate-300">CAD / month</p>
+            <p className="mt-1 text-sm text-slate-300">CAD / month{plusTax()}</p>
             <div className="mt-5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-100" data-testid="price-anchor">
               <p className="font-bold text-white">It pays for itself with one catch a month.</p>
               <p className="mt-1">One change order you would otherwise have eaten usually covers it. So does {ANCHOR_MINUTES} minutes a week of time that would have gone unbilled at ${ANCHOR_RATE}/hr.</p>

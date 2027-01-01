@@ -7,7 +7,7 @@ import { useResendCooldown } from '@/components/auth-cooldown';
 import { Alert, AuthCard, Button, Input, Label } from '@/components/ui';
 import { firstTouch, lastTouch, noteAttribution, readAttribution } from '@/lib/attribution';
 import { PASSWORD_MIN_LENGTH, PASSWORD_RULE, authFailure, passwordProblem } from '@/lib/auth-flow';
-import { planPriceLabel } from '@/lib/plan';
+import { planPriceMonthly } from '@/lib/plan';
 import { quoteFromParams, quoteName } from '@/lib/quote-link';
 import { getSupabaseBrowserClient } from '@/lib/supabase/browser';
 import { arrival, track } from '@/lib/track';
@@ -191,7 +191,7 @@ export default function SignupPage() {
   return (
     <AuthCard
       title="Start your free trial"
-      subtitle={`7 days, full access, no credit card. Then ${planPriceLabel()} CAD a month for the whole crew if you subscribe.`}
+      subtitle={`7 days, full access, no credit card. Then ${planPriceMonthly()} for the whole crew if you subscribe.`}
       footer={
         <>
           Already have an account?{' '}

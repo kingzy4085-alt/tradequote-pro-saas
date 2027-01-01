@@ -10,7 +10,7 @@ export interface OutreachTemplate {
   html: string;
 }
 
-export type OutreachValues = Record<'GREETING' | 'COMPANY_NAME' | 'BUSINESS_ADDRESS' | 'UNSUBSCRIBE_URL' | 'CTA_URL' | 'JOB', string>;
+export type OutreachValues = Record<'GREETING' | 'COMPANY_NAME' | 'BUSINESS_ADDRESS' | 'UNSUBSCRIBE_URL' | 'CTA_URL' | 'JOB' | 'PRICE', string>;
 
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 

@@ -12,7 +12,7 @@ import { SiteHeader } from '@/components/marketing/site-header';
 import { BTN_GHOST, BTN_PRIMARY, H, WRAP, money0 } from '@/components/marketing/ui';
 import { SupportEmailLink } from '@/components/support-contact';
 import { COSTBOOK_AS_OF } from '@/lib/costbook';
-import { FOUNDING_OFFER, PLAN_FEATURES, PLAN_NAME, WHOLE_CREW, foundingPriceLabel, planPriceLabel } from '@/lib/plan';
+import { FOUNDING_OFFER, PLAN_FEATURES, PLAN_NAME, WHOLE_CREW, foundingPriceLabel, planPriceLabel, plusTax, salesTaxAdded } from '@/lib/plan';
 import { TrialCta } from '@/components/marketing/trial-cta';
 
 const ROLES = [
@@ -46,7 +46,7 @@ const FAQ: [q: string, a: string][] = [
   ['When do I pay?', 'Every account starts with a 7-day free trial and no credit card. Subscribe from Billing when you are ready. If you don’t, your records stay readable.'],
   ['How many people can use it?', 'As many as your company needs. The price is for the company, not per person. Invite your crew from Settings and give each person a role.'],
   ['How do I cancel?', 'From Billing, any time, with no call. You keep access to the end of the month you paid for, and your records can still be read and downloaded after that.'],
-  ['Is there a setup fee, a contract or a yearly plan?', 'No. It is one monthly price, and no sales tax is added to it.'],
+  ['Is there a setup fee, a contract or a yearly plan?', salesTaxAdded() ? 'No. It is one monthly price. Sales tax for your province is added at checkout.' : 'No. It is one monthly price, and no sales tax is added to it.'],
   ['Is it only for electricians?', 'No. It is for electrical, plumbing, HVAC and general carpenter contractors. Each trade gets 10 calculators priced for your province and city, plus the same estimates, signed proposals, billing and job costing.'],
   ['Is it built for Canada?', 'Yes. Prices are in Canadian dollars, tax follows the province, and progress billing carries holdback on every draw. Safety records are filled in inside the app, and WCB clearance dates for your subs are tracked.'],
   ['Why not just use Procore or another big platform?', 'They are excellent for large general contractors, and priced and built for them. Scope Iron Pro has one flat monthly price and the records electrical, plumbing, HVAC and general carpenter crews fill in every day.'],
@@ -94,7 +94,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
               <div className="p-6 sm:p-8">
                 <h2 className="text-lg font-bold text-white">{PLAN_NAME}</h2>
                 <p className="mt-3 text-6xl font-extrabold text-white">{planPriceLabel()}</p>
-                <p className="mt-1 text-sm text-slate-400">CAD / month</p>
+                <p className="mt-1 text-sm text-slate-400">CAD / month{plusTax()}</p>
                 <p className="mt-4 text-slate-200">One price for the company, not per person. Every module is included.</p>
                 <TrialCta placement="pricing-card" className={`${BTN_PRIMARY} mt-6 w-full`}>
                   Start my 7-day free trial <ArrowRight className="h-4 w-4" aria-hidden />
@@ -102,7 +102,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
                 <p className="mt-3 text-center text-sm font-semibold text-slate-300">7 days free. No credit card.</p>
                 {FOUNDING_OFFER.enabled && (
                   <p className="mt-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-200">
-                    Founding offer for the first {FOUNDING_OFFER.spots} companies: {foundingPriceLabel()} CAD / month locked for {FOUNDING_OFFER.priceLockMonths} months, with a {FOUNDING_OFFER.guaranteeDays}-day money-back guarantee. <Link href="/founding" className="font-semibold underline">Apply here</Link>.
+                    Founding offer for the first {FOUNDING_OFFER.spots} companies: {foundingPriceLabel()} CAD / month{plusTax()} locked for {FOUNDING_OFFER.priceLockMonths} months, with a {FOUNDING_OFFER.guaranteeDays}-day money-back guarantee. <Link href="/founding" className="font-semibold underline">Apply here</Link>.
                   </p>
                 )}
                 <Link href="/settings/billing" className="mt-3 flex min-h-[48px] items-center justify-center text-sm font-semibold text-amber-300 hover:text-amber-200 lg:min-h-0">
@@ -216,7 +216,7 @@ export default function PricingView({ supportEmail }: { supportEmail?: string })
             <TrialCta placement="pricing-final" className={`${BTN_PRIMARY} mt-8 w-full text-base sm:w-auto`}>
               Start my 7-day free trial <ArrowRight className="h-4 w-4" aria-hidden />
             </TrialCta>
-            <p className="mt-3 text-sm text-slate-400">No credit card. {planPriceLabel()} CAD / month if you stay.</p>
+            <p className="mt-3 text-sm text-slate-400">No credit card. {planPriceLabel()} CAD / month{plusTax()} if you stay.</p>
           </div>
         </section>
         <MobileCta />

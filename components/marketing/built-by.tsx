@@ -3,7 +3,7 @@ import { H, WRAP } from './ui';
 /** Who built it. Only what the founder has said about himself: no years, customers, licence numbers or invented figures. */
 export const FOUNDER: { name: string; role: string; company: string; phone: string } = {
   name: 'Kyle Ingalls',
-  role: 'Journeyman electrician and founder',
+  role: 'Electrician and founder',
   company: 'Scope Iron',
   /** Shown in the footer once the founder has given one. Leave empty to hide it. */
   phone: '',
@@ -11,7 +11,7 @@ export const FOUNDER: { name: string; role: string; company: string; phone: stri
 
 /** The founder's own line, used as the headline of this section and near the top of the homepage. */
 export const FOUNDER_LINE =
-  'Built by a journeyman electrician who has worked across every sector the trade has to offer, from industrial shutdowns and power stations to hospitals, airports and commercial builds, where every job still runs into the same wall: the paperwork.';
+  'Built by an electrician who has worked across every sector the trade has to offer, from industrial shutdowns and power stations to hospitals, airports and commercial builds, where every job still runs into the same wall: the paperwork.';
 
 const WALLS = [
   ['Lockout', 'LOTO permits on a clipboard that nobody can find when the shift changes.'],

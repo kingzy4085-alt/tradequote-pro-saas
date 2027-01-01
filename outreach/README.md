@@ -179,6 +179,7 @@ Every template must keep `{{UNSUBSCRIBE_URL}}`, `{{BUSINESS_ADDRESS}}` and `{{CT
 | `{{BUSINESS_ADDRESS}}` | Your mailing address |
 | `{{UNSUBSCRIBE_URL}}` | A signed one-click link for that person |
 | `{{JOB}}` | The job that page prices, such as "a 200 A service upgrade" (used by step 2) |
+| `{{PRICE}}` | The subscription price from `lib/plan.ts`, so it gains "+ tax" on the same day as the site (used by step 2) |
 | `{{CTA_URL}}` | The trade's free calculator page, opened on the lead's own province (`?province=AB`), with UTM tags for step, trade and subject variant |
 
 ## Sequence

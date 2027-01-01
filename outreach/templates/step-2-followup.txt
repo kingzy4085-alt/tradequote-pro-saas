@@ -7,7 +7,7 @@ Earlier I sent you a free calculator that prices {{JOB}}. A quick way to check i
 
 Price {{JOB}}: {{CTA_URL}}
 
-If it saves you time, the full app turns the same numbers into an estimate and a proposal your client signs online. You can try it free for 7 days, no credit card, from the button on that page. After that it is $299 CAD a month for the whole crew, only if you subscribe. If not, the calculator stays free either way.
+If it saves you time, the full app turns the same numbers into an estimate and a proposal your client signs online. You can try it free for 7 days, no credit card, from the button on that page. After that it is {{PRICE}} for the whole crew, only if you subscribe. If not, the calculator stays free either way.
 
 Kyle
 Scope Iron

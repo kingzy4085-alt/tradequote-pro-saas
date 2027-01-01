@@ -179,7 +179,7 @@ describe('what a visitor sees adds up', () => {
   it('the homepage and pricing page say who built it, and claim no customers', () => {
     for (const page of [WelcomePage, PricingView]) {
       const html = renderToStaticMarkup(createElement(page)).replace(/<!-- -->/g, '');
-      expect(html).toContain('Built by a journeyman electrician who has worked across every sector the trade has to offer');
+      expect(html).toContain('Built by an electrician who has worked across every sector the trade has to offer');
       expect(html).toContain('Kyle Ingalls');
       expect(html).not.toMatch(/testimonial|trusted by|contractors love|<blockquote|\d+ (customers|contractors)/i);
       expect(html).not.toMatch(/when open|0% off|multi-trade/i);

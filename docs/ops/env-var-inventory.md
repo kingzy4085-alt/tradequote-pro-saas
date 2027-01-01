@@ -50,7 +50,8 @@ Enforced by `scripts/check-env.ts` during the Vercel production build.
 | `SUPPORT_EMAIL` | Support address shown/used by the app | support@scopeiron.ca |
 | `UNSUBSCRIBE_SECRET` | Signs unsubscribe links | If unset, `CRON_SECRET` is reused (check-env warns); set a distinct value before outreach |
 | `UNSUBSCRIBE_MAILTO` | Mailto unsubscribe target | Only with outreach enabled + CASL review |
-| `STRIPE_AUTOMATIC_TAX` | Stripe automatic tax toggle | Kyle is not GST/PST registered — do not enable or say "plus tax" until registration/accountant confirms |
+| `GST_HST_NUMBER` | Scope Iron's own GST/HST number, like `123456789RT0001` | Set only once CRA has issued it. With either tax number set, the next deploy changes every price to "$299 CAD a month + tax". A mistyped number stops the build |
+| `SK_PST_NUMBER` | Scope Iron's own Saskatchewan PST vendor licence number, 7 digits | Same switch as above. Neither set means no tax and no tax wording |
 | `GROQ_API_KEY` | Backup AI assistant provider | Rotate in Groq console; same drill as Gemini |
 | `GROQ_MODEL` | Groq model override | Non-secret config |
 | `AI_MODEL` | Primary AI model override | Non-secret config |

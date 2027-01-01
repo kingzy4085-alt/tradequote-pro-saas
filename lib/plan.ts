@@ -53,6 +53,15 @@ export const WHOLE_CREW: readonly [who: string, what: string][] = [
 /** "$299", for the page's own wording around it. */
 export const planPriceLabel = () => `$${PLAN_PRICE_MONTHLY_CAD.toLocaleString('en-CA')}`;
 
+/** Whether checkout adds sales tax. Off until the owner's own tax numbers are set: see lib/tax-numbers.mjs and next.config.js. */
+export const salesTaxAdded = () => process.env.SALES_TAX_LIVE === 'true';
+
+/** Goes right after the price. Empty until checkout really adds tax. */
+export const plusTax = () => (salesTaxAdded() ? ' + tax' : '');
+
+/** "$299 CAD a month", or "$299 CAD a month + tax" once tax is added. */
+export const planPriceMonthly = () => `${planPriceLabel()} CAD a month${plusTax()}`;
+
 /** The founding price, to the cent, if the discount leaves any. */
 export function foundingPriceLabel(): string {
   const price = Math.round(PLAN_PRICE_MONTHLY_CAD * (100 - FOUNDING_OFFER.percentOff)) / 100;
