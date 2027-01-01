@@ -2,6 +2,13 @@
 
 One short entry per pull request: what changed, what is live, what is still blocked. Newest first.
 
+## 2027-01-01: checkout can add sales tax, and stays off until the numbers exist
+
+- **Changed:** once `GST_HST_NUMBER` or `SK_PST_NUMBER` is set, checkout turns on Stripe's automatic tax, asks for a billing address and prints the numbers on every invoice. With both blank it does exactly what it did before. If Stripe does not hold the same number, checkout stops instead of charging tax without it. Go-live steps, provinces and filing are in `docs/sales-tax.md`.
+- **Tests:** the checkout, billing and wording tests, 152 passed, 0 failed; type check clean. The full suite runs in the GitHub check. No real Stripe checkout has been run: that needs a Stripe test account.
+- **Live:** nothing until this is merged and deployed, and no tax even then. No migration, setting or secret.
+- **Blocked:** the GST/HST and Saskatchewan PST numbers, and a Stripe test account for the Saskatchewan, Alberta and Ontario check.
+
 ## 2027-01-01: electrician, and price wording that is ready for sales tax
 
 - **Changed:** the site and the first electrical email call Kyle an electrician, not a journeyman electrician, at Kyle's request. This replaces the 2026-12-31 wording below. Every price still reads "$299 CAD a month". It changes to "$299 CAD a month + tax" everywhere at once, emails included, in the first deploy after a tax number is set (`GST_HST_NUMBER` or `SK_PST_NUMBER`). A mistyped number stops the build. The unused `STRIPE_AUTOMATIC_TAX` setting is gone from the docs.

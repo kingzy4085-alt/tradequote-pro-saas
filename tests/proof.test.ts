@@ -25,12 +25,13 @@ const html = (el: React.ReactElement) => renderToStaticMarkup(el);
 const base: QuoteCheckInput = { province: 'SK', trade: 'electrical', materials: 1000, hours: 10, hourCost: 50, price: 2000, tax: 220, wantMarginPct: 25 };
 const found = (patch: Partial<QuoteCheckInput>, id: string) => checkQuote({ ...base, ...patch }).findings.find((f) => f.id === id);
 
-it('the subscription has no tax added, in the wording or at checkout', () => {
+it('the subscription has no tax added, in the wording or at checkout, except through the one switch', () => {
   for (const file of ['app/(app)/settings/billing/page.tsx', 'app/electrical/page.tsx', 'app/founding/page.tsx', 'app/legal/terms/page.tsx', 'app/pricing/pricing-view.tsx', 'app/welcome/page.tsx', 'components/marketing/leak-calculator.tsx', 'components/marketing/trust.tsx']) {
     expect(readFileSync(file, 'utf8'), file).not.toMatch(/plus (applicable )?tax|exclude applicable tax|Iron Pro, before tax|plus GST/i);
   }
   const checkout = readFileSync('app/api/billing/checkout/route.ts', 'utf8');
-  expect(checkout).toContain('automatic_tax: { enabled: false }');
+  expect(checkout).toContain('const taxIds = salesTaxAdded() ? await ownTaxIds(stripe) : null;');
+  expect(checkout).toContain('automatic_tax: { enabled: !!taxIds }');
   expect(checkout).not.toMatch(/AUTOMATIC_TAX|tax_rates|tax_id_collection/);
 });
 

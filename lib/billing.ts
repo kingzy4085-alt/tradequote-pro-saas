@@ -1,12 +1,31 @@
 import Stripe from 'stripe';
 import type { AppContext, Company } from '@/lib/context';
 import { env } from '@/lib/env';
+import { ownTaxNumbers } from './tax-numbers.mjs';
 
 let stripe: Stripe | undefined;
 
 export function getStripe(): Stripe {
   if (!stripe) stripe = new Stripe(env.stripeSecretKey(), { apiVersion: '2023-10-16', typescript: true });
   return stripe;
+}
+
+/**
+ * Scope Iron's own tax numbers as Stripe holds them, for a subscription to print on every invoice.
+ * Throws if Stripe does not have one of them: tax is never charged on an invoice without its number.
+ */
+export async function ownTaxIds(stripe: Stripe): Promise<string[]> {
+  const { gstHst, skPst } = ownTaxNumbers(process.env);
+  const { data } = await stripe.taxIds.list({ owner: { type: 'self' }, limit: 100 });
+  return [
+    { type: 'ca_gst_hst', value: gstHst },
+    { type: 'ca_pst_sk', value: skPst },
+  ].flatMap(({ type, value }) => {
+    if (!value) return [];
+    const found = data.find((id) => id.type === type && id.value.replace(/[\s-]/g, '').toUpperCase() === value);
+    if (!found) throw new Error(`Stripe has no ${type} tax ID matching the one set for this site`);
+    return [found.id];
+  });
 }
 
 export type BilledCompany = Company & { stripe_customer_id: string | null; stripe_subscription_id: string | null };
