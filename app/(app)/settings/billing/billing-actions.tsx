@@ -4,9 +4,10 @@ import { useState } from 'react';
 import { Alert, Button } from '@/components/ui';
 import { isStripeBillingUrl } from '@/lib/billing-url';
 
-export default function BillingActions({ canSubscribe, hasCustomer }: { canSubscribe: boolean; hasCustomer: boolean }) {
+export default function BillingActions({ canSubscribe, hasCustomer, subscribeLabel = 'Subscribe' }: { canSubscribe: boolean; hasCustomer: boolean; subscribeLabel?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [alreadySubscribed, setAlreadySubscribed] = useState(false);
 
   async function go(path: string): Promise<void> {
     setBusy(true);
@@ -23,8 +24,8 @@ export default function BillingActions({ canSubscribe, hasCustomer }: { canSubsc
         setError('Billing returned an unexpected link. Try again, or write to support@scopeiron.ca.');
         return;
       }
-      // Stripe already has a subscription for this company, so fix it there instead
-      if (json.portal) return go('/api/billing/portal');
+      // Stripe already has a subscription for this company: say so, and offer the portal instead of a second one
+      if (json.portal) setAlreadySubscribed(true);
       setBusy(false);
       setError(json.error ?? 'Something went wrong');
     } catch {
@@ -37,12 +38,12 @@ export default function BillingActions({ canSubscribe, hasCustomer }: { canSubsc
     <div className="space-y-4">
       {error && <Alert>{error}</Alert>}
       <div className="flex flex-wrap gap-3">
-        {canSubscribe && (
+        {canSubscribe && !alreadySubscribed && (
           <Button size="lg" disabled={busy} onClick={() => go('/api/billing/checkout')}>
-            {busy ? 'Opening...' : 'Subscribe'}
+            {busy ? 'Opening...' : subscribeLabel}
           </Button>
         )}
-        {hasCustomer && (
+        {(hasCustomer || alreadySubscribed) && (
           <Button size="lg" variant="secondary" disabled={busy} onClick={() => go('/api/billing/portal')}>
             Manage Billing & Invoices
           </Button>

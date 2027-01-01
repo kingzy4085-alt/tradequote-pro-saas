@@ -2,6 +2,13 @@
 
 One short entry per pull request: what changed, what is live, what is still blocked. Newest first.
 
+## 2027-01-01: four plain emails during the free trial
+
+- **Changed:** a new trial gets up to four short emails from Kyle. At signup: a welcome that offers to build their cost book and first estimate from their price list. Day 2, only if they have made no estimate of their own: the same offer. Day 5: when the trial ends and what they have made so far. Last 24 hours: a link to continue. Replies go to support@scopeiron.ca. They replace the older trial emails. They stop on a paid subscription, a cancellation, an unsubscribe or a do-not-email entry. The billing link opens a page; checkout starts only from the button there.
+- **Tests:** full suite 4,688 passed, 2 skipped, 0 failed; type check clean.
+- **Live:** nothing until this is merged and deployed. No migration, setting or secret. It adds 12 entries to the scheduled jobs, so that, with the daily job, one runs every hour from 14:00 to 02:00 UTC.
+- **Blocked:** nothing. For Kyle to build a customer's cost book, the customer has to invite support@scopeiron.ca under Settings > Team.
+
 ## 2026-12-31: outreach@send.scopeiron.ca starts on January 4
 
 - **Changed:** `outreach@send.scopeiron.ca` is switched on in `lib/sending-domains.json`, with its first day on 2027-01-04. It warms up from 20 a day. New companies hear from it first while it has room; `outreach@scopeiron.ca` finishes its own follow-ups and takes the rest.

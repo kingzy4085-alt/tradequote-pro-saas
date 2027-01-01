@@ -416,6 +416,8 @@ describe('seams that hold: routes and the service role', () => {
       // The client portal: a visitor has no session, so its two database calls go through here and nowhere else
       'lib/portal-server.ts',
       'lib/supabase/server.ts',
+      // The day 0 trial email, sent after signup has answered. Its key only reaches the company of the person who signed up
+      'lib/trial-email-send.ts',
       // Supplier prices for the public calculators: one table, read only
       'lib/vendor-price-store.ts',
     ]);

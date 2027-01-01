@@ -1,5 +1,5 @@
-// The path from a first quote to a paid job. The dashboard checklist, how much of the menu a new company
-// sees, and which trial email goes out all read from here, so they can't disagree.
+// The path from a first quote to a paid job. The dashboard checklist and how much of the menu a new company
+// sees both read from here, so they can't disagree.
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 export type Milestone = 'quote' | 'sent' | 'change' | 'billed' | 'costed';
@@ -20,8 +20,8 @@ export interface Progress {
 export const SAMPLE_PREFIX = 'Sample: ';
 
 /**
- * Where one company is. Runs as the signed-in user on the dashboard, and as the server in the trial email
- * job, so the company is always named. Null if any part could not be read: unknown is not the same as undone.
+ * Where one company is. The company is always named, whoever asks. Null if any part could not be read: unknown
+ * is not the same as undone.
  */
 export async function loadProgress(db: SupabaseClient, companyId: string): Promise<Progress | null> {
   const some = (table: string, statuses?: string[]) => {
