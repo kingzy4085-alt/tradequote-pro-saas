@@ -149,6 +149,9 @@ export default function SignupPage() {
         }
       >
         <p className="text-sm text-slate-300">
+          We sent a confirmation link from <span className="text-white font-medium">auth@scopeiron.ca</span>. If it&apos;s not in your inbox in 2 minutes, check Junk/Spam and mark it Not Junk - Outlook often files our first email there.
+        </p>
+        <p className="text-sm text-slate-300">
           Open the link to finish setting up your company. It can take a few minutes — check spam if you do not see it. If you already have an account with
           this email, sign in instead, or reset your password from the sign-in page.
         </p>

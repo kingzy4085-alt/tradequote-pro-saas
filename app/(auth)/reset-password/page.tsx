@@ -78,6 +78,9 @@ function ResetPasswordForm() {
       {sent ? (
         <div className="space-y-4">
           <Alert tone="success">If an account exists for {email.trim()}, a reset link is on its way.</Alert>
+          <p className="text-sm text-slate-300 font-medium text-white">
+            We sent a confirmation link from auth@scopeiron.ca. If it&apos;s not in your inbox in 2 minutes, check Junk/Spam and mark it Not Junk - Outlook often files our first email there.
+          </p>
           <p className="text-sm text-slate-300">
             It can take a few minutes — check spam. Links expire and work once, so use the newest email. If a link says it was opened in a different browser,
             request a fresh one on the device and browser you will open it in.
