@@ -85,7 +85,7 @@ function LoginForm() {
         // Anything else (already confirmed, no such account, …) gets the same
         // conditional wording as success, so it confirms nothing.
       }
-      setNotice('If that email still needs confirming, a new confirmation link is on its way. Check spam if it does not arrive in a few minutes.');
+      setNotice('If that email still needs confirming, a new confirmation link is on its way from auth@scopeiron.ca. If it is not in your inbox in 2 minutes, check Junk/Spam and mark it Not Junk - Outlook often files our first email there.');
       cooldown.start();
     } catch (err) {
       setError(authFailure(err as { name?: string }, 'resend').message);
