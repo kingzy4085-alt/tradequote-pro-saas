@@ -1,8 +1,9 @@
 {
   "globalDailyCap": 250,
+  "totalRamp": { "startDate": "2027-01-04", "caps": [30, 60, 90], "minFullDays": 7 },
   "senders": [
     { "address": "outreach@scopeiron.ca", "domain": "scopeiron.ca", "enabled": true, "startDate": "2026-12-17", "alreadyWarm": true },
-    { "address": "outreach@send.scopeiron.ca", "domain": "send.scopeiron.ca", "enabled": false, "startDate": null, "seedTest": true }
+    { "address": "outreach@send.scopeiron.ca", "domain": "send.scopeiron.ca", "enabled": true, "startDate": "2027-01-04" }
   ],
   "ramp": [20, 40, 75, 110, 150, 225, 300],
   "advance": { "minFullDays": 3, "minSends": 100, "maxBounceRate": 0.02, "maxComplaintRate": 0.001 },

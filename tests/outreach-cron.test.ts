@@ -270,13 +270,13 @@ describe('daily route', () => {
 it('a dry run says whether the sending address is verified, and only reads', async () => {
   mocks.admin = db([lead(1)]);
   const dry = async () => (await batch(new Request('https://site.test/api/cron/outreach', { method: 'POST', headers: { authorization: `Bearer ${CRON}` }, body: '{"checkSender":true}' }))).json();
-  brevo.mockImplementation(async () => Response.json({ senders: [{ email: 'Outreach@scopeiron.ca', active: true }] }));
+  brevo.mockImplementation(async () => Response.json({ senders: [{ email: 'Outreach@scopeiron.ca', active: true }], domains: [] }));
   expect(await dry()).toMatchObject({ ok: true, senderVerified: true, outreach: { dryRun: true, sent: 0 } });
-  brevo.mockImplementation(async () => Response.json({ senders: [{ email: 'outreach@scopeiron.ca', active: false }] }));
+  brevo.mockImplementation(async () => Response.json({ senders: [{ email: 'outreach@scopeiron.ca', active: false }], domains: [] }));
   expect((await dry()).senderVerified).toBe(false);
   brevo.mockImplementation(async () => new Response('no', { status: 401 }));
   expect((await dry()).senderVerified).toBeNull();
-  expect(brevo.mock.calls.every(([url, init]) => url === 'https://api.brevo.com/v3/senders' && !init.method && !init.body)).toBe(true);
+  expect(brevo.mock.calls.every(([url, init]) => /^https:\/\/api\.brevo\.com\/v3\/senders(\/domains)?$/.test(url) && !init.method && !init.body)).toBe(true);
 });
 
 it('unsubscribing saves without needing a unique index, and twice is fine', async () => {

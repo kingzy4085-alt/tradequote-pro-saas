@@ -2,7 +2,7 @@
 
 Cold outreach can go out from several addresses, one per subdomain of scopeiron.ca. This page says how that works and how to add one.
 
-**Today:** only `outreach@scopeiron.ca` is on. `outreach@send.scopeiron.ca` is listed but off, and asks for a seed test (`seedTest`). Everything is set in one file, `lib/sending-domains.json`. A change to that file goes live on the next deploy.
+**Today:** `outreach@scopeiron.ca` is on. `outreach@send.scopeiron.ca` starts on 2027-01-04; until that day it sends nothing and changes nothing. Everything is set in one file, `lib/sending-domains.json`. A change to that file goes live on the next deploy.
 
 ## Add a subdomain
 
@@ -20,7 +20,8 @@ This uses `go.scopeiron.ca` as the example. For `send.scopeiron.ca`, skip step 3
 
    `seedTest` only asks for step 6's test email. It never lets the address write to a lead.
 
-6. **Test it.** After the deploy, the next hourly job sends the seed test from the new address by itself, to support@ and hello@scopeiron.ca only. If Brevo refuses it, the job tries again about a day later. To send one by hand: `POST /api/cron/outreach` (cron secret) with `{ "seed": true, "dryRun": false, "from": "outreach@go.scopeiron.ca" }`. Check that both arrive outside spam, that a reply goes to support@scopeiron.ca, and that the message's original shows SPF, DKIM and DMARC as PASS for the new subdomain. `{ "dryRun": true, "checkSender": true }` shows which listed senders Brevo has verified.
+6. **Test it.** After the deploy, the next hourly job sends the seed test from the new address by itself, to support@ and hello@scopeiron.ca only. If Brevo refuses it, the job tries again about a day later. To send one by hand: `POST /api/cron/outreach` (cron secret) with `{ "seed": true, "dryRun": false, "from": "outreach@go.scopeiron.ca" }`. Check that both arrive outside spam, that a reply goes to the `EMAIL_REPLY_TO` address (hello@scopeiron.ca on the live site), and that the message's original shows SPF, DKIM and DMARC as PASS for the new subdomain. `{ "dryRun": true, "checkSender": true }` shows which listed senders Brevo will send from.
+   **Don't press Unsubscribe in a test email.** It puts our own inbox on the do-not-email list and in Brevo's blocklist, and every later test then skips it. When both inboxes are blocked no test goes out, and 30 days later all sending stops. On 2026-12-31 both were: support@ since the unsubscribe test of 2026-12-21, and hello@ since it bounced the same day. support@ was cleared; hello@ is still blocked, so the tests rely on support@ alone.
    A new sender sends nothing until one seed test from it has gone out. The code checks that, but only you can check that it landed outside spam.
 7. **Switch it on:** set `enabled` to true and `startDate` to the first sending day, such as `"2027-01-11"`.
 
@@ -47,13 +48,18 @@ Brevo's own guide: [Authenticate your domain with Brevo](https://help.brevo.com/
 
 ## How much goes out
 
-**The total cap always wins.** The total for all senders is the lowest of three numbers:
+**The total cap always wins.** The total for all senders is the lowest of four numbers:
 
 1. `daily_cap` in `outreach_settings` (30 today);
 2. the warm-up week in `outreach/warmup-schedule.json`;
-3. `globalDailyCap` in `lib/sending-domains.json` (250, the same as the top warm-up week, so it changes nothing today).
+3. `globalDailyCap` in `lib/sending-domains.json` (250, the same as the top warm-up week, so it changes nothing today);
+4. `totalRamp` in `lib/sending-domains.json`: 30 a day, then 60, then 90.
 
-Adding a sender therefore never raises the total. Only a person raising those numbers does.
+Adding a sender therefore never raises the total.
+
+**The 30, 60, 90 ramp moves by itself, and only while email stays clean.** It counts from 2027-01-04. It goes up one step after 7 full days (`minFullDays`; a full day sends at least half the cap, and more than the step before allowed) with under 2% bounced and no spam complaint since the last step. So 60 comes no sooner than January 11 and 90 no sooner than January 18. A bad week holds it, and a late bounce can take it back a step. For it to go past 30 at all, `daily_cap` in `outreach_settings` has to be raised to 90 once: that is a change to live data, so it needs Kyle's yes. Until then days of 30 count towards 60 but not towards 90, so raising it late still gives a week at 60 first.
+
+**Who writes to a new company:** an address still on its own ramp comes first, as long as it has room. `outreach@scopeiron.ca` finishes the follow-ups it started and takes what is left. So the outreach moves to `send.scopeiron.ca` as fast as its ramp allows.
 
 **Each subdomain also has its own cap, which rises in stages:** 20, 40, 75, 110, 150, 225, 300 a day. It moves up one stage when, since it reached the present stage, all of these are true:
 
@@ -63,7 +69,7 @@ Adding a sender therefore never raises the total. Only a person raising those nu
 
 Today never counts, because its bounces are still coming in. The fastest possible climb is 5 days at 20, then 3 days a stage: 20 sending days to reach 300. The stage is worked out from the send log every time, so a late bounce can move a sender back down.
 
-The total cap holds the ramp back too. At 30 a day shared by two senders, a new one will likely stay at stage 2. The 300 stage can't be reached while the total tops out at 250.
+The total cap holds the ramp back too. The 300 stage can't be reached while the total tops out at 90.
 
 `outreach@scopeiron.ca` skips the stages (`alreadyWarm`), because it was sending before they existed. Only that address may.
 
@@ -84,10 +90,10 @@ The daily report says which domain is paused and why, as a critical alert. The s
 
 ## Which address a lead hears from
 
-- **New leads** are spread over the senders that are on and healthy. The choice depends only on the lead's address, so it is the same every time while the same senders are available. If a lead's usual sender is full, paused, off or not verified, the lead's first email goes from the next sender instead. So the address a new lead hears from can move, up until the first email.
+- **New leads** are spread over the senders that are on and healthy. One still on its ramp comes first while it has room. Between senders alike, the choice depends only on the lead's address, so it is the same every time while the same senders are available. If a lead's usual sender is full, paused, off or not verified, the lead's first email goes from the next sender instead. So the address a new lead hears from can move, up until the first email.
 - **Follow-ups come from the address that sent the first email.** If that sender is paused, off or full, the follow-up waits. It never switches address. A follow-up more than 45 days after the last email is never sent.
 - The sender is recorded at the end of `detail` in `outreach_send_log`, as `[from outreach@go.scopeiron.ca]`. A row without that note is from `outreach@scopeiron.ca`. Don't edit or clean that text.
-- Replies always go to support@scopeiron.ca. Every email from every sender keeps the business name, mailing address and unsubscribe link.
+- Replies go to the address in `EMAIL_REPLY_TO`, or support@scopeiron.ca when it isn't set. It is hello@scopeiron.ca on the live site. Every email from every sender keeps the business name, mailing address and unsubscribe link.
 
 ## Rotate or retire a sender
 
@@ -97,7 +103,7 @@ Set `enabled` to false on the old one and true on the new one. **Don't delete th
 
 - A mistake in `lib/sending-domains.json`: nothing sends, and the run and the daily report say what is wrong.
 - The send log, the email events or the suppression list can't be read.
-- Any sender besides `outreach@scopeiron.ca` is on and Brevo can't say which senders are verified. If Brevo answers, a sender it hasn't verified is skipped and the others go on.
+- Any sender besides `outreach@scopeiron.ca` is on, past its start date, and Brevo can't say which senders are verified. If Brevo answers, a sender it hasn't verified is skipped and the others go on. An address counts as verified when Brevo lists it as an active sender, or doesn't list it but has authenticated its whole domain. `outreach@scopeiron.ca` is the second kind.
 - No seed test has succeeded in the last 30 days. The hourly job renews the test for each address that is on when it is 23 days old, so this only stops sending when a week of daily tries has failed. A renewed test proves that Brevo accepted the email. It does not prove that the email missed the spam folder, so look at the support inbox when one arrives.
 
 A new sender with no successful seed test is skipped in the same way.

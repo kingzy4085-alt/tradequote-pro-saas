@@ -330,7 +330,7 @@ export async function runSeedTest(admin: Db, options: { dryRun?: boolean; from?:
   if ('error' in listed) return stop(`lib/sending-domains.json is not valid: ${listed.error}`);
   const from = options.from === undefined ? OUTREACH_SENDER : listed.config.senders.find((s) => s.address === options.from)?.address;
   if (!from) return stop('that sender is not listed in lib/sending-domains.json');
-  if (!dryRun && from !== OUTREACH_SENDER && !(await verifiedSenders())?.has(from)) return stop('that sender is not verified in Brevo, or Brevo could not be asked');
+  if (!dryRun && from !== OUTREACH_SENDER && !(await verifiedSenders([from]))?.has(from)) return stop('that sender is not verified in Brevo, or Brevo could not be asked');
 
   for (const email of SEED_INBOXES) {
     const optedOut = await isOptedOut(admin, email);
@@ -401,7 +401,9 @@ export async function runDueSeedTests(admin: Db, now = new Date()): Promise<{ do
     const due = sender.enabled ? now.getTime() - passed > SEED_RENEW_DAYS * DAY_MS : sender.seedTest && !passed;
     if (!due || now.getTime() - newest(mine) < SEED_RETRY_MS) continue;
     const seed = await runSeedTest(admin, { dryRun: false, from: sender.address });
-    done.push({ domain: sender.domain, sent: seed.results.filter((r) => r.outcome === 'sent').length, ...(seed.reason ? { reason: seed.reason } : {}) });
+    // An inbox that opted out is skipped without a log row. When that is all of them, say so, or it reads as a plain 0.
+    const reason = seed.reason ?? (seed.results.every((r) => r.outcome === 'opted out') ? 'every test inbox is on the do-not-email list' : undefined);
+    done.push({ domain: sender.domain, sent: seed.results.filter((r) => r.outcome === 'sent').length, ...(reason ? { reason } : {}) });
   }
   return done;
 }
@@ -459,7 +461,8 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
   const [times, sentToday] = await Promise.all([sendTimes(admin), countToday(admin, now)]);
   if (!times || sentToday === null) return stop('past sends could not be counted');
   const ramp = warmup(times, now);
-  const dailyCap = globalCap(ramp.cap, Number(settings.daily_cap));
+  const loaded = await loadSenders(admin, now, { verify: !dryRun });
+  const dailyCap = Math.min(globalCap(ramp.cap, Number(settings.daily_cap)), 'problem' in loaded ? Infinity : loaded.totalCapAt(now));
   Object.assign(summary, { week: ramp.week, dailyCap, sentToday });
   const provinces = openProvinces(now);
   if (!provinces.length) return stop('outside sending hours');
@@ -483,7 +486,6 @@ export async function runOutreachBatch(admin: Db, options: { dryRun?: boolean } 
   if (problem) return stop(`stopped for review: ${problem}`);
 
   // Which addresses may send right now, and how much each has left
-  const loaded = await loadSenders(admin, now, { verify: !dryRun });
   if ('problem' in loaded) return stop(loaded.reason);
   summary.senders = loaded.senders.map(senderView);
   const plan = new SenderPlan(loaded.senders);
@@ -777,13 +779,15 @@ export async function outreachScoreboard(admin: Db): Promise<OutreachScoreboard 
   const seeded = await seedProven(admin, now);
   const stuck = await stuckClaims(admin, now);
   if (!times || sentToday === null || seeded === null || stuck === null) return { reason: 'past sends could not be counted' };
+  const loaded = await loadSenders(admin, now);
+  if ('problem' in loaded && loaded.problem === 'read') return { reason: loaded.reason };
   const ramp = warmup(times, now);
   const board: OutreachScoreboard = {
     stuckProcessing: stuck.length,
     seedReady: seeded,
     sendingEnabled: settings.data.sending_enabled === true,
     week: ramp.week,
-    dailyCap: globalCap(ramp.cap, Number(settings.data.daily_cap)),
+    dailyCap: Math.min(globalCap(ramp.cap, Number(settings.data.daily_cap)), 'problem' in loaded ? 0 : loaded.totalCapAt(now)),
     sentToday,
     queue: { pending: 0, sent: 0, bounced: 0, unsubscribed: 0, uncertain: 0, replied: 0, processing: 0, other: 0 },
     pendingByTrade: {},

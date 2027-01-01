@@ -33,8 +33,10 @@ export async function GET(request: Request) {
         });
     if (seedTests.length) console.info(`Outreach seed test: ${seedTests.map((t) => `${t.domain} sent ${t.sent}${t.reason ? `, ${t.reason}` : ''}`).join('; ')}`);
     const outreach = await runOutreachBatch(admin, { dryRun });
-    // Counts and a reason only, never an address, so a stopped hour can be read in the Vercel logs
-    console.info(`Outreach hourly: ${dryRun ? 'preview' : 'live'}, sent ${outreach.sent}${outreach.reason ? `, ${outreach.reason}` : ''}`);
+    // One sender can stop while another goes on, which would otherwise read as a slow hour
+    const held = (outreach.senders ?? []).filter((s) => ['paused', 'unverified', 'untested'].includes(s.state)).map((s) => `${s.domain} ${s.state} (${s.reason})`).filter((h) => !outreach.reason?.includes(h));
+    // Counts and reasons only, never an address, so a stopped hour can be read in the Vercel logs
+    console.info(`Outreach hourly: ${dryRun ? 'preview' : 'live'}, sent ${outreach.sent}${[outreach.reason, ...held].filter(Boolean).map((why) => `, ${why}`).join('')}`);
     return NextResponse.json({ ok: true, outreach, ...(seedTests.length ? { seedTests } : {}) });
   } catch (err) {
     console.error('Outreach batch failed', err);
