@@ -66,7 +66,7 @@ describe('warm-up ramp', () => {
 });
 
 describe('email templates', () => {
-  const values = { GREETING: 'Hi Sam,', COMPANY_NAME: 'A & B Electric', BUSINESS_ADDRESS: 'PO Box 1', UNSUBSCRIBE_URL: 'https://site.test/u?e=a&t=b', CTA_URL: 'https://scopeiron.ca/free-calculators?utm_source=outreach', JOB: 'a furnace replacement' };
+  const values = { GREETING: 'Hi Sam,', COMPANY_NAME: 'A & B Electric', BUSINESS_ADDRESS: 'PO Box 1', UNSUBSCRIBE_URL: 'https://site.test/u?e=a&t=b', CTA_URL: 'https://scopeiron.ca/free-calculators?utm_source=outreach', JOB: 'a furnace replacement', PRICE: '$299 CAD a month' };
 
   it.each(['step-1-intro', 'step-1-electrical', 'step-1-plumbing', 'step-1-hvac', 'step-1-carpenter', 'step-2-followup', 'step-3-breakup'] as const)('%s meets the anti-spam rules in text and HTML', (name) => {
     const t = loadTemplate(name);
@@ -99,9 +99,9 @@ describe('email templates', () => {
   });
 
   it('the electrical email gives the same trade as the website', () => {
-    expect(FOUNDER.role).toMatch(/^Journeyman electrician\b/);
+    expect(FOUNDER.role).toMatch(/^Electrician\b/);
     const t = loadTemplate('step-1-electrical');
-    for (const body of [t.text, t.html]) expect(body).toContain("I'm Kyle, a journeyman electrician in Saskatchewan.");
+    for (const body of [t.text, t.html]) expect(body).toContain("I'm Kyle, an electrician in Saskatchewan.");
   });
 
   it.each(['step-1-intro', 'step-1-electrical', 'step-1-plumbing', 'step-1-hvac', 'step-1-carpenter'] as const)('%s asks one question, before the link', (name) => {

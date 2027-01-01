@@ -16,7 +16,7 @@ import { TrialCta } from '@/components/marketing/trial-cta';
 import { Trust } from '@/components/marketing/trust';
 import { BTN_GHOST, BTN_PRIMARY, H, WRAP } from '@/components/marketing/ui';
 import { COSTBOOK_AS_OF } from '@/lib/costbook';
-import { PLAN_FEATURES, planPriceLabel } from '@/lib/plan';
+import { PLAN_FEATURES, planPriceLabel, planPriceMonthly, plusTax, salesTaxAdded } from '@/lib/plan';
 
 export const metadata: Metadata = {
   ...pageMeta({
@@ -47,16 +47,16 @@ const STEPS = [
 ] as const;
 
 const INCLUDED = [
-  `${planPriceLabel()} CAD a month after the trial, if you subscribe`,
+  `${planPriceMonthly()} after the trial, if you subscribe`,
   'One plan with every module',
   'Your whole crew: no per-user fee and no cap on invites',
-  'No sales tax added to the subscription',
+  salesTaxAdded() ? 'Sales tax for your province is added at checkout' : 'No sales tax added to the subscription',
   'Cancel from the Billing page any time, with no call',
 ] as const;
 
 /** What happens when the 7 days are up, in the order a visitor asks it. Backed by the billing code and the trial emails. */
 const AFTER_TRIAL = [
-  ['To keep going', `Subscribe from the Billing page: ${planPriceLabel()} CAD a month for the whole company. That is the first time a card is asked for.`],
+  ['To keep going', `Subscribe from the Billing page: ${planPriceMonthly()} for the whole company. That is the first time a card is asked for.`],
   ['If you do not subscribe', 'Nothing is charged, because no card was taken. Your records can still be read and downloaded.'],
 ] as const;
 
@@ -72,7 +72,7 @@ function CtaBlock({ placement, testId }: { placement: string; testId?: string })
         </Link>
       </div>
       <p className="mt-3 text-sm font-semibold text-amber-100">
-        {CTA_NOTE} 7 days of full access. Then {planPriceLabel()} CAD a month for your whole crew, only if you subscribe.
+        {CTA_NOTE} 7 days of full access. Then {planPriceMonthly()} for your whole crew, only if you subscribe.
       </p>
     </div>
   );
@@ -174,7 +174,7 @@ export default function StartPage() {
             <div>
               <h2 className={`${H} text-3xl text-white sm:text-5xl`}>7 days free. One price after that.</h2>
               <p className={`${H} mt-6 text-6xl text-amber-400`}>
-                {planPriceLabel()} <span className="text-2xl text-slate-200">CAD / month</span>
+                {planPriceLabel()} <span className="text-2xl text-slate-200">CAD / month{plusTax()}</span>
               </p>
               <p className="mt-2 text-lg text-slate-200">for your whole crew</p>
               <div className="mt-8 rounded-2xl border border-amber-500/30 bg-slate-950 p-5" data-testid="start-after-trial">

@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import robots from '@/app/robots';
 import { isPublicPath } from '@/middleware';
 import { loadTemplate } from '@/lib/outreach-email';
+import { planPriceMonthly } from '@/lib/plan';
 import { ctaUrl, type OutreachTrade } from '@/lib/outreach-sequence';
 
 const files = (dir: string): string[] =>
@@ -70,7 +71,8 @@ describe('outreach emails', () => {
   });
 
   it('states the price once, in the follow-up, so the trial is not a surprise', () => {
-    expect(loadTemplate('step-2-followup').text).toContain('$299 CAD a month for the whole crew');
+    expect(loadTemplate('step-2-followup').text).toContain('{{PRICE}} for the whole crew');
+    expect(planPriceMonthly()).toBe('$299 CAD a month');
   });
 
   it('names only the provinces whose holdback rules we have read', () => {

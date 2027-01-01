@@ -2,7 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import { Alert, PageHeader, Panel } from '@/components/ui';
 import { getPageContext } from '@/lib/context';
 import { billingStatusLabel, checkoutBanner, companyHasLiveSubscription, withBillingIds } from '@/lib/billing';
-import { PLAN_FEATURES, PLAN_NAME, planPriceLabel } from '@/lib/plan';
+import { PLAN_FEATURES, PLAN_NAME, planPriceLabel, plusTax } from '@/lib/plan';
 import { provinceTimeZone } from '@/lib/provinces';
 import { ROLE_LABEL, hasRank } from '@/lib/roles';
 import BillingActions from './billing-actions';
@@ -62,7 +62,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           ) : (
             <>
               <p className="mb-4 text-slate-200">
-                You pay {planPriceLabel()} CAD today, then {planPriceLabel()} CAD every month for your whole crew.{c.subscription_status === 'trialing' && trialEnd > now ? ' Unused trial time is not added on.' : ''} Cancel any time from this page.
+                You pay {planPriceLabel()} CAD{plusTax()} today, then {planPriceLabel()} CAD{plusTax()} every month for your whole crew.{c.subscription_status === 'trialing' && trialEnd > now ? ' Unused trial time is not added on.' : ''} Cancel any time from this page.
               </p>
               <BillingActions canSubscribe hasCustomer={false} subscribeLabel="Continue to payment" />
             </>
@@ -74,7 +74,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         <p className="text-2xl font-bold text-white mt-1">{billingStatusLabel(c.subscription_status)}</p>
         {detail && <p className="text-sm text-slate-400 mt-1">{detail}</p>}
         <p className="text-lg font-semibold text-white mt-6">
-          {planPriceLabel()} <span className="text-sm font-normal text-slate-400">CAD / month</span>
+          {planPriceLabel()} <span className="text-sm font-normal text-slate-400">CAD / month{plusTax()}</span>
         </p>
         <ul className="mt-4 space-y-2 text-sm text-slate-300">
           {PLAN_FEATURES.map((f) => (

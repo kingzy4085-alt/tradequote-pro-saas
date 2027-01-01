@@ -8,7 +8,7 @@ import { changeOrderTotals } from '@/lib/billing-math';
 import { BILLING_DEFAULTS, labourCost, salesTax } from '@/lib/costbook';
 import type { LabourClass } from '@/lib/costbook/types';
 import { HOLDBACK_RULES, holdbackBreakdown, hourlyBreakdown, markupBreakdown, markupForMargin, progressClaim } from '@/lib/money-tools';
-import { planPriceLabel } from '@/lib/plan';
+import { planPriceMonthly } from '@/lib/plan';
 import { PROVINCES, provinceFromParams } from '@/lib/provinces';
 import EmailBreakdown from './email-breakdown';
 import { BTN_GHOST, BTN_PRIMARY, money } from './ui';
@@ -59,7 +59,7 @@ function Trial({ children }: { children: string }) {
   return (
     <div className="mt-4">
       <TrialCta placement="money-tool" className={`${BTN_PRIMARY} w-full`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></TrialCta>
-      <p className="mt-2 text-center text-sm text-slate-400">{children} 7 days free, no credit card, then {planPriceLabel()} CAD a month for the whole crew if you subscribe.</p>
+      <p className="mt-2 text-center text-sm text-slate-400">{children} 7 days free, no credit card, then {planPriceMonthly()} for the whole crew if you subscribe.</p>
     </div>
   );
 }

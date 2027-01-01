@@ -1,5 +1,5 @@
 import { pageMeta } from '@/components/marketing/seo';
-import { FOUNDING_OFFER, foundingPriceLabel, planPriceLabel } from '@/lib/plan';
+import { FOUNDING_OFFER, foundingPriceLabel, planPriceMonthly, plusTax, salesTaxAdded } from '@/lib/plan';
 
 export const metadata = pageMeta({ title: 'Terms of Service', description: 'The terms for using Scope Iron Pro: one flat CAD price, a 7-day free trial with no credit card, and cancelling any time.', path: '/legal/terms' });
 export default function TermsPage() {
@@ -10,15 +10,17 @@ export default function TermsPage() {
       <p>These terms are an agreement between your company and Scope Iron for the use of Scope Iron Pro.</p>
       <h2>Subscription and trial</h2>
       <p>
-        New companies get a 7-day free trial, with no credit card required to start. After that, the subscription is {planPriceLabel()} CAD a month for the whole
-        company, billed monthly in Canadian dollars until cancelled. We do not currently add GST, PST or other sales tax to the subscription price; if that
-        changes, the price wording will say so before you are charged. You can cancel at any time from the Billing page; access continues to the end of the paid
+        New companies get a 7-day free trial, with no credit card required to start. After that, the subscription is {planPriceMonthly()} for the whole
+        company, billed monthly in Canadian dollars until cancelled. {salesTaxAdded()
+          ? 'GST, HST or provincial sales tax is added where it applies, based on your billing address. It is shown separately before you pay and on every invoice.'
+          : 'We do not currently add GST, PST or other sales tax to the subscription price; if that changes, the price wording will say so before you are charged.'}{' '}
+        You can cancel at any time from the Billing page; access continues to the end of the paid
         period.
       </p>
       <h2>Founding offer</h2>
       <p>
         The founding offer is open to the first {FOUNDING_OFFER.spots} companies we accept in writing, one spot per company. Applying does not hold a spot. An
-        accepted founding company pays {foundingPriceLabel()} CAD a month, and that price will not increase during the first {FOUNDING_OFFER.priceLockMonths} months
+        accepted founding company pays {foundingPriceLabel()} CAD a month{plusTax()}, and that price will not increase during the first {FOUNDING_OFFER.priceLockMonths} months
         from its first payment while its subscription stays active, even if our list price rises. If the subscription is cancelled, the lock ends; a later
         subscription is at the then-current price. After the {FOUNDING_OFFER.priceLockMonths} months, the then-current price applies, and we will notify the
         company in writing before its price changes.

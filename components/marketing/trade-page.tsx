@@ -13,7 +13,7 @@ import { SiteHeader } from '@/components/marketing/site-header';
 import { BTN_GHOST, BTN_PRIMARY, H, WRAP, money0 } from '@/components/marketing/ui';
 import { calculatorsForGroup, type CalcTradeGroup } from '@/lib/calc/registry';
 import { COSTBOOK_AS_OF } from '@/lib/costbook';
-import { planPriceLabel } from '@/lib/plan';
+import { planPriceLabel, planPriceMonthly, plusTax } from '@/lib/plan';
 import { TrialCta } from './trial-cta';
 
 /**
@@ -122,7 +122,7 @@ export function TradePage({ config }: { config: TradePageConfig }) {
                 <TrialCta placement={`${config.slug}-hero`} className={`${BTN_PRIMARY} text-base`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></TrialCta>
                 <Link href={`/demo?job=${config.demoJob}&region=SK`} className={`${BTN_GHOST} text-base`}>Try the live demo</Link>
               </div>
-              <p className="mt-4 text-sm text-slate-300">7 days free, no credit card. Then {planPriceLabel()} CAD a month for the whole crew if you subscribe.</p>
+              <p className="mt-4 text-sm text-slate-300">7 days free, no credit card. Then {planPriceMonthly()} for the whole crew if you subscribe.</p>
               <p className="mt-4 text-sm text-slate-300">
                 Built for {config.audience} across Canada. {calculators.length} free {config.label.toLowerCase()} calculators, no signup.
               </p>
@@ -178,7 +178,7 @@ export function TradePage({ config }: { config: TradePageConfig }) {
             <h2 className={`${H} max-w-2xl text-4xl text-white sm:text-5xl`}>Send it from the job site. Get it signed on a phone.</h2>
             <p className="mt-5 max-w-xl text-lg text-slate-300">The quote you build becomes a proposal. Once your client signs, the job, the extras and the invoices carry on from the same record.</p>
             <TrialCta placement={`${config.slug}-final`} className={`${BTN_PRIMARY} mt-6 text-base`}>Start my 7-day free trial <ArrowRight className="h-4 w-4" aria-hidden /></TrialCta>
-            <p className="mt-3 text-sm text-slate-300">No credit card. {planPriceLabel()} CAD / month if you stay, for the whole crew.</p>
+            <p className="mt-3 text-sm text-slate-300">No credit card. {planPriceLabel()} CAD / month{plusTax()} if you stay, for the whole crew.</p>
           </div>
           <Screen {...SCREENS.signed} phone />
         </section>

@@ -2,6 +2,13 @@
 
 One short entry per pull request: what changed, what is live, what is still blocked. Newest first.
 
+## 2027-01-01: electrician, and price wording that is ready for sales tax
+
+- **Changed:** the site and the first electrical email call Kyle an electrician, not a journeyman electrician, at Kyle's request. This replaces the 2026-12-31 wording below. Every price still reads "$299 CAD a month". It changes to "$299 CAD a month + tax" everywhere at once, emails included, in the first deploy after a tax number is set (`GST_HST_NUMBER` or `SK_PST_NUMBER`). A mistyped number stops the build. The unused `STRIPE_AUTOMATIC_TAX` setting is gone from the docs.
+- **Tests:** full suite 4,897 passed, 2 skipped, 0 failed; type check clean.
+- **Live:** nothing until this is merged and deployed. No migration, setting or secret, and no tax is charged.
+- **Blocked:** nothing. Do not set a tax number until the checkout change in the next pull request is live too, or the site would say "+ tax" before checkout adds it.
+
 ## 2027-01-01: start an estimate from a template
 
 - **Changed:** "Start from template" on the Estimates page opens a draft estimate with its lines filled in. Six electrical jobs are built in and read only: 200 A service upgrade, panel swap, basement rough-in, hot tub circuit, EV charger, shop or garage wiring. Prices come from the company's own saved prices first, then the cost book for its province. "Save as template" in an estimate keeps a company's own, edited and deleted on the Assemblies page. New companies now start on their province's sales tax instead of 5%. See `docs/estimate-templates.md`.

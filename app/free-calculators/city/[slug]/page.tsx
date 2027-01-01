@@ -9,7 +9,7 @@ import { buildQuote } from '@/components/marketing/quote-math';
 import { pageMeta } from '@/components/marketing/seo';
 import Faq from '@/components/marketing/faq';
 import { BreadcrumbJsonLd } from '@/components/marketing/json-ld';
-import { planPriceLabel } from '@/lib/plan';
+import { planPriceMonthly } from '@/lib/plan';
 import { BTN_PRIMARY, H, WRAP, money0 } from '@/components/marketing/ui';
 import { COSTBOOK_AS_OF } from '@/lib/costbook';
 import { JOB_PAGES, MONEY_PAGES } from '../../jobs';
@@ -117,7 +117,7 @@ export default async function CityCalculatorPage({ params }: Props) {
         <section className="mt-14 flex flex-col items-start gap-4 rounded-2xl border border-amber-500/40 bg-slate-900 p-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-xl font-bold text-white">Send this price as a proposal your client signs</p>
-            <p className="mt-1 text-slate-400">Scope Iron Pro keeps the estimate, signature, extras and progress billing on one record. 7 days free, no credit card, then {planPriceLabel()} CAD a month for the whole crew if you subscribe.</p>
+            <p className="mt-1 text-slate-400">Scope Iron Pro keeps the estimate, signature, extras and progress billing on one record. 7 days free, no credit card, then {planPriceMonthly()} for the whole crew if you subscribe.</p>
           </div>
           <TrialCta placement={placement} className={`${BTN_PRIMARY} shrink-0`}>Start free trial <ArrowRight className="h-4 w-4" aria-hidden /></TrialCta>
         </section>

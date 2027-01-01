@@ -106,7 +106,7 @@ describe('the page template wiring', () => {
 
   it('states the trial terms the plan backs: 7 days free, no credit card, CAD a month', () => {
     expect(page).toContain('7 days free, no credit card');
-    expect(page).toContain('CAD a month for the whole crew');
+    expect(page).toContain('{planPriceMonthly()} for the whole crew');
     expect(page).not.toMatch(/plus (applicable )?tax/i);
   });
 });

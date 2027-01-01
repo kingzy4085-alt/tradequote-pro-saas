@@ -144,7 +144,8 @@ describe('public pages carry no personal contact, secret, or plus-tax wording', 
 
   it('no secret-shaped literal and no "plus tax" pricing', () => {
     for (const f of files) {
-      const src = read(f);
+      // The one place the words live, behind the switch that tests/sales-tax-wording.test.ts covers
+      const src = read(f).replace(/export const plusTax = .*|\/\*\* "\$299 CAD a month".*/g, '');
       expect(src, f).not.toMatch(/sk_(live|test)_[A-Za-z0-9]{8,}|xkeysib-[A-Za-z0-9-]{8,}|eyJ[A-Za-z0-9_-]{40,}/);
       expect(src, f).not.toMatch(/plus tax|\+ tax|plus GST/i);
     }

@@ -2,7 +2,7 @@
 // lib/trial-email-send.ts sends them: the first one at signup, the rest from /api/cron/trial-emails.
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { SUPPORT_EMAIL } from './auth-flow';
-import { planPriceLabel } from './plan';
+import { planPriceLabel, plusTax } from './plan';
 import { provinceTimeZone } from './provinces';
 
 export interface TrialStep {
@@ -24,7 +24,7 @@ export const TRIAL_STEPS: TrialStep[] = [
     subject: 'Send me your price list',
     body: [
       'Hi {name},',
-      `Kyle here, from Scope Iron. {company} has 7 days free, with no card on file. After that it's ${planPriceLabel()} CAD/month if you subscribe.`,
+      `Kyle here, from Scope Iron. {company} has 7 days free, with no card on file. After that it's ${planPriceLabel()} CAD/month${plusTax()} if you subscribe.`,
       "Want a head start? Reply with your price list. A photo, PDF or spreadsheet is fine. We'll build your first estimate and cost book for you.",
       'Rather do it yourself? Start here: {link}',
       'Kyle',
@@ -51,7 +51,7 @@ export const TRIAL_STEPS: TrialStep[] = [
       "{company}'s free trial ends {ends}.",
       '{made}',
       'Nothing gets deleted. After the trial you can read everything, but not change it until you subscribe.',
-      `It's ${planPriceLabel()} CAD/month, charged the day you subscribe. Unused free days aren't added on. No card is on file, so nothing is charged unless you subscribe.`,
+      `It's ${planPriceLabel()} CAD/month${plusTax()}, charged the day you subscribe. Unused free days aren't added on. No card is on file, so nothing is charged unless you subscribe.`,
       'Keep going: {link}',
       'Kyle',
     ],
@@ -65,7 +65,7 @@ export const TRIAL_STEPS: TrialStep[] = [
       'Hi {name},',
       'Your free trial ends {ends}.',
       'To keep working, continue here: {link}',
-      `You pay ${planPriceLabel()} CAD today, then monthly. Unused trial time isn't added on. Cancel any time from the same page.`,
+      `You pay ${planPriceLabel()} CAD${plusTax()} today, then monthly. Unused trial time isn't added on. Cancel any time from the same page.`,
       'If not, do nothing. No card is on file, and you can still read your records.',
       'Kyle',
     ],

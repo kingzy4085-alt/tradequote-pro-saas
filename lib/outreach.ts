@@ -10,6 +10,7 @@ import { ALL_TEMPLATES, campaignFor, ctaUrl, leadScore, maxStep, nextStep, stepO
 import { COUNT_SENDS_FROM, capDay, openProvinces, perRun, warmup } from '@/lib/outreach-schedule';
 import { loadSubjectState, subjectVariant, type Variant } from '@/lib/outreach-ab';
 import { SenderPlan, firstSender, globalCap, loadSenders, markSender, senderConfig, senderOf, senderView, type SenderView } from '@/lib/outreach-senders';
+import { planPriceMonthly } from '@/lib/plan';
 import { unsubscribeUrl } from '@/lib/trial-emails';
 
 const BATCH_LIMIT = 25;
@@ -241,6 +242,7 @@ function compose(template: OutreachTemplate, email: string, to: Recipient, step:
     // sip_self keeps our own test clicks out of the visitor counts (lib/track.ts)
     CTA_URL: `${ctaUrl(siteUrl, step, tradeOf(to.trade), variant, to.province)}${seed ? '&sip_self=1' : ''}`,
     JOB: TRADE_JOBS[tradeOf(to.trade)],
+    PRICE: planPriceMonthly(),
   }, variant);
   const body = JSON.stringify({
     sender: { name: 'Kyle Ingalls · Scope Iron Pro', email: from },

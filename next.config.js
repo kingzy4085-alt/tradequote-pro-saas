@@ -1,4 +1,5 @@
 import sentryConfig from '@sentry/nextjs/config';
+import { salesTaxLive } from './lib/tax-numbers.mjs';
 
 const { withSentryConfig } = sentryConfig;
 
@@ -19,6 +20,8 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
+  // Fixed at build time, so the "+ tax" wording and the checkout always change in the same deploy (lib/plan.ts)
+  env: { SALES_TAX_LIVE: salesTaxLive(process.env) ? 'true' : '' },
   poweredByHeader: false,
   // No next/image in this app, and middleware closes the optimizer endpoint (open advisories on Next 14)
   images: { unoptimized: true },
