@@ -23,6 +23,11 @@ day 5. They come from the company, reply to the company and open the same link t
 - The address is on the do-not-email list (by address or domain) or the marketing opt-out list. If a list
   can't be read, nothing is sent and the next hour tries again.
 
+## Spam reports
+
+One spam report on any email from our Brevo account, these reminders included, pauses all cold outreach for 7 days
+(`reputationProblem` in `lib/outreach.ts`). Every email shares that account's reputation, so the pause is on purpose.
+
 ## Replies
 
 Replies go to the company's email, or to the sign-in email of whoever pressed Email when the company has
@@ -46,7 +51,7 @@ waiting; the links clients already have keep working.
 | The two emails | `renderProposalReminder` in `lib/proposal-email.ts` |
 | Stop link | `app/api/email/stop-reminders` |
 | Pause and resume | `app/api/proposals/[id]/follow-up` |
-| Tables and permissions | `supabase/migrations/20270101010000_proposal_follow_ups.sql` |
+| Tables and permissions | `supabase/migrations/20270101061128_proposal_follow_ups.sql` |
 
 Until that file is applied, everything else works as before and no reminder is planned or sent. Apply it
 before the code if you can: proposals emailed in between get none.

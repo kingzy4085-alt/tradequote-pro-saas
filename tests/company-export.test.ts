@@ -231,7 +231,7 @@ describe('what the export reads, checked against the database', () => {
 });
 
 describe('before the proposal follow-ups database file is applied', () => {
-  const PENDING = '20270101010000_proposal_follow_ups.sql';
+  const PENDING = '20270101061128_proposal_follow_ups.sql';
 
   it('the export still works, without the setting and the table that do not exist yet', async () => {
     const t = await bootDb(users, { include: (file) => file !== PENDING });

@@ -287,7 +287,7 @@ describe('one proposal, start to finish', () => {
 
 describe('before the database file is applied', () => {
   it('emailing a proposal, its panel and the job all work, with no reminders', async () => {
-    const before = await bootDb(users, { include: (file) => file !== '20270101010000_proposal_follow_ups.sql' });
+    const before = await bootDb(users, { include: (file) => file !== '20270101061128_proposal_follow_ups.sql' });
     const [live, liveAlpha] = [t, alpha];
     try {
       t = before;
