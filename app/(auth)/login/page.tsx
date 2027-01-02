@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { useResendCooldown } from '@/components/auth-cooldown';
+import { OAuthDivider, OAuthSignInButton } from '@/components/oauth-sign-in';
 import { Alert, AuthCard, Button, Input, Label } from '@/components/ui';
 import { authFailure, loginErrorCopy } from '@/lib/auth-flow';
 import { safeNext } from '@/lib/safe-redirect';
@@ -112,6 +113,20 @@ function LoginForm() {
         </>
       }
     >
+      <div className="mb-4 space-y-4">
+        <OAuthSignInButton
+          provider="google"
+          name="Google"
+          label="Continue with Google"
+          next={next}
+          disabled={loading || resending}
+          onError={(message) => {
+            setError(message);
+            if (message) setNotice('');
+          }}
+        />
+        <OAuthDivider text="or sign in with email" />
+      </div>
       <form onSubmit={onSubmit} className="space-y-4">
         {next !== '/' && !error && (
           <Alert tone="info">

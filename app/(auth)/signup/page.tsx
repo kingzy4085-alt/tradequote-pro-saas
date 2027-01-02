@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { useResendCooldown } from '@/components/auth-cooldown';
+import { OAuthDivider, OAuthSignInButton } from '@/components/oauth-sign-in';
 import { Alert, AuthCard, Button, Input, Label } from '@/components/ui';
 import { firstTouch, lastTouch, noteAttribution, readAttribution } from '@/lib/attribution';
 import { PASSWORD_MIN_LENGTH, PASSWORD_RULE, authFailure, passwordProblem } from '@/lib/auth-flow';
@@ -208,6 +209,19 @@ export default function SignupPage() {
         </>
       }
     >
+      <div className="mb-4 space-y-4">
+        <OAuthSignInButton
+          provider="google"
+          name="Google"
+          label="Continue with Google"
+          next="/onboarding"
+          disabled={loading}
+          guard={() => (agreed ? null : 'Please accept the Terms and Privacy Policy.')}
+          onError={setError}
+          onStart={noteStarted}
+        />
+        <OAuthDivider text="or sign up with email" />
+      </div>
       <form onSubmit={onSubmit} className="space-y-4">
         {quote && <Alert tone="success">Your {quote} quote comes with you.</Alert>}
         {error && (
