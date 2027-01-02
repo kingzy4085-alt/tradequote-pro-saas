@@ -141,7 +141,7 @@ export function ClosePanel({ companyName }: { companyName: string }) {
         {error && <Alert>{error}</Alert>}
         <div>
           <Label htmlFor="close-confirm">{`Type ${companyName} to confirm`}</Label>
-          <Input id="close-confirm" autoComplete="off" spellCheck={false} value={typed} disabled={busy} onChange={(e) => setTyped(e.target.value)} aria-describedby="close-confirm-help" />
+          <Input id="close-confirm" autoComplete="off" autoCapitalize="off" spellCheck={false} value={typed} disabled={busy} onChange={(e) => setTyped(e.target.value)} aria-describedby="close-confirm-help" />
           <p id="close-confirm-help" className="text-xs text-slate-500 mt-1">
             The name exactly as shown, with the same capitals and spaces.
           </p>
@@ -149,6 +149,17 @@ export function ClosePanel({ companyName }: { companyName: string }) {
         <Button variant="danger" onClick={close} disabled={!matches || busy}>
           {busy ? 'Closing the account…' : 'Close this company account'}
         </Button>
+        {!matches && (
+          <p className="text-xs text-slate-500">
+            {!exportAck
+              ? 'Tick the box above and type the company name to enable this button.'
+              : typed.length === 0
+                ? `Type ${companyName} above to enable this button.`
+                : typed.trim() === companyName.trim()
+                  ? 'So close: there is an extra space at the start or end of what you typed. Clear the field and type the name again.'
+                  : `That does not match yet. It has to be exactly ${companyName}, with the same capitals and spaces.`}
+          </p>
+        )}
       </div>
     </section>
   );
