@@ -59,11 +59,19 @@ const round2 = (x: number) => Math.round(x * 100) / 100;
  * The provincial sales tax a contractor pays and cannot recover on materials it installs: BC, and
  * Manitoba general trades. GST, HST and QST are recoverable and are never added to a cost.
  */
-function nonRecoverablePst(province: string, trade: Trade | undefined): { pct: number; note: string } {
+function isBcFossilFuelEquipment(item: CatalogItem | undefined): boolean {
+  if (!item) return false;
+  if (item.category === 'Furnaces') return true;
+  if (item.category === 'Water heaters' && (item.code === 'WH-GAS-40' || item.code === 'WH-TANKLESS')) return true;
+  return false;
+}
+
+function nonRecoverablePst(province: string, trade: Trade | undefined, item?: CatalogItem): { pct: number; note: string } {
   const tax = salesTax(province, { trade: trade ?? 'general' });
   if (!tax.pstOnInstalledMaterials || tax.pst <= 0) return { pct: 0, note: '' };
   const name = tax.province === 'MB' ? 'RST' : 'PST';
-  return { pct: tax.pst, note: `Includes ${tax.pst}% ${tax.province} ${name} on materials (not recoverable).` };
+  const pct = tax.province === 'BC' && isBcFossilFuelEquipment(item) ? 12 : tax.pst;
+  return { pct, note: `Includes ${pct}% ${tax.province} ${name} on materials (not recoverable).` };
 }
 
 const joinNotes = (...notes: (string | undefined)[]) => notes.filter(Boolean).join(' ') || undefined;
@@ -108,7 +116,7 @@ export function priceTakeoff(lines: readonly TakeoffLine[], opts: { region: stri
     const own = line.code ? companyPriceFor(line.code, opts.companyPrices) : undefined;
     const item = line.code ? getItem(line.code) : undefined;
     if (own) {
-      const pst = nonRecoverablePst(region.province, item?.trade);
+      const pst = nonRecoverablePst(region.province, item?.trade, item);
       return {
         code: line.code!,
         description: line.description || own.description || item?.description || line.code!,
@@ -123,7 +131,7 @@ export function priceTakeoff(lines: readonly TakeoffLine[], opts: { region: stri
       };
     }
     if (item) {
-      const pst = nonRecoverablePst(region.province, item.trade);
+      const pst = nonRecoverablePst(region.province, item.trade, item);
       const quote = opts.vendorPrices?.find((p) => p.itemCode === item.code);
       const ref = quote ? { cost: quote.unitCost, note: `Supplier price seen ${quote.asOf}.` } : referenceUnitCost(item, region);
       return {

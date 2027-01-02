@@ -338,4 +338,48 @@ describe('PST in material cost', () => {
     const [mbOwn] = priceTakeoff([{ code: 'MY-ITEM', description: 'Mine', quantity: 1, unit: 'ea' }], { region: 'MB', companyPrices: [{ itemCode: 'MY-ITEM', unitCost: 10 }] });
     expect(mbOwn.materialUnitCost).toBe(10.7);
   });
+  it('adds 12% BC PST to fossil fuel furnaces', () => {
+    const base = getItem('FURNACE-80K')!.unitCost;
+    const [bc] = priceTakeoff([{ code: 'FURNACE-80K', description: '', quantity: 1, unit: '' }], { region: 'BC' });
+    expect(bc.materialUnitCost).toBeCloseTo(base * getRegion('BC').materialFactor * 1.12, 2);
+    expect(bc.note).toMatch(/12% BC PST/);
+  });
+
+  it('adds 12% BC PST to gas water heaters and tankless', () => {
+    for (const code of ['WH-GAS-40', 'WH-TANKLESS']) {
+      const base = getItem(code)!.unitCost;
+      const [bc] = priceTakeoff([{ code, description: '', quantity: 1, unit: '' }], { region: 'BC' });
+      expect(bc.materialUnitCost, code).toBeCloseTo(base * getRegion('BC').materialFactor * 1.12, 2);
+      expect(bc.note, code).toMatch(/12% BC PST/);
+    }
+  });
+
+  it('keeps 7% BC PST on electric water heaters and heat pumps', () => {
+    for (const code of ['WH-ELEC-50', 'HP-2T']) {
+      const base = getItem(code)!.unitCost;
+      const [bc] = priceTakeoff([{ code, description: '', quantity: 1, unit: '' }], { region: 'BC' });
+      expect(bc.materialUnitCost, code).toBeCloseTo(base * getRegion('BC').materialFactor * 1.07, 2);
+      expect(bc.note, code).toMatch(/7% BC PST/);
+    }
+  });
+
+  it('does not add special PST for furnaces outside BC', () => {
+    const base = getItem('FURNACE-80K')!.unitCost;
+    const [on] = priceTakeoff([{ code: 'FURNACE-80K', description: '', quantity: 1, unit: '' }], { region: 'ON' });
+    expect(on.materialUnitCost).toBeCloseTo(base * getRegion('ON').materialFactor, 2);
+    expect(on.note).toBeUndefined();
+    const [mb] = priceTakeoff([{ code: 'FURNACE-80K', description: '', quantity: 1, unit: '' }], { region: 'MB' });
+    expect(mb.materialUnitCost).toBeCloseTo(base * getRegion('MB').materialFactor, 2);
+    expect(mb.note).toBeUndefined();
+  });
+
+  it('adds 12% to the company price for a fossil furnace in BC', () => {
+    const [own] = priceTakeoff([{ code: 'FURNACE-80K', description: '', quantity: 1, unit: '' }], {
+      region: 'BC',
+      companyPrices: [{ itemCode: 'FURNACE-80K', unitCost: 1000 }],
+    });
+    expect(own).toMatchObject({ priceSource: 'company', materialUnitCost: 1120 });
+    expect(own.note).toMatch(/12% BC PST/);
+  });
+
 });
