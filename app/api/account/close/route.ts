@@ -54,7 +54,10 @@ export async function POST(request: Request) {
   const { data: company, error: readError } = await ctx.supabase.from('companies').select('name').eq('id', ctx.company.id).maybeSingle();
   if (readError) return dbError(readError, 'loading the company');
   if (!company) return jsonError(404, 'Not found');
-  if (confirmName !== (company as { name: string }).name) return jsonError(400, WRONG_NAME);
+  const storedName = (company as { name: string }).name;
+  // Stray spaces on either side must not block a confirmed close: the typed text is compared
+  // trimmed, and the database is handed the stored name exactly as it is held.
+  if (confirmName.trim() !== storedName.trim()) return jsonError(400, WRONG_NAME);
 
   // 1. What files the database says the company has, before anything is cancelled or deleted
   let attachmentPaths: string[];
@@ -111,7 +114,7 @@ export async function POST(request: Request) {
   }
 
   // 4. The company and every row it owns
-  const { error: closeError } = await ctx.supabase.rpc('close_company', { p_confirm_name: confirmName });
+  const { error: closeError } = await ctx.supabase.rpc('close_company', { p_confirm_name: storedName });
   if (closeError) {
     if (['42501', '22023', 'P0002'].includes(closeError.code ?? '')) return dbError(closeError, 'closing the company account');
     console.error('Could not close the company account', closeError);

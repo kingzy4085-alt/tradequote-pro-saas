@@ -67,7 +67,8 @@ export function ClosePanel({ companyName }: { companyName: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState<{ filesLeft: number; checked: boolean; cancelled: number } | null>(null);
-  const matches = typed === companyName && exportAck;
+  const nameMatches = typed.trim() === companyName.trim();
+  const matches = nameMatches && exportAck;
 
   async function close() {
     if (!matches) return;
@@ -77,7 +78,7 @@ export function ClosePanel({ companyName }: { companyName: string }) {
       const res = await fetch('/api/account/close', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirm_name: typed }),
+        body: JSON.stringify({ confirm_name: typed.trim() }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -141,7 +142,7 @@ export function ClosePanel({ companyName }: { companyName: string }) {
         {error && <Alert>{error}</Alert>}
         <div>
           <Label htmlFor="close-confirm">{`Type ${companyName} to confirm`}</Label>
-          <Input id="close-confirm" autoComplete="off" spellCheck={false} value={typed} disabled={busy} onChange={(e) => setTyped(e.target.value)} aria-describedby="close-confirm-help" />
+          <Input id="close-confirm" autoComplete="off" autoCapitalize="off" spellCheck={false} value={typed} disabled={busy} onChange={(e) => setTyped(e.target.value)} aria-describedby="close-confirm-help" />
           <p id="close-confirm-help" className="text-xs text-slate-500 mt-1">
             The name exactly as shown, with the same capitals and spaces.
           </p>
@@ -149,6 +150,15 @@ export function ClosePanel({ companyName }: { companyName: string }) {
         <Button variant="danger" onClick={close} disabled={!matches || busy}>
           {busy ? 'Closing the account…' : 'Close this company account'}
         </Button>
+        {!matches && (
+          <p className="text-xs text-slate-500">
+            {!exportAck
+              ? 'Tick the box above and type the company name to enable this button.'
+              : typed.trim().length === 0
+                ? `Type ${companyName} above to enable this button.`
+                : `That does not match yet. Type exactly ${companyName}, with the same capitals.`}
+          </p>
+        )}
       </div>
     </section>
   );
