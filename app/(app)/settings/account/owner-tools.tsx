@@ -67,8 +67,7 @@ export function ClosePanel({ companyName }: { companyName: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState<{ filesLeft: number; checked: boolean; cancelled: number } | null>(null);
-  const nameMatches = typed.trim() === companyName.trim();
-  const matches = nameMatches && exportAck;
+  const matches = typed === companyName && exportAck;
 
   async function close() {
     if (!matches) return;
@@ -78,7 +77,7 @@ export function ClosePanel({ companyName }: { companyName: string }) {
       const res = await fetch('/api/account/close', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ confirm_name: typed.trim() }),
+        body: JSON.stringify({ confirm_name: typed }),
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -154,9 +153,11 @@ export function ClosePanel({ companyName }: { companyName: string }) {
           <p className="text-xs text-slate-500">
             {!exportAck
               ? 'Tick the box above and type the company name to enable this button.'
-              : typed.trim().length === 0
+              : typed.length === 0
                 ? `Type ${companyName} above to enable this button.`
-                : `That does not match yet. Type exactly ${companyName}, with the same capitals.`}
+                : typed.trim() === companyName.trim()
+                  ? 'So close: there is an extra space at the start or end of what you typed. Clear the field and type the name again.'
+                  : `That does not match yet. It has to be exactly ${companyName}, with the same capitals and spaces.`}
           </p>
         )}
       </div>
