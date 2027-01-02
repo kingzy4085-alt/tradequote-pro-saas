@@ -131,12 +131,6 @@ export default function JobEditor({ job, entries, today, canWrite, unpricedCards
         </nav>
         {error && <Alert>{error}</Alert>}
         {notice && <Alert tone="success">{notice}</Alert>}
-        {confirmDelete && (
-          <Alert>Delete "{confirmDelete.description}"? This can't be undone.{' '}
-            <Button size="sm" variant="danger" disabled={!!busy} onClick={() => { const row = confirmDelete; setConfirmDelete(null); void run('entry', () => apiCall(`/api/job-costing/entries/${row.id}`, 'DELETE'), 'Cost deleted.'); }}>Yes, delete</Button>{' '}
-            <Button size="sm" variant="secondary" onClick={() => setConfirmDelete(null)}>Keep it</Button>
-          </Alert>
-        )}
         {!canWrite && <Alert tone="info">You can view this job but not change it.</Alert>}
         {closed && <Alert tone="info">This job is closed, so its status stays Closed. Costs that come in late still count in the numbers.</Alert>}
 
@@ -193,6 +187,12 @@ export default function JobEditor({ job, entries, today, canWrite, unpricedCards
         )}
 
         <Panel title="Other costs" description="Costs that don't come in on a timecard or a bill: rentals, subs paid outside payables, shop stock. A negative amount is a credit.">
+        {confirmDelete && (
+          <Alert>Delete "{confirmDelete.description}"? This can't be undone.{' '}
+            <Button size="sm" variant="danger" disabled={!!busy} onClick={() => { const row = confirmDelete; setConfirmDelete(null); void run('entry', () => apiCall(`/api/job-costing/entries/${row.id}`, 'DELETE'), 'Cost deleted.'); }}>Yes, delete</Button>{' '}
+            <Button size="sm" variant="secondary" onClick={() => setConfirmDelete(null)}>Keep it</Button>
+          </Alert>
+        )}
           {canWrite && (
             <form onSubmit={saveEntry} noValidate className="mb-6">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[10rem_1fr_9rem_10rem] gap-4">
