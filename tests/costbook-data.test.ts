@@ -354,13 +354,30 @@ describe('PST in material cost', () => {
     }
   });
 
-  it('keeps 7% BC PST on electric water heaters and heat pumps', () => {
-    for (const code of ['WH-ELEC-50', 'HP-2T']) {
+  it('keeps 7% BC PST on electric water heaters', () => {
+    const base = getItem('WH-ELEC-50')!.unitCost;
+    const [bc] = priceTakeoff([{ code: 'WH-ELEC-50', description: '', quantity: 1, unit: '' }], { region: 'BC' });
+    expect(bc.materialUnitCost).toBeCloseTo(base * getRegion('BC').materialFactor * 1.07, 2);
+    expect(bc.note).toMatch(/7% BC PST/);
+  });
+
+  it('adds no PST to BC heat pumps', () => {
+    for (const code of ['HP-2T', 'HP-3T', 'MINISPLIT-12K']) {
       const base = getItem(code)!.unitCost;
       const [bc] = priceTakeoff([{ code, description: '', quantity: 1, unit: '' }], { region: 'BC' });
-      expect(bc.materialUnitCost, code).toBeCloseTo(base * getRegion('BC').materialFactor * 1.07, 2);
-      expect(bc.note, code).toMatch(/7% BC PST/);
+      expect(bc.materialUnitCost, code).toBeCloseTo(base * getRegion('BC').materialFactor, 2);
+      expect(bc.note, code).toBeUndefined();
     }
+    const base = getItem('HP-2T')!.unitCost;
+    const [van] = priceTakeoff([{ code: 'HP-2T', description: '', quantity: 1, unit: '' }], { region: 'BC-VANCOUVER' });
+    expect(van.materialUnitCost).toBeCloseTo(base * 1.07, 2);
+    expect(van.note).toBeUndefined();
+    const [own] = priceTakeoff([{ code: 'HP-2T', description: '', quantity: 1, unit: '' }], {
+      region: 'BC',
+      companyPrices: [{ itemCode: 'HP-2T', unitCost: 1000 }],
+    });
+    expect(own).toMatchObject({ priceSource: 'company', materialUnitCost: 1000 });
+    expect(own.note).toBeUndefined();
   });
 
   it('does not add special PST for furnaces outside BC', () => {

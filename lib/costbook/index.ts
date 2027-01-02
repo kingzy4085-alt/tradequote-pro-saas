@@ -66,9 +66,14 @@ function isBcFossilFuelEquipment(item: CatalogItem | undefined): boolean {
   return false;
 }
 
+function isBcHeatPump(item: CatalogItem | undefined): boolean {
+  return !!item && item.category === 'Heat pumps';
+}
+
 function nonRecoverablePst(province: string, trade: Trade | undefined, item?: CatalogItem): { pct: number; note: string } {
   const tax = salesTax(province, { trade: trade ?? 'general' });
   if (!tax.pstOnInstalledMaterials || tax.pst <= 0) return { pct: 0, note: '' };
+  if (tax.province === 'BC' && isBcHeatPump(item)) return { pct: 0, note: '' };
   const name = tax.province === 'MB' ? 'RST' : 'PST';
   const pct = tax.province === 'BC' && isBcFossilFuelEquipment(item) ? 12 : tax.pst;
   return { pct, note: `Includes ${pct}% ${tax.province} ${name} on materials (not recoverable).` };
